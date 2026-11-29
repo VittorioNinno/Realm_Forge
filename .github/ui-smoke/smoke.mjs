@@ -454,7 +454,7 @@ try {
     return { label: el.textContent.trim(), inset: Math.round(icon.left - el.getBoundingClientRect().left), left: Math.round(icon.left) };
   }));
   results.push(`INFO menu icons: ${iconGaps.map((g) => `${g.label}@${g.left}(+${g.inset})`).join(', ')}`);
-  if (iconGaps.length !== 17 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
+  if (iconGaps.length !== 18 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
   await page.locator('[data-test=nav-compendium] button').click();
   ok('"Compendio" menu group: Specie, Background, Talenti, Incantesimi, Classi, Equipaggiamento, and Glossario next to it; collapsed elsewhere and toggles on click; icons padded and aligned');
   // The menu folded to its icons and back: the name and the labels go, the icons stay in one column
@@ -1578,8 +1578,26 @@ try {
   await page.locator('[data-test=session]', { hasText: 'La cripta' }).waitFor({ timeout: 15000 });
   campaignUi.session = (await page.locator('[data-test=session]').first().innerText()).replace(/\s+/g, ' ').trim();
   await shot(page, 'campaign-sessions', 'main');
-  // The shared dice table: a roll of the roller, then one made on the sheet of the character at the table
-  await page.locator('[data-test=campaign-tab-rolls]').click();
+  // The Dice page, free rolls (kept in this browser): with "keep the dice" the same d6 is rolled again and again
+  await page.goto(`${base}/dice`);
+  await page.locator('[data-test=roll-d6]').click();
+  await page.locator('[data-test=roll-keep]').check();
+  await page.locator('[data-test=roll-go]').click();
+  await page.locator('[data-test=roll]').first().waitFor({ timeout: 15000 });
+  await page.locator('[data-test=roll-go]').click();
+  await page.waitForFunction(() => document.querySelectorAll('[data-test=roll]').length >= 2, null, { timeout: 15000 });
+  const freeDice = {
+    expression: await page.locator('[data-test=roll-expression]').inputValue(),
+    local: await page.locator('[data-test=rolls-local]').count(),
+    rolls: await page.locator('[data-test=roll]').count()
+  };
+  await page.locator('[data-test=roll-keep]').uncheck();
+  await shot(page, 'dice-free', 'main');
+  results.push(`INFO free dice: ${JSON.stringify(freeDice)}`);
+  if (freeDice.expression !== '1d6' || freeDice.local !== 1 || freeDice.rolls < 2) throw new Error(`unexpected free dice: ${JSON.stringify(freeDice)}`);
+  ok('dice page: free rolls kept in the browser; "keep the dice" rolls the same d6 again without picking it');
+  // The shared dice table of the campaign, on the Dice page now: a roll of the roller, then one made on the sheet
+  await page.goto(`${base}/dice?campaign=${campaignUrl.split('/').pop()}`);
   await page.locator('[data-test=roll-expression]').fill('2d6+3');
   await page.locator('[data-test=roll-label]').fill('Danni della spada');
   await page.locator('[data-test=roll-go]').click();
@@ -1613,7 +1631,7 @@ try {
   await page.locator('[data-test=campaign-title]').waitFor({ timeout: 30000 });
   campaignUi.nextSession = (await page.locator('[data-test=campaign-next-session]').innerText()).replace(/\s+/g, ' ').trim();
   await shot(page, 'campaign-next-session', '[data-test=campaign-next-session]');
-  await page.locator('[data-test=campaign-tab-rolls]').click();
+  await page.goto(`${base}/dice?campaign=${campaignUrl.split('/').pop()}`);
   await page.locator('[data-test=roll]', { hasText: 'Iniziativa' }).waitFor({ timeout: 15000 });
   campaignUi.rolls = (await page.locator('[data-test=roll] [data-test=roll-label-text]').allInnerTexts()).join(',');
   campaignUi.rollers = (await page.locator('[data-test=roll-roller]').allInnerTexts()).join(',');
