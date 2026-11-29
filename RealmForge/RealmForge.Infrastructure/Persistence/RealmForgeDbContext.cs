@@ -67,6 +67,7 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
 		public DbSet<CampaignInvite> CampaignInvites => Set<CampaignInvite>();
 		public DbSet<CampaignCharacter> CampaignCharacters => Set<CampaignCharacter>();
+		public DbSet<TableScreenLink> TableScreenLinks => Set<TableScreenLink>();
 		public DbSet<CampaignContent> CampaignContents => Set<CampaignContent>();
 		public DbSet<CampaignNote> CampaignNotes => Set<CampaignNote>();
 		public DbSet<CampaignHandout> CampaignHandouts => Set<CampaignHandout>();
@@ -653,6 +654,16 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasKey(s => new { s.UserId, s.Skin });
 				entity.Property(s => s.UserId).HasMaxLength(450);
 				entity.Property(s => s.Skin).IsRequired().HasMaxLength(30);
+			});
+
+			modelBuilder.Entity<TableScreenLink>(entity =>
+			{
+				entity.HasKey(l => l.Id);
+				entity.Property(l => l.KeyHash).IsRequired().HasMaxLength(64);
+				entity.Property(l => l.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(l => l.KeyHash).IsUnique();
+				entity.HasIndex(l => l.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(l => l.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
 			modelBuilder.Entity<UserAchievement>(entity =>

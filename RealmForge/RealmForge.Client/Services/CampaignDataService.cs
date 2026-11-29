@@ -56,6 +56,36 @@ namespace RealmForge.Client.Services
 
 		public Task<List<CampaignSummaryDto>?> GetCampaignsAsync() => GetAsync<List<CampaignSummaryDto>>("api/campaigns");
 
+		//	The devices linked as table screens (masters), and where a link leads (any device)
+		public Task<List<TableScreenLinkDto>?> GetScreensAsync(Guid id) => GetAsync<List<TableScreenLinkDto>>($"api/campaigns/{id}/screens");
+
+		public async Task<TableScreenLinkDto?> CreateScreenAsync(Guid id)
+		{
+			try
+			{
+				var response = await _http.PostAsync($"api/campaigns/{id}/screens", null);
+				return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<TableScreenLinkDto>() : null;
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+
+		public async Task<bool> RevokeScreenAsync(Guid id, Guid linkId)
+		{
+			try
+			{
+				return (await _http.DeleteAsync($"api/campaigns/{id}/screens/{linkId}")).IsSuccessStatusCode;
+			}
+			catch (Exception)
+			{
+				return false;
+			}
+		}
+
+		public Task<TableScreenTargetDto?> GetScreenTargetAsync(string key) => GetAsync<TableScreenTargetDto>($"api/screens/{Uri.EscapeDataString(key)}");
+
 		public Task<List<CampaignInvitationDto>?> GetInvitationsAsync() => GetAsync<List<CampaignInvitationDto>>("api/campaigns/invitations");
 
 		public Task<CampaignDetailDto?> GetCampaignAsync(Guid id, LanguageCode lang) => GetAsync<CampaignDetailDto>($"api/campaigns/{id}?lang={(int)lang}");

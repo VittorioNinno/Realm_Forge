@@ -23,6 +23,12 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record CampaignLiveTableDto(Guid CampaignId, string CampaignName, DateTimeOffset OpenedAt, string OpenedBy, bool Mine);
 
+	///	<summary>A device linked as table screen; Key (the link's secret) only when just made, never again.</summary>
+	public record TableScreenLinkDto(Guid Id, DateTimeOffset CreatedAt, string? Key = null);
+
+	///	<summary>Where a table-screen link leads.</summary>
+	public record TableScreenTargetDto(Guid CampaignId, string CampaignName);
+
 	///	<summary>
 	///	An invitation the current user received (accept or decline).
 	///	</summary>

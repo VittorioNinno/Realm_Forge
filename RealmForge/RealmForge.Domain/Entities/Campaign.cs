@@ -531,6 +531,19 @@ namespace RealmForge.Domain.Entities
 	///	<summary>
 	///	A character taking part in the campaign: its masters and co-masters can open and change it.
 	///	</summary>
+	///	<summary>
+	///	A link a master gives to another device (a TV, a tablet at the table) to show the table screen without signing in.
+	///	Only the hash of its key is kept; it works until revoked, or until the table is closed.
+	///	</summary>
+	public class TableScreenLink
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public string KeyHash { get; set; } = string.Empty;
+		public string CreatedById { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
 	public class CampaignCharacter
 	{
 		public Guid Id { get; set; } = Guid.NewGuid();
