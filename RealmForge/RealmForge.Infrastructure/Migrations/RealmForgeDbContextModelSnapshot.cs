@@ -1494,48 +1494,6 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("CampaignTokens");
                 });
 
-            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignVaultFile", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("CampaignId")
-                        .HasColumnType("uuid");
-
-                    b.Property<string>("ContentType")
-                        .IsRequired()
-                        .HasMaxLength(60)
-                        .HasColumnType("character varying(60)");
-
-                    b.Property<byte[]>("Data")
-                        .HasColumnType("bytea");
-
-                    b.Property<bool>("IsNote")
-                        .HasColumnType("boolean");
-
-                    b.Property<string>("Path")
-                        .IsRequired()
-                        .HasMaxLength(400)
-                        .HasColumnType("character varying(400)");
-
-                    b.Property<int>("Size")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("Text")
-                        .HasColumnType("text");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CampaignId", "Path")
-                        .IsUnique();
-
-                    b.ToTable("CampaignVaultFiles");
-                });
-
             modelBuilder.Entity("RealmForge.Domain.Entities.Character", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3034,38 +2992,6 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("SubspeciesTranslations");
                 });
 
-            modelBuilder.Entity("RealmForge.Domain.Entities.TableScreenLink", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("CampaignId")
-                        .HasColumnType("uuid");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone");
-
-                    b.Property<string>("CreatedById")
-                        .IsRequired()
-                        .HasMaxLength(450)
-                        .HasColumnType("character varying(450)");
-
-                    b.Property<string>("KeyHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CampaignId");
-
-                    b.HasIndex("KeyHash")
-                        .IsUnique();
-
-                    b.ToTable("TableScreenLinks");
-                });
-
             modelBuilder.Entity("RealmForge.Domain.Entities.Trait", b =>
                 {
                     b.Property<Guid>("Id")
@@ -3751,15 +3677,6 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Navigation("Map");
                 });
 
-            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignVaultFile", b =>
-                {
-                    b.HasOne("RealmForge.Domain.Entities.Campaign", null)
-                        .WithMany()
-                        .HasForeignKey("CampaignId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-                });
-
             modelBuilder.Entity("RealmForge.Domain.Entities.Character", b =>
                 {
                     b.HasOne("RealmForge.Domain.Entities.Background", "Background")
@@ -4005,15 +3922,6 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Subspecies");
-                });
-
-            modelBuilder.Entity("RealmForge.Domain.Entities.TableScreenLink", b =>
-                {
-                    b.HasOne("RealmForge.Domain.Entities.Campaign", null)
-                        .WithMany()
-                        .HasForeignKey("CampaignId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.Trait", b =>
