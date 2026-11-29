@@ -423,17 +423,18 @@
     private async Task UploadZipAsync(InputFileChangeEventArgs e)
     {
         message = null;
-        uploading = true;
         uploaded = 0;
-        StateHasChanged();
         try
         {
+            //	The file read first: the page shown while uploading no longer has the input it came from
             using var memory = new MemoryStream();
             await using (var stream = e.File.OpenReadStream(200L * 1024 * 1024))
             {
                 await stream.CopyToAsync(memory);
             }
             memory.Position = 0;
+            uploading = true;
+            StateHasChanged();
             using var zip = new ZipArchive(memory, ZipArchiveMode.Read);
             var entries = zip.Entries.Where(z => z.Length > 0 && !z.FullName.Split('/').Any(p => p.StartsWith('.'))
                 && ((z.FullName.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && z.Length <= 1024 * 1024)
