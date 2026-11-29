@@ -1,4 +1,6 @@
 ﻿using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using RealmForge.Api.Security;
@@ -13,11 +15,20 @@ namespace RealmForge.Api.Campaigns
 	///	When a player acts on it (X-Rf-Act-As: their id) the request is theirs: their rights and limits (their turn, their
 	///	moves), their name on the rolls, their achievements. Only a master or co-master of the campaign may ask for it, only
 	///	for a player of that campaign, and only on the table (maps, rolls, encounters, treasure).
+	///	Another device (a TV, a tablet) shows it without signing in through a link the master made (X-Rf-Screen-Key): it
+	///	stands for that master on that table only, the campaign itself read, the table and the sheets of its characters.
 	///	</summary>
 	public static partial class TableScreen
 	{
 		public const string ScreenHeader = "X-Rf-Screen";
 		public const string ActAsHeader = "X-Rf-Act-As";
+		public const string KeyHeader = "X-Rf-Screen-Key";
+
+		///	<summary>How a link's key is kept: its SHA-256, in hex.</summary>
+		public static string Hash(string key) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key ?? string.Empty))).ToLowerInvariant();
+
+		[GeneratedRegex(@"^/api/characters/(?<id>[0-9a-fA-F-]{36})(?:/|$)", RegexOptions.IgnoreCase)]
+		private static partial Regex CharacterRoute();
 
 		private static readonly AsyncLocal<HashSet<string>?> party = new();
 		private static readonly HashSet<string> Acting = ["maps", "rolls", "encounters", "treasure"];
@@ -30,6 +41,12 @@ namespace RealmForge.Api.Campaigns
 
 		public static async Task Middleware(HttpContext http, Func<Task> next)
 		{
+			var key = http.Request.Headers[KeyHeader].ToString();
+			if (key.Length > 0 && !await LinkedAsync(http, key))
+			{
+				http.Response.StatusCode = StatusCodes.Status403Forbidden;
+				return;
+			}
 			if (http.Request.Headers[ScreenHeader].ToString() != "table" || http.User.Identity?.IsAuthenticated != true
 				|| CampaignRoute().Match(http.Request.Path.Value ?? string.Empty) is not { Success: true } route
 				|| !Guid.TryParse(route.Groups["id"].Value, out var campaignId))
@@ -72,6 +89,44 @@ namespace RealmForge.Api.Campaigns
 			{
 				party.Value = null;
 			}
+		}
+
+		///	<summary>
+		///	A device linked by a master: the request stands for that master, as the table screen, on the table of the link's
+		///	campaign only (the campaign read, its table, the sheets of its characters); anything else is refused.
+		///	</summary>
+		private static async Task<bool> LinkedAsync(HttpContext http, string key)
+		{
+			var context = http.RequestServices.GetRequiredService<RealmForgeDbContext>();
+			var hash = Hash(key);
+			if (await context.TableScreenLinks.AsNoTracking().FirstOrDefaultAsync(l => l.KeyHash == hash, http.RequestAborted) is not { } link)
+			{
+				return false;
+			}
+			var path = http.Request.Path.Value ?? string.Empty;
+			var get = HttpMethods.IsGet(http.Request.Method);
+			bool allowed;
+			if (CampaignRoute().Match(path) is { Success: true } route && Guid.TryParse(route.Groups["id"].Value, out var campaignId))
+			{
+				var part = route.Groups["part"].Value.ToLowerInvariant();
+				allowed = campaignId == link.CampaignId && (part.Length == 0 ? get : Acting.Contains(part));
+			}
+			else if (CharacterRoute().Match(path) is { Success: true } character && Guid.TryParse(character.Groups["id"].Value, out var characterId))
+			{
+				allowed = await context.CampaignCharacters.AnyAsync(c => c.CampaignId == link.CampaignId && c.CharacterId == characterId, http.RequestAborted);
+			}
+			else
+			{
+				//	What the sheets of the table read besides (the rules of a character, without changing anything)
+				allowed = get && path.StartsWith("/api/characters/context", StringComparison.OrdinalIgnoreCase);
+			}
+			if (!allowed)
+			{
+				return false;
+			}
+			http.User = new ClaimsPrincipal(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, link.CreatedById) }, "TableScreenLink"));
+			http.Request.Headers[ScreenHeader] = "table";
+			return true;
 		}
 	}
 }

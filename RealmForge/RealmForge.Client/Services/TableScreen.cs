@@ -14,6 +14,9 @@
 		///	<summary>The player acting now on the table screen (their token chosen, or their turn).</summary>
 		public static string? ActAs { get; set; }
 
+		///	<summary>The key of the link this device was given by a master (another device, not signed in).</summary>
+		public static string? Key { get; set; }
+
 		public static bool Active => CampaignId is not null;
 	}
 
@@ -26,11 +29,20 @@
 				&& uri.AbsolutePath.Contains($"/api/campaigns/{campaign}", StringComparison.OrdinalIgnoreCase))
 			{
 				request.Headers.TryAddWithoutValidation("X-Rf-Screen", "table");
+				if (TableScreen.Key is { Length: > 0 } key)
+				{
+					request.Headers.TryAddWithoutValidation("X-Rf-Screen-Key", key);
+				}
 				//	Reading the table is the screen's own; acting is the player's
 				if (request.Method != HttpMethod.Get && TableScreen.ActAs is { Length: > 0 } player)
 				{
 					request.Headers.TryAddWithoutValidation("X-Rf-Act-As", player);
 				}
+			}
+			//	A linked device also reads the sheets of the table's characters with its key
+			else if (TableScreen.Key is { Length: > 0 } linked && request.RequestUri is { } other && other.AbsolutePath.Contains("/api/characters/", StringComparison.OrdinalIgnoreCase))
+			{
+				request.Headers.TryAddWithoutValidation("X-Rf-Screen-Key", linked);
 			}
 			return base.SendAsync(request, cancellationToken);
 		}

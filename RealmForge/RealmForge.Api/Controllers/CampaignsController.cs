@@ -186,6 +186,9 @@ namespace RealmForge.Api.Controllers
 			campaign.TableOpenedAt = null;
 			campaign.TableOpenedById = null;
 
+			//	The devices linked as table screens are let go with the session
+			_context.TableScreenLinks.RemoveRange(await _context.TableScreenLinks.Where(l => l.CampaignId == id).ToListAsync());
+
 			//	The players leave the table: the map shown goes back to the masters
 			var now = DateTimeOffset.UtcNow;
 			foreach (var shown in await _context.CampaignMaps.Where(m => m.CampaignId == id && m.Shown).ToListAsync())

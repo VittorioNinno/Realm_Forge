@@ -31,6 +31,48 @@
     <div class="rf-vtt-table @(Screen ? "rf-vtt-screen" : null) @(Screen && touchMode ? "rf-vtt-touch" : null)" @ref="tableElement" data-test="vtt" data-screen="@(Screen ? "table" : null)">
         <DiceTray @ref="tray" AutoHideMs="1800" ShowHistory="false" />
         <EquipmentInfoModal Item="groundInfo" OnClose="() => groundInfo = null" />
+        @if (screenLinks is not null)
+        {
+            @* The devices linked as table screens: a new link with its QR code (shown once), the ones in use, revoked one by one *@
+            <div class="rf-modal-backdrop" @onclick="() => screenLinks = null">
+                <div class="rf-modal-dialog rf-screen-links" style="max-width: 520px;" @onclick:stopPropagation="true" data-test="vtt-screen-links-dialog">
+                    <h2 class="h5 mb-2 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);"><Icon Name="link" /> @UiText.TableScreenLinks(Lang)</h2>
+                    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.TableScreenLinksIntro(Lang)</p>
+                    @if (newLink is { } url)
+                    {
+                        <div class="rf-screen-link-new" data-test="vtt-screen-link-new">
+                            @if (newLinkQr is not null)
+                            {
+                                <div class="rf-screen-qr" aria-label="QR">@((MarkupString)newLinkQr)</div>
+                            }
+                            <div class="rf-screen-link-text">
+                                <input class="rf-form-control" readonly value="@url" @onfocus="SelectLinkAsync" @ref="linkInput" data-test="vtt-screen-link-url" />
+                                <button type="button" class="btn btn-sm btn-rf-orange" @onclick="CopyLinkAsync" data-test="vtt-screen-link-copy"><Icon Name="copy" /> @(linkCopied ? UiText.TableScreenLinkCopied(Lang) : UiText.TableScreenLinkCopy(Lang))</button>
+                                <span class="small" style="color: var(--rf-text-muted);">@UiText.TableScreenLinkOnce(Lang)</span>
+                            </div>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                        <span class="rf-dice-label">@UiText.TableScreenLinksActive(screenLinks.Count, Lang)</span>
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@linkBusy" @onclick="CreateLinkAsync" data-test="vtt-screen-link-create"><Icon Name="plus" /> @UiText.TableScreenLinkCreate(Lang)</button>
+                    </div>
+                    <ul class="rf-screen-link-list">
+                        @foreach (var link in screenLinks)
+                        {
+                            var l = link;
+                            <li data-test="vtt-screen-link">
+                                <span><Icon Name="window" /> @UiText.TableScreenLinkMade(l.CreatedAt, Lang)</span>
+                                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" disabled="@linkBusy" @onclick="() => RevokeLinkAsync(l)" data-test="vtt-screen-link-revoke">@UiText.TableScreenLinkRevoke(Lang)</button>
+                            </li>
+                        }
+                    </ul>
+                    <p class="small mt-2 mb-0" style="color: var(--rf-text-muted);">@UiText.TableScreenLinksEnd(Lang)</p>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => screenLinks = null" data-test="vtt-screen-links-close">@UiText.AchievementNoticeClose(Lang)</button>
+                    </div>
+                </div>
+            </div>
+        }
         <header class="rf-vtt-top">
             @if (Screen)
             {
@@ -779,6 +821,80 @@ else
     }
 
     private string? ActingName => Screen && TableScreen.ActAs is { } id ? Members.FirstOrDefault(m => m.UserId == id)?.Name : null;
+
+    // The devices linked as table screens (a TV, a tablet): links made, shown once with their QR code, revoked
+    private List<TableScreenLinkDto>? screenLinks;
+    private string? newLink;
+    private string? newLinkQr;
+    private bool linkBusy;
+    private bool linkCopied;
+    private ElementReference linkInput;
+
+    private async Task OpenLinksAsync()
+    {
+        newLink = null;
+        newLinkQr = null;
+        screenLinks = await Campaigns.GetScreensAsync(CampaignId) ?? new();
+    }
+
+    private async Task CreateLinkAsync()
+    {
+        linkBusy = true;
+        linkCopied = false;
+        if (await Campaigns.CreateScreenAsync(CampaignId) is { Key: { } key })
+        {
+            newLink = Navigation.ToAbsoluteUri($"screen/{key}").ToString();
+            try
+            {
+                newLinkQr = await JS.InvokeAsync<string>("rfQr.svg", newLink);
+            }
+            catch (JSException)
+            {
+                newLinkQr = null;
+            }
+            screenLinks = await Campaigns.GetScreensAsync(CampaignId) ?? screenLinks;
+        }
+        linkBusy = false;
+    }
+
+    private async Task RevokeLinkAsync(TableScreenLinkDto link)
+    {
+        linkBusy = true;
+        if (await Campaigns.RevokeScreenAsync(CampaignId, link.Id))
+        {
+            screenLinks?.RemoveAll(l => l.Id == link.Id);
+            if (screenLinks?.Count == 0)
+            {
+                newLink = null;
+                newLinkQr = null;
+            }
+        }
+        linkBusy = false;
+    }
+
+    private async Task CopyLinkAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", newLink);
+            linkCopied = true;
+        }
+        catch (JSException)
+        {
+            await SelectLinkAsync();
+        }
+    }
+
+    private async Task SelectLinkAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rfScreen.select", linkInput);
+        }
+        catch (JSException)
+        {
+        }
+    }
 
     private async Task OpenScreenAsync()
     {
@@ -5277,6 +5393,7 @@ else
                 else if (RunsTheTable && Table)
                 {
                     <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenOpenHint(Lang)" @onclick="OpenScreenAsync" data-test="vtt-screen-open"><Icon Name="window" /> <span>@UiText.TableScreenOpen(Lang)</span></button>
+                    <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenLinksHint(Lang)" aria-label="@UiText.TableScreenLinks(Lang)" @onclick="OpenLinksAsync" data-test="vtt-screen-links"><Icon Name="link" /></button>
                 }
                 @if (SoundWaiting)
                 {

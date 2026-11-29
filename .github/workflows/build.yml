@@ -1320,6 +1320,18 @@ jobs:
           ts_as=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp/tokens/$tk/move" $json -H "Authorization: Bearer $B" -H "X-Rf-Screen: table" -H "X-Rf-Act-As: $ts_a" -d '{"x":3,"y":1}')
           ts_as_master=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp/tokens/$tk/move" $json -H "Authorization: Bearer $B" -H "X-Rf-Screen: table" -H "X-Rf-Act-As: $ts_b" -d '{"x":3,"y":1}')
           ts_as_elsewhere=$(code -X POST "$api/api/campaigns/$ss_cp/notes" $json -H "Authorization: Bearer $B" -H "X-Rf-Screen: table" -H "X-Rf-Act-As: $ts_a" -d '{"title":"x","text":"x"}')
+          # Another device through a link: no account, only that table (the campaign read, the map), never the links;
+          # revoked, it leads nowhere; a player cannot make one
+          ts_link=$(curl -s -X POST "$api/api/campaigns/$ss_cp/screens" -H "Authorization: Bearer $B")
+          ts_key=$(echo "$ts_link" | jq -r .key)
+          ts_link_player=$(code -X POST "$api/api/campaigns/$ss_cp/screens" -H "Authorization: Bearer $A")
+          ts_target=$(curl -s "$api/api/screens/$ts_key" | jq -r '.campaignId == "'"$ss_cp"'"')
+          ts_key_view=$(curl -s "$api/api/campaigns/$ss_cp/maps/$mp/state" -H "X-Rf-Screen-Key: $ts_key" | jq -c '[.tokens[] | .label]')
+          ts_key_links=$(code "$api/api/campaigns/$ss_cp/screens" -H "X-Rf-Screen-Key: $ts_key")
+          ts_key_other=$(code "$api/api/campaigns" -H "X-Rf-Screen-Key: $ts_key")
+          ts_key_wrong=$(code "$api/api/campaigns/$ss_cp/maps/$mp/state" -H "X-Rf-Screen-Key: nope")
+          ts_revoke=$(code -X DELETE "$api/api/campaigns/$ss_cp/screens/$(echo "$ts_link" | jq -r .id)" -H "Authorization: Bearer $B")
+          ts_after=$(code "$api/api/screens/$ts_key")
           mp_master_move=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp/tokens/$tk/move" $json -H "Authorization: Bearer $B" -d '{"x":3,"y":1}')
           mp_master_state=$(curl -s "$api/api/campaigns/$ss_cp/maps/$mp/state" -H "Authorization: Bearer $B" | jq -c '[.tokens[] | {label, x, hidden}]')
           # A hex map displayed at the table puts the first one away; a player cannot display maps; a token beyond the last hex is refused
@@ -1787,6 +1799,8 @@ jobs:
           sscheck "map shown to the player" "$mp_player_state" '{"shown":true,"tokens":[{"label":"Porta","canMove":false}]}'
           sscheck "table screen: the table as the players see it, from a master only" "$ts_view|$ts_role|$ts_player" '["Porta"]|false|403'
           sscheck "table screen: acting as a player is that player, only a player, only on the table" "$ts_as|$ts_as_master|$ts_as_elsewhere" "$mp_player_move|403|403"
+          sscheck "table screen link: another device sees the table without an account, only that table" "$ts_target|$ts_key_view|$ts_key_links|$ts_key_other|$ts_key_wrong|$ts_link_player" 'true|["Porta"]|403|403|403|404'
+          sscheck "table screen link: revoked, it leads nowhere" "$ts_revoke|$ts_after" '204|404'
           sscheck "player moves a marker" "$mp_player_move" "403"
           sscheck "master moves a marker" "$mp_master_move" "204"
           sscheck "tokens for the master" "$mp_master_state" '[{"label":"Lich","x":5,"hidden":true},{"label":"Porta","x":3,"hidden":false}]'

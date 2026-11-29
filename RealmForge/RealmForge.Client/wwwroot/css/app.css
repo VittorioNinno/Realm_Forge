@@ -27367,3 +27367,58 @@ input[type="number"]:not(.rf-stepper-input):not(.rf-coin-input):not(.rf-hp-amoun
         font-size: 1rem;
     }
 
+/* The devices linked as table screens: the new link with its QR code, the ones in use */
+.rf-screen-link-new {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 140, 0, .35);
+    background-color: rgba(255, 140, 0, .06);
+}
+
+.rf-screen-qr {
+    flex: none;
+    width: 160px;
+    height: 160px;
+    padding: 8px;
+    border-radius: 8px;
+    background-color: #ffffff;
+}
+
+    .rf-screen-qr svg {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+.rf-screen-link-text {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-screen-link-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .rf-screen-link-list li {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 16px;
+        border-radius: 8px;
+        border: 1px solid var(--rf-border-subtle);
+        font-size: .85rem;
+    }
+
