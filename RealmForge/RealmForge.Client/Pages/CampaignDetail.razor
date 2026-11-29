@@ -39,6 +39,8 @@
                     <span>· @UiText.CampaignMembersCount(campaign.Members.Count, Lang)</span>
                 </div>
             </div>
+            @* The dice of the campaign (its shared log) are on the Dice page now *@
+            <a href="@($"dice?campaign={campaign.Id}")" class="btn btn-rf-outline" data-test="campaign-open-dice"><Icon Name="dice" /> @UiText.CampaignTabRolls(Lang)</a>
             <a href="@($"campaigns/{campaign.Id}/vtt")" class="btn @(campaign.Table is null ? "btn-rf-orange" : "btn-rf-outline")" data-test="campaign-open-vtt"><Icon Name="map" /> @UiText.VttTitle(Lang)</a>
         </div>
 
@@ -450,9 +452,6 @@
             case Tab.Map when CampaignRules.RunsTheTable(role):
                 <CampaignMap CampaignId="campaign.Id" Role="role" Characters="campaign.Characters" Members="campaign.Members" />
                 break;
-            case Tab.Rolls:
-                <CampaignRolls CampaignId="campaign.Id" CampaignName="@campaign.Name" Role="role" Characters="campaign.Characters" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" Docked="true" />
-                break;
         }
     }
 </div>
@@ -506,7 +505,7 @@
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Rolls, Content, Notes, Handouts, Shops, Treasure, Progress }
+    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Handouts, Shops, Treasure, Progress }
     private enum Confirm { None, Leave, Delete }
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
@@ -542,7 +541,6 @@
         Tab.Content => UiText.CampaignTabContent(Lang),
         Tab.Encounters => UiText.CampaignTabEncounters(Lang),
         Tab.Sessions => UiText.CampaignTabSessions(Lang),
-        Tab.Rolls => UiText.CampaignTabRolls(Lang),
         Tab.Map => UiText.CampaignTabMaps(Lang),
         Tab.Handouts => UiText.CampaignTabHandouts(Lang),
         Tab.Audio => UiText.CampaignTabAudio(Lang),
@@ -554,7 +552,7 @@
 
     //	Maps, encounters and the audio are the masters' preparation: the players meet them at the virtual tabletop
     private static IEnumerable<Tab> VisibleTabs(CampaignRole role) =>
-        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Rolls, Tab.Content, Tab.Notes }
+        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Content, Tab.Notes }
             .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio));
 
     //	My characters not yet at the table, of the campaign's edition
