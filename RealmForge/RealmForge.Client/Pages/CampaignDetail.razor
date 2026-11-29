@@ -425,6 +425,10 @@
                 <CampaignNotes CampaignId="campaign.Id" Role="role" />
                 break;
 
+            case Tab.Vault when CampaignRules.RunsTheTable(role):
+                <VaultNotes CampaignId="campaign.Id" />
+                break;
+
             case Tab.Audio when CampaignRules.RunsTheTable(role):
                 <CampaignSoundboard CampaignId="campaign.Id" Standalone="true" />
                 break;
@@ -505,7 +509,7 @@
 @code {
     [Parameter] public Guid Id { get; set; }
 
-    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Handouts, Shops, Treasure, Progress }
+    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Vault, Handouts, Shops, Treasure, Progress }
     private enum Confirm { None, Leave, Delete }
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
@@ -547,13 +551,14 @@
         Tab.Shops => UiText.CampaignTabShops(Lang),
         Tab.Treasure => UiText.CampaignTabTreasure(Lang),
         Tab.Progress => UiText.CampaignTabProgress(Lang),
+        Tab.Vault => UiText.CampaignTabVault(Lang),
         _ => UiText.CampaignTabNotes(Lang)
     };
 
-    //	Maps, encounters and the audio are the masters' preparation: the players meet them at the virtual tabletop
+    //	Maps, encounters, the audio and the vault are the masters' preparation: the players meet them at the virtual tabletop
     private static IEnumerable<Tab> VisibleTabs(CampaignRole role) =>
-        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Content, Tab.Notes }
-            .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio));
+        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Content, Tab.Notes, Tab.Vault }
+            .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio && t != Tab.Vault));
 
     //	My characters not yet at the table, of the campaign's edition
     private List<CharacterSummaryDto> Bringable => campaign is null ? new() : myCharacters

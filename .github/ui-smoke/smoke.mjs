@@ -2,6 +2,31 @@
 import { chromium } from 'playwright';
 import { readFileSync, mkdirSync, copyFileSync } from 'node:fs';
 
+// A .zip of text files, stored without compression (the vault uploaded in the smoke run)
+function storedZip(files) {
+  const table = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = (buf) => { let c = 0xffffffff; for (const b of buf) c = table[(c ^ b) & 0xff] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const locals = [], centrals = [];
+  let offset = 0;
+  for (const [name, text] of Object.entries(files)) {
+    const nameBuf = Buffer.from(name, 'utf8'), data = Buffer.from(text, 'utf8'), sum = crc(data);
+    const local = Buffer.alloc(30);
+    local.writeUInt32LE(0x04034b50, 0); local.writeUInt16LE(20, 4); local.writeUInt16LE(0x0800, 6);
+    local.writeUInt32LE(sum, 14); local.writeUInt32LE(data.length, 18); local.writeUInt32LE(data.length, 22); local.writeUInt16LE(nameBuf.length, 26);
+    const central = Buffer.alloc(46);
+    central.writeUInt32LE(0x02014b50, 0); central.writeUInt16LE(20, 4); central.writeUInt16LE(20, 6); central.writeUInt16LE(0x0800, 8);
+    central.writeUInt32LE(sum, 16); central.writeUInt32LE(data.length, 20); central.writeUInt32LE(data.length, 24); central.writeUInt16LE(nameBuf.length, 28);
+    central.writeUInt32LE(offset, 42);
+    locals.push(local, nameBuf, data);
+    centrals.push(central, nameBuf);
+    offset += 30 + nameBuf.length + data.length;
+  }
+  const dir = Buffer.concat(centrals), end = Buffer.alloc(22);
+  const count = Object.keys(files).length;
+  end.writeUInt32LE(0x06054b50, 0); end.writeUInt16LE(count, 8); end.writeUInt16LE(count, 10); end.writeUInt32LE(dir.length, 12); end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, dir, end]);
+}
+
 // Screenshots of the screens changed most often, kept as a CI artifact for a visual review
 mkdirSync('shots', { recursive: true });
 const shot = async (page, name, selector) => {
@@ -1527,6 +1552,35 @@ try {
     standing: (await page.locator('[data-test=faction-standing]').first().innerText()).trim()
   };
   await shot(page, 'campaign-progress', 'main');
+  // The vault of Obsidian notes: a .zip uploaded, a note opened from the folders, its [[link]] followed, the note linking
+  // back listed, back to the first note
+  await page.locator('[data-test=campaign-tab-vault]').click();
+  await page.locator('[data-test=vault-empty]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=vault-upload-zip]').setInputFiles({
+    name: 'Vault.zip', mimeType: 'application/zip',
+    buffer: storedZip({
+      'Vault/Luoghi/Cripta.md': '---\nluogo: Sottosuolo\n---\n# Cripta\n\nIl [[Lich|signore dei morti]] dorme qui. #dungeon\n\n> [!warning] Trappola\n> Il pavimento crolla.',
+      'Vault/PNG/Lich.md': 'Un non morto antico.',
+      'Vault/.obsidian/app.json': '{}'
+    })
+  });
+  await page.locator('[data-test=vault-folder]').first().waitFor({ timeout: 30000 });
+  await page.locator('[data-test=vault-folder]', { hasText: 'Luoghi' }).click();
+  await page.locator('[data-test=vault-file]', { hasText: 'Cripta' }).click();
+  await page.locator('[data-test=vault-note] .rf-callout').waitFor({ timeout: 15000 });
+  const vaultProps = (await page.locator('.rf-vault-props').innerText()).replace(/\s+/g, ' ').trim();
+  await page.locator('[data-test=vault-note] a', { hasText: 'signore dei morti' }).click();
+  await page.waitForFunction(() => document.querySelector('[data-test=vault-note-title]')?.textContent?.trim() === 'Lich', null, { timeout: 15000 });
+  await page.locator('[data-test=vault-backlinks]').waitFor({ timeout: 15000 });
+  const vaultBacklinks = await page.locator('[data-test=vault-backlinks] [class~=rf-vault-hit]').count();
+  await page.locator('[data-test=vault-back]').click();
+  await page.waitForFunction(() => document.querySelector('[data-test=vault-note-title]')?.textContent?.trim() === 'Cripta', null, { timeout: 15000 });
+  const vaultFiles = await page.locator('[data-test=vault-file]').count();
+  await shot(page, 'campaign-vault', 'main');
+  if (vaultProps !== 'luogo Sottosuolo' || vaultBacklinks !== 1 || vaultFiles !== 2) {
+    throw new Error(`unexpected vault: ${JSON.stringify({ vaultProps, vaultBacklinks, vaultFiles })}`);
+  }
+  ok('vault: a .zip of Obsidian notes uploaded (its hidden folder left out), a note with its properties and callout, its [[link]] followed, the note linking back listed, back again');
   // An encounter: three goblins and the party, its difficulty, the fight starts and the turn moves on
   await page.locator('[data-test=campaign-tab-encounters]').click();
   await page.locator('[data-test=encounter-new-name]').fill('Imboscata');
@@ -1882,7 +1936,7 @@ try {
     await shot(mobile, 'phone-vtt-upright-table', null);
     await mobile.locator('[data-test=vtt-drawer-close]').click();
     results.push(`INFO phone table bar: ${JSON.stringify(phoneUi)}`);
-    if (phoneUi.nav !== 1 || phoneUi.railPanels || phoneUi.tiles !== 7 || phoneUi.tokens !== 1 || phoneUi.dice !== 1 || phoneUi.floating !== 0 || phoneUi.table !== 1) throw new Error(`unexpected phone table bar: ${JSON.stringify(phoneUi)}`);
+    if (phoneUi.nav !== 1 || phoneUi.railPanels || phoneUi.tiles !== 8 || phoneUi.tokens !== 1 || phoneUi.dice !== 1 || phoneUi.floating !== 0 || phoneUi.table !== 1) throw new Error(`unexpected phone table bar: ${JSON.stringify(phoneUi)}`);
     await mobile.setViewportSize({ width: 812, height: 375 });
     await mobile.waitForTimeout(1500);
     await shot(mobile, 'phone-vtt-landscape', null);
@@ -1960,7 +2014,7 @@ try {
   await shot(page, 'phone-vtt-table', null);
   await page.setViewportSize({ width: 1280, height: 900 });
   results.push(`INFO vtt: ${JSON.stringify(vttUi)}`);
-  if (vttUi.ruler !== '3 · 4,5 m' || vttUi.displayed !== 1 || vttUi.zoom === '100%' || vttUi.tools !== 19 || vttUi.connection !== 'live' || vttUi.phoneZoom === vttUi.zoom) throw new Error(`unexpected virtual tabletop: ${JSON.stringify(vttUi)}`);
+  if (vttUi.ruler !== '3 · 4,5 m' || vttUi.displayed !== 1 || vttUi.zoom === '100%' || vttUi.tools !== 20 || vttUi.connection !== 'live' || vttUi.phoneZoom === vttUi.zoom) throw new Error(`unexpected virtual tabletop: ${JSON.stringify(vttUi)}`);
   ok('virtual tabletop: the table on the whole window with the map shown to the players, fitted to the screen, the tools on the left, the ruler measuring three cells (4,5 m), the map fitted again on a phone');
   // A sphere of 1 cell (1,5 m) around the hero: its cell and the three around it on the map; a stroke, then erased;
   // a note for the masters

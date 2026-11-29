@@ -1332,6 +1332,20 @@ jobs:
           ts_key_wrong=$(code "$api/api/campaigns/$ss_cp/maps/$mp/state" -H "X-Rf-Screen-Key: nope")
           ts_revoke=$(code -X DELETE "$api/api/campaigns/$ss_cp/screens/$(echo "$ts_link" | jq -r .id)" -H "Authorization: Bearer $B")
           ts_after=$(code "$api/api/screens/$ts_key")
+          # The vault of the campaign (Obsidian notes): uploaded by a master, a note with its links read back, found by its words
+          # and by the notes linking to it; never a player's, never the table screen's, never through a link
+          vt_up=$(curl -s -X POST "$api/api/campaigns/$ss_cp/vault/files" $json -H "Authorization: Bearer $B" -d "$(jq -nc --arg i "${png#data:image/png;base64,}" '{files:[{path:"Luoghi/Cripta.md",text:"# Cripta\nIl [[Lich]] dorme qui. #dungeon"},{path:"PNG/Lich.md",text:"Non morto. Vive nella [[Cripta]]."},{path:"img/mappa.png",base64:$i},{path:".obsidian/app.json",text:"{}"},{path:"../fuori.md",text:"x"}]}')" | jq -c '{notes, images, files: ([.files[].path] | sort)}')
+          vt_note=$(curl -s "$api/api/campaigns/$ss_cp/vault/note?path=PNG%2FLich.md" -H "Authorization: Bearer $B" | jq -r .text)
+          vt_search=$(curl -s "$api/api/campaigns/$ss_cp/vault/search?q=dorme" -H "Authorization: Bearer $B" | jq -c '[.[].path]')
+          vt_back=$(curl -s "$api/api/campaigns/$ss_cp/vault/backlinks?path=PNG%2FLich.md" -H "Authorization: Bearer $B" | jq -c '[.[].path]')
+          vt_image=$(code "$api/api/campaigns/$ss_cp/vault/image?path=img%2Fmappa.png" -H "Authorization: Bearer $B")
+          vt_player=$(code "$api/api/campaigns/$ss_cp/vault" -H "Authorization: Bearer $A")
+          vt_player_up=$(code -X POST "$api/api/campaigns/$ss_cp/vault/files" $json -H "Authorization: Bearer $A" -d '{"files":[{"path":"x.md","text":"x"}]}')
+          vt_screen=$(code "$api/api/campaigns/$ss_cp/vault" -H "Authorization: Bearer $B" -H "X-Rf-Screen: table")
+          vt_link=$(curl -s -X POST "$api/api/campaigns/$ss_cp/screens" -H "Authorization: Bearer $B" | jq -r .key)
+          vt_key=$(code "$api/api/campaigns/$ss_cp/vault" -H "X-Rf-Screen-Key: $vt_link")
+          vt_clear=$(code -X DELETE "$api/api/campaigns/$ss_cp/vault" -H "Authorization: Bearer $B")
+          vt_after=$(curl -s "$api/api/campaigns/$ss_cp/vault" -H "Authorization: Bearer $B" | jq -c '.files | length')
           mp_master_move=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp/tokens/$tk/move" $json -H "Authorization: Bearer $B" -d '{"x":3,"y":1}')
           mp_master_state=$(curl -s "$api/api/campaigns/$ss_cp/maps/$mp/state" -H "Authorization: Bearer $B" | jq -c '[.tokens[] | {label, x, hidden}]')
           # A hex map displayed at the table puts the first one away; a player cannot display maps; a token beyond the last hex is refused
@@ -1801,6 +1815,10 @@ jobs:
           sscheck "table screen: acting as a player is that player, only a player, only on the table" "$ts_as|$ts_as_master|$ts_as_elsewhere" "$mp_player_move|403|403"
           sscheck "table screen link: another device sees the table without an account, only that table" "$ts_target|$ts_key_view|$ts_key_links|$ts_key_other|$ts_key_wrong|$ts_link_player" 'true|["Porta"]|403|403|403|404'
           sscheck "table screen link: revoked, it leads nowhere" "$ts_revoke|$ts_after" '204|404'
+          sscheck "vault: uploaded by a master (hidden folders and paths outside left out)" "$vt_up" '{"notes":2,"images":1,"files":["Luoghi/Cripta.md","PNG/Lich.md","img/mappa.png"]}'
+          sscheck "vault: a note read back, found by its words and by the notes linking to it" "$vt_note|$vt_search|$vt_back|$vt_image" 'Non morto. Vive nella [[Cripta]].|["Luoghi/Cripta.md"]|["Luoghi/Cripta.md"]|200'
+          sscheck "vault: never a player's, the table screen's or a linked device's" "$vt_player|$vt_player_up|$vt_screen|$vt_key" '404|404|404|403'
+          sscheck "vault: removed" "$vt_clear|$vt_after" '204|0'
           sscheck "player moves a marker" "$mp_player_move" "403"
           sscheck "master moves a marker" "$mp_master_move" "204"
           sscheck "tokens for the master" "$mp_master_state" '[{"label":"Lich","x":5,"hidden":true},{"label":"Porta","x":3,"hidden":false}]'

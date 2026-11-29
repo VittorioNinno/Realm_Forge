@@ -532,6 +532,23 @@ namespace RealmForge.Domain.Entities
 	///	A character taking part in the campaign: its masters and co-masters can open and change it.
 	///	</summary>
 	///	<summary>
+	///	A file of the Obsidian vault of a campaign, uploaded by its masters for their own notes: a note (Markdown, its text)
+	///	or a picture the notes show (its bytes). Path is the file's place in the vault ("NPC/Strahd.md").
+	///	</summary>
+	public class CampaignVaultFile
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public string Path { get; set; } = string.Empty;
+		public bool IsNote { get; set; }
+		public string? Text { get; set; }
+		public byte[]? Data { get; set; }
+		public string ContentType { get; set; } = string.Empty;
+		public int Size { get; set; }
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
 	///	A link a master gives to another device (a TV, a tablet at the table) to show the table screen without signing in.
 	///	Only the hash of its key is kept; it works until revoked, or until the table is closed.
 	///	</summary>
