@@ -120,6 +120,15 @@ namespace RealmForge.Client.Localization
 		public static string DiceHiddenShort(LanguageCode lang) => T(lang, "Nascosto", "Hidden");
 		public static string DiceResetShort(LanguageCode lang) => T(lang, "Azzera", "Reset");
 		public static string DiceSynced(LanguageCode lang) => T(lang, "Sincronizzato in tempo reale", "Synced in real time");
+		public static string DiceLocal(LanguageCode lang) => T(lang, "Tiri salvati solo in questo browser", "Rolls kept in this browser only");
+		public static string DiceKeep(LanguageCode lang) => T(lang, "Mantieni i dadi", "Keep the dice");
+		public static string DiceKeepHint(LanguageCode lang) => T(lang,
+			"Dopo il tiro i dadi scelti restano: tira gli stessi quante volte vuoi (ad esempio quattro d6 separati) senza riselezionarli.",
+			"After the roll the dice picked stay: roll the same ones as often as you like (say four separate d6) without picking them again.");
+		public static string DicePageTitle(LanguageCode lang) => T(lang, "Tira i dadi", "Roll the dice");
+		public static string DicePageSubtitle(LanguageCode lang) => T(lang, "Dadi per tutti, anche senza account", "Dice for everyone, even without an account");
+		public static string DiceWhere(LanguageCode lang) => T(lang, "Dove tirare", "Where to roll");
+		public static string DiceFree(LanguageCode lang) => T(lang, "Tiri liberi (solo in questo browser)", "Free rolls (this browser only)");
 		public static string BtnClearAll(LanguageCode lang) => T(lang, "Svuota tutto", "Clear all");
 		public static string CardMinimize(LanguageCode lang) => T(lang, "Riduci", "Minimize");
 		public static string CardExpand(LanguageCode lang) => T(lang, "Espandi", "Expand");

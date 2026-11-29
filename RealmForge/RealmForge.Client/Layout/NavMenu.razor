@@ -35,6 +35,11 @@
                     <span class="sb-icon"><Icon Name="search" Class="rf-nav-icon" /></span>
                     <span class="sb-label">@UiText.SearchTitle(Lang)</span>
                 </NavLink>
+                @* The dice: for everyone, also without an account *@
+                <NavLink class="nav-link sb-item" href="dice" data-tooltip="@UiText.DicePageTitle(Lang)" data-test="nav-dice">
+                    <span class="sb-icon"><Icon Name="dice" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.DicePageTitle(Lang)</span>
+                </NavLink>
                 @* The characters of the signed-in user *@
                 <NavLink class="nav-link sb-item" href="characters" data-tooltip="@UiText.NavCharacters(Lang)" data-test="nav-characters">
                     <span class="sb-icon"><Icon Name="characters" Class="rf-nav-icon" /></span>

@@ -23,6 +23,35 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record CampaignLiveTableDto(Guid CampaignId, string CampaignName, DateTimeOffset OpenedAt, string OpenedBy, bool Mine);
 
+	///	<summary>The Obsidian vault of a campaign: its files (notes and pictures), how big, when last uploaded.</summary>
+	public record VaultIndexDto(List<VaultEntryDto> Files, int Notes, int Images, long Bytes, DateTimeOffset? UpdatedAt);
+
+	public record VaultEntryDto(string Path, bool IsNote, int Size);
+
+	public record VaultNoteDto(string Path, string Text, DateTimeOffset UpdatedAt);
+
+	///	<summary>A note found by a search (a piece of its text around the words) or linking to another.</summary>
+	public record VaultHitDto(string Path, string? Snippet);
+
+	///	<summary>Files of a vault sent together: a note with its Text, a picture with its bytes in Base64.</summary>
+	public class VaultUploadDto
+	{
+		public List<VaultUploadFileDto> Files { get; set; } = new();
+	}
+
+	public class VaultUploadFileDto
+	{
+		public string Path { get; set; } = string.Empty;
+		public string? Text { get; set; }
+		public string? Base64 { get; set; }
+	}
+
+	///	<summary>A device linked as table screen; Key (the link's secret) only when just made, never again.</summary>
+	public record TableScreenLinkDto(Guid Id, DateTimeOffset CreatedAt, string? Key = null);
+
+	///	<summary>Where a table-screen link leads.</summary>
+	public record TableScreenTargetDto(Guid CampaignId, string CampaignName);
+
 	///	<summary>
 	///	An invitation the current user received (accept or decline).
 	///	</summary>

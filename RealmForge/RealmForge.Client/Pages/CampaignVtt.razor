@@ -1,4 +1,5 @@
 ﻿@page "/campaigns/{Id:guid}/vtt"
+@page "/screen/{Key}"
 @using RealmForge.Client.Localization
 @using RealmForge.Client.Services
 @using RealmForge.Shared.Campaigns
@@ -6,8 +7,13 @@
 @using RealmForge.Shared.Enums
 @inject CampaignDataService Campaigns
 @inject LanguageStateService LanguageState
+@implements IDisposable
 
-@* The virtual tabletop of a campaign, on the whole window: the masters show a map and run it, the players play on it *@
+@* The virtual tabletop of a campaign, on the whole window: the masters show a map and run it, the players play on it.
+   ?screen=table: the table screen a master opens for the players round the table (a second monitor, a touch screen):
+   the table as the players see it, every player's character playable on it.
+   /screen/{key}: the same table screen on another device (a TV, a tablet), opened from a link a master made, without
+   signing in *@
 <PageTitle>RealmForge - @UiText.VttTitle(Lang)@(campaign is null ? null : $" · {campaign.Name}")</PageTitle>
 
 @if (loading)
@@ -17,20 +23,38 @@
 else if (campaign is null)
 {
     <div class="rf-account-card text-center my-4" data-test="campaign-missing">
-        <p class="mb-3" style="color: var(--rf-text-secondary);">@UiText.CampaignNotFound(Lang)</p>
+        <p class="mb-3" style="color: var(--rf-text-secondary);">@(Key is { Length: > 0 } ? UiText.TableScreenLinkGone(Lang) : UiText.CampaignNotFound(Lang))</p>
         <a href="campaigns" class="btn btn-rf-outline">@UiText.CampaignsTitle(Lang)</a>
     </div>
 }
 else
 {
-    <CampaignMap CampaignId="campaign.Id" Role="campaign.MyRole" Characters="campaign.Characters" Members="campaign.Members" LiveTable="campaign.Table" Table="true" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="Encounter" />
+    <CampaignMap CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)" />
 }
 
 @code {
     [Parameter] public Guid Id { get; set; }
 
+    //	The key of a link to the table screen, for another device
+    [Parameter] public string? Key { get; set; }
+
     //	?encounter=…: the encounter to start, from its page
     [SupplyParameterFromQuery(Name = "encounter")] public Guid? Encounter { get; set; }
+
+    //	?screen=table: this window is the table screen
+    [SupplyParameterFromQuery(Name = "screen")] public string? ScreenMode { get; set; }
+
+    private bool IsScreen => ScreenMode == "table" || Key is { Length: > 0 };
+
+    //	On the table screen every player's character is played as one's own
+    private IReadOnlyList<CampaignCharacterDto> PartyCharacters
+    {
+        get
+        {
+            var party = campaign!.Members.Where(m => m.Role == CampaignRole.Player).Select(m => m.UserId).ToHashSet();
+            return campaign.Characters.Select(c => party.Contains(c.OwnerId) ? c with { IsMine = true } : c).ToList();
+        }
+    }
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private CampaignDetailDto? campaign;
@@ -38,7 +62,33 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        //	Before the first call: the API answers the table screen as it answers the players
+        TableScreen.Key = Key is { Length: > 0 } ? Key : null;
+        if (TableScreen.Key is { } key)
+        {
+            //	A linked device: the link says which table (nothing, once revoked or the table closed)
+            if (await Campaigns.GetScreenTargetAsync(key) is not { } target)
+            {
+                TableScreen.Key = null;
+                loading = false;
+                return;
+            }
+            Id = target.CampaignId;
+        }
+        TableScreen.CampaignId = IsScreen ? Id : null;
+        TableScreen.ActAs = null;
         campaign = await Campaigns.GetCampaignAsync(Id, Lang);
         loading = false;
+    }
+
+    //	Leaving the page, this window is no longer the table screen
+    public void Dispose()
+    {
+        if (IsScreen)
+        {
+            TableScreen.CampaignId = null;
+            TableScreen.ActAs = null;
+            TableScreen.Key = null;
+        }
     }
 }

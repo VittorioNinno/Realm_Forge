@@ -28,11 +28,61 @@
     {
         <HandoutView Handout="popupHandout" CampaignId="CampaignId" OnClose="() => popupHandout = null" />
     }
-    <div class="rf-vtt-table" @ref="tableElement" data-test="vtt">
+    <div class="rf-vtt-table @(Screen ? "rf-vtt-screen" : null) @(Screen && touchMode ? "rf-vtt-touch" : null)" @ref="tableElement" data-test="vtt" data-screen="@(Screen ? "table" : null)">
         <DiceTray @ref="tray" AutoHideMs="1800" ShowHistory="false" />
         <EquipmentInfoModal Item="groundInfo" OnClose="() => groundInfo = null" />
+        @if (screenLinks is not null)
+        {
+            @* The devices linked as table screens: a new link with its QR code (shown once), the ones in use, revoked one by one *@
+            <div class="rf-modal-backdrop" @onclick="() => screenLinks = null">
+                <div class="rf-modal-dialog rf-screen-links" style="max-width: 520px;" @onclick:stopPropagation="true" data-test="vtt-screen-links-dialog">
+                    <h2 class="h5 mb-2 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);"><Icon Name="link" /> @UiText.TableScreenLinks(Lang)</h2>
+                    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.TableScreenLinksIntro(Lang)</p>
+                    @if (newLink is { } url)
+                    {
+                        <div class="rf-screen-link-new" data-test="vtt-screen-link-new">
+                            @if (newLinkQr is not null)
+                            {
+                                <div class="rf-screen-qr" aria-label="QR">@((MarkupString)newLinkQr)</div>
+                            }
+                            <div class="rf-screen-link-text">
+                                <input class="rf-form-control" readonly value="@url" @onfocus="SelectLinkAsync" @ref="linkInput" data-test="vtt-screen-link-url" />
+                                <button type="button" class="btn btn-sm btn-rf-orange" @onclick="CopyLinkAsync" data-test="vtt-screen-link-copy"><Icon Name="copy" /> @(linkCopied ? UiText.TableScreenLinkCopied(Lang) : UiText.TableScreenLinkCopy(Lang))</button>
+                                <span class="small" style="color: var(--rf-text-muted);">@UiText.TableScreenLinkOnce(Lang)</span>
+                            </div>
+                        </div>
+                    }
+                    <div class="d-flex justify-content-between align-items-center mt-3 mb-2">
+                        <span class="rf-dice-label">@UiText.TableScreenLinksActive(screenLinks.Count, Lang)</span>
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@linkBusy" @onclick="CreateLinkAsync" data-test="vtt-screen-link-create"><Icon Name="plus" /> @UiText.TableScreenLinkCreate(Lang)</button>
+                    </div>
+                    <ul class="rf-screen-link-list">
+                        @foreach (var link in screenLinks)
+                        {
+                            var l = link;
+                            <li data-test="vtt-screen-link">
+                                <span><Icon Name="window" /> @UiText.TableScreenLinkMade(l.CreatedAt, Lang)</span>
+                                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" disabled="@linkBusy" @onclick="() => RevokeLinkAsync(l)" data-test="vtt-screen-link-revoke">@UiText.TableScreenLinkRevoke(Lang)</button>
+                            </li>
+                        }
+                    </ul>
+                    <p class="small mt-2 mb-0" style="color: var(--rf-text-muted);">@UiText.TableScreenLinksEnd(Lang)</p>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => screenLinks = null" data-test="vtt-screen-links-close">@UiText.AchievementNoticeClose(Lang)</button>
+                    </div>
+                </div>
+            </div>
+        }
         <header class="rf-vtt-top">
-            <a href="@BackHref" class="rf-vtt-back" data-test="vtt-back"><Icon Name="left" /> <span>@UiText.VttBack(Lang)</span></a>
+            @if (Screen)
+            {
+                @* The table screen: no way out to the rest of the site, the players' table only *@
+                <span class="rf-vtt-screen-badge" data-test="vtt-screen-badge"><Icon Name="window" /> <span>@UiText.TableScreenName(Lang)</span></span>
+            }
+            else
+            {
+                <a href="@BackHref" class="rf-vtt-back" data-test="vtt-back"><Icon Name="left" /> <span>@UiText.VttBack(Lang)</span></a>
+            }
             @if (RunsTheTable && maps is { Count: > 0 })
             {
                 <div class="rf-vtt-select" data-test="map-select">
@@ -90,6 +140,7 @@
                         <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "encounters" ? "active" : null)" title="@UiText.VttToolEncounters(Lang)" aria-label="@UiText.VttToolEncounters(Lang)" @onclick="@(() => CampaignPanel("encounters"))" data-test="vtt-tool-encounters"><Icon Name="flag" /></button>
                         <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "treasure" ? "active" : null)" title="@UiText.VttToolTreasure(Lang)" aria-label="@UiText.VttToolTreasure(Lang)" @onclick="@(() => CampaignPanel("treasure"))" data-test="vtt-tool-treasure"><Icon Name="gem" /></button>
                         <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "progress" ? "active" : null)" title="@UiText.VttToolProgress(Lang)" aria-label="@UiText.VttToolProgress(Lang)" @onclick="@(() => CampaignPanel("progress"))" data-test="vtt-tool-progress"><Icon Name="clock-history" /></button>
+                        <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "vault" ? "active" : null)" title="@UiText.VttToolVault(Lang)" aria-label="@UiText.VttToolVault(Lang)" @onclick="@(() => CampaignPanel("vault"))" data-test="vtt-tool-vault"><Icon Name="journal-text" /></button>
                     }
                 }
                 <span class="rf-vtt-tools-sep rf-vtt-tool-panel"></span>
@@ -237,6 +288,11 @@
                         case "progress" when RunsTheTable:
                             <div class="rf-vtt-campaign-panel" data-test="vtt-progress">
                                 <CampaignProgress CampaignId="CampaignId" Role="Role" Compact="true" />
+                            </div>
+                            break;
+                        case "vault" when RunsTheTable:
+                            <div class="rf-vtt-campaign-panel" data-test="vtt-vault">
+                                <VaultNotes CampaignId="CampaignId" Compact="true" />
                             </div>
                             break;
                         case "sheet" when SheetToken is { } sheetToken:
@@ -581,7 +637,7 @@ else
 
     //	The tools opened in the side panel, one tab each, until their tab is closed: a tool opened beside another does
     //	not replace it, and a folded panel opens again on the tool asked
-    private static readonly string[] ToolPanels = { "tokens", "handouts", "sounds", "clock", "encounters", "treasure", "progress" };
+    private static readonly string[] ToolPanels = { "tokens", "handouts", "sounds", "clock", "encounters", "treasure", "progress", "vault" };
     private readonly List<string> openTools = new();
 
     private static bool IsToolPanel(string name) => ToolPanels.Contains(name);
@@ -626,6 +682,7 @@ else
         "clock" => UiText.VttClock(Lang),
         "encounters" => UiText.VttToolEncounters(Lang),
         "treasure" => UiText.VttToolTreasure(Lang),
+        "vault" => UiText.VttToolVault(Lang),
         _ => UiText.VttToolProgress(Lang)
     };
 
@@ -637,6 +694,7 @@ else
         "clock" => "hourglass-split",
         "encounters" => "flag",
         "treasure" => "gem",
+        "vault" => "journal-text",
         _ => "clock-history"
     };
 
@@ -743,6 +801,139 @@ else
     private static string N(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
 
     private CampaignCharacterDto? CharacterOf(MapTokenDto t) => t.CharacterId is { } id ? Characters.FirstOrDefault(c => c.Character.Id == id) : null;
+
+    // ===== The table screen: a second window of the master's table, for the players round it =====
+
+    //	This window is the table screen (opened by a master): the table as the players see it, every player acting on it
+    [Parameter] public bool Screen { get; set; }
+
+    //	Bigger targets for the fingers (a touch screen at the table); kept by this browser
+    private bool touchMode;
+
+    private HashSet<string> Party => Members.Where(m => m.Role == CampaignRole.Player).Select(m => m.UserId).ToHashSet();
+
+    //	The player a token belongs to: its character's, or the one a master gave it to
+    private string? PlayerOf(MapTokenDto t)
+    {
+        var party = Party;
+        return CharacterOf(t) is { } c && party.Contains(c.OwnerId) ? c.OwnerId : t.ControlledBy?.FirstOrDefault(party.Contains);
+    }
+
+    //	What is done next on the table screen is done by the player of this token (nothing changes for a token of nobody's)
+    private void ActFor(MapTokenDto? t)
+    {
+        if (Screen && t is not null && PlayerOf(t) is { } player)
+        {
+            TableScreen.ActAs = player;
+        }
+    }
+
+    private string? ActingName => Screen && TableScreen.ActAs is { } id ? Members.FirstOrDefault(m => m.UserId == id)?.Name : null;
+
+    // The devices linked as table screens (a TV, a tablet): links made, shown once with their QR code, revoked
+    private List<TableScreenLinkDto>? screenLinks;
+    private string? newLink;
+    private string? newLinkQr;
+    private bool linkBusy;
+    private bool linkCopied;
+    private ElementReference linkInput;
+
+    private async Task OpenLinksAsync()
+    {
+        newLink = null;
+        newLinkQr = null;
+        screenLinks = await Campaigns.GetScreensAsync(CampaignId) ?? new();
+    }
+
+    private async Task CreateLinkAsync()
+    {
+        linkBusy = true;
+        linkCopied = false;
+        if (await Campaigns.CreateScreenAsync(CampaignId) is { Key: { } key })
+        {
+            newLink = Navigation.ToAbsoluteUri($"screen/{key}").ToString();
+            try
+            {
+                newLinkQr = await JS.InvokeAsync<string>("rfQr.svg", newLink);
+            }
+            catch (JSException)
+            {
+                newLinkQr = null;
+            }
+            screenLinks = await Campaigns.GetScreensAsync(CampaignId) ?? screenLinks;
+        }
+        linkBusy = false;
+    }
+
+    private async Task RevokeLinkAsync(TableScreenLinkDto link)
+    {
+        linkBusy = true;
+        if (await Campaigns.RevokeScreenAsync(CampaignId, link.Id))
+        {
+            screenLinks?.RemoveAll(l => l.Id == link.Id);
+            if (screenLinks?.Count == 0)
+            {
+                newLink = null;
+                newLinkQr = null;
+            }
+        }
+        linkBusy = false;
+    }
+
+    private async Task CopyLinkAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", newLink);
+            linkCopied = true;
+        }
+        catch (JSException)
+        {
+            await SelectLinkAsync();
+        }
+    }
+
+    private async Task SelectLinkAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rfScreen.select", linkInput);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task OpenScreenAsync()
+    {
+        //	Its own window, to drag to the second monitor (a popup, so the browser gives it no tabs or address bar)
+        await JS.InvokeVoidAsync("open", Navigation.ToAbsoluteUri($"campaigns/{CampaignId}/vtt?screen=table").ToString(), $"rf-table-screen-{CampaignId:N}", "popup=yes,width=1280,height=800");
+    }
+
+    private async Task ToggleTouchAsync()
+    {
+        touchMode = !touchMode;
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", "rf-table-screen-touch", touchMode ? "1" : "0");
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    private async Task LoadTouchAsync()
+    {
+        try
+        {
+            //	Chosen before, or a screen that only knows fingers
+            touchMode = await JS.InvokeAsync<string?>("localStorage.getItem", "rf-table-screen-touch") is { } saved ? saved == "1" : await JS.InvokeAsync<bool>("rfScreen.touchOnly");
+        }
+        catch (JSException)
+        {
+            touchMode = false;
+        }
+    }
 
     private string? PortraitOf(MapTokenDto t) =>
         t.Portrait ?? CharacterOf(t)?.Character.Portrait ?? (t.ImageId is { } imageId ? Images.FileUrl(imageId) : null);
@@ -4040,6 +4231,11 @@ else
         {
             await LoadLayoutAsync();
             await WatchPhoneAsync();
+            if (Screen)
+            {
+                await LoadTouchAsync();
+                StateHasChanged();
+            }
         }
         await BloomAreasAsync();
         //	The turn that just came is brought into view in a long order
@@ -4230,6 +4426,7 @@ else
             return;
         }
         infoToken = Guid.TryParse(id, out var tokenId) && infoToken != tokenId ? tokenId : null;
+        ActFor(InfoToken);
         toolTab = null;
         moreDock = false;
         hpAmount = null;
@@ -4298,6 +4495,7 @@ else
             return;
         }
         var (col, row) = MapGeometry.Nearest(gridType, grid, offsetX, offsetY, x, y, t.Size);
+        ActFor(t);
         await MoveToAsync(t, col, row);
     }
 
@@ -4555,7 +4753,14 @@ else
 
     private void ApplyCombat(MapCombatDto? fight)
     {
+        var turn = combat?.CurrentId;
         combat = fight;
+        //	On the table screen the player whose turn it is acts
+        if (Screen && fight?.CurrentId is { } current && current != turn
+            && fight.Order.FirstOrDefault(c => c.Id == current)?.TokenId is { } turnToken)
+        {
+            ActFor(tokens.FirstOrDefault(k => k.Id == turnToken));
+        }
     }
 
     private async Task LoadEncountersAsync()
@@ -5184,6 +5389,20 @@ else
     //	computer; on a phone in a panel of their own
     private RenderFragment TopActions => __builder =>
     {
+                @if (Screen)
+                {
+                    @if (ActingName is { } acting)
+                    {
+                        <span class="rf-vtt-screen-actor" title="@UiText.TableScreenActingHint(Lang)" data-test="vtt-screen-actor"><Icon Name="person" /> <span>@UiText.TableScreenActing(acting, Lang)</span></span>
+                    }
+                    <button type="button" class="rf-vtt-clock @(touchMode ? "on" : null)" aria-pressed="@(touchMode ? "true" : "false")" title="@UiText.TableScreenTouchHint(Lang)" @onclick="ToggleTouchAsync" data-test="vtt-screen-touch"><Icon Name="hand-index" /> <span>@UiText.TableScreenTouch(Lang)</span></button>
+                    <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenFullscreen(Lang)" aria-label="@UiText.TableScreenFullscreen(Lang)" @onclick="FullscreenAsync" data-test="vtt-screen-fullscreen"><Icon Name="fullscreen" /></button>
+                }
+                else if (RunsTheTable && Table)
+                {
+                    <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenOpenHint(Lang)" @onclick="OpenScreenAsync" data-test="vtt-screen-open"><Icon Name="window" /> <span>@UiText.TableScreenOpen(Lang)</span></button>
+                    <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenLinksHint(Lang)" aria-label="@UiText.TableScreenLinks(Lang)" @onclick="OpenLinksAsync" data-test="vtt-screen-links"><Icon Name="link" /></button>
+                }
                 @if (SoundWaiting)
                 {
                     <button type="button" class="rf-vtt-clock rf-vtt-sound-unlock" @onclick="UnlockSoundAsync" data-test="vtt-sound-unlock"><Icon Name="volume-up" /> <span>@UiText.SoundUnlock(Lang)</span></button>
@@ -5261,7 +5480,7 @@ else
     private RenderFragment PanelsHub => __builder =>
     {
         <div class="rf-vtt-mhub" data-test="vtt-mhub">
-            @foreach (var name in new[] { "tokens", "handouts", "sounds", "encounters", "treasure", "progress", "clock" })
+            @foreach (var name in new[] { "tokens", "handouts", "sounds", "encounters", "treasure", "progress", "vault", "clock" })
             {
                 var n = name;
                 <button type="button" class="rf-vtt-mhub-tile" @onclick="() => CampaignPanel(n)" data-test="vtt-mhub-tile" data-tool="@n">
