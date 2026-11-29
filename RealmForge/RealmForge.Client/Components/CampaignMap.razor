@@ -140,6 +140,7 @@
                         <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "encounters" ? "active" : null)" title="@UiText.VttToolEncounters(Lang)" aria-label="@UiText.VttToolEncounters(Lang)" @onclick="@(() => CampaignPanel("encounters"))" data-test="vtt-tool-encounters"><Icon Name="flag" /></button>
                         <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "treasure" ? "active" : null)" title="@UiText.VttToolTreasure(Lang)" aria-label="@UiText.VttToolTreasure(Lang)" @onclick="@(() => CampaignPanel("treasure"))" data-test="vtt-tool-treasure"><Icon Name="gem" /></button>
                         <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "progress" ? "active" : null)" title="@UiText.VttToolProgress(Lang)" aria-label="@UiText.VttToolProgress(Lang)" @onclick="@(() => CampaignPanel("progress"))" data-test="vtt-tool-progress"><Icon Name="clock-history" /></button>
+                        <button type="button" class="rf-vtt-tool rf-vtt-tool-panel @(panel == "vault" ? "active" : null)" title="@UiText.VttToolVault(Lang)" aria-label="@UiText.VttToolVault(Lang)" @onclick="@(() => CampaignPanel("vault"))" data-test="vtt-tool-vault"><Icon Name="journal-text" /></button>
                     }
                 }
                 <span class="rf-vtt-tools-sep rf-vtt-tool-panel"></span>
@@ -287,6 +288,11 @@
                         case "progress" when RunsTheTable:
                             <div class="rf-vtt-campaign-panel" data-test="vtt-progress">
                                 <CampaignProgress CampaignId="CampaignId" Role="Role" Compact="true" />
+                            </div>
+                            break;
+                        case "vault" when RunsTheTable:
+                            <div class="rf-vtt-campaign-panel" data-test="vtt-vault">
+                                <VaultNotes CampaignId="CampaignId" Compact="true" />
                             </div>
                             break;
                         case "sheet" when SheetToken is { } sheetToken:
@@ -631,7 +637,7 @@ else
 
     //	The tools opened in the side panel, one tab each, until their tab is closed: a tool opened beside another does
     //	not replace it, and a folded panel opens again on the tool asked
-    private static readonly string[] ToolPanels = { "tokens", "handouts", "sounds", "clock", "encounters", "treasure", "progress" };
+    private static readonly string[] ToolPanels = { "tokens", "handouts", "sounds", "clock", "encounters", "treasure", "progress", "vault" };
     private readonly List<string> openTools = new();
 
     private static bool IsToolPanel(string name) => ToolPanels.Contains(name);
@@ -676,6 +682,7 @@ else
         "clock" => UiText.VttClock(Lang),
         "encounters" => UiText.VttToolEncounters(Lang),
         "treasure" => UiText.VttToolTreasure(Lang),
+        "vault" => UiText.VttToolVault(Lang),
         _ => UiText.VttToolProgress(Lang)
     };
 
@@ -687,6 +694,7 @@ else
         "clock" => "hourglass-split",
         "encounters" => "flag",
         "treasure" => "gem",
+        "vault" => "journal-text",
         _ => "clock-history"
     };
 
@@ -5472,7 +5480,7 @@ else
     private RenderFragment PanelsHub => __builder =>
     {
         <div class="rf-vtt-mhub" data-test="vtt-mhub">
-            @foreach (var name in new[] { "tokens", "handouts", "sounds", "encounters", "treasure", "progress", "clock" })
+            @foreach (var name in new[] { "tokens", "handouts", "sounds", "encounters", "treasure", "progress", "vault", "clock" })
             {
                 var n = name;
                 <button type="button" class="rf-vtt-mhub-tile" @onclick="() => CampaignPanel(n)" data-test="vtt-mhub-tile" data-tool="@n">

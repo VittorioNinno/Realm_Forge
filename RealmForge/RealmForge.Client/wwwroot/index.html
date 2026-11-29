@@ -213,6 +213,64 @@
                 }
             };
         })();
+        // The Obsidian vault of a campaign: a folder picked and read in batches (its notes as text, its pictures in Base64,
+        // nothing hidden like .obsidian), and the links of a note followed by the page instead of the browser
+        window.rfVault = {
+            pickFolder: (dotnet) => new Promise((resolve) => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.multiple = true;
+                input.webkitdirectory = true;
+                input.onchange = async () => {
+                    const pictures = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+                    const files = [...input.files]
+                        .map((f) => ({ f, path: (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name }))
+                        .filter(({ f, path }) => !path.split('/').some((p) => p.startsWith('.'))
+                            && ((/\.md$/i.test(path) && f.size <= 1048576) || (pictures.test(path) && f.size <= 4194304)));
+                    let batch = [], bytes = 0, done = 0;
+                    const send = async () => {
+                        if (batch.length === 0) return true;
+                        const ok = await dotnet.invokeMethodAsync('UploadBatch', batch, done, files.length);
+                        batch = []; bytes = 0;
+                        return ok;
+                    };
+                    for (const { f, path } of files) {
+                        if (/\.md$/i.test(path)) {
+                            batch.push({ path, text: await f.text(), base64: null });
+                        } else {
+                            const data = new Uint8Array(await f.arrayBuffer());
+                            let binary = '';
+                            for (let i = 0; i < data.length; i += 0x8000) binary += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
+                            batch.push({ path, text: null, base64: btoa(binary) });
+                        }
+                        done++;
+                        bytes += f.size * (/\.md$/i.test(path) ? 1 : 1.37);
+                        if (bytes > 6000000 || batch.length >= 200) { if (!(await send())) { resolve(-1); return; } }
+                    }
+                    resolve((await send()) ? files.length : -1);
+                };
+                input.addEventListener('cancel', () => resolve(0));
+                input.click();
+            }),
+            wire: (element, dotnet) => {
+                if (!element || element.rfVaultWired) return;
+                element.rfVaultWired = true;
+                element.addEventListener('click', (e) => {
+                    const a = e.target.closest('a[href^="#vault"], a[href^="#tag:"]');
+                    if (!a || !element.contains(a)) return;
+                    e.preventDefault();
+                    dotnet.invokeMethodAsync('Follow', decodeURIComponent(a.getAttribute('href').slice(1)));
+                });
+            },
+            // The heading of a note: its text in the page (headings get an id from their text)
+            scrollTo: (element, heading) => {
+                if (!element) return;
+                const want = (heading || '').trim().toLowerCase();
+                const found = [...element.querySelectorAll('h1,h2,h3,h4,h5,h6')].find((h) => h.textContent.trim().toLowerCase() === want);
+                (found || element).scrollIntoView({ block: 'start', behavior: 'smooth' });
+            }
+        };
+
         window.rfScreen = {
             select: (input) => { if (input) { input.focus(); input.select(); } },
             touchOnly: () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches
