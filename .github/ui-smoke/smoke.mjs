@@ -1936,7 +1936,7 @@ try {
     await shot(mobile, 'phone-vtt-upright-table', null);
     await mobile.locator('[data-test=vtt-drawer-close]').click();
     results.push(`INFO phone table bar: ${JSON.stringify(phoneUi)}`);
-    if (phoneUi.nav !== 1 || phoneUi.railPanels || phoneUi.tiles !== 7 || phoneUi.tokens !== 1 || phoneUi.dice !== 1 || phoneUi.floating !== 0 || phoneUi.table !== 1) throw new Error(`unexpected phone table bar: ${JSON.stringify(phoneUi)}`);
+    if (phoneUi.nav !== 1 || phoneUi.railPanels || phoneUi.tiles !== 8 || phoneUi.tokens !== 1 || phoneUi.dice !== 1 || phoneUi.floating !== 0 || phoneUi.table !== 1) throw new Error(`unexpected phone table bar: ${JSON.stringify(phoneUi)}`);
     await mobile.setViewportSize({ width: 812, height: 375 });
     await mobile.waitForTimeout(1500);
     await shot(mobile, 'phone-vtt-landscape', null);
