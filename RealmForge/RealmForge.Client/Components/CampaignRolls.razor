@@ -17,8 +17,16 @@
    Without a campaign (CampaignId empty: the free dice of the Dice page, also without an account) the rolls are made
    here and kept in this browser only. "Keep the dice" leaves the dice picked for the next roll, to roll them again
    and again *@
-<section class="rf-dice-table @(Compact ? "compact" : null) @(Cards ? "floating" : null) @(Docked ? "docked" : null) @(Pinned ? "pinned" : null) @(Minimized ? "minimized" : null) part-@Part" data-test="campaign-rolls">
-    @if (!Compact)
+<section class="rf-dice-table @(Compact ? "compact" : null) @(Cards ? "floating" : null) @(Docked ? "docked" : null) @(Pinned ? "pinned" : null) @(Minimized ? "minimized" : null) @(Docked ? "tab-" + mobileTab : null) part-@Part" data-test="campaign-rolls">
+    @if (Docked)
+    {
+        @* On a phone the console and the history take turns *@
+        <div class="rf-dice-mtabs" role="tablist">
+            <button type="button" role="tab" aria-selected="@(mobileTab == "console" ? "true" : "false")" class="@(mobileTab == "console" ? "active" : null)" @onclick="@(() => mobileTab = "console")" data-test="dice-tab-console">@UiText.DiceConsole(Lang)</button>
+            <button type="button" role="tab" aria-selected="@(mobileTab == "log" ? "true" : "false")" class="@(mobileTab == "log" ? "active" : null)" @onclick="@(() => mobileTab = "log")" data-test="dice-tab-log">@UiText.DiceHistoryTab(rolls?.Count ?? 0, Lang)</button>
+        </div>
+    }
+    else if (!Compact)
     {
         <p class="rf-dice-lead">@UiText.RollsHint(Lang)</p>
     }
@@ -30,7 +38,11 @@
             <div class="rf-dice-console-head">
                 <span class="rf-dice-kicker">@UiText.DiceConsole(Lang)</span>
                 <div class="rf-dice-head-actions">
-                    @if (!Minimized)
+                    @if (Docked)
+                    {
+                        @ModStepper
+                    }
+                    else if (!Minimized)
                     {
                         <button type="button" class="rf-dice-reset" @onclick="ResetPool" data-test="roll-reset">@UiText.DiceReset(Lang)</button>
                     }
@@ -68,15 +80,13 @@
             </div>
 
             <div class="rf-dice-tray-pick">
-                <div class="rf-dice-pick-head">
-                    <span class="rf-dice-label">@UiText.DicePick(Lang)</span>
-                    <div class="rf-dice-mod" aria-label="@UiText.DiceModifier(Lang)">
-                        <span>@UiText.DiceModifierShort(Lang)</span>
-                        <button type="button" @onclick="() => SetModifier(modifier - 1)" aria-label="−1">−</button>
-                        <strong data-test="roll-modifier">@CharacterMath.FormatModifier(modifier)</strong>
-                        <button type="button" @onclick="() => SetModifier(modifier + 1)" aria-label="+1">+</button>
+                @if (!Docked)
+                {
+                    <div class="rf-dice-pick-head">
+                        <span class="rf-dice-label">@UiText.DicePick(Lang)</span>
+                        @ModStepper
                     </div>
-                </div>
+                }
                 @if (Cards)
                 {
                     @* Four big dice above, three below *@
@@ -113,6 +123,12 @@
                 </div>
             </div>
 
+            @if (Docked)
+            {
+                @DockedFormula
+            }
+            else
+            {
             <div class="rf-dice-formula">
                 <div class="rf-dice-formula-row">
                 <label class="rf-dice-field">
@@ -152,6 +168,7 @@
                 </div>
             </div>
             }
+            }
         </aside>
         }
 
@@ -161,10 +178,14 @@
             <div class="rf-dice-log-head">
                 <div class="d-flex flex-column gap-2 flex-grow-1" style="min-width: 0; flex-basis: 320px;">
                     <div class="rf-dice-console-head">
-                        <span class="rf-dice-kicker">@UiText.DiceLogTitle(Lang)</span>
+                        <span class="rf-dice-kicker">@(Local ? UiText.DiceLogTitleLocal(Lang) : UiText.DiceLogTitle(Lang))</span>
                         @if (Floating || Pinned)
                         {
                             <div class="rf-dice-head-actions">@WindowButtons</div>
+                        }
+                        else if (Docked && (SessionRules.CanClearRolls(Role) || Local) && rolls is { Count: > 0 })
+                        {
+                            <button type="button" class="rf-dice-clear quiet" @onclick="() => clearing = true" data-test="rolls-clear">@UiText.DiceClearHistory(Lang)</button>
                         }
                     </div>
                     @if (!Minimized)
@@ -193,7 +214,28 @@
             }
             else if (rolls.Count == 0)
             {
-                <div class="rf-dice-empty" data-test="rolls-empty">@UiText.RollsEmpty(Lang)</div>
+                @if (Docked)
+                {
+                    <div class="rf-dice-empty big" data-test="rolls-empty">
+                        <span class="rf-dice-empty-ico"><svg viewBox="0 0 24 24" aria-hidden="true">@DieShape(20)</svg></span>
+                        <h4>@UiText.RollsEmpty(Lang)</h4>
+                        <p>@UiText.DiceEmptyHint(Lang)</p>
+                        <span class="rf-dice-synced">
+                            @if (Local)
+                            {
+                                <Icon Name="lock" /> @UiText.DiceLocal(Lang)
+                            }
+                            else
+                            {
+                                <span class="rf-live-dot"></span> @UiText.DiceSynced(Lang)
+                            }
+                        </span>
+                    </div>
+                }
+                else
+                {
+                    <div class="rf-dice-empty" data-test="rolls-empty">@UiText.RollsEmpty(Lang)</div>
+                }
             }
             else
             {
@@ -256,7 +298,14 @@
                                     }
                                     @if (r.IsMine && DiceNotation.TryParse(r.Expression, out _))
                                     {
-                                        <button type="button" disabled="@rolling" @onclick="() => RerollAsync(r)" data-test="roll-again">@UiText.DiceReroll(Lang)</button>
+                                        <button type="button" class="@(Docked ? "icon" : null)" disabled="@rolling" title="@UiText.DiceReroll(Lang)" aria-label="@UiText.DiceReroll(Lang)" @onclick="() => RerollAsync(r)" data-test="roll-again">@if (Docked)
+                                        {
+                                            <Icon Name="arrow-clockwise" />
+                                        }
+                                        else
+                                        {
+                                            @UiText.DiceReroll(Lang)
+                                        }</button>
                                     }
                                 </div>
                                 <div class="rf-dice-card-total @(outcome)" data-test="roll-total">@r.Total</div>
@@ -265,7 +314,7 @@
                     }
                 </ol>
             }
-            @if (Cards && !Minimized)
+            @if (Cards && !Minimized && !(Docked && rolls is not { Count: > 0 }))
             {
                 <div class="rf-dice-log-foot">
                     @if (Local)
@@ -283,7 +332,7 @@
                             <button type="button" class="rf-dice-clear" disabled="@exporting" title="@UiText.ExportCsvHint(Lang)" @onclick="@(() => ExportAsync("csv"))" data-test="rolls-export-csv"><Icon Name="download" /> .csv</button>
                         </span>
                     }
-                    @if ((SessionRules.CanClearRolls(Role) || Local) && rolls is { Count: > 0 })
+                    @if (!Docked && (SessionRules.CanClearRolls(Role) || Local) && rolls is { Count: > 0 })
                     {
                         <button type="button" class="rf-dice-clear" @onclick="() => clearing = true" data-test="rolls-clear">@UiText.BtnClearAll(Lang)</button>
                     }
@@ -380,6 +429,70 @@
             <button type="button" class="rf-dice-win" title="@(Minimized ? UiText.CardExpand(Lang) : UiText.CardMinimize(Lang))" aria-label="@(Minimized ? UiText.CardExpand(Lang) : UiText.CardMinimize(Lang))" @onclick="() => OnMinimize.InvokeAsync()" data-test="@($"rolls-{Part}-minimize")"><Icon Name="@(Minimized ? "up" : "dash")" /></button>
             <button type="button" class="rf-dice-win" title="@UiText.TokenClose(Lang)" aria-label="@UiText.TokenClose(Lang)" @onclick="() => OnClose.InvokeAsync()" data-test="@($"rolls-{Part}-close")"><Icon Name="close" /></button>
         }
+    };
+
+    //	On the Dice page: which of the two a phone shows
+    private string mobileTab = "console";
+    private readonly string formulaId = "rf-dice-formula-" + Guid.NewGuid().ToString("N")[..8];
+
+    private RenderFragment ModStepper => __builder =>
+    {
+        <div class="rf-dice-mod" aria-label="@UiText.DiceModifier(Lang)">
+            <span>@UiText.DiceModifierShort(Lang)</span>
+            <button type="button" @onclick="() => SetModifier(modifier - 1)" aria-label="−1">−</button>
+            <strong data-test="roll-modifier">@CharacterMath.FormatModifier(modifier)</strong>
+            <button type="button" @onclick="() => SetModifier(modifier + 1)" aria-label="+1">+</button>
+        </div>
+    };
+
+    //	The Dice page: what for (with the quick reasons on one line), then the formula with "keep the dice" beside its name,
+    //	the last roll (on a phone, a tap away from the history) and the reset icon beside the roll button
+    private RenderFragment DockedFormula => __builder =>
+    {
+        <div class="rf-dice-formula">
+            <label class="rf-dice-field">
+                <span class="rf-dice-label">@UiText.RollLabel(Lang)</span>
+                <input class="rf-form-control" maxlength="120" placeholder="@UiText.DiceReasonHint(Lang)" @bind="label" @bind:event="oninput" @onkeydown="OnKeyAsync" data-test="roll-label" />
+            </label>
+            <div class="rf-dice-reasons">
+                @foreach (var reason in UiText.DiceQuickReasons(Lang))
+                {
+                    var r = reason;
+                    <button type="button" @onclick="() => label = r">@r</button>
+                }
+            </div>
+            <div class="rf-dice-field">
+                <div class="rf-dice-formula-head">
+                    <label class="rf-dice-label mb-0" for="@formulaId">@UiText.DiceFormula(Lang)</label>
+                    <label class="rf-dice-keep" title="@UiText.DiceKeepHint(Lang)">
+                        <input type="checkbox" checked="@keepDice" @onchange="KeepDiceAsync" data-test="roll-keep" />
+                        <span>@UiText.DiceKeep(Lang)</span>
+                    </label>
+                </div>
+                <input id="@formulaId" class="rf-form-control rf-dice-formula-input" maxlength="80" placeholder="1d20+5" @bind="expression" @bind:event="oninput"
+                       @onkeydown="OnKeyAsync" aria-invalid="@(invalid ? "true" : null)" data-test="roll-expression" />
+                @if (invalid)
+                {
+                    <div class="small text-warning" data-test="roll-invalid">@UiText.RollInvalid(Lang)</div>
+                }
+            </div>
+            @if (rolls?.FirstOrDefault(x => x.IsMine) is { } last)
+            {
+                var outcome = Outcome(last);
+                <button type="button" class="rf-dice-last" @onclick="@(() => mobileTab = "log")" data-test="dice-last">
+                    <span>@UiText.DiceLastRoll(Lang)</span>
+                    <strong class="@outcome">@last.Total</strong>
+                    <span class="rf-dice-last-what">@last.Label · @UiText.RollTime(last.CreatedAt, Lang)</span>
+                </button>
+            }
+            <div class="rf-dice-cta">
+                <button type="button" class="rf-dice-cta-icon" title="@UiText.DiceReset(Lang)" aria-label="@UiText.DiceReset(Lang)" @onclick="ResetPool" data-test="roll-reset"><Icon Name="arrow-counterclockwise" /></button>
+                <button type="button" class="rf-dice-go @(hidden ? "secret" : null)" disabled="@(rolling || string.IsNullOrWhiteSpace(expression))" @onclick="() => RollAsync(expression)" data-test="roll-go">
+                    <Icon Name="dice" />
+                    <span>@UiText.DiceRollButton(expression.Trim(), hidden, Lang)</span>
+                </button>
+            </div>
+        </div>
     };
 
     private RenderFragment DieButton(int die) => __builder =>
