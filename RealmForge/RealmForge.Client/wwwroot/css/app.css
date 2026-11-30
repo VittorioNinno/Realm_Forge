@@ -19219,9 +19219,10 @@ button.rf-qs-spell {
     border-bottom: 1px solid #1f1f1f;
 }
 
-.rf-dice-table.floating.docked .rf-dice-log-head {
+.rf-dice-table.floating.docked .rf-dice-log-head .rf-dice-console-head {
     flex-wrap: nowrap;
-    align-items: flex-start;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #1f1f1f;
 }
 
 .rf-dice-table.floating.docked .rf-dice-mod button {
@@ -19275,9 +19276,13 @@ button.rf-qs-spell {
     }
 
     .rf-dice-table.floating.docked .rf-dice-reasons button {
-        flex: 1 0 auto;
+        flex: 1 1 auto;
+        min-width: 0;
         min-height: 24px;
-        padding: 0 8px;
+        overflow: hidden;
+        padding: 0 4px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
         border-radius: 6px;
         border-color: #282828;
         background-color: #151515;

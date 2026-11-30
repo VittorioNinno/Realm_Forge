@@ -183,6 +183,10 @@
                         {
                             <div class="rf-dice-head-actions">@WindowButtons</div>
                         }
+                        else if (Docked && (SessionRules.CanClearRolls(Role) || Local) && rolls is { Count: > 0 })
+                        {
+                            <button type="button" class="rf-dice-clear quiet" @onclick="() => clearing = true" data-test="rolls-clear">@UiText.DiceClearHistory(Lang)</button>
+                        }
                     </div>
                     @if (!Minimized)
                     {
@@ -195,9 +199,9 @@
                     </div>
                     }
                 </div>
-                @if ((!Cards || Docked) && (SessionRules.CanClearRolls(Role) || Local) && rolls is { Count: > 0 })
+                @if (!Cards && (SessionRules.CanClearRolls(Role) || Local) && rolls is { Count: > 0 })
                 {
-                    <button type="button" class="rf-dice-clear @(Docked ? "quiet" : null)" @onclick="() => clearing = true" data-test="rolls-clear">@(Docked ? UiText.DiceClearHistory(Lang) : UiText.BtnClearRolls(Lang))</button>
+                    <button type="button" class="rf-dice-clear" @onclick="() => clearing = true" data-test="rolls-clear">@UiText.BtnClearRolls(Lang)</button>
                 }
             </div>
 
