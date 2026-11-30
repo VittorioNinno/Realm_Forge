@@ -543,6 +543,8 @@
     //	What a shop sells, its prices and the masters' row to add more (in its card, and on the right of the editor)
     private RenderFragment ShopItems(CampaignShopDto shop) => __builder =>
     {
+        //	The shops are listed only once loaded: the buyers are known here
+        var buyers = data?.Buyers ?? new List<ShopBuyerDto>();
         @if (shop.Items.Count == 0)
         {
             <div class="small" style="color: var(--rf-text-muted);">@UiText.ShopEmpty(Lang)</div>
@@ -609,7 +611,7 @@
                                         <span class="small">@UiText.ShopListPrice(EquipmentTerms.FormatCost(item.ListPrice, Lang), Lang)</span>
                                     }
                                 </span>
-                                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || item.Stock == 0 || data.Buyers.Count == 0)" @onclick="() => StartBuy(shop, item)" data-test="shop-buy">
+                                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || item.Stock == 0 || buyers.Count == 0)" @onclick="() => StartBuy(shop, item)" data-test="shop-buy">
                                     <Icon Name="cart-plus" /> @UiText.ShopBuy(Lang)
                                 </button>
                             </span>
@@ -617,12 +619,12 @@
                         @if (buying is { } b && b.Item.Id == item.Id)
                         {
                             <div class="rf-shop-buy" data-test="shop-buy-panel">
-                                @if (data.Buyers.Count > 1)
+                                @if (buyers.Count > 1)
                                 {
                                     <label class="rf-shop-mini">
                                         <span>@UiText.ShopBuyFor(Lang)</span>
                                         <select class="rf-form-control" @onchange="PickBuyer" data-test="shop-buy-character">
-                                            @foreach (var c in data.Buyers)
+                                            @foreach (var c in buyers)
                                             {
                                                 <option value="@c.CharacterId" selected="@(c.CharacterId == b.CharacterId)">@c.Name</option>
                                             }
