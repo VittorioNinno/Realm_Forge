@@ -12716,8 +12716,20 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
     gap: 8px;
 }
 
+.rf-image-grid.pair {
+    grid-template-columns: repeat(auto-fill, 64px);
+    overflow: visible;
+}
+
+.rf-image-tile.busy {
+    cursor: progress;
+}
+
 .rf-monster-picture-picker {
-    width: 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: max-content;
     max-width: 80vw;
     padding: 8px;
     border-radius: 8px;
