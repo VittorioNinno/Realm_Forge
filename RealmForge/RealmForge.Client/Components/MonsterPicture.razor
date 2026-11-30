@@ -4,9 +4,11 @@
 @implements IDisposable
 @inject ImageDataService Images
 @inject LanguageStateService LanguageState
+@inject IJSRuntime JS
 
 @* The picture of a monster or an NPC: the one the account chose among its images, else its own portrait, else its
-   initials; with ShowPicker, the account chooses it here *@
+   initials; with ShowPicker, the account adds its own here: the picture it shows now and the button for a new one, which
+   takes its place *@
 <div class="rf-monster-picture" data-test="monster-picture">
     <NpcAvatar Portrait="@picture" Name="@Name" Shared="Shared" Large="Large" />
     @if (ShowPicker && signedIn)
@@ -14,8 +16,30 @@
         <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => picking = !picking" data-test="monster-picture-pick"><Icon Name="images" /> @UiText.ImagePick(Lang)</button>
         @if (picking)
         {
-            <div class="rf-monster-picture-picker">
-                <ImagePicker Selected="chosen" Name="@Name" OnPick="PickAsync" />
+            <div class="rf-monster-picture-picker" data-test="image-picker">
+                <div class="rf-image-grid pair">
+                    @if (chosen is { } current)
+                    {
+                        <span class="rf-image-tile active" title="@UiText.ImageCurrent(Lang)" data-test="image-current">
+                            <img src="@Images.FileUrl(current)" alt="@Name" />
+                        </span>
+                    }
+                    <label class="rf-image-tile upload @(uploading ? "busy" : null)" title="@UiText.ImageAdd(Lang)" aria-label="@UiText.ImageAdd(Lang)" data-test="image-upload">
+                        <InputFile OnChange="UploadAsync" accept="image/*" class="d-none" disabled="@uploading" />
+                        @if (uploading)
+                        {
+                            <span>…</span>
+                        }
+                        else
+                        {
+                            <Icon Name="plus" />
+                        }
+                    </label>
+                </div>
+                @if (error is not null)
+                {
+                    <span class="small text-warning">@error</span>
+                }
             </div>
         }
     }
@@ -36,6 +60,8 @@
     private bool picking;
     private Guid? chosen;
     private string? picture;
+    private bool uploading;
+    private string? error;
 
     protected override async Task OnInitializedAsync()
     {
@@ -52,10 +78,21 @@
         picture = chosen is { } imageId ? Images.FileUrl(imageId) : Portrait;
     }
 
-    private async Task PickAsync(Guid? imageId)
+    //	The new picture, linked to the creature at once (the one before goes, unless something else still shows it)
+    private async Task UploadAsync(InputFileChangeEventArgs e)
     {
+        error = null;
+        uploading = true;
+        var uploaded = await ImageUpload.SendAsync(Images, JS, e.File, Name);
+        uploading = false;
+        if (uploaded is null)
+        {
+            error = UiText.ImageTooLarge(Lang);
+            return;
+        }
         picking = false;
-        await Images.ChooseAsync(MonsterId, imageId);
+        await Images.ChooseAsync(MonsterId, uploaded.Id);
+        await Images.GetImagesAsync(fresh: true);
         await ResolveAsync();
     }
 

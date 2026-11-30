@@ -109,7 +109,8 @@ namespace RealmForge.Api.Controllers
 		public async Task<ActionResult<Dictionary<Guid, Guid>>> GetChoices() =>
 			Ok(await _context.MonsterImageChoices.AsNoTracking().Where(c => c.OwnerId == UserId).ToDictionaryAsync(c => c.MonsterId, c => c.ImageId));
 
-		//	PUT: api/images/monsters/{monsterId} — the picture of a monster or an NPC, for the account
+		//	PUT: api/images/monsters/{monsterId} — the picture of a monster or an NPC, for the account. The picture it had
+		//	goes with it, unless a token, a handout or another creature still shows it
 		[HttpPut("monsters/{monsterId:guid}")]
 		public async Task<IActionResult> Choose(Guid monsterId, [FromBody] ChooseImageDto dto)
 		{
@@ -118,6 +119,7 @@ namespace RealmForge.Api.Controllers
 				return NotFound();
 			}
 			var choice = await _context.MonsterImageChoices.FirstOrDefaultAsync(c => c.OwnerId == UserId && c.MonsterId == monsterId);
+			var before = choice?.ImageId;
 			if (dto.ImageId is not { } imageId)
 			{
 				if (choice is not null)
@@ -141,6 +143,13 @@ namespace RealmForge.Api.Controllers
 				}
 			}
 			await _context.SaveChangesAsync();
+			if (before is { } old && old != dto.ImageId
+				&& !await _context.MonsterImageChoices.AnyAsync(c => c.ImageId == old)
+				&& !await _context.CampaignTokens.AnyAsync(t => t.ImageId == old)
+				&& !await _context.CampaignHandouts.AnyAsync(h => h.ImageId == old))
+			{
+				await _context.UserImages.Where(i => i.Id == old && i.OwnerId == UserId).ExecuteDeleteAsync();
+			}
 			return NoContent();
 		}
 
