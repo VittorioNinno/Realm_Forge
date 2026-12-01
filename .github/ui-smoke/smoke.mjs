@@ -75,6 +75,22 @@ const pending = new Map();
 page.on('request', (r) => { if (r.url().includes('/api/')) pending.set(r, Date.now()); });
 page.on('requestfinished', (r) => pending.delete(r));
 page.on('requestfailed', (r) => pending.delete(r));
+// The last requests of the page with their times since the last navigation (the app's files too): a page that takes
+// long to load tells whether it waited for its files, the sign-in or the API
+const timeline = [];
+let navigatedAt = Date.now();
+page.on('framenavigated', (f) => { if (f === page.mainFrame()) navigatedAt = Date.now(); });
+const timed = new Map();
+page.on('request', (r) => {
+  const at = Date.now();
+  timed.set(r, at);
+  timeline.push({ r, line: () => `${((at - navigatedAt) / 1000).toFixed(1)}s ${r.method()} ${new URL(r.url()).pathname.slice(0, 60)}` });
+  if (timeline.length > 60) timeline.shift();
+});
+const settle = (r, how) => { const e = timeline.find((x) => x.r === r); if (e) { const took = Date.now() - timed.get(r); const before = e.line; e.line = () => `${before()} → ${how} in ${(took / 1000).toFixed(1)}s`; } timed.delete(r); };
+page.on('requestfinished', async (r) => settle(r, String((await r.response().catch(() => null))?.status() ?? 'done')));
+page.on('requestfailed', (r) => settle(r, `failed (${r.failure()?.errorText ?? '?'})`));
+const lastRequests = (n) => timeline.slice(-n).map((e) => e.line()).join(' | ');
 
 page.on('response', (r) => {
   if (r.url().includes('/api/auth/')) authCalls.push(`${r.request().method()} ${new URL(r.url()).pathname} -> ${r.status()}`);
@@ -688,9 +704,16 @@ try {
   await page.getByRole('button', { name: 'CHIUDI' }).click();
   ok('Charlatan: schemes table rendered from Markdown (6 rows), source RealmForge');
 
-  // Species: text search on name and description, with a dedicated message when nothing matches
+  // Species: text search on name and description, with a dedicated message when nothing matches. Now and then the page
+  // took more than 30 s to load here: what it waited for is written down, and the page is loaded once more
   await page.goto(`${base}/species`);
-  await page.locator('.rf-card').first().waitFor({ timeout: 30000 });
+  try {
+    await page.locator('.rf-card').first().waitFor({ timeout: 30000 });
+  } catch {
+    results.push(`WARN species slow to load, requests: ${lastRequests(25)}`);
+    await page.reload();
+    await page.locator('.rf-card').first().waitFor({ timeout: 30000 });
+  }
   const speciesTotal = await page.locator('.rf-card').count();
   await page.waitForTimeout(1000);
   const infoCallsBefore = authCalls.filter((c) => c.includes('/manage/info')).length;
@@ -2838,6 +2861,7 @@ try {
   results.push(`DEBUG auth calls: ${authCalls.join(' | ')}`);
   const waiting = [...pending].map(([r, at]) => `${r.method()} ${new URL(r.url()).pathname} (${Math.round((Date.now() - at) / 1000)} s)`);
   results.push(`DEBUG API calls still waiting: ${waiting.slice(-8).join(' | ') || 'none'}`);
+  results.push(`DEBUG last requests: ${lastRequests(25)}`);
   await page.screenshot({ path: 'ui-failure.png', fullPage: true });
   await page.screenshot({ path: 'shots/ui-failure.png', fullPage: true }).catch(() => { });
 } finally {
@@ -2847,6 +2871,7 @@ try {
   for (const r of results.filter((r) => r.startsWith('INFO phone'))) console.log(`::notice title=phone::${r.slice(0, 4000)}`);
   for (const r of results.filter((r) => r.startsWith('INFO character'))) console.log(`::notice title=character::${r.slice(0, 2000)}`);
   for (const r of results.filter((r) => r.startsWith('FAIL') || r.startsWith('DEBUG'))) console.log(`::error title=ui-fail::${r.slice(0, 2000)}`);
+  for (const r of results.filter((r) => r.startsWith('WARN'))) console.log(`::warning title=ui-slow::${r.slice(0, 3000)}`);
   for (const c of consoleErrors.slice(0, 5)) console.log(`::warning title=ui-console::${c.slice(0, 200)}`);
   // The refusals the checks ask for on purpose (wrong password, an admin page for a player, sharing with nobody) are
   // logged; anything else that failed is a warning

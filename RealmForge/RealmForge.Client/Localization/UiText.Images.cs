@@ -16,6 +16,8 @@ namespace RealmForge.Client.Localization
 		public static string ImageTooLarge(LanguageCode lang) => T(lang, "Immagine non caricata: usa un JPEG, PNG o WebP.", "Image not uploaded: use a JPEG, PNG or WebP.");
 		public static string ImageAssign(LanguageCode lang) => T(lang, "Usala per un mostro o un PNG…", "Use it for a monster or an NPC…");
 		public static string ImagePick(LanguageCode lang) => T(lang, "Immagine", "Image");
+		public static string ImageCurrent(LanguageCode lang) => T(lang, "Immagine attuale", "Current image");
+		public static string ImageAdd(LanguageCode lang) => T(lang, "Aggiungi immagine", "Add image");
 		public static string ToolArt(LanguageCode lang) => T(lang, "Immagine", "Art");
 	}
 }

@@ -125,8 +125,20 @@ namespace RealmForge.Client.Localization
 		public static string DiceKeepHint(LanguageCode lang) => T(lang,
 			"Dopo il tiro i dadi scelti restano: tira gli stessi quante volte vuoi (ad esempio quattro d6 separati) senza riselezionarli.",
 			"After the roll the dice picked stay: roll the same ones as often as you like (say four separate d6) without picking them again.");
-		public static string DicePageTitle(LanguageCode lang) => T(lang, "Tira i dadi", "Roll the dice");
-		public static string DicePageSubtitle(LanguageCode lang) => T(lang, "Dadi per tutti, anche senza account", "Dice for everyone, even without an account");
+		public static string DicePageTitle(LanguageCode lang) => T(lang, "Vassoio dadi", "Dice tray");
+		public static string DicePageSubtitle(LanguageCode lang) => T(lang,
+			"Tiri liberi, per tutti e anche senza account: restano solo in questo browser.",
+			"Free rolls, for everyone and even without an account: they stay in this browser only.");
+		public static string DicePageSubtitleTable(LanguageCode lang) => T(lang,
+			"Tavolo condiviso: compaiono qui tutti i tiri, inclusi quelli dalle schede dei personaggi.",
+			"Shared table: every roll shows up here, including the ones from the character sheets.");
+		public static string DiceLogTitleLocal(LanguageCode lang) => T(lang, "Cronologia dei tiri", "Roll history");
+		public static string DiceHistoryTab(int count, LanguageCode lang) => T(lang, $"Cronologia ({count})", $"History ({count})");
+		public static string DiceClearHistory(LanguageCode lang) => T(lang, "Pulisci cronologia", "Clear history");
+		public static string DiceEmptyHint(LanguageCode lang) => T(lang,
+			"Scegli uno o più dadi nella console e premi Lancia: i risultati compaiono qui.",
+			"Pick one or more dice in the console and press Roll: the results show up here.");
+		public static string DiceLastRoll(LanguageCode lang) => T(lang, "Ultimo tiro", "Last roll");
 		public static string DiceWhere(LanguageCode lang) => T(lang, "Dove tirare", "Where to roll");
 		public static string DiceFree(LanguageCode lang) => T(lang, "Tiri liberi (solo in questo browser)", "Free rolls (this browser only)");
 		public static string BtnClearAll(LanguageCode lang) => T(lang, "Svuota tutto", "Clear all");
