@@ -2410,11 +2410,16 @@ try {
   const chest = page.locator('[data-test=vtt] [data-test=map-token][data-label="Forziere"]');
   await chest.waitFor({ timeout: 15000 });
   const chestBox = await chest.boundingBox();
+  // Measured from the hero, as both are now: the table may have scrolled the map meanwhile (it did once, both tokens
+  // moved by the same few cells on the screen)
+  const heroNow = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
+  const shift = { x: heroNow.x - heroBox.x, y: heroNow.y - heroBox.y };
   const dropUi = {
-    off: Math.round(Math.hypot(chestBox.x + chestBox.width / 2 - dropPoint.x, chestBox.y + chestBox.height / 2 - dropPoint.y)),
+    off: Math.round(Math.hypot(chestBox.x + chestBox.width / 2 - shift.x - dropPoint.x, chestBox.y + chestBox.height / 2 - shift.y - dropPoint.y)),
     cell: Math.round(heroBox.width),
     drop: [Math.round(dropPoint.x), Math.round(dropPoint.y)],
     landed: [Math.round(chestBox.x + chestBox.width / 2), Math.round(chestBox.y + chestBox.height / 2)],
+    scrolled: [Math.round(shift.x), Math.round(shift.y)],
     hint: await page.locator('[data-test=map-drag-hint]').count()
   };
   await page.locator('[data-test=vtt-tool-tokens]').click();
