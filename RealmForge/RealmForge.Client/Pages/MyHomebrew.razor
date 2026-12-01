@@ -84,7 +84,7 @@
                         <button type="button" class="rf-vtt-row-action" @onclick="() => selected.Clear()" data-test="homebrew-clear">@UiText.ClearSelection(Lang)</button>
                     }
                 </div>
-                @foreach (var group in Shown.GroupBy(e => e.Kind))
+                @foreach (var group in Shown.GroupBy(KindOf))
                 {
                     <h2 class="rf-homebrew-kind">@UiText.TrashKind(group.Key, Lang) <span>@group.Count()</span></h2>
                     <div class="rf-homebrew-list">
@@ -128,6 +128,9 @@
     private LanguageCode Lang => LanguageState.CurrentLanguage;
 
     //	The entries shown: all, or those not written yet in a language
+    //	The NPCs are monsters on the server (one kind to export or collect), listed apart: their page is the NPC's own
+    private static string KindOf(MyHomebrewDto e) => e.Kind == "monster" && e.Link.StartsWith("npcs/") ? "npc" : e.Kind;
+
     private IEnumerable<MyHomebrewDto> Shown => filter is { } language ? entries!.Where(e => !e.Languages.Contains(language)) : entries!;
 
     private int Missing(LanguageCode language) => entries?.Count(e => !e.Languages.Contains(language)) ?? 0;
