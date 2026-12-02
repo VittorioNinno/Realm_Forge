@@ -663,7 +663,7 @@ namespace RealmForge.Client.Pages
 			var key = $"{index + 1}:{die}";
 			if (!RolledHitPoints.TryGetValue(key, out var roll))
 			{
-				roll = Build.Levels[index].HitPointRoll is { } kept && kept <= die ? kept : Random.Shared.Next(1, die + 1);
+				roll = Build.Levels[index].HitPointRoll is { } kept && kept <= die ? kept : RealmForge.Shared.Rules.DiceRandom.Roll(die);
 				RolledHitPoints[key] = roll;
 			}
 			Build.Levels[index].HitPointRoll = roll;
