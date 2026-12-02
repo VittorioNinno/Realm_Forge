@@ -372,6 +372,12 @@ namespace RealmForge.Client.Services
 				? _http.PutAsJsonAsync($"api/campaigns/{id}/sessions/{existing}", session)
 				: _http.PostAsJsonAsync($"api/campaigns/{id}/sessions", session), "save session");
 
+		//	The draft recap from the table, in a span of time (the session's date when not given) and the browser's time zone
+		public Task<SessionSummaryDto?> GetSessionSummaryAsync(Guid id, Guid sessionId, LanguageCode lang, DateTimeOffset? from = null, DateTimeOffset? to = null) =>
+			GetAsync<SessionSummaryDto>($"api/campaigns/{id}/sessions/{sessionId}/summary?lang={(int)lang}&tz={Uri.EscapeDataString(TimeZoneInfo.Local.Id)}"
+				+ (from is { } f ? $"&from={Uri.EscapeDataString(f.ToUniversalTime().ToString("O"))}" : string.Empty)
+				+ (to is { } t ? $"&to={Uri.EscapeDataString(t.ToUniversalTime().ToString("O"))}" : string.Empty));
+
 		public Task<CampaignResult> DeleteSessionAsync(Guid id, Guid sessionId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sessions/{sessionId}"), "delete session");
 
