@@ -55,6 +55,7 @@ namespace RealmForge.Client.Localization
 			("spell", true) => "Incantesimo",
 			("equipment", true) => "Equipaggiamento",
 			("monster", true) => "Mostro",
+			("npc", true) => "PNG",
 			("magic-item", true) => "Oggetto magico",
 			("module", true) => "Modulo di regole",
 			("character", false) => "Character",
@@ -68,6 +69,7 @@ namespace RealmForge.Client.Localization
 			("spell", false) => "Spell",
 			("equipment", false) => "Equipment",
 			("monster", false) => "Monster",
+			("npc", false) => "NPC",
 			("magic-item", false) => "Magic item",
 			("module", false) => "Rule module",
 			_ => kind
