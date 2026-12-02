@@ -1,5 +1,6 @@
 ﻿@* Edition (only for a new character), the ready-made heroes to start from, name and starting level *@
 @inject HeroDataService HeroData
+@inject CharacterDataService CharacterData
 <div class="rf-wizard-row">
     <div class="rf-wizard-label">@UiText.LabelEdition(Lang)</div>
     <div class="rf-wizard-field">
@@ -36,6 +37,25 @@
         @if (failed)
         {
             <div class="small text-warning mt-2">@UiText.HeroUnavailable(Lang)</div>
+        }
+    </section>
+}
+
+@if (W.Mode == WizardMode.Create)
+{
+    @* A character from another site: its PDF read and the wizard filled in *@
+    <section class="rf-ready-heroes rf-import-pdf" data-test="wizard-import">
+        <div class="rf-ready-heroes-head">
+            <span class="rf-ready-heroes-kicker"><Icon Name="upload" /> @UiText.ImportTitle(Lang)</span>
+            <span class="small">@UiText.ImportHint(Lang)</span>
+        </div>
+        <label class="btn btn-sm btn-rf-outline mb-0 @(importing ? "disabled" : null)">
+            <Icon Name="upload" /> @(importing ? UiText.ImportReading(Lang) : UiText.ImportPick(Lang))
+            <InputFile OnChange="ImportAsync" accept=".pdf,application/pdf" class="d-none" disabled="@importing" data-test="wizard-import-file" />
+        </label>
+        @if (importError is not null)
+        {
+            <div class="small text-warning mt-2" data-test="wizard-import-error">@importError</div>
         }
     </section>
 }
@@ -143,6 +163,36 @@
     }
 
     private void Pick(HeroDto hero) => failed = !W.StartFromHero(hero);
+
+    private bool importing;
+    private string? importError;
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        importError = null;
+        if (e.File.Size > 10 * 1024 * 1024)
+        {
+            importError = UiText.ImportTooLarge(Lang);
+            return;
+        }
+        importing = true;
+        StateHasChanged();
+        await using var stream = e.File.OpenReadStream(10 * 1024 * 1024);
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        copy.Position = 0;
+        var (result, status, _) = await CharacterData.ImportPdfAsync(copy, e.File.Name, Lang);
+        importing = false;
+        if (result is null)
+        {
+            importError = status == System.Net.HttpStatusCode.UnprocessableEntity ? UiText.ImportUnknown(Lang) : UiText.ImportFailed(Lang);
+            return;
+        }
+        if (!await W.StartFromImportAsync(result))
+        {
+            importError = UiText.ImportFailed(Lang);
+        }
+    }
 
     private void ToggleModule(Guid id)
     {

@@ -309,10 +309,13 @@ namespace RealmForge.Api.Controllers
 			var sheet = Sanitize(dto.Sheet ?? new CharacterSheetState());
 			sheet.CurrentHitPoints = null;
 			ApplyAdvancement(sheet, dto.Advancement);
-			(sheet.Inventory, sheet.Coins) = StartingEquipment.Build(dto.Build ?? new CharacterBuild(), context, dto.BackgroundId);
+			if (!dto.KeepInventory)
+			{
+				(sheet.Inventory, sheet.Coins) = StartingEquipment.Build(dto.Build ?? new CharacterBuild(), context, dto.BackgroundId);
+			}
 
 			var input = Input(dto, sheet);
-			var computed = CharacterCalculator.Compute(input, context, checkEquipment: true);
+			var computed = CharacterCalculator.Compute(input, context, checkEquipment: !dto.KeepInventory);
 			if (!computed.CanSave)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: Describe(computed));

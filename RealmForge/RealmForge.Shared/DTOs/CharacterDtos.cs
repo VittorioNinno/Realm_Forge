@@ -22,6 +22,10 @@ namespace RealmForge.Shared.DTOs
 
 		//	Advancement type chosen in the wizard: applied to the sheet when creating and when editing
 		public AdvancementType? Advancement { get; set; }
+
+		//	A character imported from another site: it keeps the inventory and coins of its sheet instead of the starting
+		//	equipment (creation only)
+		public bool KeepInventory { get; set; }
 	}
 
 	///	<summary>

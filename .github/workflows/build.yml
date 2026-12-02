@@ -678,6 +678,25 @@ jobs:
           ctx=$(get "$api/api/characters/context?ruleset=2&lang=1")
           ctx_counts=$(echo "$ctx" | jq -c '{classes: (.classes | length), species: (.species | length), backgrounds: (.backgrounds | length), feats: (.feats | length), spells: (.spells | length), items: (.items | length), wizardKits: ([.classes[] | select(.key == "wizard") | .equipment.kits[].letter] | join(",")), sageKeys: ([.backgrounds[] | select(.key == "sage") | .originFeatId != null] | .[0])}')
           ctx_spell_keys=$(echo "$ctx" | jq -c '{keyed: (([.spells[] | select(.key != null)] | length) == (.spells | length)), bless: ([.spells[] | select(.key == "bless")] | length)}')
+          # Import of a D&D Beyond PDF (a fictional sheet with the same fields): the names matched to the base content, the
+          # subclass from its features, the lineage, the Magic Initiate spells, the inventory; what the site lacks left out
+          curl -s -o imp.json -X POST "$api/api/characters/import/pdf?lang=1" -H "Authorization: Bearer $A" -F "file=@.github/fixtures/ddb-sheet-test.pdf;type=application/pdf"
+          echo "$ctx" > imp-ctx.json
+          imp_made=$(jq -nc --slurpfile is imp.json --slurpfile cs imp-ctx.json '
+            $is[0] as $i | $cs[0] as $c
+            |
+            ($c.classes[] | select(.key == "wizard")) as $w
+            | ($c.species[] | select(.key == "elf")) as $elf
+            | {ruleset: $i.ruleset, name: $i.input.name,
+               wizard: ($i.input.build.classes[0].classId == $w.id), levels: ($i.input.build.levels | length),
+               evoker: ([$w.subclasses[] | select(.id == $i.input.build.classes[0].subclassId) | .key][0]),
+               lineage: ([$elf.subspecies[] | select(.id == $i.input.subspeciesId) | .key][0]),
+               initiate: (($i.input.build.speciesFeat.cantrips + $i.input.build.originFeat.cantrips) | length),
+               languages: $i.input.build.languages, gp: $i.input.sheet.coins.gp,
+               items: ([$i.input.sheet.inventory[] | .quantity] | add), free: ([$i.input.sheet.inventory[] | select(.equipmentId == null) | .name]),
+               left: $i.notImported, check: ($i.toCheck | sort)}' 2>/dev/null || head -c 600 imp.json)
+          imp_bad=$(code -X POST "$api/api/characters/import/pdf" -H "Authorization: Bearer $A" -F "file=@.github/workflows/build.yml;type=application/pdf")
+          imp_anon=$(code -X POST "$api/api/characters/import/pdf" -F "file=@.github/fixtures/ddb-sheet-test.pdf;type=application/pdf")
           ctx_it=$(get "$api/api/characters/context?ruleset=1&lang=2" | jq -r '[.classes[] | select(.key == "fighter") | .equipment.rows[] | [.options[].letter] | join("")] | join(" ")')
           wizard=$(echo "$ctx" | jq -r '.classes[] | select(.key == "wizard") | .id')
           fighter=$(echo "$ctx" | jq -r '.classes[] | select(.key == "fighter") | .id')
@@ -1129,6 +1148,8 @@ jobs:
           chcheck() { if [ "$2" != "$3" ]; then echo "::error title=characters::$1: got '$2', expected '$3'"; chfail=1; fi; }
           chcheck "2014 fighter rows (letters from the English text)" "$ctx_it" "ab ab ab ab"
           chcheck "anonymous list" "$ch_anon" "401"
+          chcheck "PDF import (D&D Beyond)" "$imp_made" '{"ruleset":2,"name":"Test Wizard","wizard":true,"levels":3,"evoker":"evoker","lineage":"high-elf","initiate":2,"languages":["common-sign-language","elvish"],"gp":164,"items":5,"free":["Lucky Pebble"],"left":["Made Up Spell"],"check":["abilities","spells"]}'
+          chcheck "PDF import: not a PDF, not signed in" "$imp_bad|$imp_anon" "400|401"
           chcheck "derived values (one weapon in hand: the daggers and the quarterstaff are not both light)" "$ch_vitals" '{"hp":9,"ac":12,"items":true,"gold":13,"worn":1}'
           chcheck "owner list" "$ch_list" '[{"level":1,"classLine":"Mago","hp":9}]'
           chcheck "other list" "$ch_bob_list" "0"

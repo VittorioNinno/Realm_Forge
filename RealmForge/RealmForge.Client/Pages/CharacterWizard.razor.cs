@@ -3,6 +3,7 @@ using RealmForge.Client.Components.Wizard;
 using RealmForge.Client.Localization;
 using RealmForge.Client.Services;
 using RealmForge.Shared.Characters;
+using RealmForge.Shared.Characters.Import;
 using RealmForge.Shared.DTOs;
 using RealmForge.Shared.Enums;
 using RealmForge.Shared.Rules;
@@ -64,7 +65,7 @@ namespace RealmForge.Client.Pages
 		public List<WizardStep> Steps => (Is2024
 				? new[] { WizardStep.Identity, WizardStep.Class, WizardStep.Background, WizardStep.Species, WizardStep.Abilities, WizardStep.Progression, WizardStep.Languages, WizardStep.Equipment, WizardStep.Spells, WizardStep.Details, WizardStep.Summary }
 				: new[] { WizardStep.Identity, WizardStep.Species, WizardStep.Class, WizardStep.Abilities, WizardStep.Background, WizardStep.Progression, WizardStep.Languages, WizardStep.Equipment, WizardStep.Spells, WizardStep.Details, WizardStep.Summary })
-			.Where(s => Mode == WizardMode.Create || s != WizardStep.Equipment)
+			.Where(s => (Mode == WizardMode.Create && Imported is null) || s != WizardStep.Equipment)
 			.ToList();
 
 		public WizardStep CurrentStep => Steps[Math.Clamp(stepIndex, 0, Steps.Count - 1)];
@@ -254,6 +255,7 @@ namespace RealmForge.Client.Pages
 			input.Sheet.Advancement = Input.Sheet.Advancement;
 			HeroTemplates.ApplyTexts(input, hero.Texts);
 			Input = input;
+			Imported = null;
 			Abilities.LoadFrom(Build);
 			RolledHitPoints = new();
 			HeroKey = hero.Key;
@@ -262,6 +264,56 @@ namespace RealmForge.Client.Pages
 			stepIndex = Steps.IndexOf(WizardStep.Summary);
 			stepProblems = new();
 			_ = LoadDetailsAsync();
+			StateHasChanged();
+			return true;
+		}
+
+		//	The sheet imported from another site (its inventory kept, what to check and what was left out shown above the
+		//	steps); null for a character made here
+		public CharacterImportResult? Imported { get; private set; }
+
+		//	The step where an imported sheet's part to check is chosen
+		private WizardStep ImportStep(string area) => area switch
+		{
+			"species" => WizardStep.Species,
+			"class" or "skills" => WizardStep.Class,
+			"progression" => WizardStep.Progression,
+			"abilities" => WizardStep.Abilities,
+			"spells" => WizardStep.Spells,
+			_ => WizardStep.Summary
+		};
+
+		///	<summary>
+		///	A new character from a sheet imported from another site: the edition of the sheet, every choice it gave, its
+		///	inventory and story; the wizard opens on the summary with what to check.
+		///	</summary>
+		public async Task<bool> StartFromImportAsync(CharacterImportResult imported)
+		{
+			if (Mode != WizardMode.Create)
+			{
+				return false;
+			}
+			if (imported.Ruleset != Ruleset)
+			{
+				await ChangeRulesetAsync(imported.Ruleset);
+			}
+			if (Context is null || Context.Ruleset != imported.Ruleset)
+			{
+				return false;
+			}
+			var input = imported.Input;
+			input.Ruleset = imported.Ruleset;
+			input.Sheet.Advancement = Input.Sheet.Advancement;
+			Input = input;
+			Imported = imported;
+			HeroKey = null;
+			Abilities.LoadFrom(Build);
+			RolledHitPoints = new();
+			Update();
+			furthestIndex = Steps.Count - 1;
+			stepIndex = Steps.IndexOf(WizardStep.Summary);
+			stepProblems = new();
+			await LoadDetailsAsync();
 			StateHasChanged();
 			return true;
 		}
@@ -281,7 +333,7 @@ namespace RealmForge.Client.Pages
 			Normalize();
 			ResolveSkillOverlaps();
 			RefreshPreview();
-			Computed = CharacterCalculator.Compute(Input, Context, checkEquipment: Mode == WizardMode.Create);
+			Computed = CharacterCalculator.Compute(Input, Context, checkEquipment: Mode == WizardMode.Create && Imported is null);
 
 			//	A module added or removed an ability: its slot joins the method, and the character is computed again
 			if (Abilities.SyncExtras(Computed.ExtraAbilities.Select(e => e.Definition).ToList(), Build))
@@ -293,7 +345,7 @@ namespace RealmForge.Client.Pages
 					level.Feat.ExtraIncreases.RemoveAll(k => !keys.Contains(k));
 				}
 				Abilities.WriteTo(Build);
-				Computed = CharacterCalculator.Compute(Input, Context, checkEquipment: Mode == WizardMode.Create);
+				Computed = CharacterCalculator.Compute(Input, Context, checkEquipment: Mode == WizardMode.Create && Imported is null);
 			}
 			ScheduleDraftSave();
 			stepProblems = stepProblems.Count > 0 ? ProblemsOf(CurrentStep) : stepProblems;
@@ -756,7 +808,8 @@ namespace RealmForge.Client.Pages
 				Language = Lang,
 				Build = Build,
 				Sheet = Mode == WizardMode.Create ? Input.Sheet : null,
-				Advancement = Input.Sheet.Advancement
+				Advancement = Input.Sheet.Advancement,
+				KeepInventory = Mode == WizardMode.Create && Imported is not null
 			};
 
 			var (saved, error) = await Characters.SaveCharacterAsync(Mode == WizardMode.Create ? null : Id, dto);
