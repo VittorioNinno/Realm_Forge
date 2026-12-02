@@ -33,7 +33,25 @@ namespace RealmForge.Client.Services
 
 		private async Task<AuthenticationState> LoadAsync()
 		{
-			var user = await _auth.GetCurrentUserAsync();
+			var (user, transient) = await _auth.ReadCurrentUserAsync();
+
+			//	The server is waking up (or the network is down): a few more tries, then the account last seen while a
+			//	check keeps going in the background; the session is never dropped for a server that does not answer
+			for (var attempt = 0; transient && attempt < 3; attempt++)
+			{
+				await Task.Delay(TimeSpan.FromSeconds(1 << attempt));
+				(user, transient) = await _auth.ReadCurrentUserAsync();
+			}
+			if (transient)
+			{
+				user = await _tokens.GetKnownUserAsync();
+				_ = RecheckLaterAsync();
+			}
+			else
+			{
+				await _tokens.SetKnownUserAsync(user);
+			}
+
 			if (user is null)
 			{
 				return Anonymous;
@@ -47,6 +65,26 @@ namespace RealmForge.Client.Services
 			}, authenticationType: "Bearer");
 
 			return new AuthenticationState(new ClaimsPrincipal(identity));
+		}
+
+		//	Asked again once the server answers: the real account (or the end of the session) replaces the one last seen
+		private async Task RecheckLaterAsync()
+		{
+			for (var wait = 10; wait <= 160; wait *= 2)
+			{
+				await Task.Delay(TimeSpan.FromSeconds(wait));
+				var (user, transient) = await _auth.ReadCurrentUserAsync();
+				if (!transient)
+				{
+					var known = await _tokens.GetKnownUserAsync();
+					await _tokens.SetKnownUserAsync(user);
+					if (user != known)
+					{
+						HandleTokensChanged();
+					}
+					return;
+				}
+			}
 		}
 
 		///	<summary>

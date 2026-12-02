@@ -212,11 +212,17 @@ namespace RealmForge.Client.Services
 		///	E-mail address and confirmation status of the signed-in user (one call to /manage/info);
 		///	null when there is no valid session.
 		///	</summary>
-		public async Task<CurrentUser?> GetCurrentUserAsync()
+		public async Task<CurrentUser?> GetCurrentUserAsync() => (await ReadCurrentUserAsync()).User;
+
+		///	<summary>
+		///	The signed-in user; Transient when the server could not be asked (asleep, restarting, no network): the session
+		///	is still there, it only could not be checked now.
+		///	</summary>
+		public async Task<(CurrentUser? User, bool Transient)> ReadCurrentUserAsync()
 		{
 			if (await _tokens.GetAsync() is null)
 			{
-				return null;
+				return (null, false);
 			}
 
 			try
@@ -224,17 +230,19 @@ namespace RealmForge.Client.Services
 				var response = await _http.GetAsync("api/auth/manage/info");
 				if (!response.IsSuccessStatusCode)
 				{
-					return null;
+					var code = (int)response.StatusCode;
+					return (null, code >= 500 || code is 408 or 429);
 				}
 
 				var info = await response.Content.ReadFromJsonAsync<JsonElement>();
 				var email = info.TryGetProperty("email", out var e) ? e.GetString() : null;
 				var confirmed = info.TryGetProperty("isEmailConfirmed", out var c) && c.GetBoolean();
-				return email is null ? null : new CurrentUser(email, confirmed);
+				return (email is null ? null : new CurrentUser(email, confirmed), false);
 			}
-			catch (HttpRequestException)
+			catch (Exception)
 			{
-				return null;
+				//	No answer (network, timeout): the tokens are kept
+				return (null, true);
 			}
 		}
 
