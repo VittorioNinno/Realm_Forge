@@ -503,7 +503,7 @@ try {
   await page.locator('[data-test=nav-tools] a').first().waitFor({ timeout: 5000 });
   const tools = await page.locator('[data-test=nav-tools] a').evaluateAll((els) => els.map((a) => `${a.dataset.test}:${a.getAttribute('href')}:${a.getAttribute('target') || ''}`));
   results.push(`INFO tools: ${JSON.stringify(tools)}`);
-  if (toolsClosed !== 0 || tools.join('|') !== 'nav-dice:dice:|nav-scheduler:scheduler/index.html:_blank|nav-lorebinder:lorebinder/index.html:_top') throw new Error(`unexpected tools group: ${toolsClosed} ${JSON.stringify(tools)}`);
+  if (toolsClosed !== 0 || tools.join('|') !== 'nav-dice:dice:|nav-scheduler:scheduler/index.html:_top|nav-lorebinder:lorebinder/index.html:_top') throw new Error(`unexpected tools group: ${toolsClosed} ${JSON.stringify(tools)}`);
   await page.locator('[data-test=nav-tools] button').click();
   ok('"Compendio" menu group: Specie, Background, Talenti, Incantesimi, Classi, Equipaggiamento, and Glossario next to it; collapsed elsewhere and toggles on click; icons padded and aligned');
   // The menu folded to its icons and back: the name and the labels go, the icons stay in one column

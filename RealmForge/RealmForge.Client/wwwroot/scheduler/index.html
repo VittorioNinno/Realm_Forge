@@ -79,6 +79,12 @@
             background: none; border: none; padding: 0; cursor: pointer; user-select: none;
         }
         .sc-brand img { width: 28px; height: 28px; border-radius: 6px; }
+        /* RealmForge: the way back to the site */
+        .sc-home {
+            display: inline-flex; align-items: center; gap: 4px; color: var(--muted); text-decoration: none;
+            font-size: 12px; font-weight: 600; white-space: nowrap; transition: color .15s;
+        }
+        .sc-home:hover { color: var(--accent); }
 
         .sc-player-input-wrap {
             height: 36px; background: var(--surface); border: 1px solid #2c2c2c; border-radius: 8px;
@@ -569,6 +575,10 @@
     <!-- 1. Top bar: brand (7 taps = Master), player name, mode, language -->
     <header class="sc-topbar">
         <div class="sc-brand-group">
+            <a class="sc-home" href="/" title="RealmForge" data-test="scheduler-home">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></svg>
+                <span>RealmForge</span>
+            </a>
             <button type="button" class="sc-brand" onclick="handleSecretTap()">
                 <img src="logo.png" alt="">
                 <span class="kicker-orange">D&amp;D Scheduler</span>

@@ -46,8 +46,8 @@
                     <span class="sb-label">@UiText.NavHomebrew(Lang)</span>
                 </NavLink>
                 @* The tools of the table, a group like the compendium (open on its own on the dice page): the dice tray, the
-                   session scheduler (a page of its own, in a new tab: it is the link shared with the players) and Lorebinder
-                   (a page of its own with its way back: target _top makes it a full load instead of a route of the app) *@
+                   session scheduler and Lorebinder (pages of their own, each with its way back to the site: target _top makes
+                   them a full load instead of a route of the app) *@
                 <div data-test="nav-tools">
                     <button type="button" class="rf-nav-group-toggle sb-section-trigger" aria-expanded="@(toolsOpen ? "true" : "false")"
                             data-tooltip="@UiText.NavTools(Lang)" @onclick="ToggleTools" @onclick:stopPropagation="true">
@@ -62,7 +62,7 @@
                                 <span class="sb-icon"><Icon Name="dice" Class="rf-nav-icon" /></span>
                                 <span class="sb-label">@UiText.DicePageTitle(Lang)</span>
                             </NavLink>
-                            <a class="nav-link sb-item" href="scheduler/index.html" target="_blank" rel="noopener" data-tooltip="@UiText.NavScheduler(Lang)" data-test="nav-scheduler">
+                            <a class="nav-link sb-item" href="scheduler/index.html" target="_top" data-tooltip="@UiText.NavScheduler(Lang)" data-test="nav-scheduler">
                                 <span class="sb-icon"><Icon Name="calendar-event" Class="rf-nav-icon" /></span>
                                 <span class="sb-label">@UiText.NavScheduler(Lang)</span>
                             </a>
