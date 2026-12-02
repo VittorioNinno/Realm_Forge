@@ -176,7 +176,7 @@ namespace RealmForge.Client.Pages
 			var count = Math.Min(20, int.Parse(match.Groups[1].Value));
 			var size = int.Parse(match.Groups[2].Value);
 			var bonus = match.Groups[3].Success ? int.Parse(match.Groups[3].Value.Replace(" ", string.Empty)) : 0;
-			var rolls = Enumerable.Range(0, count).Select(_ => Random.Shared.Next(1, size + 1)).ToList();
+			var rolls = Enumerable.Range(0, count).Select(_ => RealmForge.Shared.Rules.DiceRandom.Roll(size)).ToList();
 			return new DiceRollResult(formula, rolls.Select(r => new DieFace(size, r)).ToList(), bonus, Math.Max(0, rolls.Sum() + bonus));
 		}
 	}

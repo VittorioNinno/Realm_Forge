@@ -43,12 +43,12 @@ namespace RealmForge.Client.Pages
 
 		private (int Die, List<DieFace> Dice) RollD20(RollMode mode)
 		{
-			var first = Random.Shared.Next(1, 21);
+			var first = RealmForge.Shared.Rules.DiceRandom.D20();
 			if (mode == RollMode.Normal)
 			{
 				return (first, new List<DieFace> { new(20, first) });
 			}
-			var second = Random.Shared.Next(1, 21);
+			var second = RealmForge.Shared.Rules.DiceRandom.D20();
 			var keepFirst = mode == RollMode.Advantage ? first >= second : first <= second;
 			return (keepFirst ? first : second, new List<DieFace> { new(20, first, !keepFirst), new(20, second, keepFirst) });
 		}

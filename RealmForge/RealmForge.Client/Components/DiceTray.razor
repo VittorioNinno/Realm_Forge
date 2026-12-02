@@ -102,7 +102,7 @@
         {
             history.RemoveAt(history.Count - 1);
         }
-        faces = roll.Dice.Select(d => Random.Shared.Next(1, d.Sides + 1)).ToArray();
+        faces = roll.Dice.Select(d => RealmForge.Shared.Rules.DiceRandom.Roll(d.Sides)).ToArray();
         rolling = true;
         StateHasChanged();
         using var tumbling = DiceActivity.Hold();
@@ -113,7 +113,7 @@
             for (var frame = 0; frame < 10 || !thrown.IsCompleted; frame++)
             {
                 await Task.Delay(65, cts.Token);
-                faces = roll.Dice.Select(d => Random.Shared.Next(1, d.Sides + 1)).ToArray();
+                faces = roll.Dice.Select(d => RealmForge.Shared.Rules.DiceRandom.Roll(d.Sides)).ToArray();
                 StateHasChanged();
             }
         }

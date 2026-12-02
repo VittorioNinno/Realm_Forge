@@ -1074,7 +1074,7 @@ namespace RealmForge.Api.Controllers
 			{
 				foreach (var c in combatants.Where(c => c.Initiative is null))
 				{
-					c.Initiative = Random.Shared.Next(1, 21) + c.InitiativeBonus;
+					c.Initiative = RealmForge.Shared.Rules.DiceRandom.D20() + c.InitiativeBonus;
 				}
 			}
 			var monsterIds = combatants.Where(c => c.MonsterId is not null).Select(c => c.MonsterId!.Value).Distinct().ToList();
@@ -1309,7 +1309,7 @@ namespace RealmForge.Api.Controllers
 			}
 			if (roll && combatant.Kind != CombatantKind.Character)
 			{
-				combatant.Initiative = Random.Shared.Next(1, 21) + combatant.InitiativeBonus;
+				combatant.Initiative = RealmForge.Shared.Rules.DiceRandom.D20() + combatant.InitiativeBonus;
 			}
 			token.CombatantId = combatant.Id;
 			return combatant;
@@ -1350,7 +1350,7 @@ namespace RealmForge.Api.Controllers
 			}
 			foreach (var c in fight.Combatants.Where(c => c.Initiative is null))
 			{
-				c.Initiative = Random.Shared.Next(1, 21) + c.InitiativeBonus;
+				c.Initiative = RealmForge.Shared.Rules.DiceRandom.D20() + c.InitiativeBonus;
 			}
 			fight.Encounter.Round = Math.Max(1, fight.Encounter.Round);
 			fight.Encounter.CurrentId = EncounterRules.Order(fight.Combatants).FirstOrDefault()?.Id;

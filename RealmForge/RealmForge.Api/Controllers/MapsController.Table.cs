@@ -141,8 +141,8 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio è dietro un muro: copertura totale.", "The target is behind a wall: total cover."));
 			}
-			var first = RandomNumberGenerator.GetInt32(1, 21);
-			var second = effect.Mode != 0 ? RandomNumberGenerator.GetInt32(1, 21) : 0;
+			var first = RealmForge.Shared.Rules.DiceRandom.D20();
+			var second = effect.Mode != 0 ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
 			var keepFirst = effect.Mode == 0 || (effect.Mode > 0 ? first >= second : first <= second);
 			var die = keepFirst ? first : second;
 			var dice = new List<RollDieDto> { new(20, first, !keepFirst) };
@@ -168,7 +168,7 @@ namespace RealmForge.Api.Controllers
 				{
 					var expression = critical ? TableCombat.Critical(damageDice.Text) : damageDice.Text;
 					DiceNotation.TryParse(expression, out var parsed);
-					var (rolled, sum) = DiceNotation.Roll(parsed, sides => RandomNumberGenerator.GetInt32(1, sides + 1));
+					var (rolled, sum) = DiceNotation.Roll(parsed, sides => RealmForge.Shared.Rules.DiceRandom.Roll(sides));
 					damageRolled = rolled.Select(d => new RollDieDto(d.Sides, d.Value, d.Dropped)).ToList();
 					damage = Math.Max(0, sum);
 				}
@@ -731,7 +731,7 @@ namespace RealmForge.Api.Controllers
 				{
 					if (dice is not null)
 					{
-						var (faces, sum) = DiceNotation.Roll(dice, sides => RandomNumberGenerator.GetInt32(1, sides + 1));
+						var (faces, sum) = DiceNotation.Roll(dice, sides => RealmForge.Shared.Rules.DiceRandom.Roll(sides));
 						rolled = faces.Select(d => new RollDieDto(d.Sides, d.Value, d.Dropped)).ToList();
 						damage = Math.Max(0, sum);
 					}
@@ -927,8 +927,8 @@ namespace RealmForge.Api.Controllers
 			}
 
 			//	The rolls: against a DC (the other side's save, or the escape's check), or a contest the actor wins only above
-			var actorDie = RandomNumberGenerator.GetInt32(1, 21);
-			var otherDie = RandomNumberGenerator.GetInt32(1, 21);
+			var actorDie = RealmForge.Shared.Rules.DiceRandom.D20();
+			var otherDie = RealmForge.Shared.Rules.DiceRandom.D20();
 			bool success;
 			int total;
 			var dice = new List<RollDieDto>();
@@ -1126,11 +1126,11 @@ namespace RealmForge.Api.Controllers
 			{
 				if (damageDice is not null)
 				{
-					var (dice, sum) = DiceNotation.Roll(damageDice, sides => RandomNumberGenerator.GetInt32(1, sides + 1));
+					var (dice, sum) = DiceNotation.Roll(damageDice, sides => RealmForge.Shared.Rules.DiceRandom.Roll(sides));
 					var kept = dice.Select(d => (d.Sides, d.Value, d.Dropped)).ToList();
 					foreach (var i in kept.Select((d, i) => (d, i)).Where(x => !x.d.Dropped).OrderBy(x => x.d.Value).Take(dto.Empowered).Select(x => x.i).ToList())
 					{
-						var again = RandomNumberGenerator.GetInt32(1, kept[i].Sides + 1);
+						var again = RealmForge.Shared.Rules.DiceRandom.Roll(kept[i].Sides);
 						sum += again - kept[i].Value;
 						kept[i] = (kept[i].Sides, again, false);
 					}
@@ -1242,8 +1242,8 @@ namespace RealmForge.Api.Controllers
 			}
 			else
 			{
-				var first = RandomNumberGenerator.GetInt32(1, 21);
-				var second = target.Disadvantage ? RandomNumberGenerator.GetInt32(1, 21) : 0;
+				var first = RealmForge.Shared.Rules.DiceRandom.D20();
+				var second = target.Disadvantage ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
 				var keepFirst = !target.Disadvantage || first <= second;
 				dice.Add(new RollDieDto(20, first, !keepFirst));
 				if (target.Disadvantage)
