@@ -15,6 +15,8 @@ namespace RealmForge.Client.Localization
 				"Set the date, write what the players should know and, after the game, the recap. The GM notes stay behind the screen.")
 			: T(lang, "Le date, il programma e i riassunti delle serate, scritti dai master.", "Dates, plans and recaps of the games, written by the GMs.");
 		public static string BtnNewSession(LanguageCode lang) => T(lang, "Nuova sessione", "New session");
+		public static string SessionsCalendar(LanguageCode lang) => T(lang, "Trova una data", "Find a date");
+		public static string SessionsCalendarHint(LanguageCode lang) => T(lang, "Apri il D&D Session Scheduler per accordarvi sulla data", "Open the D&D Session Scheduler to agree on a date");
 		public static string SessionsEmpty(LanguageCode lang) => T(lang, "Ancora nessuna sessione.", "No sessions yet.");
 		public static string SessionsKicker(LanguageCode lang) => T(lang, "Diario e programmazione", "Log and schedule");
 		public static string SessionsEmptyHint(LanguageCode lang) => T(lang, "Crea una nuova sessione per fissare la prossima serata di gioco.", "Create a new session to set the next game night.");

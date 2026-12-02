@@ -15,10 +15,14 @@
             <span class="rf-ov-kicker">@UiText.SessionsKicker(Lang)</span>
             <p class="rf-ses-intro">@UiText.SessionsHint(Manage, Lang)</p>
         </div>
-        @if (Manage && editing is null)
-        {
-            <button type="button" class="btn btn-rf-orange rf-ses-new" @onclick="NewSession" data-test="session-new"><Icon Name="plus" /> @UiText.BtnNewSession(Lang)</button>
-        }
+        <div class="rf-ses-top-actions">
+            @* The date is found on the D&D Session Scheduler, a page served with the app: it opens in a new tab *@
+            <a class="btn btn-rf-outline rf-ses-new" href="@CalendarUrl" target="_blank" rel="noopener" title="@UiText.SessionsCalendarHint(Lang)" data-test="session-calendar"><Icon Name="calendar-event" /> @UiText.SessionsCalendar(Lang)</a>
+            @if (Manage && editing is null)
+            {
+                <button type="button" class="btn btn-rf-orange rf-ses-new" @onclick="NewSession" data-test="session-new"><Icon Name="plus" /> @UiText.BtnNewSession(Lang)</button>
+            }
+        </div>
     </header>
 
     @if (editing is not null)
@@ -208,6 +212,9 @@
 }
 
 @code {
+    // The D&D Session Scheduler (a copy of VittorioNinno/DnD_Calendar in wwwroot/scheduler), served with the app
+    private const string CalendarUrl = "scheduler/index.html";
+
     [Parameter, EditorRequired] public Guid CampaignId { get; set; }
     [Parameter] public CampaignRole Role { get; set; } = CampaignRole.Player;
     [Parameter] public string CampaignName { get; set; } = string.Empty;
