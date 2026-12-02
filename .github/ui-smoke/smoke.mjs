@@ -1657,6 +1657,13 @@ try {
   // Sessions: the master plans the next one (date, plan, notes behind the screen); the overview shows it
   await page.locator('[data-test=campaign-tab-sessions]').click();
   campaignUi.calendar = await page.locator('[data-test=session-calendar]').getAttribute('href');
+  {
+    // The scheduler is served with the app as a page of its own (not the Blazor index)
+    const scheduler = await page.context().newPage();
+    await scheduler.goto(new URL('/scheduler/index.html', page.url()).href);
+    campaignUi.scheduler = (await scheduler.locator('.sc-brand .kicker-orange').textContent({ timeout: 15000 }).catch(() => '') || '').trim();
+    await scheduler.close();
+  }
   await page.locator('[data-test=session-new]').click();
   await page.locator('[data-test=session-title]').fill('La cripta');
   const sessionDay = new Date(Date.now() + 3 * 86400000);
@@ -2634,7 +2641,7 @@ try {
   campaignUi.purged = true;
   results.push(`INFO campaign: ${JSON.stringify(campaignUi)}`);
   if (campaignUi.role !== 'Master' || !campaignUi.link || campaignUi.share !== 1 || campaignUi.notes !== 1 || campaignUi.shopCost !== '25 mo' || !/Rubino.*50 mo/.test(campaignUi.treasure ?? '') || campaignUi.mentions !== 1 || campaignUi.secrets !== 1 || campaignUi.progress?.clock !== '2 / 6' || campaignUi.progress?.standing !== 'Cordiale' || campaignUi.clock !== 'Giorno 1 · 09:00'
-    || campaignUi.combatants !== 4 || campaignUi.goblins !== 3 || !campaignUi.hero || campaignUi.sheetLink !== 1 || !/^(Facile|Medio|Difficile|Mortale)$/.test(campaignUi.rating) || campaignUi.current !== 1 || !/^https:\/\/vittorioninno\.github\.io\/DnD_Calendar\/$/.test(campaignUi.calendar || '')
+    || campaignUi.combatants !== 4 || campaignUi.goblins !== 3 || !campaignUi.hero || campaignUi.sheetLink !== 1 || !/^(Facile|Medio|Difficile|Mortale)$/.test(campaignUi.rating) || campaignUi.current !== 1 || campaignUi.calendar !== 'scheduler/index.html' || campaignUi.scheduler !== 'D&D Scheduler'
     || campaignUi.binKind !== 'CAMPAGNA' || !campaignUi.restored || !campaignUi.purged
     || campaignUi.cardButtons !== 0 || !campaignUi.cardOpens || campaignUi.listActions !== 2 || !campaignUi.toggled || campaignUi.noteKinds !== 'Diario di viaggio,Personali,Per i master' || campaignUi.leftFromSheet !== 1
     || !/Prossima sessione/i.test(campaignUi.session) || !/tra 3 giorni/.test(campaignUi.session) || !/Il lich/.test(campaignUi.session)

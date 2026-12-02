@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <!-- D&D Session Scheduler: copy of VittorioNinno/DnD_Calendar (index.html at b56c222), served by Realm Forge at /scheduler/ -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>D&D Session Scheduler</title>
+    <link rel="icon" href="logo.png" type="image/png">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        /* Spacing follows an 8px grid: 8 | 16 | 24 | 32 | 40 | 48 */
+        :root {
+            --bg: #080808;
+            --card-bg: #0e0e0e;
+            --surface: #141414;
+            --border: #242424;
+            --text: #f4f4f5;
+            --muted: #71717a;
+            --accent: #ff8c00;
+            --accent-soft: #ffb74d;
+            --success: #10b981;
+            --danger: #ef4444;
+            --presence: #34d399;
+            --presence-soft: #6ee7b7;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        button, input, textarea { font-family: inherit; }
+        .hidden { display: none !important; }
+
+        .app {
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .kicker-orange { font-size: 11px; font-weight: 900; color: var(--accent); letter-spacing: .8px; text-transform: uppercase; }
+        .micro-lbl { font-size: 9.5px; font-weight: 800; color: var(--muted); letter-spacing: .6px; text-transform: uppercase; }
+        .ico-12 { width: 12px; height: 12px; flex-shrink: 0; }
+        .ico-14 { width: 14px; height: 14px; flex-shrink: 0; }
+        .ico-inline { vertical-align: -2px; }
+        .ico-label { display: inline-flex; align-items: center; gap: 6px; }
+
+        /* Master / player visibility */
+        body:not(.is-master) .master-only { display: none !important; }
+        body.is-master .player-only { display: none !important; }
+
+        /* ---------- 1. Top bar ---------- */
+        .sc-topbar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-top: 2px solid var(--accent);
+            border-radius: 12px;
+            padding: 12px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .sc-brand-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .sc-brand {
+            display: inline-flex; align-items: center; gap: 8px;
+            background: none; border: none; padding: 0; cursor: pointer; user-select: none;
+        }
+        .sc-brand img { width: 28px; height: 28px; border-radius: 6px; }
+
+        .sc-player-input-wrap {
+            height: 36px; background: var(--surface); border: 1px solid #2c2c2c; border-radius: 8px;
+            padding: 0 10px; display: inline-flex; align-items: center; gap: 8px;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .sc-player-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(255, 140, 0, .15); }
+        .sc-player-input-wrap.is-error { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(239, 68, 68, .18); animation: shake .3s; }
+        @keyframes shake { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+        .p-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+        .sc-player-input { width: 168px; background: transparent; border: none; color: #fff; font-size: 12.5px; font-weight: 700; outline: none; }
+        .sc-player-input::placeholder { color: var(--muted); font-weight: 600; }
+
+        .master-badge {
+            height: 28px; padding: 0 10px; border-radius: 6px; display: inline-flex; align-items: center;
+            background: rgba(255, 140, 0, .14); border: 1px solid rgba(255, 140, 0, .45);
+            color: var(--accent-soft); font-size: 11px; font-weight: 900; letter-spacing: .6px;
+        }
+
+        .sc-center-switch {
+            height: 36px; background: var(--surface); border: 1px solid #262626; border-radius: 8px;
+            padding: 3px; display: inline-flex; gap: 4px;
+        }
+        .sc-tab {
+            background: transparent; border: 1px solid transparent; border-radius: 6px; color: #888;
+            padding: 0 14px; font-size: 11px; font-weight: 800; letter-spacing: .4px; cursor: pointer; text-transform: uppercase;
+        }
+        .sc-tab:hover { color: #d4d4d8; }
+        .sc-tab.active { background: var(--accent); color: #09090b; }
+
+        .sc-top-right { display: flex; align-items: center; gap: 8px; }
+        .sc-lang-switch {
+            height: 32px; background: var(--surface); border: 1px solid #262626; border-radius: 6px;
+            padding: 2px; display: inline-flex; gap: 2px;
+        }
+        .sl-btn { background: transparent; border: none; border-radius: 4px; color: #888; padding: 0 8px; font-size: 10.5px; font-weight: 800; cursor: pointer; }
+        .sl-btn.active { background: rgba(255, 140, 0, .16); color: var(--accent-soft); }
+
+        /* ---------- 2. Period bar and quick presets ---------- */
+        .sc-subbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .sc-date-nav { display: flex; align-items: center; gap: 10px; }
+        .sc-nav-btn {
+            width: 32px; height: 32px; background: var(--surface); border: 1px solid #2c2c2c; border-radius: 6px;
+            color: var(--accent-soft); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .sc-nav-btn:hover:not(:disabled) { border-color: var(--accent); background: rgba(255, 140, 0, .12); }
+        .sc-nav-btn:disabled { opacity: .3; cursor: not-allowed; }
+        .sc-period-label { font-size: 14px; font-weight: 800; color: #fff; min-width: 168px; text-align: center; }
+
+        .sc-quick-presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .qp-btn {
+            height: 32px; background: var(--surface); border: 1px solid #2a2a2a; border-radius: 6px;
+            color: #d4d4d8; padding: 0 10px; font-size: 11px; font-weight: 700; cursor: pointer;
+        }
+        .qp-btn:hover { border-color: var(--accent); color: var(--accent-soft); }
+
+        /* ---------- Cards ---------- */
+        .sc-card {
+            background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 16px; display: flex; flex-direction: column; gap: 12px;
+        }
+        .sc-card-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .sc-card-title { margin: 0; font-size: 13px; font-weight: 900; letter-spacing: .6px; text-transform: uppercase; color: #fff; }
+        .sc-grid-hint { margin: 0; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+        /* Availability type ("brush") */
+        .sc-brush { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .sc-brush-switch {
+            height: 34px; background: var(--surface); border: 1px solid #262626; border-radius: 8px;
+            padding: 3px; display: inline-flex; gap: 4px;
+        }
+        .br-btn {
+            background: transparent; border: 1px solid transparent; border-radius: 6px; color: #888;
+            padding: 0 12px; font-size: 11px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .br-btn:hover { color: #d4d4d8; }
+        .br-btn.active { background: rgba(255, 140, 0, .18); border-color: rgba(255, 140, 0, .6); color: var(--accent-soft); }
+        .br-btn.presence.active { background: rgba(52, 211, 153, .16); border-color: rgba(52, 211, 153, .6); color: var(--presence-soft); }
+
+        .sc-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #a1a1aa; }
+        .sc-legend span { display: inline-flex; align-items: center; gap: 6px; }
+        .lg { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+        .lg.on { background: rgba(255, 140, 0, .45); box-shadow: inset 2px 0 0 var(--accent); }
+        .lg.presence { background: rgba(52, 211, 153, .4); box-shadow: inset 2px 0 0 var(--presence); }
+        .lg.partial { background: repeating-linear-gradient(135deg, rgba(255, 140, 0, .5) 0 3px, transparent 3px 6px); border: 1px solid #333; }
+
+        /* ---------- 3. Weekly grid ---------- */
+        .week-grid-wrap { overflow-x: auto; user-select: none; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .14) transparent; }
+        .week-grid {
+            display: grid; grid-template-columns: 56px repeat(7, minmax(72px, 1fr));
+            border: 1px solid #222; border-radius: 8px; overflow: hidden;
+        }
+        .wg-corner {
+            background: var(--surface); border-bottom: 1px solid var(--border); border-right: 1px solid #222;
+            font-size: 9.5px; font-weight: 800; color: var(--muted); display: flex; align-items: center; justify-content: center; text-transform: uppercase;
+        }
+        .wg-day-head {
+            height: 48px; background: var(--surface); border: none; border-bottom: 1px solid var(--border); border-right: 1px solid #1e1e1e;
+            color: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; position: relative;
+        }
+        .wg-day-head:hover:not(:disabled) { background: #1c1c1c; }
+        .wg-day-head:hover:not(:disabled)::after {
+            content: ""; position: absolute; top: 5px; right: 6px; width: 10px; height: 10px;
+            background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M10.5 2.5l3 3-8 8H2.5v-3z' fill='none' stroke='%23ff8c00' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center / contain;
+        }
+        .wg-day-head strong { font-size: 12px; color: #e4e4e7; }
+        .wg-day-head span { font-size: 10px; color: var(--muted); }
+        .wg-day-head.is-today strong { color: var(--accent); }
+        .wg-day-head:disabled { cursor: not-allowed; opacity: .4; }
+
+        .wg-hour-lbl {
+            height: 28px; background: #111; border-bottom: 1px solid #1a1a1a; border-right: 1px solid #222;
+            font-size: 10.5px; font-weight: 700; color: var(--muted); display: flex; align-items: center; justify-content: center;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .wg-cell {
+            height: 28px; background: #0b0b0b; border-bottom: 1px solid #191919; border-right: 1px solid #191919;
+            cursor: pointer; transition: background .1s; touch-action: none;
+        }
+        .wg-cell:hover { background: rgba(255, 140, 0, .12); }
+        body.brush-presence .wg-cell:hover { background: rgba(52, 211, 153, .12); }
+        .wg-cell.is-on { background: rgba(255, 140, 0, .28); box-shadow: inset 2px 0 0 var(--accent); }
+        .wg-cell.is-presence { background: rgba(52, 211, 153, .24); box-shadow: inset 2px 0 0 var(--presence); }
+        .wg-cell.is-partial { background: repeating-linear-gradient(135deg, rgba(255, 140, 0, .3) 0 4px, transparent 4px 8px); }
+        .wg-cell.is-past { background: #070707; cursor: not-allowed; opacity: .5; }
+
+        /* ---------- 4. Monthly grid ---------- */
+        .month-weekdays, .month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+        .month-weekdays { text-align: center; font-size: 11px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+        .mg-cell {
+            min-height: 80px; background: #131313; border: 1px solid #222; border-radius: 8px; padding: 8px;
+            text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: 6px; color: inherit;
+            transition: border-color .15s, background .15s; min-width: 0;
+        }
+        .mg-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+        .mg-cell:not(.empty):not(:disabled):hover { border-color: #3f3f46; background: #181818; }
+        .mg-cell:disabled { opacity: .3; cursor: not-allowed; }
+        .mg-cell.has-avail { background: rgba(255, 140, 0, .09); border-color: rgba(255, 140, 0, .45); box-shadow: inset 3px 0 0 var(--accent); }
+        .mg-cell.has-presence { box-shadow: inset 3px 0 0 var(--presence); }
+        .mg-cell.is-today .mg-day-num { color: var(--accent); }
+        .mg-day-num { font-size: 12px; font-weight: 800; color: #a1a1aa; }
+        .mg-cell.has-avail .mg-day-num { color: #fff; }
+        .mg-pills { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+        .mg-slot-pill {
+            font-size: 10px; font-weight: 800; color: var(--accent-soft); background: rgba(255, 140, 0, .16);
+            padding: 2px 5px; border-radius: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .mg-slot-pill.presence { color: var(--presence-soft); background: rgba(52, 211, 153, .16); }
+        .mg-slot-pill.more { color: #a1a1aa; background: #1c1c1c; }
+
+        /* ---------- 5. Footer and export ---------- */
+        .sc-footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+        .sc-summary-txt { font-size: 12.5px; font-weight: 700; color: #a1a1aa; }
+        .sc-summary-txt b { color: #fff; }
+        .sc-summary-txt .presence-count { color: var(--presence-soft); }
+        .sc-footer-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn-clear, .btn-ghost {
+            height: 40px; background: #161616; border: 1px solid #2e2e2e; border-radius: 8px; color: #d4d4d8;
+            padding: 0 16px; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+            text-transform: uppercase; letter-spacing: .3px;
+        }
+        .btn-clear:hover:not(:disabled) { border-color: var(--danger); color: #fca5a5; }
+        .btn-ghost:hover:not(:disabled) { border-color: var(--accent); color: var(--accent-soft); }
+        .btn-clear:disabled { opacity: .4; cursor: not-allowed; }
+
+        .btn-submit, .btn-success {
+            height: 40px; background: var(--accent); border: none; border-radius: 8px; color: #09090b;
+            padding: 0 20px; font-size: 12px; font-weight: 900; letter-spacing: .4px; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-transform: uppercase;
+        }
+        .btn-submit:hover { background: #ffa024; }
+        .btn-submit.full-w { width: 100%; }
+        .btn-success { background: var(--success); }
+        .btn-success:hover { background: #34d399; }
+
+        .export-card { border-left: 3px solid var(--success); }
+        .export-card h3 { margin: 0; font-size: 14px; font-weight: 900; color: var(--success); }
+        .field-lbl { font-size: 12px; font-weight: 700; color: #d4d4d8; }
+        .copy-field { position: relative; }
+        .copy-field input, .code-output-text {
+            width: 100%; background: #0a0a0a; border: 1px solid #2c2c2c; border-radius: 8px; color: var(--accent-soft);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+        }
+        .copy-field input { height: 40px; padding: 0 48px 0 12px; outline: none; }
+        .copy-field input:focus { border-color: var(--accent); }
+        .code-output-text { display: block; padding: 12px 48px 12px 12px; word-break: break-all; min-height: 56px; font-weight: 600; }
+        .copy-icon-btn {
+            position: absolute; top: 4px; right: 4px; width: 32px; height: 32px; background: #1a1a1a; border: 1px solid #2e2e2e;
+            border-radius: 6px; color: #d4d4d8; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+        }
+        .copy-icon-btn:hover { border-color: var(--accent); color: var(--accent-soft); }
+        .copy-icon-btn.copy-success { background: var(--success); border-color: var(--success); color: #09090b; }
+        .copy-icon-btn svg { width: 16px; height: 16px; fill: currentColor; pointer-events: none; }
+        details.classic-code summary { cursor: pointer; color: var(--muted); font-size: 12px; user-select: none; }
+        details.classic-code .copy-field { margin-top: 8px; }
+
+        /* ---------- 6. Modals ---------- */
+        .sc-modal-backdrop {
+            position: fixed; inset: 0; background: rgba(0, 0, 0, .8); backdrop-filter: blur(4px);
+            display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 100;
+            animation: fadeIn .15s ease;
+        }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes modalIn { from { opacity: 0; transform: translateY(-8px) scale(.98); } to { opacity: 1; transform: none; } }
+        .sc-modal {
+            width: 100%; max-width: 448px; max-height: calc(100vh - 32px); display: flex; flex-direction: column;
+            background: #111; border: 1px solid #2c2c2c; border-top: 2px solid var(--accent); border-radius: 12px;
+            box-shadow: 0 20px 48px rgba(0, 0, 0, .92); animation: modalIn .2s ease;
+        }
+        .sc-modal.sm { max-width: 400px; }
+        .sc-modal.danger { border-top-color: var(--danger); }
+        .scm-head {
+            padding: 12px 12px 12px 16px; background: #151515; border-bottom: 1px solid #222; border-radius: 10px 10px 0 0;
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .scm-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+        .scm-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--accent); }
+        .sc-modal.danger .scm-head h3 { color: #fca5a5; }
+        .scm-close { width: 32px; height: 32px; background: transparent; border: none; color: #a1a1aa; font-size: 14px; cursor: pointer; border-radius: 6px; }
+        .scm-close:hover { background: #222; color: #fff; }
+        .scm-body { padding: 16px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
+        .scm-body p { margin: 0; font-size: 13.5px; line-height: 1.5; color: #d4d4d8; }
+        .scm-section { display: flex; flex-direction: column; gap: 6px; }
+        .scm-presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+        .scm-preset-btn {
+            height: 32px; background: #181818; border: 1px solid #2c2c2c; border-radius: 6px; color: #d4d4d8;
+            font-size: 10.5px; font-weight: 700; cursor: pointer;
+        }
+        .scm-preset-btn:hover { background: rgba(255, 140, 0, .14); border-color: var(--accent); color: var(--accent-soft); }
+
+        .scm-time-row { display: grid; grid-template-columns: 1fr auto 1fr auto; gap: 8px; align-items: end; }
+        .scm-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+        .time-dash { color: var(--muted); padding-bottom: 10px; font-weight: 800; text-align: center; }
+        .time-combo {
+            position: relative; height: 40px; background: #161616; border: 1px solid #2c2c2c; border-radius: 8px;
+            display: flex; align-items: center; transition: border-color .15s;
+        }
+        .time-combo:focus-within, .time-combo.is-open { border-color: var(--accent); }
+        .tc-input {
+            width: 100%; min-width: 0; height: 100%; background: transparent; border: none; padding: 0 4px 0 12px;
+            color: #fff; font-size: 13.5px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; outline: none;
+        }
+        .tc-toggle {
+            width: 32px; height: 100%; background: transparent; border: none; border-left: 1px solid var(--border);
+            color: #a1a1aa; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        .tc-toggle:hover, .time-combo.is-open .tc-toggle { color: var(--accent); }
+        .tc-menu {
+            position: absolute; top: calc(100% + 4px); left: 0; right: 0; max-height: 200px; background: var(--surface);
+            border: 1px solid #2e2e2e; border-radius: 8px; padding: 4px; box-shadow: 0 12px 28px rgba(0, 0, 0, .9);
+            overflow-y: auto; z-index: 40; display: flex; flex-direction: column; gap: 2px; scrollbar-width: thin;
+        }
+        .tc-opt {
+            height: 32px; flex-shrink: 0; background: transparent; border: none; border-radius: 6px; padding: 0 10px;
+            color: #d4d4d8; font-size: 13px; font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-align: left; cursor: pointer;
+        }
+        .tc-opt:hover { background: rgba(255, 140, 0, .14); color: var(--accent-soft); }
+        .tc-opt.is-selected { background: rgba(255, 140, 0, .24); color: #fff; box-shadow: inset 2px 0 0 var(--accent); }
+        .btn-add-slot {
+            height: 40px; background: #1a1a1a; border: 1px solid rgba(255, 140, 0, .5); border-radius: 8px; color: var(--accent-soft);
+            padding: 0 12px; font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; text-transform: uppercase;
+        }
+        .btn-add-slot:hover { background: var(--accent); color: #09090b; }
+        .scm-err-msg { margin-top: -8px; font-size: 11.5px; font-weight: 600; color: #fca5a5; }
+
+        .scm-slots-list { display: flex; flex-direction: column; gap: 6px; }
+        .scm-empty-slots { font-size: 12px; color: var(--muted); font-style: italic; }
+        .scm-slot-row {
+            height: 40px; background: #161616; border: 1px solid #282828; border-left: 3px solid var(--accent); border-radius: 8px;
+            padding: 0 6px 0 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+        }
+        .scm-slot-row.presence { border-left-color: var(--presence); }
+        .slot-time-txt { color: #fff; font-size: 13px; font-weight: 800; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+        .slot-actions { display: flex; align-items: center; gap: 4px; }
+        .btn-slot-presence {
+            height: 28px; background: transparent; border: 1px solid #2c2c2c; border-radius: 6px; color: #71717a;
+            padding: 0 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+        }
+        .btn-slot-presence:hover { border-color: var(--presence); color: var(--presence-soft); }
+        .btn-slot-presence.on { background: rgba(52, 211, 153, .14); border-color: rgba(52, 211, 153, .6); color: var(--presence-soft); }
+        .btn-rm-slot { background: transparent; border: none; color: #fca5a5; font-size: 11.5px; font-weight: 700; cursor: pointer; padding: 4px 6px; border-radius: 4px; }
+        .btn-rm-slot:hover { background: rgba(239, 68, 68, .14); }
+
+        .scm-apply-box { background: #151515; border: 1px solid #262626; border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+        .weekday-chips { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+        .wd-chip {
+            height: 32px; background: #101010; border: 1px solid #2c2c2c; border-radius: 6px; color: #a1a1aa;
+            font-size: 11px; font-weight: 800; cursor: pointer;
+        }
+        .wd-chip.active { background: rgba(255, 140, 0, .16); border-color: var(--accent); color: var(--accent-soft); }
+        .wd-chip:disabled { opacity: .3; cursor: not-allowed; }
+        .scm-foot { padding: 12px 16px 16px; border-top: 1px solid #222; display: flex; gap: 8px; }
+        .scm-foot > * { flex: 1; }
+
+        /* Custom checkbox */
+        .rf-check-chip {
+            display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; color: #a1a1aa;
+            cursor: pointer; user-select: none;
+        }
+        .rf-check-chip.sm { height: 32px; padding: 0 10px; background: var(--surface); border: 1px solid #2a2a2a; border-radius: 6px; font-size: 11px; }
+        .rf-check-chip:has(.rf-checkbox:checked) { color: #fff; border-color: rgba(255, 140, 0, .45); }
+        .rf-check-chip.presence-chip:has(.rf-checkbox:checked) { color: var(--presence-soft); border-color: rgba(52, 211, 153, .45); }
+        .rf-checkbox {
+            -webkit-appearance: none; appearance: none; margin: 0; width: 16px; height: 16px; background: #0b0b0b;
+            border: 1.5px solid #3f3f46; border-radius: 4px; cursor: pointer; display: inline-grid; place-content: center; flex-shrink: 0;
+        }
+        .rf-checkbox::before {
+            content: ""; width: 10px; height: 10px; transform: scale(0); transition: transform .12s ease; background-color: #09090b;
+            clip-path: polygon(14% 44%, 0 65%, 50% 100%, 100% 16%, 80% 0%, 43% 62%);
+        }
+        .rf-checkbox:checked { background-color: var(--accent); border-color: var(--accent); }
+        .rf-checkbox.presence:checked { background-color: var(--presence); border-color: var(--presence); }
+        .rf-checkbox:checked::before { transform: scale(1); }
+
+        /* ---------- 7. Master ---------- */
+        .mch-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ms-hint { margin: 0; font-size: 11.5px; color: var(--muted); }
+        .ms-count-pill {
+            height: 22px; padding: 0 8px; background: #161616; border: 1px solid #2c2c2c; border-radius: 10px;
+            font-size: 10.5px; font-weight: 700; color: #d4d4d8; display: inline-flex; align-items: center;
+        }
+        .dm-textarea {
+            width: 100%; background: #121212; border: 1px solid #2c2c2c; border-radius: 8px; padding: 12px;
+            color: var(--accent-soft); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11.5px; line-height: 1.5;
+            resize: vertical; outline: none; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .14) transparent;
+        }
+        .dm-textarea:focus { border-color: var(--accent); }
+        .ms-input-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .ms-input-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+        .ms-player-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+        .mp-chip {
+            height: 28px; background: #161616; border: 1px solid #2c2c2c; border-radius: 6px; padding: 0 4px 0 8px;
+            font-size: 11.5px; font-weight: 700; color: #e4e4e7; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .mp-chip small { color: var(--muted); font-weight: 600; font-size: 10px; }
+        .mp-chip.invalid { border-color: rgba(239, 68, 68, .5); color: #fca5a5; }
+        .mp-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; display: inline-block; }
+        .mp-rm { background: transparent; border: none; color: var(--muted); font-size: 11px; cursor: pointer; padding: 2px 4px; border-radius: 4px; }
+        .mp-rm:hover { color: #fca5a5; background: rgba(239, 68, 68, .15); }
+
+        .ms-results-grid { display: grid; grid-template-columns: 1.1fr .9fr; gap: 16px; align-items: start; }
+        .ms-right-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+        .ms-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 11px; color: #a1a1aa; font-weight: 600; }
+        .leg-item { display: inline-flex; align-items: center; gap: 5px; }
+        .leg-dot { width: 8px; height: 8px; border-radius: 2px; }
+        .leg-dot.full { background: var(--accent); }
+        .leg-dot.part { background: rgba(255, 140, 0, .35); border: 1px solid var(--accent); }
+        .results-note { margin: 0; font-size: 11.5px; color: #a1a1aa; padding: 8px 12px; background: #141414; border: 1px solid #242424; border-radius: 8px; }
+        .results-note.presence { color: var(--presence-soft); border-color: rgba(52, 211, 153, .35); }
+        #resultsNotes { display: flex; flex-direction: column; gap: 6px; }
+        #resultsNotes:empty { display: none; }
+        .ms-weekdays, .ms-month-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+        .ms-weekdays { text-align: center; font-size: 10.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+        .hm-cell {
+            height: 56px; background: #131313; border: 1px solid #222; border-radius: 8px; padding: 6px; cursor: pointer; position: relative;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: inherit;
+            transition: border-color .15s, background .15s;
+        }
+        .hm-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+        .hm-cell:not(.empty):hover { border-color: #52525b; background: #1a1a1a; }
+        .hm-cell.is-part { background: rgba(255, 140, 0, .06); border-color: rgba(255, 140, 0, .28); }
+        .hm-cell.is-full { background: rgba(255, 140, 0, .14); border-color: rgba(255, 140, 0, .55); box-shadow: inset 3px 0 0 var(--accent); }
+        .hm-cell.is-selected { border-color: #fff; box-shadow: 0 0 0 1px #fff; }
+        .hm-cell.is-full.is-selected { box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px #fff; }
+        .hm-day { font-size: 13px; font-weight: 800; color: #a1a1aa; line-height: 1; }
+        .hm-cell.is-full .hm-day, .hm-cell.is-selected .hm-day { color: #fff; }
+        .hm-ratio { font-size: 10px; font-weight: 700; color: var(--muted); font-family: ui-monospace, monospace; }
+        .hm-cell.is-full .hm-ratio { color: var(--accent-soft); }
+        .hm-home { position: absolute; top: 3px; right: 4px; display: inline-flex; color: var(--presence); }
+        .ms-month-grid.week .hm-cell { height: 72px; }
+        .hm-wd { font-size: 9.5px; font-weight: 800; color: var(--muted); text-transform: uppercase; }
+
+        .full-group-card { border-left: 3px solid var(--success); }
+        .full-group-card.none { border-left-color: #3f3f46; }
+        .fg-title-row { display: flex; align-items: center; gap: 6px; }
+        .fg-kicker { font-size: 11px; font-weight: 900; color: var(--presence); letter-spacing: .6px; text-transform: uppercase; }
+        .full-group-card.none .fg-kicker { color: #a1a1aa; }
+        .ico-green { color: var(--presence); }
+        .ico-orange { color: var(--accent); }
+        .fg-groups-list { display: flex; flex-direction: column; gap: 10px; }
+        .fg-group { display: flex; flex-direction: column; gap: 6px; }
+        .fg-range-head { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+        .fg-range-head strong { color: #fff; font-family: ui-monospace, monospace; }
+        .fg-range-head span { font-size: 11px; color: var(--muted); }
+        .fg-day-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .fg-day-btn {
+            height: 26px; background: #161616; border: 1px solid #2c2c2c; border-radius: 6px; padding: 0 8px;
+            color: #d4d4d8; font-size: 11px; font-weight: 700; cursor: pointer;
+        }
+        .fg-day-btn:hover { border-color: var(--accent); color: var(--accent-soft); }
+        .fg-day-btn.active { background: rgba(255, 140, 0, .18); border-color: var(--accent); color: #fff; }
+        .fg-empty { margin: 0; font-size: 12px; color: #a1a1aa; line-height: 1.5; }
+
+        .day-detail-card { border-left: 3px solid var(--accent); }
+        .dd-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+        .dd-title-wrap { display: flex; flex-direction: column; gap: 2px; }
+        .dd-title-wrap h3 { margin: 0; font-size: 15px; font-weight: 800; color: #fff; }
+        .dd-status-pill { height: 24px; padding: 0 8px; border-radius: 6px; font-size: 10px; font-weight: 900; display: inline-flex; align-items: center; flex-shrink: 0; text-transform: uppercase; }
+        .dd-status-pill.is-full { background: rgba(16, 185, 129, .14); border: 1px solid rgba(16, 185, 129, .45); color: var(--presence); }
+        .dd-status-pill.is-part { background: rgba(255, 140, 0, .14); border: 1px solid rgba(255, 140, 0, .45); color: var(--accent-soft); }
+        .dd-status-pill.is-none { background: #1a1a1a; border: 1px solid #2e2e2e; color: var(--muted); }
+        .dd-banner {
+            border-radius: 8px; padding: 8px 12px; display: flex; align-items: flex-start; gap: 8px; font-size: 12px; line-height: 1.5;
+            background: rgba(16, 185, 129, .1); border: 1px solid rgba(16, 185, 129, .35); color: var(--presence);
+        }
+        .dd-banner em { font-style: normal; color: #fff; font-weight: 800; font-family: ui-monospace, monospace; }
+        .dd-banner.presence { background: rgba(52, 211, 153, .06); }
+        .dd-banner.partial { background: rgba(255, 140, 0, .08); border-color: rgba(255, 140, 0, .35); color: var(--accent-soft); flex-direction: column; gap: 4px; }
+        .dd-banner.partial ul { margin: 0; padding-left: 16px; color: #d4d4d8; }
+        .dd-banner.none { background: #141414; border-color: #2a2a2a; color: #a1a1aa; }
+        .dd-banner svg { margin-top: 2px; }
+        .dd-players-section { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid #222; }
+        .dd-players-list { display: flex; flex-direction: column; gap: 6px; }
+        .dd-player-row {
+            min-height: 36px; background: #141414; border: 1px solid #242424; border-radius: 6px; padding: 8px 12px;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 12.5px;
+        }
+        .dd-player-row.is-unavail { opacity: .55; }
+        .dpr-left { display: flex; align-items: center; gap: 8px; color: #fff; min-width: 0; }
+        .dpr-left strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .dpr-hours { font-size: 12px; font-weight: 700; color: var(--accent-soft); font-family: ui-monospace, monospace; text-align: right; }
+        .dd-player-row.is-unavail .dpr-hours { color: var(--muted); font-family: inherit; font-weight: 600; }
+
+        .btn-export-img {
+            width: 100%; height: 40px; background: rgba(16, 185, 129, .14); border: 1px solid rgba(16, 185, 129, .5); border-radius: 8px;
+            color: var(--presence); font-size: 12px; font-weight: 900; letter-spacing: .4px; cursor: pointer; text-transform: uppercase;
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+        }
+        .btn-export-img:hover { background: var(--success); color: #09090b; }
+
+        .ms-accordion { background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+        .ms-acc-head {
+            width: 100%; height: 48px; padding: 0 16px; background: #121212; border: none; color: #e4e4e7; font-size: 11.5px;
+            font-weight: 800; letter-spacing: .5px; cursor: pointer; display: flex; justify-content: space-between; align-items: center; text-transform: uppercase;
+        }
+        .ms-acc-head:hover { background: #161616; }
+        .mah-left { display: flex; align-items: center; gap: 8px; text-align: left; }
+        .acc-chev { color: var(--accent); transition: transform .15s; }
+        .ms-accordion.is-open .acc-chev { transform: rotate(180deg); }
+        .ms-acc-body { padding: 16px; border-top: 1px solid #222; display: flex; flex-direction: column; gap: 12px; }
+        .text-input {
+            width: 100%; height: 40px; background: var(--surface); border: 1px solid #2c2c2c; border-radius: 8px; padding: 0 12px;
+            color: #fff; font-size: 12.5px; font-weight: 600; outline: none;
+        }
+        .text-input:focus { border-color: var(--accent); }
+        .text-input.date-inp { color-scheme: dark; color: var(--accent-soft); font-weight: 700; }
+        .conv-controls-row { display: grid; grid-template-columns: 184px auto 1fr; gap: 8px; align-items: center; }
+        #selectedWeekDisplay { color: var(--accent-soft); font-size: 12px; font-weight: 700; }
+        #selectedWeekDisplay:empty { display: none; }
+        .converter-result { display: flex; flex-direction: column; gap: 8px; }
+        .converter-result p { margin: 0; color: var(--success); font-size: 12px; font-weight: 700; }
+
+        @media (max-width: 860px) {
+            .ms-results-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 600px) {
+            .conv-controls-row { grid-template-columns: 1fr; }
+            .hm-cell { height: 48px; padding: 4px; }
+            .ms-month-grid, .ms-weekdays { gap: 4px; }
+        }
+
+        @media (max-width: 720px) {
+            .app { padding: 16px 12px; }
+            .month-weekdays, .month-grid { gap: 4px; }
+            .mg-cell { min-height: 60px; padding: 4px; gap: 4px; }
+            .mg-slot-pill { font-size: 9px; padding: 1px 3px; }
+            .sc-player-input { width: 136px; }
+            .week-grid { grid-template-columns: 40px repeat(7, minmax(36px, 1fr)); }
+            .wg-hour-lbl { font-size: 9.5px; }
+            .wg-day-head strong { font-size: 11px; }
+            .sc-period-label { min-width: 0; }
+            .sc-legend { font-size: 10.5px; }
+        }
+        @media (max-width: 480px) {
+            .sc-topbar { padding: 12px; }
+            .scm-presets { grid-template-columns: 1fr; }
+            .scm-time-row { grid-template-columns: 1fr auto 1fr; }
+            .btn-add-slot { grid-column: 1 / -1; width: 100%; }
+            .tc-opt { height: 36px; }
+            .sc-footer-btns, .sc-footer-btns > * { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+<div class="app">
+
+    <!-- 1. Top bar: brand (7 taps = Master), player name, mode, language -->
+    <header class="sc-topbar">
+        <div class="sc-brand-group">
+            <button type="button" class="sc-brand" onclick="handleSecretTap()">
+                <img src="logo.png" alt="">
+                <span class="kicker-orange">D&amp;D Scheduler</span>
+            </button>
+            <div class="sc-player-input-wrap player-only" id="playerInputWrap">
+                <i class="p-dot"></i>
+                <input type="text" id="playerName" class="sc-player-input" autocomplete="name"
+                       data-i18n-placeholder="playerNamePlaceholder" oninput="onNameInput()">
+            </div>
+            <span class="master-badge master-only" data-i18n="masterBadge">Schermo del Master</span>
+        </div>
+
+        <div class="sc-center-switch player-only" role="tablist">
+            <button type="button" class="sc-tab" id="modeWeekBtn" onclick="setMode('week')" data-i18n="modeWeek">Settimanale</button>
+            <button type="button" class="sc-tab" id="modeMonthBtn" onclick="setMode('month')" data-i18n="modeMonth">Mensile</button>
+        </div>
+
+        <div class="sc-top-right">
+            <button type="button" class="qp-btn master-only" onclick="toggleMasterView()" data-i18n="backToPlayer">← Vista giocatore</button>
+            <div class="sc-lang-switch" role="group" aria-label="Language">
+                <button type="button" class="sl-btn" id="langItBtn" onclick="setLanguage('it')">IT</button>
+                <button type="button" class="sl-btn" id="langEnBtn" onclick="setLanguage('en')">EN</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= PLAYER VIEW ================= -->
+    <main id="playerTab" class="player-only" style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- 2. Period navigation and quick presets -->
+        <div class="sc-subbar">
+            <div class="sc-date-nav">
+                <button type="button" class="sc-nav-btn" id="periodPrevBtn" onclick="shiftPeriod(-1)" data-i18n-title="previousPeriod">
+                    <svg viewBox="0 0 16 16" class="ico-14"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <strong class="sc-period-label" id="periodLabel"></strong>
+                <button type="button" class="sc-nav-btn" onclick="shiftPeriod(1)" data-i18n-title="nextPeriod">
+                    <svg viewBox="0 0 16 16" class="ico-14"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+            </div>
+            <div class="sc-quick-presets">
+                <button type="button" class="qp-btn" onclick="applyQuickPreset('evenings')" data-i18n="presetEvenings">Tutte le sere (20–24)</button>
+                <button type="button" class="qp-btn" onclick="applyQuickPreset('weekend')" data-i18n="presetWeekend">Weekend tutto il giorno</button>
+                <label class="rf-check-chip sm" id="nightToggleWrap">
+                    <input type="checkbox" class="rf-checkbox" id="showNight" onchange="onNightToggle()">
+                    <span data-i18n="showNight">Mostra 00:00–13:00</span>
+                </label>
+            </div>
+        </div>
+
+        <!-- 3-4. Calendar card: availability type, legend, weekly grid or monthly calendar -->
+        <section class="sc-card">
+            <div class="sc-card-head">
+                <div class="sc-brush">
+                    <span class="micro-lbl" data-i18n="brushLabel">Stai segnando</span>
+                    <div class="sc-brush-switch" role="radiogroup">
+                        <button type="button" class="br-btn" id="brushOnlineBtn" onclick="setBrush(1)"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M2.5 3.5h11v7.5h-11zM6 13.5h4M8 11v2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="brushOnline">Online</span></button>
+                        <button type="button" class="br-btn presence" id="brushPresenceBtn" onclick="setBrush(2)"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="brushPresence">Anche in presenza</span></button>
+                    </div>
+                </div>
+                <div class="sc-legend">
+                    <span><i class="lg on"></i><span data-i18n="legendOnline">Solo online</span></span>
+                    <span><i class="lg presence"></i><span data-i18n="legendPresence">Anche in presenza</span></span>
+                    <span id="legendPartial"><i class="lg partial"></i><span data-i18n="legendPartial">Parte dell'ora</span></span>
+                </div>
+            </div>
+
+            <div id="weekView">
+                <div class="week-grid-wrap"><div class="week-grid" id="weekGrid"></div></div>
+            </div>
+            <div id="monthView" class="hidden">
+                <div class="month-weekdays" id="monthWeekdays"></div>
+                <div class="month-grid" id="monthGrid" style="margin-top:8px"></div>
+            </div>
+            <p class="sc-grid-hint" id="gridHint"></p>
+        </section>
+
+        <!-- 5. Footer actions -->
+        <footer class="sc-footer">
+            <span class="sc-summary-txt" id="summaryText"></span>
+            <div class="sc-footer-btns">
+                <button type="button" class="btn-clear" id="resetBtn" onclick="resetCalendar()">
+                    <svg viewBox="0 0 16 16" class="ico-14"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span data-i18n="resetCalendar">Svuota calendario</span>
+                </button>
+                <button type="button" class="btn-submit" id="exportBtn" onclick="tryExportCode()">
+                    <svg viewBox="0 0 16 16" class="ico-14"><path d="M2 8l12-5.5L9.5 14 7.5 9.5 2 8z" fill="currentColor"/></svg>
+                    <span data-i18n="sendAvailability">Invia disponibilità</span>
+                </button>
+            </div>
+        </footer>
+
+        <section id="exportResult" class="sc-card export-card hidden">
+            <h3 class="ico-label"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="dataReady">Dati pronti!</span></h3>
+            <span class="field-lbl" data-i18n="shareLinkLabel">Condividi questo link con il Master:</span>
+            <div class="copy-field">
+                <input type="text" id="urlOutput" readonly onclick="this.select()">
+                <button type="button" class="copy-icon-btn" id="urlCopyBtn" onclick="copyToClipboard('urlOutput', true)" data-i18n-title="copyLink">
+                    <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                </button>
+            </div>
+            <details class="classic-code">
+                <summary data-i18n="classicCode">Oppure usa il codice testuale</summary>
+                <div class="copy-field">
+                    <strong id="codeOutput" class="code-output-text"></strong>
+                    <button type="button" class="copy-icon-btn" id="mainCopyBtn" onclick="copyToClipboard('codeOutput', false)" data-i18n-title="copyCode">
+                        <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                    </button>
+                </div>
+            </details>
+        </section>
+    </main>
+
+    <!-- ================= MASTER VIEW ================= -->
+    <main id="dmTab" class="master-only" style="display:flex;flex-direction:column;gap:16px">
+
+        <!-- Player codes -->
+        <section class="sc-card">
+            <div class="sc-card-head">
+                <div class="mch-left">
+                    <span class="kicker-orange" data-i18n="masterCodesTitle">Codici disponibilità giocatori</span>
+                    <span class="ms-count-pill" id="parsedCount"></span>
+                </div>
+                <span class="ms-hint" data-i18n="masterCodesHint">Incolla uno o più codici (uno per riga) e premi Incrocia orari</span>
+            </div>
+            <textarea id="dmInput" class="dm-textarea" rows="4" data-i18n-placeholder="dmPlaceholder" oninput="onMasterInput()"></textarea>
+            <div class="ms-input-footer">
+                <div class="ms-player-chips" id="playerChips"></div>
+                <div class="ms-input-actions">
+                    <label class="rf-check-chip sm presence-chip">
+                        <input type="checkbox" class="rf-checkbox presence" id="presenceOnly" onchange="if (hasResults()) calculateDates()">
+                        <svg viewBox="0 0 16 16" class="ico-12 ico-inline"><path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="presenceOnly">Solo in presenza</span>
+                    </label>
+                    <button type="button" class="btn-ghost" onclick="clearDMCodes()" data-i18n="clear">Svuota</button>
+                    <button type="button" class="btn-submit" onclick="calculateDates()">
+                        <svg viewBox="0 0 16 16" class="ico-14"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h5M11.5 9.5l2 2-2 2M13.5 11.5h-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        <span data-i18n="matchSchedules">Incrocia orari</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Results: heat calendar | full-group days, day detail, export -->
+        <section class="ms-results-grid hidden" id="dmResultsWrapper">
+            <div class="sc-card">
+                <header class="sc-card-head">
+                    <span class="kicker-orange" id="heatTitle"></span>
+                    <div class="ms-legend">
+                        <span class="leg-item"><i class="leg-dot full"></i><span data-i18n="legendFull">Completo</span></span>
+                        <span class="leg-item"><i class="leg-dot part"></i><span data-i18n="legendPart">Parziale</span></span>
+                        <span class="leg-item"><svg viewBox="0 0 16 16" class="ico-12 ico-inline"><path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="legendAllInPerson">Tutti in presenza</span></span>
+                    </div>
+                </header>
+                <div id="resultsNotes"></div>
+                <div class="ms-weekdays" id="heatWeekdays"></div>
+                <div class="ms-month-grid" id="heatGrid"></div>
+                <p class="sc-grid-hint" data-i18n="heatLegend"></p>
+            </div>
+
+            <div class="ms-right-col">
+                <div class="sc-card full-group-card" id="fullGroupCard">
+                    <div class="fg-title-row">
+                        <svg viewBox="0 0 16 16" class="ico-14 ico-green"><path d="M8 1.5l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.3l-3.8 2 .7-4.3-3.1-3 4.3-.6L8 1.5z" fill="currentColor"/></svg>
+                        <span class="fg-kicker" id="fullGroupTitle"></span>
+                    </div>
+                    <div class="fg-groups-list" id="fullGroupsList"></div>
+                </div>
+
+                <div class="sc-card day-detail-card" id="dayDetailCard"></div>
+
+                <button type="button" class="btn-export-img" id="btn-export-img" onclick="exportDMImage()">
+                    <svg viewBox="0 0 16 16" class="ico-14"><path d="M8 2.5v7.5m0 0L5.5 7.5M8 10l2.5-2.5M2.5 11.5v1a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1v-1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span id="exportImageLabel" data-i18n="exportImage">Esporta risultati come immagine</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Week code converter (accordion) -->
+        <section class="ms-accordion" id="converterAccordion">
+            <button type="button" class="ms-acc-head" onclick="toggleConverter()">
+                <span class="mah-left">
+                    <svg viewBox="0 0 16 16" class="ico-14 ico-orange"><path d="M12.5 5.5A4.5 4.5 0 0 0 4.2 4M3.5 10.5A4.5 4.5 0 0 0 11.8 12M12.5 2.5v3h-3M3.5 13.5v-3h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    <span data-i18n="converterTitle">Strumenti aggiuntivi: convertitore settimana</span>
+                </span>
+                <svg viewBox="0 0 16 16" class="ico-14 acc-chev"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="ms-acc-body hidden" id="converterBody">
+                <p class="ms-hint" data-i18n="converterDescription"></p>
+                <input type="text" id="convertOldCode" class="text-input" data-i18n-placeholder="convertPlaceholder">
+                <div class="conv-controls-row">
+                    <input type="date" id="targetWeekDate" class="text-input date-inp" onchange="updateSelectedWeekDisplay()">
+                    <button type="button" class="btn-ghost" onclick="syncConverterDatesWithCurrent()" data-i18n="useCurrentWeek">Usa settimana attuale</button>
+                    <button type="button" class="btn-submit" onclick="convertCodeWeek()" data-i18n="convertAndGenerate">Converti e genera</button>
+                </div>
+                <span id="selectedWeekDisplay"></span>
+                <div id="converterResultBlock" class="converter-result hidden">
+                    <p class="ico-label"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="conversionDone">Conversione completata!</span></p>
+                    <div class="copy-field">
+                        <strong id="convertedCodeText" class="code-output-text"></strong>
+                        <button type="button" class="copy-icon-btn" id="converterCopyBtn" onclick="copyToClipboard('convertedCodeText', false)" data-i18n-title="copyCode">
+                            <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</div>
+
+<!-- 6. Day modal: precise ranges, in-person flag, copy to other days -->
+<div class="sc-modal-backdrop hidden" id="eventModal" onclick="closeModal()">
+    <div class="sc-modal" onclick="event.stopPropagation(); closeAllTimeMenus();">
+        <header class="scm-head">
+            <div class="scm-title-wrap">
+                <span class="micro-lbl" data-i18n="dayAvailability">Disponibilità giorno</span>
+                <h3 id="modalTitle"></h3>
+            </div>
+            <button type="button" class="scm-close" onclick="closeModal()" data-i18n-title="close"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </header>
+
+        <div class="scm-body">
+            <div class="scm-section">
+                <span class="micro-lbl" data-i18n="quickPick">Scelta rapida</span>
+                <div class="scm-presets">
+                    <button type="button" class="scm-preset-btn" onclick="addPresetSlot(840, 1140)" data-i18n="presetAfternoon">Pomeriggio (14–19)</button>
+                    <button type="button" class="scm-preset-btn" onclick="addPresetSlot(1200, 1440)" data-i18n="presetEvening">Sera (20–24)</button>
+                    <button type="button" class="scm-preset-btn" onclick="addPresetSlot(0, 1440)" data-i18n="allDay">Tutto il giorno</button>
+                </div>
+            </div>
+
+            <div class="scm-time-row">
+                <div class="scm-field">
+                    <label class="micro-lbl" for="startInput" data-i18n="startLabel">Inizio (da)</label>
+                    <div class="time-combo" id="combo-start" onclick="event.stopPropagation()">
+                        <input type="text" id="startInput" class="tc-input" value="20:00" inputmode="numeric" maxlength="5" autocomplete="off"
+                               oninput="modalInputsDirty = true" onblur="normalizeTimeInput(this, '20:00')" onkeydown="handleTimeKey(event, 'start')">
+                        <button type="button" class="tc-toggle" onclick="toggleTimeMenu('start')">
+                            <svg viewBox="0 0 16 16" class="ico-12"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <div class="tc-menu hidden" id="menu-start"></div>
+                    </div>
+                </div>
+                <span class="time-dash">→</span>
+                <div class="scm-field">
+                    <label class="micro-lbl" for="endInput" data-i18n="endLabel">Fine (a)</label>
+                    <div class="time-combo" id="combo-end" onclick="event.stopPropagation()">
+                        <input type="text" id="endInput" class="tc-input" value="24:00" inputmode="numeric" maxlength="5" autocomplete="off"
+                               oninput="modalInputsDirty = true" onblur="normalizeTimeInput(this, '24:00')" onkeydown="handleTimeKey(event, 'end')">
+                        <button type="button" class="tc-toggle" onclick="toggleTimeMenu('end')">
+                            <svg viewBox="0 0 16 16" class="ico-12"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                        </button>
+                        <div class="tc-menu hidden" id="menu-end"></div>
+                    </div>
+                </div>
+                <button type="button" class="btn-add-slot" onclick="addModalSlot()" data-i18n="addSlot">+ Aggiungi</button>
+            </div>
+            <label class="rf-check-chip presence-chip">
+                <input type="checkbox" class="rf-checkbox presence" id="presenceCheck">
+                <svg viewBox="0 0 16 16" class="ico-12 ico-inline"><path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="presenceAvailable">Disponibile anche in presenza</span>
+            </label>
+            <span class="scm-err-msg hidden" id="modalTimeError"></span>
+
+            <div class="scm-section">
+                <span class="micro-lbl" data-i18n="existingRanges">Fasce inserite</span>
+                <div class="scm-slots-list" id="modalSlotsList"></div>
+            </div>
+
+            <div class="scm-apply-box">
+                <span class="kicker-orange" id="applyLabel"></span>
+                <div class="weekday-chips" id="weekdayChips"></div>
+                <label class="rf-check-chip" id="sameWeekdayWrap">
+                    <input type="checkbox" class="rf-checkbox" id="chkSameWeekday">
+                    <span id="sameWeekdayLabel"></span>
+                </label>
+            </div>
+        </div>
+
+        <footer class="scm-foot">
+            <button type="button" class="btn-submit full-w" onclick="saveDayModal()" data-i18n="saveAvailability">Salva disponibilità</button>
+        </footer>
+    </div>
+</div>
+
+<!-- Confirmation modal (total absence) -->
+<div class="sc-modal-backdrop hidden" id="confirmModal" onclick="closeConfirmModal()">
+    <div class="sc-modal sm" onclick="event.stopPropagation()">
+        <header class="scm-head">
+            <h3 class="ico-label"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M8 2.5l6 11H2l6-11zM8 6.8v3M8 11.6v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="confirmAbsenceTitle">Conferma assenza</span></h3>
+            <button type="button" class="scm-close" onclick="closeConfirmModal()"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </header>
+        <div class="scm-body"><p id="emptyDaysMessage"></p></div>
+        <footer class="scm-foot">
+            <button type="button" class="btn-ghost" onclick="closeConfirmModal()" data-i18n="cancel">Annulla</button>
+            <button type="button" class="btn-submit" onclick="proceedExport()" data-i18n="proceed">Procedi</button>
+        </footer>
+    </div>
+</div>
+
+<!-- Error modal -->
+<div class="sc-modal-backdrop hidden" id="errorModal" onclick="closeErrorModal()">
+    <div class="sc-modal sm danger" onclick="event.stopPropagation()">
+        <header class="scm-head">
+            <h3 class="ico-label"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M8 2.5l6 11H2l6-11zM8 6.8v3M8 11.6v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="errorTitle">Errore</span></h3>
+            <button type="button" class="scm-close" onclick="closeErrorModal()"><svg viewBox="0 0 16 16" class="ico-14 ico-inline"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        </header>
+        <div class="scm-body"><p id="errorMessage"></p></div>
+        <footer class="scm-foot">
+            <button type="button" class="btn-ghost" onclick="closeErrorModal()">OK</button>
+        </footer>
+    </div>
+</div>
+
+<script>
+/**
+ * D&D SESSION SCHEDULER
+ * =====================
+ *
+ * SUMMARY
+ * Single-page tool to find a common time for a D&D session.
+ * - Players mark when they are free (weekly hour grid or monthly calendar), choosing
+ *   for each range whether they are also available in person, and export a share
+ *   code / link containing their availability.
+ * - The Master (hidden view) pastes the codes and the app computes the overlaps,
+ *   converting every player's time zone into the Master's one. Weekly and monthly
+ *   codes can be mixed. Results can be exported as a PNG image.
+ *
+ * MODES
+ * - "week":  hour grid (click or drag) for a Monday-Sunday week (default: next week).
+ * - "month": day calendar for a chosen month (default: next month).
+ *
+ * SHARE CODE FORMAT (kept stable for backward compatibility)
+ * Base64( encodeURIComponent( JSON ) ), where the JSON is:
+ *   { n: string,                          player name
+ *     e: Range[][] | {dateKey: Range[]},  availability (week: 7 arrays; month: map)
+ *     d: string[7],                       week only: it-IT dates of the week ("d/m/yyyy")
+ *     m: "YYYY-MM",                       month only: month the code refers to
+ *     tz: number }                        player's Date#getTimezoneOffset() in minutes
+ * Range = { start, end, p? } in minutes from midnight (0-1440); p: 1 = also in person.
+ * A code with "m" is monthly, a code with "d" is weekly.
+ *
+ * STORAGE (localStorage keys)
+ * dndSchedulerSave (weeks by Monday), dndMonthSave, dndMode, dmCodesText, dndLang,
+ * dndBrush, dndShowNight.
+ *
+ * LANGUAGES
+ * Italian and English. Static texts carry data-i18n / data-i18n-placeholder /
+ * data-i18n-title attributes, dynamic texts go through t(key, params).
+ *
+ * MASTER VIEW
+ * Opened by tapping the logo 7 times quickly, Ctrl+Shift+M, or by opening a
+ * shared link (?data=...).
+ *
+ * SECTIONS
+ * 1. Constants, state, localization and generic helpers
+ * 2. Application startup and Master view switching
+ * 3. Persistence
+ * 4. Period navigation, availability type and quick presets
+ * 5. Weekly grid
+ * 6. Monthly calendar
+ * 7. Day modal and time selectors
+ * 8. Export of player data
+ * 9. Master: availability computation and results
+ * 10. Master: image export
+ * 11. Week code converter
+ */
+
+/* ---------- 1. Constants, state, localization and helpers ---------- */
+
+/** Inline SVG icons (the interface uses icons only, never emoji). */
+const ICON_PATHS = {
+    home: '<path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    monitor: '<path d="M2.5 3.5h11v7.5h-11zM6 13.5h4M8 11v2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    check: '<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    x: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    alert: '<path d="M8 2.5l6 11H2l6-11zM8 6.8v3M8 11.6v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    filter: '<path d="M2.5 3.5h11L9.5 8.5v4l-3 1.5v-5.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+/**
+ * @param {string} name Key of ICON_PATHS.
+ * @param {number} [size] 12 or 14 px.
+ * @returns {string} SVG markup.
+ */
+const icon = (name, size = 12) => `<svg viewBox="0 0 16 16" class="ico-${size} ico-inline">${ICON_PATHS[name]}</svg>`;
+
+const MINUTES_PER_DAY = 1440;
+const DAY_START_HOUR = 14;
+const SECRET_TAP_TARGET = 7;
+const SECRET_TAP_WINDOW_MS = 500;
+const STORAGE_KEYS = {
+    week: 'dndSchedulerSave', month: 'dndMonthSave', mode: 'dndMode', masterCodes: 'dmCodesText',
+    lang: 'dndLang', brush: 'dndBrush', night: 'dndShowNight'
+};
+const FREE = 1;          // availability values per minute
+const IN_PERSON = 2;
+
+let weekStore = {};      // "d/m/yyyy" of the Monday -> 7 range arrays
+let weekOffset = 1;      // weeks from the current one (0 = this week)
+let weeklyEvents = createEmptyWeek();
+let weekDates = [];      // it-IT labels of the displayed week (share format)
+let weekDays = [];       // Date objects of the displayed week
+let monthlyEvents = {};
+let monthRef = getNextMonthRef();
+let mode = localStorage.getItem(STORAGE_KEYS.mode) === 'month' ? 'month' : 'week';
+let brush = localStorage.getItem(STORAGE_KEYS.brush) === '2' ? IN_PERSON : FREE;
+let modalTarget = null;  // { dayIndex } in week mode or { dateKey } in month mode
+let modalSlots = [];
+let modalInputsDirty = false;
+let drag = null;         // { value, last } while painting the grid
+let secretTapCount = 0;
+let secretTapTimer;
+
+/**
+ * Shortcut for document.getElementById.
+ * @param {string} id
+ * @returns {HTMLElement}
+ */
+const $ = id => document.getElementById(id);
+
+const WEEKDAY_NAMES = {
+    it: ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'],
+    en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+};
+const MONTH_NAME_LISTS = {
+    it: ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'],
+    en: ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+};
+
+const TRANSLATIONS = {
+    it: {
+        playerNamePlaceholder: 'Il tuo nome o PG...',
+        masterBadge: 'Schermo del Master',
+        backToPlayer: '← Vista giocatore',
+        modeWeek: 'Settimanale',
+        modeMonth: 'Mensile',
+        previousPeriod: 'Periodo precedente',
+        nextPeriod: 'Periodo successivo',
+        presetEvenings: 'Tutte le sere (20–24)',
+        presetWeekend: 'Weekend tutto il giorno',
+        showNight: 'Mostra 00:00–13:00',
+        brushLabel: 'Stai segnando',
+        brushOnline: 'Online',
+        brushPresence: 'Anche in presenza',
+        legendOnline: 'Solo online',
+        legendPresence: 'Anche in presenza',
+        legendPartial: "Parte dell'ora",
+        hourCorner: 'Ora',
+        weekHint: "Clicca o trascina sulle caselle per segnare la disponibilità (trascina su una casella già segnata per cancellare). Clicca sull'intestazione di un giorno per orari precisi.",
+        monthHint: 'Tocca un giorno per aggiungere, modificare o rimuovere le fasce orarie.',
+        summary: '<b>{count}</b> {days} con disponibilità',
+        summaryPresence: '{count} anche in presenza',
+        resetCalendar: 'Svuota calendario',
+        sendAvailability: 'Invia disponibilità',
+        dataReady: 'Dati pronti!',
+        shareLinkLabel: 'Condividi questo link con il Master:',
+        copyLink: 'Copia link',
+        copyCode: 'Copia codice',
+        classicCode: 'Oppure usa il codice testuale',
+        dayAvailability: 'Disponibilità giorno',
+        close: 'Chiudi',
+        quickPick: 'Scelta rapida',
+        presetAfternoon: 'Pomeriggio (14–19)',
+        presetEvening: 'Sera (20–24)',
+        allDay: 'Tutto il giorno',
+        addSlot: '+ Aggiungi',
+        presenceAvailable: 'Disponibile anche in presenza',
+        presenceShort: 'Presenza',
+        onlineShort: 'Online',
+        togglePresence: 'Cambia online / in presenza',
+        noSlots: 'Nessuna fascia inserita per questo giorno.',
+        applyWeek: 'Applica le stesse fasce anche a:',
+        applyMonth: 'Applica a tutti i giorni del mese:',
+        presenceOnly: 'Solo in presenza',
+        presenceOnlyActive: 'Filtro attivo: vengono considerate solo le fasce in presenza.',
+        fullGroupPresence: 'Tutti in presenza:',
+        startLabel: 'Inizio (da)',
+        endLabel: 'Fine (a)',
+        saveAvailability: 'Salva disponibilità',
+        confirmAbsenceTitle: 'Conferma assenza',
+        proceed: 'Procedi',
+        cancel: 'Annulla',
+        errorTitle: 'Errore',
+        masterCodesTitle: 'Codici disponibilità giocatori',
+        masterCodesHint: 'Incolla uno o più codici o link (uno per riga) e premi Incrocia orari',
+        playersLoadedOne: '{count} giocatore caricato',
+        playersLoadedMany: '{count} giocatori caricati',
+        invalidChip: 'Codice non valido',
+        removePlayer: 'Rimuovi {name}',
+        weekShort: 'sett. {date}',
+        legendFull: 'Completo',
+        legendPart: 'Parziale',
+        legendAllInPerson: 'Tutti in presenza',
+        heatTitle: 'Calendario incrocio · {period}',
+        fullGroupTitle: 'Giorni con gruppo completo ({count})',
+        dayDetail: 'Dettaglio giorno',
+        freeCount: '{count} / {total} liberi',
+        fullGroupBanner: 'Gruppo completo:',
+        dmPlaceholder: 'Incolla qui i codici o i link ricevuti dai giocatori (uno per riga)...',
+        clear: 'Svuota',
+        matchSchedules: 'Incrocia orari',
+        converterTitle: 'Strumenti aggiuntivi: convertitore settimana',
+        converterDescription: 'Aggiorna un codice settimanale generato per una settimana precedente, per riutilizzarlo in un\'altra settimana.',
+        convertPlaceholder: 'Incolla qui il vecchio codice...',
+        useCurrentWeek: 'Usa settimana attuale',
+        convertAndGenerate: 'Converti e genera',
+        conversionDone: 'Conversione completata!',
+        confirmResetWeek: 'Vuoi davvero svuotare tutti gli orari impostati per questa settimana?',
+        confirmResetMonth: 'Vuoi davvero svuotare tutte le disponibilità di questo mese?',
+        endAfterStart: "L'orario di fine deve essere successivo a quello di inizio.",
+        everyWeekday: 'Tutti i {day} del mese',
+        existingRanges: 'Fasce inserite',
+        removeRange: 'Rimuovi',
+        absentMonth: 'Stai comunicando che <b>non sei disponibile in nessun giorno di {month}</b>. Confermi?',
+        absentWeek: 'Stai comunicando che <b>non ci sei per tutta la settimana</b>. Confermi?',
+        absentDays: 'Stai segnalando un\'assenza totale per: <br><br><b style="color:var(--accent);">{days}</b><br><br>Procedo?',
+        confirmClearMaster: "Svuotare l'area di testo del Master?",
+        fullGroup: 'GRUPPO COMPLETO:',
+        noCommonTime: "Nessun orario comune per l'intero gruppo.",
+        bestPartial: 'Miglior incrocio parziale ({count} giocatori):',
+        noOverlap: 'Nessuna sovrapposizione tra i giocatori.',
+        playerDetail: 'Dettaglio PG',
+        absent: 'Non disponibile',
+        dayOne: 'giorno',
+        dayMany: 'giorni',
+        noFullDay: 'Nessun giorno in cui tutto il gruppo è libero.',
+        bestAlternative: 'Miglior alternativa: <b style="color:#fff">{label}</b> ({count}/{total} giocatori)',
+        heatLegend: 'Ogni giorno mostra i giocatori liberi nello stesso momento sul totale. Tocca un giorno per i dettagli.',
+        notCoveredShort: 'Non coperto',
+        enterAtLeastOneCode: 'Inserisci almeno un codice generato dai giocatori.',
+        invalidCodes: 'Uno o più codici inseriti non sono validi o sono danneggiati.',
+        mixedCodes: 'Attenzione: stai incrociando codici mensili di mesi diversi!',
+        monthOutsideWeek: 'Il codice mensile di {names} non copre nessun giorno della settimana dei codici settimanali.',
+        notCovered: 'Non coperto dal codice mensile',
+        partialCoverage: 'Nota: alcuni giorni di questa settimana non rientrano nel mese del codice mensile di {names} e vengono considerati non disponibili.',
+        differentWeeks: 'Attenzione: stai incrociando codici che appartengono a settimane diverse!',
+        resultsTitle: 'Risultati incrocio sessione',
+        exportImage: 'Esporta risultati come immagine',
+        imageDownloaded: 'Immagine scaricata!',
+        imageFileName: 'D&D_Orari_Sessione.png',
+        calculated: 'Calcolato: {from} - {to}',
+        pasteCodeToConvert: 'Incolla un codice da convertire.',
+        selectDateForWeek: 'Seleziona una data per impostare la nuova settimana.',
+        convertOnlyWeekly: 'Il convertitore funziona solo con i codici settimanali.',
+        decodeError: 'Errore durante decodifica. Verifica che il codice sia integro.'
+    },
+    en: {
+        playerNamePlaceholder: 'Your name or character...',
+        masterBadge: 'Master Screen',
+        backToPlayer: '← Player view',
+        modeWeek: 'Weekly',
+        modeMonth: 'Monthly',
+        previousPeriod: 'Previous period',
+        nextPeriod: 'Next period',
+        presetEvenings: 'Every evening (20–24)',
+        presetWeekend: 'Weekend all day',
+        showNight: 'Show 00:00–13:00',
+        brushLabel: 'You are marking',
+        brushOnline: 'Online',
+        brushPresence: 'Also in person',
+        legendOnline: 'Online only',
+        legendPresence: 'Also in person',
+        legendPartial: 'Part of the hour',
+        hourCorner: 'Time',
+        weekHint: 'Click or drag on the cells to mark your availability (drag over a marked cell to erase). Click a day header for precise times.',
+        monthHint: 'Tap a day to add, edit or remove time ranges.',
+        summary: '<b>{count}</b> {days} with availability',
+        summaryPresence: '{count} also in person',
+        resetCalendar: 'Clear calendar',
+        sendAvailability: 'Send availability',
+        dataReady: 'Data ready!',
+        shareLinkLabel: 'Share this link with the Master:',
+        copyLink: 'Copy link',
+        copyCode: 'Copy code',
+        classicCode: 'Or use the text code',
+        dayAvailability: 'Day availability',
+        close: 'Close',
+        quickPick: 'Quick pick',
+        presetAfternoon: 'Afternoon (14–19)',
+        presetEvening: 'Evening (20–24)',
+        allDay: 'All day',
+        addSlot: '+ Add',
+        presenceAvailable: 'Also available in person',
+        presenceShort: 'In person',
+        onlineShort: 'Online',
+        togglePresence: 'Switch online / in person',
+        noSlots: 'No time range set for this day.',
+        applyWeek: 'Apply the same ranges also to:',
+        applyMonth: 'Apply to every day of the month:',
+        presenceOnly: 'In person only',
+        presenceOnlyActive: 'Filter on: only in-person ranges are considered.',
+        fullGroupPresence: 'Everyone in person:',
+        startLabel: 'Start (from)',
+        endLabel: 'End (to)',
+        saveAvailability: 'Save availability',
+        confirmAbsenceTitle: 'Confirm absence',
+        proceed: 'Proceed',
+        cancel: 'Cancel',
+        errorTitle: 'Error',
+        masterCodesTitle: 'Player availability codes',
+        masterCodesHint: 'Paste one or more codes or links (one per line) and press Match schedules',
+        playersLoadedOne: '{count} player loaded',
+        playersLoadedMany: '{count} players loaded',
+        invalidChip: 'Invalid code',
+        removePlayer: 'Remove {name}',
+        weekShort: 'week {date}',
+        legendFull: 'Full',
+        legendPart: 'Partial',
+        legendAllInPerson: 'Everyone in person',
+        heatTitle: 'Matching calendar · {period}',
+        fullGroupTitle: 'Days with the full group ({count})',
+        dayDetail: 'Day details',
+        freeCount: '{count} / {total} free',
+        fullGroupBanner: 'Full group:',
+        dmPlaceholder: 'Paste here the codes or links received from the players (one per line)...',
+        clear: 'Clear',
+        matchSchedules: 'Match schedules',
+        converterTitle: 'Extra tools: week converter',
+        converterDescription: 'Update a weekly code generated for a previous week so you can reuse it in another week.',
+        convertPlaceholder: 'Paste the old code here...',
+        useCurrentWeek: 'Use current week',
+        convertAndGenerate: 'Convert and generate',
+        conversionDone: 'Conversion completed!',
+        confirmResetWeek: 'Do you really want to clear all the times set for this week?',
+        confirmResetMonth: 'Do you really want to clear all the availability of this month?',
+        endAfterStart: 'The end time must be later than the start time.',
+        everyWeekday: 'Every {day} of the month',
+        existingRanges: 'Time ranges',
+        removeRange: 'Remove',
+        absentMonth: 'You are saying that you are <b>not available on any day of {month}</b>. Confirm?',
+        absentWeek: 'You are saying that you are <b>away for the whole week</b>. Confirm?',
+        absentDays: 'You are reporting a total absence on: <br><br><b style="color:var(--accent);">{days}</b><br><br>Proceed?',
+        confirmClearMaster: "Clear the Master's text area?",
+        fullGroup: 'FULL GROUP:',
+        noCommonTime: 'No common time for the whole group.',
+        bestPartial: 'Best partial overlap ({count} players):',
+        noOverlap: 'No overlap between the players.',
+        playerDetail: 'Player details',
+        absent: 'Not available',
+        dayOne: 'day',
+        dayMany: 'days',
+        noFullDay: 'No day when the whole group is free.',
+        bestAlternative: 'Best alternative: <b style="color:#fff">{label}</b> ({count}/{total} players)',
+        heatLegend: 'Each day shows the players free at the same time out of the total. Tap a day for details.',
+        notCoveredShort: 'Not covered',
+        enterAtLeastOneCode: 'Enter at least one code generated by the players.',
+        invalidCodes: 'One or more of the codes entered are invalid or corrupted.',
+        mixedCodes: 'Warning: you are matching monthly codes from different months!',
+        monthOutsideWeek: 'The monthly code of {names} does not cover any day of the weekly codes\' week.',
+        notCovered: 'Not covered by the monthly code',
+        partialCoverage: 'Note: some days of this week fall outside the month of the monthly code of {names} and are treated as unavailable.',
+        differentWeeks: 'Warning: you are matching codes that belong to different weeks!',
+        resultsTitle: 'Session matching results',
+        exportImage: 'Export results as image',
+        imageDownloaded: 'Image downloaded!',
+        imageFileName: 'D&D_Session_Times.png',
+        calculated: 'Calculated: {from} - {to}',
+        pasteCodeToConvert: 'Paste a code to convert.',
+        selectDateForWeek: 'Select a date to set the new week.',
+        convertOnlyWeekly: 'The converter only works with weekly codes.',
+        decodeError: 'Error while decoding. Check that the code is intact.'
+    }
+};
+
+let lang = detectInitialLanguage();
+
+/**
+ * Detects the initial language: saved choice first, then the browser language (Italian or English).
+ * @returns {'it'|'en'}
+ */
+function detectInitialLanguage() {
+    const saved = localStorage.getItem(STORAGE_KEYS.lang);
+    if (TRANSLATIONS[saved]) return saved;
+    return (navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en';
+}
+
+/**
+ * Translates a key into the current language, falling back to Italian and then to the key itself.
+ * Placeholders such as {name} are replaced with the given params.
+ * @param {string} key
+ * @param {Object<string, string|number>} [params]
+ * @returns {string}
+ */
+function t(key, params = {}) {
+    const text = TRANSLATIONS[lang][key] ?? TRANSLATIONS.it[key] ?? key;
+    return text.replace(/\{(\w+)\}/g, (match, name) => name in params ? params[name] : match);
+}
+
+/** @returns {string[]} Weekday names in the current language, Monday first. */
+const getWeekdays = () => WEEKDAY_NAMES[lang];
+
+/** @returns {string[]} Month names in the current language. */
+const getMonthNames = () => MONTH_NAME_LISTS[lang];
+
+/** Applies the current language to every element tagged with data-i18n, data-i18n-placeholder or data-i18n-title. */
+function applyStaticTranslations() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+    document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+    $('langItBtn').classList.toggle('active', lang === 'it');
+    $('langEnBtn').classList.toggle('active', lang === 'en');
+}
+
+/**
+ * Switches the interface language, saves the choice and refreshes everything that is already drawn.
+ * @param {'it'|'en'} newLang
+ */
+function setLanguage(newLang) {
+    if (!TRANSLATIONS[newLang]) return;
+    lang = newLang;
+    localStorage.setItem(STORAGE_KEYS.lang, lang);
+    applyStaticTranslations();
+    renderPlayerView();
+    updateSelectedWeekDisplay();
+    renderPlayerChips();
+    if (hasResults()) calculateDates();
+}
+
+/** @returns {Array[]} Seven empty arrays, one per weekday. */
+function createEmptyWeek() {
+    return Array.from({ length: 7 }, () => []);
+}
+
+/** @returns {{y: number, m: number}} Year and zero-based month of the next calendar month. */
+function getNextMonthRef() {
+    const now = new Date();
+    const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+    return { y: next.getFullYear(), m: next.getMonth() };
+}
+
+/**
+ * Left-pads a number to two digits.
+ * @param {number} n
+ * @returns {string}
+ */
+const pad2 = n => String(n).padStart(2, '0');
+
+/**
+ * Converts minutes from midnight to "HH:MM".
+ * @param {number} minutes
+ * @returns {string}
+ */
+const minutesToTime = minutes => `${pad2(Math.floor(minutes / 60))}:${pad2(minutes % 60)}`;
+
+/**
+ * Escapes text before inserting it into innerHTML (player names come from pasted codes).
+ * @param {*} value
+ * @returns {string}
+ */
+function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+/**
+ * Weekday index with Monday = 0 and Sunday = 6.
+ * @param {Date} date
+ * @returns {number}
+ */
+const getWeekdayIndex = date => (date.getDay() + 6) % 7;
+
+/**
+ * Returns the Monday of the week containing the given date.
+ * @param {Date} date
+ * @returns {Date} A new Date instance.
+ */
+function getMondayOf(date) {
+    const monday = new Date(date);
+    monday.setDate(monday.getDate() - getWeekdayIndex(monday));
+    monday.setHours(0, 0, 0, 0);
+    return monday;
+}
+
+/** @returns {Date} Today at midnight. */
+function getToday() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    return today;
+}
+
+/** @param {Date} date @returns {string} "YYYY-MM-DD" */
+const toDateKey = date => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+
+/**
+ * Expands ranges into a per-minute array: 0 busy, 1 free, 2 free also in person.
+ * Where ranges overlap, in person wins.
+ * @param {{start: number, end: number, p?: number}[]} ranges
+ * @returns {Uint8Array}
+ */
+function rangesToState(ranges) {
+    const state = new Uint8Array(MINUTES_PER_DAY);
+    ranges.forEach(range => {
+        const value = range.p ? IN_PERSON : FREE;
+        for (let minute = range.start; minute < range.end; minute++) state[minute] = Math.max(state[minute], value);
+    });
+    return state;
+}
+
+/**
+ * Rebuilds the shortest list of ranges from a per-minute array.
+ * @param {Uint8Array} state
+ * @returns {{start: number, end: number, p?: number}[]}
+ */
+function stateToRanges(state) {
+    const ranges = [];
+    for (let minute = 0; minute < MINUTES_PER_DAY; minute++) {
+        if (!state[minute]) continue;
+        const last = ranges[ranges.length - 1];
+        const inPerson = state[minute] === IN_PERSON;
+        if (last && last.end === minute && !!last.p === inPerson) last.end++;
+        else ranges.push(inPerson ? { start: minute, end: minute + 1, p: 1 } : { start: minute, end: minute + 1 });
+    }
+    return ranges;
+}
+
+/**
+ * Sorts ranges and merges overlapping or touching ones. A range with "p: 1" is also
+ * available in person: where ranges overlap, in person wins, and touching ranges are
+ * merged only if they have the same in-person flag.
+ * @param {{start: number, end: number, p?: number}[]} ranges
+ * @returns {{start: number, end: number, p?: number}[]} A new, normalized array.
+ */
+const mergeRanges = ranges => stateToRanges(rangesToState(ranges));
+
+/**
+ * Overwrites a time span of a day with a value (0 erases).
+ * @param {Object[]} ranges Current ranges of the day.
+ * @param {number} start Minutes.
+ * @param {number} end Minutes.
+ * @param {number} value 0, FREE or IN_PERSON.
+ * @returns {Object[]} New ranges.
+ */
+function paintRanges(ranges, start, end, value) {
+    const state = rangesToState(ranges);
+    state.fill(value, start, end);
+    return stateToRanges(state);
+}
+
+/**
+ * Value of an hour cell: the common value of its 60 minutes, or -1 if they differ.
+ * @param {Object[]} ranges
+ * @param {number} hour
+ * @returns {number}
+ */
+function getHourValue(ranges, hour) {
+    const state = rangesToState(ranges).subarray(hour * 60, hour * 60 + 60);
+    return state.every(value => value === state[0]) ? state[0] : -1;
+}
+
+/** True if the Master's "in person only" filter is on. */
+const isPresenceOnly = () => $('presenceOnly').checked;
+
+/** "HH:MM - HH:MM" for a range, with the in-person mark. */
+const formatRange = range => `${minutesToTime(range.start)} - ${minutesToTime(range.end)}${range.p ? ' ' + icon('home') : ''}`;
+
+/** Compact label for a calendar pill: "20–24", "20:30–23" or "All day". */
+function formatPill(range) {
+    if (range.start === 0 && range.end === MINUTES_PER_DAY) return t('allDay');
+    const short = minutes => minutes % 60 ? minutesToTime(minutes) : pad2(minutes / 60);
+    return `${short(range.start)}–${short(range.end)}`;
+}
+
+/**
+ * Encodes a payload into a share code.
+ * @param {Object} data
+ * @returns {string}
+ */
+const encodeShareCode = data => btoa(encodeURIComponent(JSON.stringify(data)));
+
+/**
+ * Decodes a share code; a full link containing "?data=" is also accepted.
+ * @param {string} raw
+ * @returns {Object}
+ * @throws {Error} If the code is malformed.
+ */
+function decodeShareCode(raw) {
+    let code = raw.trim();
+    if (code.includes('?data=')) code = code.split('?data=')[1];
+    return JSON.parse(decodeURIComponent(atob(code)));
+}
+
+/**
+ * Shows the error modal.
+ * @param {string} message
+ */
+function showError(message) {
+    $('errorMessage').innerText = message;
+    $('errorModal').classList.remove('hidden');
+}
+
+const closeErrorModal = () => $('errorModal').classList.add('hidden');
+const closeConfirmModal = () => $('confirmModal').classList.add('hidden');
+
+/**
+ * Opens the confirmation modal with an HTML message.
+ * @param {string} html
+ */
+function openConfirmModal(html) {
+    $('emptyDaysMessage').innerHTML = html;
+    $('confirmModal').classList.remove('hidden');
+}
+
+/* ---------- 2. Startup and Master view ---------- */
+
+/** Initializes the calendars, restores saved data and handles shared links. */
+window.onload = () => {
+    applyStaticTranslations();
+    buildTimeMenus();
+    loadState();
+    $('showNight').checked = localStorage.getItem(STORAGE_KEYS.night) === '1';
+    setWeek(weekOffset);
+    setBrush(brush);
+    setMode(mode);
+    $('dmInput').value = localStorage.getItem(STORAGE_KEYS.masterCodes) || '';
+    renderPlayerChips();
+
+    const sharedCode = new URLSearchParams(window.location.search).get('data');
+    if (!sharedCode) return;
+
+    const input = $('dmInput');
+    if (!input.value.includes(sharedCode)) {
+        input.value = (input.value ? input.value + '\n' : '') + sharedCode;
+        localStorage.setItem(STORAGE_KEYS.masterCodes, input.value);
+        renderPlayerChips();
+    }
+    window.history.replaceState({}, document.title, window.location.pathname);
+    showMasterView(true);
+    calculateDates();
+};
+
+document.addEventListener('keydown', event => {
+    if (event.ctrlKey && event.shiftKey && event.key.toLowerCase() === 'm') toggleMasterView();
+    if (event.key === 'Escape') { closeModal(); closeConfirmModal(); closeErrorModal(); }
+});
+
+/**
+ * Shows the Master view or the player view.
+ * @param {boolean} showMaster
+ */
+function showMasterView(showMaster) {
+    document.body.classList.toggle('is-master', showMaster);
+}
+
+/** Switches between player and Master view. */
+function toggleMasterView() {
+    showMasterView(!document.body.classList.contains('is-master'));
+}
+
+/** Counts quick taps on the logo; the 7th unlocks the Master view. */
+function handleSecretTap() {
+    secretTapCount++;
+    clearTimeout(secretTapTimer);
+    if (secretTapCount >= SECRET_TAP_TARGET) {
+        toggleMasterView();
+        secretTapCount = 0;
+    }
+    secretTapTimer = setTimeout(() => { secretTapCount = 0; }, SECRET_TAP_WINDOW_MS);
+}
+
+/* ---------- 3. Persistence ---------- */
+
+/** Restores the player name, the saved weeks and the monthly data. */
+function loadState() {
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.week) || 'null');
+        if (saved) {
+            $('playerName').value = saved.n || '';
+            if (saved.w) weekStore = saved.w;
+            else if (saved.e && saved.d) weekStore[saved.d] = saved.e; // format of earlier versions
+        }
+    } catch (error) { }
+    try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEYS.month) || 'null');
+        if (saved) {
+            monthlyEvents = saved.e || {};
+            if (!$('playerName').value) $('playerName').value = saved.n || '';
+        }
+    } catch (error) { }
+}
+
+/** Saves name, weeks (dropping past ones and empty ones) and months. */
+function saveState() {
+    const name = $('playerName').value;
+    weekStore[weekDates[0]] = weeklyEvents;
+    const thisMonday = getMondayOf(new Date());
+    Object.keys(weekStore).forEach(key => {
+        const [d, m, y] = key.split('/').map(Number);
+        if (new Date(y, m - 1, d) < thisMonday || !weekStore[key].some(day => day.length)) {
+            if (key !== weekDates[0]) delete weekStore[key];
+        }
+    });
+    localStorage.setItem(STORAGE_KEYS.week, JSON.stringify({ n: name, w: weekStore }));
+    localStorage.setItem(STORAGE_KEYS.month, JSON.stringify({ n: name, e: monthlyEvents }));
+}
+
+/** Persists the data and refreshes the summary; called after every change. */
+function saveDataAndCheck() {
+    saveState();
+    updateSummary();
+    $('exportResult').classList.add('hidden');
+}
+
+/** Saves the name and clears its error highlight. */
+function onNameInput() {
+    $('playerInputWrap').classList.remove('is-error');
+    saveState();
+    $('exportResult').classList.add('hidden');
+}
+
+/** Clears the displayed week or month after confirmation. */
+function resetCalendar() {
+    if (mode === 'month') {
+        if (!confirm(t('confirmResetMonth'))) return;
+        Object.keys(monthlyEvents).forEach(key => { if (key.startsWith(getMonthKey())) delete monthlyEvents[key]; });
+    } else {
+        if (!confirm(t('confirmResetWeek'))) return;
+        weeklyEvents = createEmptyWeek();
+    }
+    renderPlayerView();
+    saveDataAndCheck();
+}
+
+/* ---------- 4. Period, availability type and presets ---------- */
+
+/**
+ * Switches between "week" and "month" mode.
+ * @param {'week'|'month'} newMode
+ */
+function setMode(newMode) {
+    mode = newMode;
+    localStorage.setItem(STORAGE_KEYS.mode, mode);
+    $('modeWeekBtn').classList.toggle('active', mode === 'week');
+    $('modeMonthBtn').classList.toggle('active', mode === 'month');
+    $('weekView').classList.toggle('hidden', mode !== 'week');
+    $('monthView').classList.toggle('hidden', mode !== 'month');
+    $('nightToggleWrap').classList.toggle('hidden', mode !== 'week');
+    $('legendPartial').classList.toggle('hidden', mode !== 'week');
+    $('exportResult').classList.add('hidden');
+    renderPlayerView();
+}
+
+/** Redraws everything that depends on mode, period or language. */
+function renderPlayerView() {
+    if (mode === 'week') renderWeek();
+    else renderMonth();
+    $('gridHint').textContent = t(mode === 'week' ? 'weekHint' : 'monthHint');
+    updatePeriodLabel();
+    updateSummary();
+}
+
+/** Writes the displayed period ("30 Nov – 6 Dic 2026" or "Dicembre 2026") and limits the back arrow. */
+function updatePeriodLabel() {
+    const short = date => `${date.getDate()} ${getMonthNames()[date.getMonth()].slice(0, 3)}`;
+    if (mode === 'week') {
+        const first = weekDays[0];
+        const last = weekDays[6];
+        $('periodLabel').textContent = `${short(first)} – ${short(last)} ${last.getFullYear()}`;
+        $('periodPrevBtn').disabled = weekOffset <= 0;
+    } else {
+        $('periodLabel').textContent = `${getMonthNames()[monthRef.m]} ${monthRef.y}`;
+        const today = new Date();
+        $('periodPrevBtn').disabled = monthRef.y === today.getFullYear() && monthRef.m === today.getMonth();
+    }
+}
+
+/** Moves to the previous/next week or month (past periods are not reachable). @param {number} delta */
+function shiftPeriod(delta) {
+    if (mode === 'week') {
+        if (weekOffset + delta < 0) return;
+        saveState();
+        setWeek(weekOffset + delta);
+    } else {
+        const target = new Date(monthRef.y, monthRef.m + delta, 1);
+        const today = new Date();
+        if (target < new Date(today.getFullYear(), today.getMonth(), 1)) return;
+        monthRef = { y: target.getFullYear(), m: target.getMonth() };
+    }
+    $('exportResult').classList.add('hidden');
+    renderPlayerView();
+}
+
+/**
+ * Selects the availability type used by the grid, the presets and new ranges.
+ * @param {number} value FREE or IN_PERSON.
+ */
+function setBrush(value) {
+    brush = value;
+    localStorage.setItem(STORAGE_KEYS.brush, String(value));
+    $('brushOnlineBtn').classList.toggle('active', value === FREE);
+    $('brushPresenceBtn').classList.toggle('active', value === IN_PERSON);
+    document.body.classList.toggle('brush-presence', value === IN_PERSON);
+}
+
+/** @returns {{key: (number|string), date: Date}[]} Editable (not past) days of the displayed period. */
+function getPeriodDays() {
+    const today = getToday();
+    if (mode === 'week') return weekDays.map((date, index) => ({ key: index, date })).filter(day => day.date >= today);
+    const count = new Date(monthRef.y, monthRef.m + 1, 0).getDate();
+    return Array.from({ length: count }, (_, i) => new Date(monthRef.y, monthRef.m, i + 1))
+        .filter(date => date >= today)
+        .map(date => ({ key: toDateKey(date), date }));
+}
+
+/** @param {number|string} key Weekday index or date key. @returns {Object[]} */
+const getDayRanges = key => typeof key === 'number' ? weeklyEvents[key] : (monthlyEvents[key] || []);
+
+/** @param {number|string} key @param {Object[]} ranges */
+function setDayRanges(key, ranges) {
+    if (typeof key === 'number') weeklyEvents[key] = ranges;
+    else if (ranges.length) monthlyEvents[key] = ranges;
+    else delete monthlyEvents[key];
+}
+
+/**
+ * Adds a typical range to every editable day of the period, with the selected availability type.
+ * @param {'evenings'|'weekend'} type
+ */
+function applyQuickPreset(type) {
+    const range = type === 'evenings' ? { start: 1200, end: MINUTES_PER_DAY } : { start: 0, end: MINUTES_PER_DAY };
+    if (brush === IN_PERSON) range.p = 1;
+    getPeriodDays()
+        .filter(day => type === 'evenings' || getWeekdayIndex(day.date) >= 5)
+        .forEach(day => setDayRanges(day.key, mergeRanges([...getDayRanges(day.key), range])));
+    renderPlayerView();
+    saveDataAndCheck();
+}
+
+/** Counts the days with availability (and those also in person) in the displayed period. */
+function updateSummary() {
+    const days = mode === 'week'
+        ? weeklyEvents
+        : Object.keys(monthlyEvents).filter(key => key.startsWith(getMonthKey())).map(key => monthlyEvents[key]);
+    const filled = days.filter(ranges => ranges.length);
+    const inPerson = filled.filter(ranges => ranges.some(range => range.p)).length;
+    let html = t('summary', { count: filled.length, days: t(filled.length === 1 ? 'dayOne' : 'dayMany') });
+    if (inPerson) html += ` · <span class="presence-count">${t('summaryPresence', { count: inPerson })}</span>`;
+    $('summaryText').innerHTML = html;
+    $('resetBtn').disabled = !filled.length;
+}
+
+/* ---------- 5. Weekly grid ---------- */
+
+/**
+ * Loads the week at the given offset from the current one.
+ * @param {number} offset 0 = this week.
+ */
+function setWeek(offset) {
+    weekOffset = offset;
+    const monday = getMondayOf(new Date());
+    monday.setDate(monday.getDate() + 7 * offset);
+    weekDays = Array.from({ length: 7 }, (_, i) => {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        return date;
+    });
+    weekDates = weekDays.map(date => date.toLocaleDateString('it-IT'));
+    weeklyEvents = (weekStore[weekDates[0]] || createEmptyWeek()).map(day => day.slice());
+    // Show the early hours automatically if this week already uses them.
+    const usesEarlyHours = weeklyEvents.some(ranges => ranges.some(range => range.start < DAY_START_HOUR * 60));
+    if (usesEarlyHours && !$('showNight').checked) $('showNight').checked = true;
+}
+
+/** Shows or hides the hours before 14:00. */
+function onNightToggle() {
+    localStorage.setItem(STORAGE_KEYS.night, $('showNight').checked ? '1' : '0');
+    renderWeek();
+}
+
+/** Draws the hour grid of the displayed week. */
+function renderWeek() {
+    const firstHour = $('showNight').checked ? 0 : DAY_START_HOUR;
+    const today = getToday();
+    let html = `<div class="wg-corner">${t('hourCorner')}</div>`;
+    weekDays.forEach((date, index) => {
+        const past = date < today;
+        const isToday = date.getTime() === today.getTime();
+        html += `<button type="button" class="wg-day-head${isToday ? ' is-today' : ''}" ${past ? 'disabled' : ''} onclick="openDayModal({ dayIndex: ${index} })">
+            <strong>${getWeekdays()[index].slice(0, 3)}</strong><span>${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}</span></button>`;
+    });
+    for (let hour = firstHour; hour < 24; hour++) {
+        html += `<div class="wg-hour-lbl">${pad2(hour)}:00</div>`;
+        weekDays.forEach((date, index) => {
+            html += `<div class="wg-cell${date < today ? ' is-past' : ''}" data-day="${index}" data-hour="${hour}"></div>`;
+        });
+    }
+    $('weekGrid').innerHTML = html;
+    updateWeekCells();
+}
+
+/** Refreshes the colour of every hour cell from the data. */
+function updateWeekCells() {
+    document.querySelectorAll('#weekGrid .wg-cell').forEach(cell => {
+        const value = getHourValue(weeklyEvents[cell.dataset.day], Number(cell.dataset.hour));
+        cell.classList.toggle('is-on', value === FREE);
+        cell.classList.toggle('is-presence', value === IN_PERSON);
+        cell.classList.toggle('is-partial', value === -1);
+    });
+}
+
+/**
+ * Paints one hour cell with the current drag value.
+ * @param {HTMLElement} cell
+ */
+function paintCell(cell) {
+    if (!cell || cell.classList.contains('is-past') || cell === drag.last) return;
+    drag.last = cell;
+    const day = Number(cell.dataset.day);
+    const hour = Number(cell.dataset.hour);
+    weeklyEvents[day] = paintRanges(weeklyEvents[day], hour * 60, hour * 60 + 60, drag.value);
+    updateWeekCells();
+}
+
+// Click or drag on the grid: starting on a cell that already has the selected type erases, otherwise paints.
+document.addEventListener('pointerdown', event => {
+    const cell = event.target.closest('#weekGrid .wg-cell');
+    if (!cell || cell.classList.contains('is-past') || event.button > 0) return;
+    event.preventDefault();
+    const current = getHourValue(weeklyEvents[cell.dataset.day], Number(cell.dataset.hour));
+    drag = { value: current === brush ? 0 : brush, last: null };
+    paintCell(cell);
+});
+document.addEventListener('pointermove', event => {
+    if (!drag) return;
+    const element = document.elementFromPoint(event.clientX, event.clientY);
+    paintCell(element && element.closest('#weekGrid .wg-cell'));
+});
+['pointerup', 'pointercancel'].forEach(type => document.addEventListener(type, () => {
+    if (!drag) return;
+    drag = null;
+    saveDataAndCheck();
+}));
+
+/* ---------- 6. Monthly calendar ---------- */
+
+const getMonthKey = () => `${monthRef.y}-${pad2(monthRef.m + 1)}`;
+
+/** @returns {boolean} True if the displayed month has at least one range. */
+const monthHasEvents = () => Object.keys(monthlyEvents).some(key => key.startsWith(getMonthKey()) && monthlyEvents[key].length);
+
+/** @returns {Object} Only the displayed month's non-empty days, ready for export. */
+function getMonthEventsForExport() {
+    const result = {};
+    Object.keys(monthlyEvents).forEach(key => {
+        if (key.startsWith(getMonthKey()) && monthlyEvents[key].length) result[key] = monthlyEvents[key];
+    });
+    return result;
+}
+
+/** Draws the month: each day shows its ranges as pills; past days are disabled. */
+function renderMonth() {
+    $('monthWeekdays').innerHTML = getWeekdays().map(name => `<span>${name.slice(0, 3)}</span>`).join('');
+    const today = getToday();
+    const dayCount = new Date(monthRef.y, monthRef.m + 1, 0).getDate();
+    let html = '<div class="mg-cell empty"></div>'.repeat(getWeekdayIndex(new Date(monthRef.y, monthRef.m, 1)));
+    for (let day = 1; day <= dayCount; day++) {
+        const date = new Date(monthRef.y, monthRef.m, day);
+        const key = toDateKey(date);
+        const ranges = monthlyEvents[key] || [];
+        const pills = ranges.slice(0, 2).map(range => `<span class="mg-slot-pill${range.p ? ' presence' : ''}">${range.p ? icon('home') + ' ' : ''}${formatPill(range)}</span>`).join('')
+            + (ranges.length > 2 ? `<span class="mg-slot-pill more">+${ranges.length - 2}</span>` : '');
+        const classes = ['mg-cell'];
+        if (ranges.length) classes.push('has-avail');
+        if (ranges.some(range => range.p)) classes.push('has-presence');
+        if (date.getTime() === today.getTime()) classes.push('is-today');
+        html += `<button type="button" class="${classes.join(' ')}" ${date < today ? 'disabled' : ''} onclick="openDayModal({ dateKey: '${key}' })">
+            <span class="mg-day-num">${day}</span><div class="mg-pills">${pills}</div></button>`;
+    }
+    $('monthGrid').innerHTML = html;
+}
+
+/* ---------- 7. Day modal and time selectors ---------- */
+
+/**
+ * Parses a typed time ("20", "2030", "20:30", "20.30") into "HH:MM"; 24 or more gives "24:00".
+ * @param {string} raw
+ * @param {string} fallback Returned if the text is not a time.
+ * @returns {string}
+ */
+function parseTimeStr(raw, fallback) {
+    const clean = String(raw || '').trim().replace('.', ':');
+    let h, m;
+    if (/^\d{1,2}:\d{1,2}$/.test(clean)) [h, m] = clean.split(':').map(Number);
+    else if (/^\d{3,4}$/.test(clean)) { const padded = clean.padStart(4, '0'); h = Number(padded.slice(0, 2)); m = Number(padded.slice(2)); }
+    else if (/^\d{1,2}$/.test(clean)) { h = Number(clean); m = 0; }
+    else return fallback;
+    if (h >= 24) return '24:00';
+    return `${pad2(Math.min(23, h))}:${pad2(Math.min(59, m))}`;
+}
+
+/** @param {string} text "HH:MM" @returns {number} Minutes. */
+const timeToMinutes = text => { const [h, m] = text.split(':').map(Number); return h * 60 + m; };
+
+/** Fills the half-hour dropdowns of the time fields. */
+function buildTimeMenus() {
+    const options = (from, to) => Array.from({ length: (to - from) / 30 + 1 }, (_, i) => minutesToTime(from + i * 30));
+    const build = (which, values) => {
+        $('menu-' + which).innerHTML = values.map(value =>
+            `<button type="button" class="tc-opt" data-val="${value}" onclick="pickTimeOption('${which}', '${value}')">${value}</button>`).join('');
+    };
+    build('start', options(0, MINUTES_PER_DAY - 30));
+    build('end', options(30, MINUTES_PER_DAY));
+}
+
+/** Normalizes a time field on blur. */
+function normalizeTimeInput(input, fallback) {
+    input.value = parseTimeStr(input.value, fallback);
+}
+
+/** Enter confirms the field, Escape closes the menus. */
+function handleTimeKey(event, which) {
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        normalizeTimeInput(event.target, which === 'start' ? '20:00' : '24:00');
+        closeAllTimeMenus();
+        addModalSlot();
+    } else if (event.key === 'Escape') {
+        event.stopPropagation();
+        closeAllTimeMenus();
+    }
+}
+
+/** Opens one time menu (closing the other) and scrolls to the current value. @param {'start'|'end'} which */
+function toggleTimeMenu(which) {
+    const menu = $('menu-' + which);
+    const willOpen = menu.classList.contains('hidden');
+    closeAllTimeMenus();
+    if (!willOpen) return;
+    menu.classList.remove('hidden');
+    $('combo-' + which).classList.add('is-open');
+    const current = $(which + 'Input').value;
+    menu.querySelectorAll('.tc-opt').forEach(option => {
+        const selected = option.dataset.val === current;
+        option.classList.toggle('is-selected', selected);
+        if (selected) option.scrollIntoView({ block: 'center' });
+    });
+}
+
+/** Writes the chosen menu value into its field. */
+function pickTimeOption(which, value) {
+    $(which + 'Input').value = value;
+    modalInputsDirty = true;
+    closeAllTimeMenus();
+}
+
+function closeAllTimeMenus() {
+    document.querySelectorAll('.tc-menu').forEach(menu => menu.classList.add('hidden'));
+    document.querySelectorAll('.time-combo').forEach(combo => combo.classList.remove('is-open'));
+}
+
+/**
+ * Opens the day modal.
+ * @param {{dayIndex?: number, dateKey?: string}} target Weekday of the displayed week, or a calendar date.
+ */
+function openDayModal(target) {
+    modalTarget = target;
+    const isWeek = target.dayIndex !== undefined;
+    const date = isWeek ? weekDays[target.dayIndex] : new Date(...target.dateKey.split('-').map((n, i) => Number(n) - (i === 1 ? 1 : 0)));
+    const weekday = getWeekdayIndex(date);
+    const weekdayName = getWeekdays()[weekday];
+    $('modalTitle').textContent = `${weekdayName} ${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}`;
+    modalSlots = getDayRanges(isWeek ? target.dayIndex : target.dateKey).map(range => ({ ...range }));
+    modalInputsDirty = false;
+    $('startInput').value = '20:00';
+    $('endInput').value = '24:00';
+    $('presenceCheck').checked = brush === IN_PERSON;
+    $('modalTimeError').classList.add('hidden');
+
+    const today = getToday();
+    $('applyLabel').textContent = t(isWeek ? 'applyWeek' : 'applyMonth');
+    $('weekdayChips').innerHTML = getWeekdays().map((name, i) => {
+        const disabled = isWeek ? (i === weekday || weekDays[i] < today) : false;
+        return `<button type="button" class="wd-chip" data-wd="${i}" ${disabled ? 'disabled' : ''} onclick="this.classList.toggle('active')">${name.slice(0, 3)}</button>`;
+    }).join('');
+    $('sameWeekdayWrap').classList.toggle('hidden', isWeek);
+    $('chkSameWeekday').checked = false;
+    $('sameWeekdayLabel').textContent = t('everyWeekday', { day: lang === 'it' ? weekdayName.toLowerCase() : weekdayName });
+
+    closeAllTimeMenus();
+    renderModalSlots();
+    $('eventModal').classList.remove('hidden');
+}
+
+function closeModal() {
+    closeAllTimeMenus();
+    $('eventModal').classList.add('hidden');
+}
+
+/**
+ * Validates the time fields and adds their range to the day.
+ * @returns {boolean} False if the range is invalid.
+ */
+function addModalSlot() {
+    const start = timeToMinutes(parseTimeStr($('startInput').value, '20:00'));
+    const end = timeToMinutes(parseTimeStr($('endInput').value, '24:00'));
+    $('startInput').value = minutesToTime(start);
+    $('endInput').value = minutesToTime(end);
+    if (end <= start) {
+        $('modalTimeError').textContent = t('endAfterStart');
+        $('modalTimeError').classList.remove('hidden');
+        return false;
+    }
+    addRangeToModal(start, end);
+    return true;
+}
+
+/** Adds a preset range (afternoon, evening, all day). */
+function addPresetSlot(start, end) {
+    $('startInput').value = minutesToTime(start);
+    $('endInput').value = minutesToTime(end);
+    addRangeToModal(start, end);
+}
+
+/** Merges a range, with the in-person choice of the checkbox, into the day's ranges. */
+function addRangeToModal(start, end) {
+    const range = $('presenceCheck').checked ? { start, end, p: 1 } : { start, end };
+    modalSlots = mergeRanges([...modalSlots, range]);
+    modalInputsDirty = false;
+    $('modalTimeError').classList.add('hidden');
+    renderModalSlots();
+}
+
+/** Switches a range between online only and also in person. @param {number} index */
+function toggleSlotPresence(index) {
+    const slot = modalSlots[index];
+    const others = modalSlots.filter((_, i) => i !== index);
+    modalSlots = stateToRanges((() => {
+        const state = rangesToState(others);
+        state.fill(slot.p ? FREE : IN_PERSON, slot.start, slot.end);
+        return state;
+    })());
+    renderModalSlots();
+}
+
+/** @param {number} index */
+function removeModalSlot(index) {
+    modalSlots.splice(index, 1);
+    renderModalSlots();
+}
+
+/** Lists the day's ranges with the in-person switch and the remove button. */
+function renderModalSlots() {
+    $('modalSlotsList').innerHTML = modalSlots.length
+        ? modalSlots.map((slot, i) => `
+            <div class="scm-slot-row${slot.p ? ' presence' : ''}">
+                <strong class="slot-time-txt">${minutesToTime(slot.start)} – ${minutesToTime(slot.end)}</strong>
+                <div class="slot-actions">
+                    <button type="button" class="btn-slot-presence${slot.p ? ' on' : ''}" title="${t('togglePresence')}" onclick="toggleSlotPresence(${i})">${icon(slot.p ? 'home' : 'monitor')} ${t(slot.p ? 'presenceShort' : 'onlineShort')}</button>
+                    <button type="button" class="btn-rm-slot" onclick="removeModalSlot(${i})">${icon('x')} ${t('removeRange')}</button>
+                </div>
+            </div>`).join('')
+        : `<div class="scm-empty-slots">${t('noSlots')}</div>`;
+}
+
+/**
+ * Saves the day's ranges and copies them to the chosen days
+ * (other days of the week, or every chosen weekday of the month). Past days are skipped.
+ */
+function saveDayModal() {
+    if (modalInputsDirty && !addModalSlot()) return;
+    const selected = new Set(Array.from(document.querySelectorAll('.wd-chip.active'), chip => Number(chip.dataset.wd)));
+    const copy = () => modalSlots.map(range => ({ ...range }));
+
+    if (modalTarget.dayIndex !== undefined) {
+        [modalTarget.dayIndex, ...selected].forEach(day => { weeklyEvents[day] = copy(); });
+        if (modalSlots.some(range => range.start < DAY_START_HOUR * 60) && !$('showNight').checked) {
+            $('showNight').checked = true; // otherwise the new range would be hidden
+            localStorage.setItem(STORAGE_KEYS.night, '1');
+        }
+    } else {
+        setDayRanges(modalTarget.dateKey, copy());
+        const [year, month, day] = modalTarget.dateKey.split('-').map(Number);
+        if ($('chkSameWeekday').checked) selected.add(getWeekdayIndex(new Date(year, month - 1, day)));
+        if (selected.size) {
+            getPeriodDays()
+                .filter(item => selected.has(getWeekdayIndex(item.date)))
+                .forEach(item => setDayRanges(item.key, copy()));
+        }
+    }
+    closeModal();
+    renderPlayerView();
+    saveDataAndCheck();
+}
+
+/* ---------- 8. Export of player data ---------- */
+
+/** Checks the name, asks for confirmation when the player declares total absence, otherwise exports. */
+function tryExportCode() {
+    if (!$('playerName').value.trim()) {
+        const wrap = $('playerInputWrap');
+        wrap.classList.remove('is-error');
+        void wrap.offsetWidth; // restart the shake animation
+        wrap.classList.add('is-error');
+        $('playerName').focus();
+        return;
+    }
+    if (mode === 'month') {
+        if (monthHasEvents()) return proceedExport();
+        return openConfirmModal(t('absentMonth', { month: getMonthNames()[monthRef.m] }));
+    }
+    const emptyDays = getWeekdays().filter((_, i) => weeklyEvents[i].length === 0);
+    if (!emptyDays.length) return proceedExport();
+    openConfirmModal(emptyDays.length === 7 ? t('absentWeek') : t('absentDays', { days: emptyDays.join(', ') }));
+}
+
+/** Builds the share payload for the current mode. @returns {Object} */
+function buildShareData() {
+    const name = $('playerName').value.trim();
+    const tz = new Date().getTimezoneOffset();
+    return mode === 'month'
+        ? { n: name, m: getMonthKey(), e: getMonthEventsForExport(), tz }
+        : { n: name, e: weeklyEvents, d: weekDates, tz };
+}
+
+/** Generates the share code and link and shows them. */
+function proceedExport() {
+    const code = encodeShareCode(buildShareData());
+    $('codeOutput').innerText = code;
+    $('urlOutput').value = `${window.location.origin}${window.location.pathname}?data=${code}`;
+    $('exportResult').classList.remove('hidden');
+    closeConfirmModal();
+    $('exportResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/**
+ * Copies a field's text and flashes its copy button.
+ * @param {string} elementId 'urlOutput', 'codeOutput' or 'convertedCodeText'.
+ * @param {boolean} isInput True if the element is an <input>.
+ */
+function copyToClipboard(elementId, isInput) {
+    const element = $(elementId);
+    const text = isInput ? element.value : element.innerText;
+    const buttonIds = { urlOutput: 'urlCopyBtn', codeOutput: 'mainCopyBtn', convertedCodeText: 'converterCopyBtn' };
+    navigator.clipboard.writeText(text).then(() => {
+        const button = $(buttonIds[elementId]);
+        button.classList.add('copy-success');
+        setTimeout(() => button.classList.remove('copy-success'), 2000);
+    });
+}
+
+/** Clears the Master's pasted codes after confirmation. */
+function clearDMCodes() {
+    if (!confirm(t('confirmClearMaster'))) return;
+    $('dmInput').value = '';
+    localStorage.setItem(STORAGE_KEYS.masterCodes, '');
+    renderPlayerChips();
+    $('dmResultsWrapper').classList.add('hidden');
+    masterResult = null;
+}
+
+/* ---------- 9. Master: availability computation and results ---------- */
+
+const PLAYER_COLORS = ['#ff8c00', '#3b82f6', '#10b981', '#e879f9', '#facc15', '#f87171', '#22d3ee', '#a78bfa', '#fb923c', '#4ade80'];
+let masterResult = null; // { players, slots, isMonthly, total, notes, period }
+let selectedSlotKey = null;
+
+/** @returns {boolean} True if results are on screen. */
+const hasResults = () => !$('dmResultsWrapper').classList.contains('hidden');
+
+/** @returns {string[]} The non-empty lines of the Master's text area. */
+const getMasterLines = () => $('dmInput').value.split('\n').map(line => line.trim()).filter(Boolean);
+
+/**
+ * Colour of a player: assigned in order of first appearance in the text area.
+ * @param {string} name
+ * @returns {string}
+ */
+function getPlayerColor(name) {
+    const names = [];
+    getMasterLines().forEach(line => {
+        try { const n = decodeShareCode(line).n; if (!names.includes(n)) names.push(n); } catch (error) { }
+    });
+    const index = names.indexOf(name);
+    return PLAYER_COLORS[(index < 0 ? 0 : index) % PLAYER_COLORS.length];
+}
+
+/** Saves the codes and refreshes the player chips. */
+function onMasterInput() {
+    localStorage.setItem(STORAGE_KEYS.masterCodes, $('dmInput').value);
+    renderPlayerChips();
+}
+
+/** Shows one chip per pasted code (name, week or month, remove button); invalid codes are flagged. */
+function renderPlayerChips() {
+    const lines = getMasterLines();
+    let valid = 0;
+    $('playerChips').innerHTML = lines.map((line, index) => {
+        let data = null;
+        try { data = decodeShareCode(line); } catch (error) { }
+        const remove = name => `<button type="button" class="mp-rm" title="${escapeHtml(t('removePlayer', { name }))}" onclick="removeMasterLine(${index})">${icon('x')}</button>`;
+        if (!data || typeof data.n !== 'string') return `<span class="mp-chip invalid">${icon('alert')} ${t('invalidChip')}${remove(t('invalidChip'))}</span>`;
+        valid++;
+        const period = data.m
+            ? getMonthNames()[Number(data.m.split('-')[1]) - 1]
+            : t('weekShort', { date: (data.d && data.d[0] || '').split('/').slice(0, 2).join('/') });
+        return `<span class="mp-chip"><i class="mp-dot" style="background:${getPlayerColor(data.n)}"></i><span>${escapeHtml(data.n)}</span><small>${escapeHtml(period)}</small>${remove(escapeHtml(data.n))}</span>`;
+    }).join('');
+    $('parsedCount').textContent = t(valid === 1 ? 'playersLoadedOne' : 'playersLoadedMany', { count: valid });
+}
+
+/** Removes one code from the text area and recalculates if results are shown. @param {number} index */
+function removeMasterLine(index) {
+    const lines = getMasterLines();
+    lines.splice(index, 1);
+    $('dmInput').value = lines.join('\n');
+    onMasterInput();
+    if (!hasResults()) return;
+    if (lines.length) calculateDates();
+    else { $('dmResultsWrapper').classList.add('hidden'); masterResult = null; }
+}
+
+/**
+ * Groups consecutive minutes into "HH:MM - HH:MM" blocks.
+ * @param {number[]} minutes Ascending minute marks.
+ * @returns {string[]}
+ */
+function getContinuousBlocks(minutes) {
+    const blocks = [];
+    let start = null;
+    let previous = null;
+    minutes.forEach(minute => {
+        if (start === null) start = minute;
+        else if (minute !== previous + 1) {
+            blocks.push(`${minutesToTime(start)} - ${minutesToTime(previous + 1)}`);
+            start = minute;
+        }
+        previous = minute;
+    });
+    if (start !== null) blocks.push(`${minutesToTime(start)} - ${minutesToTime(previous + 1)}`);
+    return blocks;
+}
+
+/**
+ * Turns the minute -> players map of partial overlaps into time blocks with their players.
+ * @param {Object<number, string[]>} partialMap
+ * @returns {{time: string, people: string[]}[]}
+ */
+function getPartialBlocks(partialMap) {
+    const blocks = [];
+    let currentKey = null;
+    let currentPeople = [];
+    let currentMinutes = [];
+    const flush = () => getContinuousBlocks(currentMinutes).forEach(time => blocks.push({ time, people: currentPeople }));
+
+    Object.keys(partialMap).map(Number).sort((a, b) => a - b).forEach(minute => {
+        const people = [...partialMap[minute]].sort();
+        const key = people.join('\u0001');
+        if (key !== currentKey) {
+            flush();
+            currentKey = key;
+            currentPeople = people;
+            currentMinutes = [minute];
+        } else currentMinutes.push(minute);
+    });
+    flush();
+    return blocks;
+}
+
+/**
+ * Minutes to add to a player's times to express them in the Master's time zone.
+ * @param {{tz?: number}} player
+ * @param {number} masterTzOffset Master's Date#getTimezoneOffset().
+ * @returns {number}
+ */
+const getTimezoneShift = (player, masterTzOffset) => player.tz !== undefined ? player.tz - masterTzOffset : 0;
+
+/**
+ * Shifts a range by a number of minutes and clamps it to the day (no midnight rollover).
+ * @param {{start: number, end: number, p?: number}} range
+ * @param {number} shift
+ * @returns {{start: number, end: number, p?: number}}
+ */
+const shiftRange = (range, shift) => ({
+    ...range,
+    start: Math.max(0, Math.min(MINUTES_PER_DAY, range.start + shift)),
+    end: Math.max(0, Math.min(MINUTES_PER_DAY, range.end + shift))
+});
+
+/**
+ * Computes, for one day, the minutes where everyone is free and those where at least two players are.
+ * @param {Object[]} players Decoded share payloads.
+ * @param {string|number} slotKey Weekday index or "YYYY-MM-DD".
+ * @param {number} masterTzOffset
+ * @param {boolean} [onlyPresence] Count only the ranges available in person (defaults to the Master's filter).
+ * @returns {{full: number[], partial: Object<number, string[]>, maxCount: number}} maxCount is the highest number of players free at the same time.
+ */
+function getSlotAvailability(players, slotKey, masterTzOffset, onlyPresence = isPresenceOnly()) {
+    const peopleByMinute = Array.from({ length: MINUTES_PER_DAY }, () => []);
+    players.forEach(player => {
+        const shift = getTimezoneShift(player, masterTzOffset);
+        (player.e[slotKey] || []).filter(range => !onlyPresence || range.p).forEach(range => {
+            const { start, end } = shiftRange(range, shift);
+            for (let minute = start; minute < end; minute++) peopleByMinute[minute].push(player.n);
+        });
+    });
+
+    const full = [];
+    const partial = {};
+    let maxCount = 0;
+    peopleByMinute.forEach((names, minute) => {
+        maxCount = Math.max(maxCount, names.length);
+        if (names.length === players.length) full.push(minute);
+        else if (names.length >= 2) partial[minute] = names;
+    });
+    return { full, partial, maxCount };
+}
+
+/**
+ * Converts a weekly date label ("d/m/yyyy", it-IT) into a "YYYY-MM-DD" key.
+ * @param {string} label
+ * @returns {string}
+ */
+function weekDateToKey(label) {
+    const [day, month, year] = label.split('/').map(Number);
+    return `${year}-${pad2(month)}-${pad2(day)}`;
+}
+
+/**
+ * Turns monthly payloads into weekly payloads for the given week, so they can be matched
+ * with weekly codes. Monthly codes with the same player name are merged (e.g. a week
+ * across two months covered by two codes). Days outside the code's month(s) are listed in "uncovered".
+ * @param {Object[]} monthlyPlayers Decoded monthly payloads.
+ * @param {string[]} weekDates The week's date labels.
+ * @returns {Object[]} Weekly payloads with an extra "uncovered" array of weekday indexes.
+ */
+function monthlyToWeekly(monthlyPlayers, weekDates) {
+    const keys = weekDates.map(weekDateToKey);
+    const byName = new Map();
+    monthlyPlayers.forEach(player => {
+        const entry = byName.get(player.n) || { n: player.n, tz: player.tz, months: new Set(), events: {} };
+        entry.months.add(player.m);
+        Object.keys(player.e || {}).forEach(key => {
+            entry.events[key] = mergeRanges([...(entry.events[key] || []), ...player.e[key]]);
+        });
+        byName.set(player.n, entry);
+    });
+    return [...byName.values()].map(entry => ({
+        n: entry.n,
+        tz: entry.tz,
+        d: weekDates,
+        e: keys.map(key => entry.events[key] || []),
+        uncovered: keys.map((key, index) => entry.months.has(key.slice(0, 7)) ? -1 : index).filter(index => index >= 0)
+    }));
+}
+
+/** Decodes the pasted codes, validates them, computes every day and renders the results. */
+function calculateDates() {
+    const lines = getMasterLines();
+    if (!lines.length) return showError(t('enterAtLeastOneCode'));
+
+    let players;
+    try { players = lines.map(decodeShareCode); }
+    catch (error) { return showError(t('invalidCodes')); }
+
+    const weeklyPlayers = players.filter(player => !player.m);
+    const monthlyPlayers = players.filter(player => player.m);
+    const isMonthly = !weeklyPlayers.length;
+    const notes = [];
+
+    if (isMonthly) {
+        if (!players.every(player => player.m === players[0].m)) return showError(t('mixedCodes'));
+    } else {
+        const firstWeek = weeklyPlayers[0].d.join(',');
+        if (!weeklyPlayers.every(player => player.d.join(',') === firstWeek)) return showError(t('differentWeeks'));
+        if (monthlyPlayers.length) {
+            // Mixed codes: the monthly ones are cut down to the weekly codes' week.
+            const converted = monthlyToWeekly(monthlyPlayers, weeklyPlayers[0].d);
+            const outside = converted.filter(player => player.uncovered.length === 7);
+            if (outside.length) return showError(t('monthOutsideWeek', { names: outside.map(player => player.n).join(', ') }));
+            const partial = converted.filter(player => player.uncovered.length);
+            if (partial.length) notes.push({ text: t('partialCoverage', { names: partial.map(player => escapeHtml(player.n)).join(', ') }) });
+            players = [...weeklyPlayers, ...converted];
+        }
+    }
+    if (isPresenceOnly()) notes.unshift({ text: t('presenceOnlyActive'), presence: true });
+
+    const masterTzOffset = new Date().getTimezoneOffset();
+    let slots;
+    if (isMonthly) {
+        const [year, month] = players[0].m.split('-').map(Number);
+        slots = Array.from({ length: new Date(year, month, 0).getDate() }, (_, i) => ({
+            key: `${players[0].m}-${pad2(i + 1)}`, date: new Date(year, month - 1, i + 1)
+        }));
+    } else {
+        slots = players[0].d.map((label, index) => {
+            const [day, month, year] = label.split('/').map(Number);
+            return { key: index, date: new Date(year, month - 1, day) };
+        });
+    }
+    slots.forEach(slot => {
+        slot.availability = getSlotAvailability(players, slot.key, masterTzOffset);
+        slot.presenceFull = !isPresenceOnly() && slot.availability.full.length
+            ? getSlotAvailability(players, slot.key, masterTzOffset, true).full
+            : (isPresenceOnly() ? slot.availability.full : []);
+    });
+
+    const first = slots[0].date;
+    const last = slots[slots.length - 1].date;
+    const period = isMonthly
+        ? `${getMonthNames()[first.getMonth()]} ${first.getFullYear()}`
+        : `${first.getDate()} ${getMonthNames()[first.getMonth()].slice(0, 3)} – ${last.getDate()} ${getMonthNames()[last.getMonth()].slice(0, 3)} ${last.getFullYear()}`;
+
+    masterResult = { players, slots, isMonthly, total: players.length, notes, period, masterTzOffset };
+    if (!slots.some(slot => slot.key === selectedSlotKey)) {
+        const fullDay = slots.find(slot => slot.availability.full.length);
+        const best = slots.reduce((top, slot) => slot.availability.maxCount > top.availability.maxCount ? slot : top, slots[0]);
+        selectedSlotKey = (fullDay || best).key;
+    }
+    $('dmResultsWrapper').classList.remove('hidden');
+    renderResults();
+}
+
+/** Selects a day of the results. @param {number|string} key */
+function selectResultDay(key) {
+    selectedSlotKey = typeof masterResult.slots[0].key === 'number' ? Number(key) : key;
+    renderResults();
+}
+
+/** @param {Date} date @returns {string} "Sab 5" */
+const shortDayLabel = date => `${getWeekdays()[getWeekdayIndex(date)].slice(0, 3)} ${date.getDate()}`;
+
+/** Draws the heat calendar, the full-group summary and the selected day. */
+function renderResults() {
+    const { slots, isMonthly, total, notes, period } = masterResult;
+
+    $('heatTitle').textContent = t('heatTitle', { period });
+    $('resultsNotes').innerHTML = notes.map(note => `<p class="results-note${note.presence ? ' presence' : ''}">${note.presence ? icon('filter') + ' ' : ''}${note.text}</p>`).join('');
+    $('heatWeekdays').innerHTML = getWeekdays().map(name => `<span>${name.slice(0, 3)}</span>`).join('');
+
+    // Heat calendar
+    let html = isMonthly ? '<div class="hm-cell empty"></div>'.repeat(getWeekdayIndex(slots[0].date)) : '';
+    slots.forEach(slot => {
+        const { full, maxCount } = slot.availability;
+        const classes = ['hm-cell'];
+        if (full.length) classes.push('is-full');
+        else if (maxCount > 0) classes.push('is-part');
+        if (slot.key === selectedSlotKey) classes.push('is-selected');
+        const home = slot.presenceFull.length ? `<span class="hm-home">${icon('home')}</span>` : '';
+        html += `<button type="button" class="${classes.join(' ')}" onclick="selectResultDay('${slot.key}')">${home}
+            <span class="hm-day">${slot.date.getDate()}</span><span class="hm-ratio">${maxCount}/${total}</span></button>`;
+    });
+    $('heatGrid').innerHTML = html;
+    $('heatGrid').classList.toggle('week', !isMonthly);
+
+    // Full-group days, grouped by identical time blocks (longest first)
+    const fullSlots = slots.filter(slot => slot.availability.full.length);
+    const groups = new Map();
+    fullSlots.forEach(slot => {
+        const blocks = getContinuousBlocks(slot.availability.full).join(', ');
+        if (!groups.has(blocks)) groups.set(blocks, { blocks, minutes: slot.availability.full.length, slots: [] });
+        groups.get(blocks).slots.push(slot);
+    });
+    const sorted = [...groups.values()].sort((a, b) => b.minutes - a.minutes || b.slots.length - a.slots.length);
+    $('fullGroupCard').classList.toggle('none', !fullSlots.length);
+    $('fullGroupTitle').textContent = t('fullGroupTitle', { count: fullSlots.length });
+    if (fullSlots.length) {
+        $('fullGroupsList').innerHTML = sorted.map(group => `
+            <div class="fg-group">
+                <div class="fg-range-head"><strong>${group.blocks.replace(/ - /g, ' – ')}</strong><span>${group.slots.length} ${t(group.slots.length === 1 ? 'dayOne' : 'dayMany')}</span></div>
+                <div class="fg-day-chips">${group.slots.map(slot => `<button type="button" class="fg-day-btn${slot.key === selectedSlotKey ? ' active' : ''}" onclick="selectResultDay('${slot.key}')">${slot.presenceFull.length && !isPresenceOnly() ? icon('home') + ' ' : ''}${shortDayLabel(slot.date)}</button>`).join('')}</div>
+            </div>`).join('');
+    } else {
+        const best = slots.reduce((top, slot) => slot.availability.maxCount > top.availability.maxCount ? slot : top, slots[0]);
+        $('fullGroupsList').innerHTML = `<p class="fg-empty">${t('noFullDay')}${best.availability.maxCount >= 2
+            ? '<br>' + t('bestAlternative', { label: `<a href="#" onclick="selectResultDay('${best.key}'); return false;" style="color:#fff">${getWeekdays()[getWeekdayIndex(best.date)]} ${best.date.getDate()}</a>`, count: best.availability.maxCount, total })
+            : ''}</p>`;
+    }
+
+    renderDayDetail(slots.find(slot => slot.key === selectedSlotKey));
+}
+
+/** Fills the detail card of one day: status, common time, best partial overlap and each player's ranges. */
+function renderDayDetail(slot) {
+    const { players, total, masterTzOffset } = masterResult;
+    const { full, partial, maxCount } = slot.availability;
+    const date = slot.date;
+    const status = full.length ? 'is-full' : maxCount > 0 ? 'is-part' : 'is-none';
+    const check = '<svg viewBox="0 0 16 16" class="ico-14"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+    let html = `<header class="dd-head">
+        <div class="dd-title-wrap"><span class="micro-lbl">${t('dayDetail')}</span>
+        <h3>${getWeekdays()[getWeekdayIndex(date)]} ${pad2(date.getDate())}/${pad2(date.getMonth() + 1)}/${date.getFullYear()}</h3></div>
+        <span class="dd-status-pill ${status}">${t('freeCount', { count: maxCount, total })}</span></header>`;
+
+    if (full.length) {
+        html += `<div class="dd-banner">${check}<span><strong>${t('fullGroupBanner')}</strong> <em>${getContinuousBlocks(full).join(', ').replace(/ - /g, ' – ')}</em></span></div>`;
+        if (slot.presenceFull.length && !isPresenceOnly()) {
+            html += `<div class="dd-banner presence">${icon('home', 14)}<span><strong>${t('fullGroupPresence')}</strong> <em>${getContinuousBlocks(slot.presenceFull).join(', ').replace(/ - /g, ' – ')}</em></span></div>`;
+        }
+    } else {
+        const blocks = getPartialBlocks(partial);
+        if (blocks.length) {
+            const best = Math.max(...blocks.map(block => block.people.length));
+            html += `<div class="dd-banner partial"><strong>${t('bestPartial', { count: best })}</strong><ul>${blocks
+                .filter(block => block.people.length === best)
+                .map(block => `<li><b style="color:#fff">${block.time.replace(' - ', ' – ')}</b>: ${block.people.map(escapeHtml).join(', ')}</li>`).join('')}</ul></div>`;
+        } else {
+            html += `<div class="dd-banner none">${t(maxCount ? 'noCommonTime' : 'noOverlap')}</div>`;
+        }
+    }
+
+    html += `<div class="dd-players-section"><span class="micro-lbl">${t('playerDetail')}</span><div class="dd-players-list">`;
+    players.forEach(player => {
+        const ranges = player.e[slot.key] || [];
+        const shift = getTimezoneShift(player, masterTzOffset);
+        const notCovered = player.uncovered && player.uncovered.includes(slot.key);
+        const text = ranges.length
+            ? ranges.map(range => formatRange(shiftRange(range, shift)).replace(' - ', ' – ')).join(', ')
+            : t(notCovered ? 'notCoveredShort' : 'absent');
+        html += `<div class="dd-player-row${ranges.length ? '' : ' is-unavail'}">
+            <div class="dpr-left"><i class="mp-dot" style="background:${getPlayerColor(player.n)}"></i><strong>${escapeHtml(player.n)}</strong></div>
+            <span class="dpr-hours">${text}</span></div>`;
+    });
+    $('dayDetailCard').innerHTML = html + '</div></div>';
+}
+
+/* ---------- 10. Master: image export ---------- */
+
+/** Renders the results area to a PNG (html2canvas) and downloads it. */
+function exportDMImage() {
+    const target = $('dmResultsWrapper');
+    const button = $('btn-export-img');
+    const label = $('exportImageLabel');
+    button.style.visibility = 'hidden';
+    html2canvas(target, { backgroundColor: '#080808', scale: 2 })
+        .then(canvas => {
+            const link = document.createElement('a');
+            link.download = t('imageFileName');
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            label.textContent = t('imageDownloaded');
+            setTimeout(() => { label.textContent = t('exportImage'); }, 2000);
+        })
+        .finally(() => { button.style.visibility = ''; });
+}
+
+/* ---------- 11. Week code converter ---------- */
+
+/** Expands or collapses the converter panel. */
+function toggleConverter() {
+    const open = $('converterAccordion').classList.toggle('is-open');
+    $('converterBody').classList.toggle('hidden', !open);
+}
+
+/**
+ * Computes the Monday-Sunday range of the week containing a date.
+ * @param {string} dateValue "YYYY-MM-DD" from a date input.
+ * @returns {{monday: Date, sunday: Date, dates: string[]}} it-IT date strings in "dates".
+ */
+function getWeekRange(dateValue) {
+    const [year, month, day] = dateValue.split('-').map(Number);
+    const monday = getMondayOf(new Date(year, month - 1, day));
+    const days = Array.from({ length: 7 }, (_, i) => {
+        const date = new Date(monday);
+        date.setDate(monday.getDate() + i);
+        return date;
+    });
+    return { monday, sunday: days[6], dates: days.map(date => date.toLocaleDateString('it-IT')) };
+}
+
+/** Shows the Monday-Sunday range of the date picked in the converter. */
+function updateSelectedWeekDisplay() {
+    const dateValue = $('targetWeekDate').value;
+    if (!dateValue) { $('selectedWeekDisplay').innerText = ''; return; }
+    const { monday, sunday } = getWeekRange(dateValue);
+    $('selectedWeekDisplay').innerText = t('calculated', { from: monday.toLocaleDateString('it-IT'), to: sunday.toLocaleDateString('it-IT') });
+}
+
+/** Sets the converter's date to today. */
+function syncConverterDatesWithCurrent() {
+    $('targetWeekDate').value = toDateKey(new Date());
+    updateSelectedWeekDisplay();
+}
+
+/** Re-targets an old weekly code to the chosen week and shows the new code. */
+function convertCodeWeek() {
+    const oldCode = $('convertOldCode').value.trim();
+    if (!oldCode) return showError(t('pasteCodeToConvert'));
+    const dateValue = $('targetWeekDate').value;
+    if (!dateValue) return showError(t('selectDateForWeek'));
+
+    try {
+        const data = decodeShareCode(oldCode);
+        if (data.m) return showError(t('convertOnlyWeekly'));
+        data.d = getWeekRange(dateValue).dates;
+        $('convertedCodeText').innerText = encodeShareCode(data);
+        $('converterResultBlock').classList.remove('hidden');
+    } catch (error) {
+        showError(t('decodeError'));
+    }
+}
+
+</script>
+</body>
+</html>
