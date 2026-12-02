@@ -1300,10 +1300,11 @@ jobs:
             | jq -c --arg r "$(echo "$rl" | jq -r .id)" --arg a "$(echo "$rl_adv_raw" | jq -r .id)" '[([.[].id] | index($r) != null), ([.[].id] | index($a) != null)]')
           # The draft recap from the table: the rolls everyone saw in the span (not the masters' hidden ones), for the masters
           sm_from=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ); sm_to=$(date -u -d '+10 minutes' +%Y-%m-%dT%H:%M:%SZ)
-          sm=$(curl -s "$api/api/campaigns/$ss_cp/sessions/$ss_id/summary?from=$sm_from&to=$sm_to&tz=Europe/Rome&lang=2" -H "Authorization: Bearer $B")
-          sm_made=$(echo "$sm" | jq -c '{rolls: (.rolls >= 2), check: (.markdown | contains("**Percezione**")), hidden: (.markdown | contains("Tabella incontri")), title: (.markdown | startswith("## Riepilogo dal tavolo"))}')
-          sm_player=$(code "$api/api/campaigns/$ss_cp/sessions/$ss_id/summary" -H "Authorization: Bearer $A")
-          sm_bad=$(code "$api/api/campaigns/$ss_cp/sessions/$ss_id/summary?from=$sm_to&to=$sm_from" -H "Authorization: Bearer $B")
+          sm_id=$(curl -s -X POST "$api/api/campaigns/$ss_cp/sessions" $json -H "Authorization: Bearer $B" -d "$session" | jq -r .id)
+          sm=$(curl -s "$api/api/campaigns/$ss_cp/sessions/$sm_id/summary?from=$sm_from&to=$sm_to&tz=Europe/Rome&lang=2" -H "Authorization: Bearer $B")
+          sm_made=$(echo "$sm" | jq -c 'if .markdown == null then . else {rolls: (.rolls >= 2), check: (.markdown | contains("**Percezione**")), hidden: (.markdown | contains("Tabella incontri")), title: (.markdown | startswith("## Riepilogo dal tavolo"))} end')
+          sm_player=$(code "$api/api/campaigns/$ss_cp/sessions/$sm_id/summary" -H "Authorization: Bearer $A")
+          sm_bad=$(code "$api/api/campaigns/$ss_cp/sessions/$sm_id/summary?from=$sm_to&to=$sm_from" -H "Authorization: Bearer $B")
           # Virtual tabletop: the master prepares a map, hides one token, shows the map; the player sees the visible token only
           # and cannot create maps nor move a token that is not theirs
           png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
