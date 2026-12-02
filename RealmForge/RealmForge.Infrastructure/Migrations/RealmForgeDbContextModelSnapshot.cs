@@ -2151,6 +2151,53 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("FeatTranslations");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.HeroTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Customized")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Rules")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Ruleset")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("TextsEn")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("TextsIt")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UpdatedById")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Key")
+                        .IsUnique();
+
+                    b.ToTable("HeroTemplates");
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.MagicItem", b =>
                 {
                     b.Property<Guid>("Id")
