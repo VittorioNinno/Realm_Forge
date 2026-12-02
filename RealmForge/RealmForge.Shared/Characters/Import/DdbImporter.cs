@@ -71,7 +71,7 @@ public static class DdbImporter
 		{
 			Missing(sheet.Species);
 		}
-		input.SpeciesId = species?.Id;
+		input.SpeciesId = species?.Id ?? Guid.Empty;
 		ContextSubspecies? subspecies = null;
 		if (species is { Subspecies.Count: > 0 })
 		{
@@ -105,7 +105,7 @@ public static class DdbImporter
 		{
 			Missing(sheet.Background);
 		}
-		input.BackgroundId = background?.Id;
+		input.BackgroundId = background?.Id ?? Guid.Empty;
 
 		// ===== Classes and levels =====
 		foreach (var (name, level) in sheet.Classes)
