@@ -9,29 +9,43 @@
   <link rel="icon" href="/img/favicon-32.png" type="image/png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@400;500;600;700;800&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/document.css" id="doc-css">
 </head>
 <body>
   <header class="topbar">
-    <a class="home" href="/" title="Torna a RealmForge" data-test="lore-home">← RealmForge</a>
-    <h1>Lorebinder</h1>
-    <span id="cloud-status" class="cloud-status" hidden data-test="lore-status"></span>
-    <span class="tabs">
+    <div class="brand-row">
+      <a class="home" href="/" title="Torna a RealmForge" data-test="lore-home" aria-label="Torna a RealmForge">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M11.354 1.646a.5.5 0 0 1 0 .708L5.707 8l5.647 5.646a.5.5 0 0 1-.708.708l-6-6a.5.5 0 0 1 0-.708l6-6a.5.5 0 0 1 .708 0"/></svg>
+        <span>RealmForge</span>
+      </a>
+      <h1 class="brand">
+        <svg viewBox="0 0 16 16" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M5 10.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 0 1h-2a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5m0-2a.5.5 0 0 1 .5-.5h5a.5.5 0 0 1 0 1h-5a.5.5 0 0 1-.5-.5"/><path d="M3 0h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-1h1v1a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v1H1V2a2 2 0 0 1 2-2"/><path d="M1 5v-.5a.5.5 0 0 1 1 0V5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0V8h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1zm0 3v-.5a.5.5 0 0 1 1 0v.5h.5a.5.5 0 0 1 0 1h-2a.5.5 0 0 1 0-1z"/></svg>
+        Lorebinder
+      </h1>
+      <span id="cloud-status" class="cloud-status" hidden data-test="lore-status"></span>
+    </div>
+    <span class="tabs" role="tablist">
       <button id="tab-editor" type="button" data-edit>Editor</button>
       <button id="tab-preview" type="button">Anteprima</button>
     </span>
-    <button id="btn-docs" type="button" data-test="lore-docs">Documenti</button>
-    <button id="btn-new" type="button" data-edit>Nuovo</button>
-    <button id="btn-sample" type="button" data-edit>Esempio</button>
-    <button id="btn-import" type="button" data-edit>Importa JSON</button>
-    <button id="btn-export" type="button">Esporta JSON</button>
-    <button id="btn-import-html" type="button" data-edit title="Importa un manuale HTML nel formato di Sol-Aeterna.html">Importa HTML</button>
-    <button id="btn-images" type="button" data-edit title="Scegli la cartella delle immagini per collegare i percorsi locali del manuale importato">Collega immagini</button>
-    <button id="btn-export-html" type="button">Esporta HTML</button>
-    <button id="btn-theme" type="button">Tema</button>
-    <button id="btn-pdf" type="button" class="primary">Esporta PDF</button>
+    <div class="actions">
+      <button id="btn-docs" type="button" data-test="lore-docs">Documenti</button>
+      <button id="btn-new" type="button" data-edit>Nuovo</button>
+      <button id="btn-sample" type="button" data-edit>Esempio</button>
+      <details class="menu">
+        <summary>File</summary>
+        <div class="menu-list">
+          <button id="btn-import" type="button" data-edit>Importa JSON</button>
+          <button id="btn-export" type="button">Esporta JSON</button>
+          <button id="btn-import-html" type="button" data-edit title="Importa un manuale HTML nel formato di Sol-Aeterna.html">Importa HTML</button>
+          <button id="btn-images" type="button" data-edit title="Scegli la cartella delle immagini per collegare i percorsi locali del manuale importato">Collega immagini</button>
+          <button id="btn-export-html" type="button">Esporta HTML</button>
+        </div>
+      </details>
+      <button id="btn-pdf" type="button" class="primary">Esporta PDF</button>
+    </div>
     <input id="file-import" type="file" accept="application/json" hidden>
     <input id="file-import-html" type="file" accept=".html,.htm,text/html" hidden>
     <input id="dir-images" type="file" webkitdirectory multiple hidden>
