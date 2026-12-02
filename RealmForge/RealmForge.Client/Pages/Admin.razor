@@ -94,8 +94,8 @@
                                     }
                                 </div>
                             </div>
+                            @* The trophies last, on the right edge: in the same place on every row, the admins' own too *@
                             <div class="rf-admin-row-actions">
-                                <button type="button" class="btn btn-sm btn-rf-outline" title="@UiText.AdminAchievements(Lang)" @onclick="() => OpenAchievementsAsync(u)" data-test="admin-user-achievements"><Icon Name="trophy" /></button>
                                 @if (!u.IsAdmin && !u.IsMe)
                                 {
                                     if (u.LockedUntil is null)
@@ -108,6 +108,7 @@
                                     }
                                     <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" @onclick="() => deleting = u" data-test="admin-user-delete"><Icon Name="trash" /></button>
                                 }
+                                <button type="button" class="btn btn-sm btn-rf-outline" title="@UiText.AdminAchievements(Lang)" @onclick="() => OpenAchievementsAsync(u)" data-test="admin-user-achievements"><Icon Name="trophy" /></button>
                             </div>
                         </div>
                     }
