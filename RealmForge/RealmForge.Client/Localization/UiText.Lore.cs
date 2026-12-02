@@ -9,6 +9,8 @@ namespace RealmForge.Client.Localization
 	{
 		// ===== Lorebinder =====
 		public static string NavLorebinder(LanguageCode lang) => "Lorebinder";
+		public static string NavTools(LanguageCode lang) => T(lang, "Strumenti", "Tools");
+		public static string NavScheduler(LanguageCode lang) => T(lang, "Calendario sessioni", "Session scheduler");
 		public static string CampaignTabLore(LanguageCode lang) => T(lang, "Manuale", "Manual");
 		public static string LoreKicker(LanguageCode lang) => T(lang, "Manuale della campagna", "Campaign manual");
 		public static string LoreHint(bool runs, LanguageCode lang) => runs

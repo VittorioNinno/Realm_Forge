@@ -35,11 +35,6 @@
                     <span class="sb-icon"><Icon Name="search" Class="rf-nav-icon" /></span>
                     <span class="sb-label">@UiText.SearchTitle(Lang)</span>
                 </NavLink>
-                @* The dice: for everyone, also without an account *@
-                <NavLink class="nav-link sb-item" href="dice" data-tooltip="@UiText.DicePageTitle(Lang)" data-test="nav-dice">
-                    <span class="sb-icon"><Icon Name="dice" Class="rf-nav-icon" /></span>
-                    <span class="sb-label">@UiText.DicePageTitle(Lang)</span>
-                </NavLink>
                 @* The characters of the signed-in user *@
                 <NavLink class="nav-link sb-item" href="characters" data-tooltip="@UiText.NavCharacters(Lang)" data-test="nav-characters">
                     <span class="sb-icon"><Icon Name="characters" Class="rf-nav-icon" /></span>
@@ -50,12 +45,34 @@
                     <span class="sb-icon"><Icon Name="collection" Class="rf-nav-icon" /></span>
                     <span class="sb-label">@UiText.NavHomebrew(Lang)</span>
                 </NavLink>
-                @* Lorebinder: the editor of lore and session notes laid out as a manual, a page of its own: target _top makes
-                   it a full load instead of a route of the app *@
-                <a class="nav-link sb-item" href="lorebinder/index.html" target="_top" data-tooltip="@UiText.NavLorebinder(Lang)" data-test="nav-lorebinder">
-                    <span class="sb-icon"><Icon Name="journal-text" Class="rf-nav-icon" /></span>
-                    <span class="sb-label">@UiText.NavLorebinder(Lang)</span>
-                </a>
+                @* The tools of the table, a group like the compendium (open on its own on the dice page): the dice tray, the
+                   session scheduler (a page of its own, in a new tab: it is the link shared with the players) and Lorebinder
+                   (a page of its own with its way back: target _top makes it a full load instead of a route of the app) *@
+                <div data-test="nav-tools">
+                    <button type="button" class="rf-nav-group-toggle sb-section-trigger" aria-expanded="@(toolsOpen ? "true" : "false")"
+                            data-tooltip="@UiText.NavTools(Lang)" @onclick="ToggleTools" @onclick:stopPropagation="true">
+                        <span class="sb-icon"><Icon Name="hammer" Class="rf-nav-icon" /></span>
+                        <span class="sb-sec-text">@UiText.NavTools(Lang)</span>
+                        <span class="sb-sec-chevron rf-nav-chevron @(toolsOpen ? "open" : null)"><Icon Name="chevron" /></span>
+                    </button>
+                    @if (toolsOpen)
+                    {
+                        <div class="sb-sub-items rf-nav-group-items">
+                            <NavLink class="nav-link sb-item" href="dice" data-tooltip="@UiText.DicePageTitle(Lang)" data-test="nav-dice">
+                                <span class="sb-icon"><Icon Name="dice" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@UiText.DicePageTitle(Lang)</span>
+                            </NavLink>
+                            <a class="nav-link sb-item" href="scheduler/index.html" target="_blank" rel="noopener" data-tooltip="@UiText.NavScheduler(Lang)" data-test="nav-scheduler">
+                                <span class="sb-icon"><Icon Name="calendar-event" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@UiText.NavScheduler(Lang)</span>
+                            </a>
+                            <a class="nav-link sb-item" href="lorebinder/index.html" target="_top" data-tooltip="@UiText.NavLorebinder(Lang)" data-test="nav-lorebinder">
+                                <span class="sb-icon"><Icon Name="journal-text" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@UiText.NavLorebinder(Lang)</span>
+                            </a>
+                        </div>
+                    }
+                </div>
                 @* The campaigns: the table, its characters and the shared content *@
                 <NavLink class="nav-link sb-item" href="campaigns" data-tooltip="@UiText.CampaignsTitle(Lang)" data-test="nav-campaigns">
                     <span class="sb-icon"><Icon Name="campaigns" Class="rf-nav-icon" /></span>
@@ -162,6 +179,8 @@
 
     private bool collapseNavMenu = true;
     private bool compendiumOpen;
+    private bool toolsOpen;
+    private static readonly string[] ToolRoutes = ["dice"];
 
     //	Folded to its icons (desktop), and what folds or unfolds it (the layout keeps the choice)
     [Parameter] public bool Collapsed { get; set; }
@@ -188,10 +207,23 @@
         compendiumOpen = !compendiumOpen;
     }
 
+    //	Folded, the tools unfold the menu first
+    private async Task ToggleTools()
+    {
+        if (Collapsed)
+        {
+            toolsOpen = true;
+            await OnToggle.InvokeAsync();
+            return;
+        }
+        toolsOpen = !toolsOpen;
+    }
+
     protected override void OnInitialized()
     {
-        //	Opened automatically when the user lands directly on a compendium page
+        //	Opened automatically when the user lands directly on a compendium page (or on a tool)
         compendiumOpen = IsCompendiumRoute(Navigation.Uri);
+        toolsOpen = IsRoute(Navigation.Uri, ToolRoutes);
         LanguageState.OnLanguageChanged += StateHasChanged;
         Navigation.LocationChanged += HandleLocationChanged;
         Pinned.Changed += OnPinsChanged;
@@ -208,12 +240,19 @@
             compendiumOpen = true;
             StateHasChanged();
         }
+        if (!toolsOpen && IsRoute(e.Location, ToolRoutes))
+        {
+            toolsOpen = true;
+            StateHasChanged();
+        }
     }
 
-    private bool IsCompendiumRoute(string uri)
+    private bool IsCompendiumRoute(string uri) => IsRoute(uri, CompendiumRoutes);
+
+    private bool IsRoute(string uri, string[] routes)
     {
         var path = Navigation.ToBaseRelativePath(uri).Split('?', '#')[0].Split('/')[0];
-        return CompendiumRoutes.Contains(path, StringComparer.OrdinalIgnoreCase);
+        return routes.Contains(path, StringComparer.OrdinalIgnoreCase);
     }
 
     public void Dispose()
