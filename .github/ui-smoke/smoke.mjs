@@ -1685,6 +1685,12 @@ try {
   await page.locator('[data-test=lore-status][data-state=saved]').waitFor({ timeout: 30000 });
   await page.locator('[data-test=lore-editor] [data-meta=subtitle]').fill('Appunti del master');
   await page.locator('[data-test=lore-editor] [data-action=section-add]').click();
+  // A monster block filled from the compendium (the Goblin of the Base content, its statblock copied in the block)
+  await page.locator('[data-test=lore-editor] [data-action=block-add][data-type=mostro]').first().click();
+  await page.locator('[data-test=lore-comp-open]').first().click();
+  await page.locator('[data-test=lore-comp-search]').fill('Goblin');
+  await page.locator('[data-test=lore-comp-hit]').filter({ has: page.locator('.docs-title', { hasText: /^Goblin$/ }) }).first().locator('[data-comp-pick]').click();
+  await page.locator('[data-test=lore-comp-dialog]').waitFor({ state: 'hidden', timeout: 15000 });
   await page.locator('[data-test=lore-status][data-state=saving]').waitFor({ timeout: 10000 }).catch(() => {});
   await page.locator('[data-test=lore-status][data-state=saved]').waitFor({ timeout: 30000 });
   await shot(page, 'lorebinder', null);
@@ -1694,10 +1700,12 @@ try {
     subtitle: await page.locator('[data-test=lore-editor] [data-meta=subtitle]').inputValue(),
     sections: await page.locator('[data-test=lore-editor] .section').count(),
     cover: (await page.locator('[data-test=lore-document] .cover h1').textContent().catch(() => '') || '').trim(),
+    monster: await page.locator('[data-test=lore-editor] input[data-k=nome]').first().inputValue().catch(() => ''),
+    abilities: await page.locator('[data-test=lore-editor] input[data-k=car]').first().inputValue().catch(() => ''),
   };
   results.push(`INFO Lorebinder: ${JSON.stringify(lore)}`);
-  if (lore.subtitle !== 'Appunti del master' || lore.sections !== 1 || lore.cover !== 'Atlante della cripta') throw new Error(`unexpected Lorebinder document: ${JSON.stringify(lore)}`);
-  ok('campaign manual: a Lorebinder document created from the campaign, edited and saved on the account');
+  if (lore.subtitle !== 'Appunti del master' || lore.sections !== 1 || lore.cover !== 'Atlante della cripta' || lore.monster !== 'Goblin' || !/^\d+(,\d+){5}$/.test(lore.abilities)) throw new Error(`unexpected Lorebinder document: ${JSON.stringify(lore)}`);
+  ok('campaign manual: a Lorebinder document created from the campaign, edited (a monster block filled from the compendium) and saved on the account');
   // The Dice page, free rolls (kept in this browser): with "keep the dice" the same d6 is rolled again and again
   await page.goto(`${base}/dice`);
   await page.locator('[data-test=roll-d6]').click();

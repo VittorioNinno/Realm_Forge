@@ -5,6 +5,7 @@ import { Editor } from './ui/Editor.js';
 import { Toolbar } from './ui/Toolbar.js';
 import { cloudSource } from './cloud/cloudSource.js';
 import { CloudStatus, Documents } from './cloud/Documents.js';
+import { Compendium } from './cloud/Compendium.js';
 
 // ?doc=<id>: un documento salvato su RealmForge; senza, quello di questo browser (come sempre)
 const docId = new URLSearchParams(location.search).get('doc');
@@ -36,7 +37,9 @@ if (loaded) {
   const readOnly = Boolean(source && !source.meta?.canEdit);
   if (readOnly) document.body.classList.add('read-only', 'show-preview');
   const preview = new Preview(document.getElementById('document'), new DocumentRenderer());
-  const editor = new Editor(document.getElementById('editor'), store, { preview: document.querySelector('.preview-pane') });
+  let editor = null;
+  const compendium = new Compendium(store, () => editor?.render());
+  editor = new Editor(document.getElementById('editor'), store, { preview: document.querySelector('.preview-pane'), compendium });
   new Toolbar(store);
 
   store.subscribe((doc) => preview.render(doc));
