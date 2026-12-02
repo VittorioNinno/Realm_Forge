@@ -41,6 +41,7 @@ export const BLOCK_TYPES = {
   },
   png: {
     label: 'PNG',
+    compendium: 'npc',
     fields: [
       t('nome', 'Nome'), t('razza', 'Stirpe'), t('ruolo', 'Ruolo & Occupazione'), i('img', 'Ritratto (4:3)'),
       a('aspetto', 'Aspetto Fisico & Vestiario'), a('segni', 'Segni Particolari, Prossemica & Voce'),
@@ -67,6 +68,7 @@ export const BLOCK_TYPES = {
   },
   mostro: {
     label: 'Mostro / Statistiche',
+    compendium: 'monster',
     fields: [
       t('nome', 'Nome'), t('tipo', 'Tipo (es. Umanoide Medio, Neutrale)'),
       t('ca', 'Classe Armatura'), t('pf', 'Punti Ferita'), t('vel', 'Velocità'),

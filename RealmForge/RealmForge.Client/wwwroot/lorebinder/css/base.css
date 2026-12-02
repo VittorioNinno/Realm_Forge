@@ -80,3 +80,6 @@ a.btn.sm{padding:2px 7px;font-size:12px}
 body.read-only .editor,body.read-only [data-edit]{display:none!important}
 body.read-only .app{grid-template-columns:1fr}
 body.read-only .preview-pane{display:block!important}
+.comp-btn{margin-bottom:8px}
+.comp-search{margin:8px 0}
+.comp-hint{margin:4px 0 8px}

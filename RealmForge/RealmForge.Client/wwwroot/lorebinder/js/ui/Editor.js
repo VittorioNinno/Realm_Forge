@@ -31,10 +31,11 @@ function hierarchy(blocks) {
  * scorrendo l'anteprima, l'elenco segue la voce in lettura.
  */
 export class Editor {
-  constructor(root, store, { preview } = {}) {
+  constructor(root, store, { preview, compendium } = {}) {
     this.root = root;
     this.store = store;
     this.pane = preview ?? null;
+    this.compendium = compendium ?? null; // ricerca dei mostri e dei PNG di RealmForge (cloud/Compendium.js)
     this.parentOf = new Map();   // id voce -> id del genitore (sezione o blocco)
     this.activeId = null;
     this.lockUntil = 0;          // durante lo scorrimento comandato dall'elenco non si risincronizza
@@ -127,8 +128,11 @@ export class Editor {
     const def = BLOCK_TYPES[block.type] ?? { label: `Tipo sconosciuto (${block.type})`, fields: [] };
     const ref = `data-s="${si}" data-b="${bi}"`;
     const isOpen = this.open.has(block.id);
+    const fromCompendium = def.compendium && this.compendium
+      ? `<button type="button" class="sm comp-btn" data-action="compendium" data-kind="${def.compendium}" ${ref} data-test="lore-comp-open">📖 Dal compendio di RealmForge</button>`
+      : '';
     const body = isOpen
-      ? `<div class="block-body">${def.fields.map((f) => this.#field(f, block.data[f.key], si, bi)).join('')}</div>`
+      ? `<div class="block-body">${fromCompendium}${def.fields.map((f) => this.#field(f, block.data[f.key], si, bi)).join('')}</div>`
       : '';
     return `<div class="block depth-${depth}${isOpen ? '' : ' is-collapsed'}" data-item="${block.id}">
       <div class="block-head">
@@ -204,6 +208,7 @@ export class Editor {
       case 'collapse-all': return this.#setAll(false);
       case 'expand-all': return this.#setAll(true);
       case 'goto': return this.#scrollPreviewTo(btn.dataset.id);
+      case 'compendium': return this.compendium?.open(s, b, btn.dataset.kind);
     }
   }
 
