@@ -98,7 +98,7 @@ namespace RealmForge.Client.Pages
 			var chosen = entry.Skills;
 			var others = KnownSkillsExcept(entry);
 			return chosen.Count <= cls.SkillChoiceCount && chosen.Distinct().Count() == chosen.Count
-				&& chosen.All(cls.SkillOptions.Contains) && !chosen.Any(others.Contains);
+				&& chosen.All(CharacterRules.ClassSkillOptions(cls).Contains) && !chosen.Any(others.Contains);
 		}
 
 		///	<summary>
