@@ -180,9 +180,10 @@ public static partial class HeroTemplates
 			  "languages":["halfling"],
 			  "classes":[{"classId":"class:bard","skills":["Deception","History","Investigation"],
 			    "cantrips":["spell:vicious-mockery","spell:minor-illusion"],
-			    "spells":["spell:healing-word","spell:dissonant-whispers","spell:faerie-fire","spell:charm-person"]}],
+			    "spells":["spell:healing-word","spell:dissonant-whispers","spell:thunderwave","spell:charm-person"]}],
 			  "levels":[{"classId":"class:bard"}],
-			  "classEquipment":["a","b","a",""]}}
+			  "classEquipment":["a","b","a",""],
+			  "equipmentPicks":[{"slot":"background/0/0/0","items":["item:Flute"]}]}}
 			""",
 			new HeroTexts
 			{
@@ -393,7 +394,8 @@ public static partial class HeroTemplates
 			    "cantrips":["spell:vicious-mockery","spell:minor-illusion"],
 			    "spells":["spell:healing-word","spell:dissonant-whispers","spell:faerie-fire","spell:charm-person"]}],
 			  "levels":[{"classId":"class:bard"}],
-			  "backgroundEquipment":"A","classEquipment":["A"]}}
+			  "backgroundEquipment":"A","classEquipment":["A"],
+			  "equipmentPicks":[{"slot":"background/0/0/0","items":["item:Flute"]},{"slot":"class/0/0/2","items":["item:Lute"]}]}}
 			""",
 			new HeroTexts
 			{
