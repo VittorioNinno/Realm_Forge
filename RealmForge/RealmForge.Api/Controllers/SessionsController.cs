@@ -393,7 +393,7 @@ namespace RealmForge.Api.Controllers
 				{
 					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid dice expression.");
 				}
-				var (rolled, total) = DiceNotation.Roll(parsed, sides => RandomNumberGenerator.GetInt32(1, sides + 1));
+				var (rolled, total) = DiceNotation.Roll(parsed, sides => RealmForge.Shared.Rules.DiceRandom.Roll(sides));
 				roll.Dice = JsonSerializer.Serialize(rolled.Select(d => new RollDieDto(d.Sides, d.Value, d.Dropped)).ToList(), Json);
 				roll.Modifier = parsed.Modifier;
 				roll.Total = total;

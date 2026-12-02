@@ -389,7 +389,7 @@
     private async Task TestAsync()
     {
         testing = true;
-        await Dice3d.RollAsync(new[] { new Components.DieFace(20, Random.Shared.Next(2, 20)), new Components.DieFace(6, Random.Shared.Next(1, 7)), new Components.DieFace(8, Random.Shared.Next(1, 9)) });
+        await Dice3d.RollAsync(new[] { new Components.DieFace(20, RealmForge.Shared.Rules.DiceRandom.Roll(18) + 1), new Components.DieFace(6, RealmForge.Shared.Rules.DiceRandom.Roll(6)), new Components.DieFace(8, RealmForge.Shared.Rules.DiceRandom.Roll(8)) });
         testing = false;
     }
 

@@ -77,6 +77,7 @@ namespace RealmForge.Client
 			builder.Services.AddScoped<Dice3dService>();
 			builder.Services.AddScoped<AchievementDataService>();
 			builder.Services.AddScoped<VaultDataService>();
+			builder.Services.AddScoped<LoreDataService>();
 			builder.Services.AddScoped<BackstoryChatService>();
 
 			//	UI language state management service

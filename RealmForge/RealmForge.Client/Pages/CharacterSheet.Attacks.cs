@@ -195,7 +195,7 @@ namespace RealmForge.Client.Pages
 		{
 			for (var i = 0; i < Math.Min(count, 20) * (critical ? 2 : 1); i++)
 			{
-				faces.Add(new DieFace(size, Random.Shared.Next(1, size + 1)));
+				faces.Add(new DieFace(size, RealmForge.Shared.Rules.DiceRandom.Roll(size)));
 			}
 		}
 	}

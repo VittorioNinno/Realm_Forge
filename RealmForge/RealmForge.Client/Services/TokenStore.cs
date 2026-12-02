@@ -14,6 +14,10 @@ namespace RealmForge.Client.Services
 	{
 		private const string StorageKey = "realmforge.auth";
 
+		//	The account last read from the server: shown while the server cannot be asked, so that a page opened while
+		//	the server wakes up does not look signed out
+		private const string UserKey = "realmforge.user";
+
 		private readonly IJSRuntime _js;
 		private AuthTokens? _tokens;
 
@@ -68,12 +72,44 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		public async Task<CurrentUser?> GetKnownUserAsync()
+		{
+			try
+			{
+				var json = await _js.InvokeAsync<string?>("localStorage.getItem", UserKey);
+				return string.IsNullOrEmpty(json) ? null : System.Text.Json.JsonSerializer.Deserialize<CurrentUser>(json);
+			}
+			catch
+			{
+				return null;
+			}
+		}
+
+		public async Task SetKnownUserAsync(CurrentUser? user)
+		{
+			try
+			{
+				if (user is null)
+				{
+					await _js.InvokeVoidAsync("localStorage.removeItem", UserKey);
+				}
+				else
+				{
+					await _js.InvokeVoidAsync("localStorage.setItem", UserKey, System.Text.Json.JsonSerializer.Serialize(user));
+				}
+			}
+			catch
+			{
+			}
+		}
+
 		public async Task ClearAsync()
 		{
 			var hadTokens = _tokens != null;
 			_tokens = null;
 			_loadTask = Task.CompletedTask;
 			await _js.InvokeVoidAsync("localStorage.removeItem", StorageKey);
+			await SetKnownUserAsync(null);
 
 			if (hadTokens)
 			{

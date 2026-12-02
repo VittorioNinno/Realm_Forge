@@ -873,7 +873,7 @@
         {
             return null;
         }
-        var (faces, total) = DiceNotation.Roll(parsed, sides => Random.Shared.Next(1, sides + 1));
+        var (faces, total) = DiceNotation.Roll(parsed, sides => RealmForge.Shared.Rules.DiceRandom.Roll(sides));
         return new CampaignRollDto(Guid.NewGuid(), UiText.RollAsMe(Lang), MyColor, false, reason ?? parsed.Text, parsed.Text,
             faces.Select(f => new RollDieDto(f.Sides, f.Value, f.Dropped)).ToList(), parsed.Modifier, total, null, false, true, DateTimeOffset.Now);
     }

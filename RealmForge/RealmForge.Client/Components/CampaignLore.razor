@@ -1,0 +1,174 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject LoreDataService Lore
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+
+@* The manual of a campaign: its Lorebinder documents (places, NPCs, factions, monsters, session logs laid out as a printed
+   manual). Who runs the table creates them, opens them in Lorebinder and shares them with the players, who read them
+   there (and print them or export them) *@
+<section class="rf-lore" data-test="campaign-lore">
+    <header class="rf-ses-top">
+        <div class="rf-ses-top-text">
+            <span class="rf-ov-kicker">@UiText.LoreKicker(Lang)</span>
+            <p class="rf-ses-intro">@UiText.LoreHint(Runs, Lang)</p>
+        </div>
+        @if (Runs && !creating)
+        {
+            <button type="button" class="btn btn-rf-orange rf-ses-new" @onclick="() => { creating = true; error = null; }" data-test="lore-new"><Icon Name="plus" /> @UiText.LoreNew(Lang)</button>
+        }
+    </header>
+
+    @if (creating)
+    {
+        <form class="rf-lore-new" @onsubmit="CreateAsync" @onsubmit:preventDefault="true" data-test="lore-form">
+            <label class="rf-lore-label" for="lore-title">@UiText.LoreNewTitle(Lang)</label>
+            <div class="rf-lore-new-row">
+                <input id="lore-title" class="rf-form-control" maxlength="200" placeholder="@UiText.LoreNewPlaceholder(Lang)" @bind="title" @bind:event="oninput" data-test="lore-title" />
+                <button type="button" class="btn btn-rf-outline" @onclick="() => creating = false">@UiText.BtnCancel(Lang)</button>
+                <button type="submit" class="btn btn-rf-orange" disabled="@(busy || string.IsNullOrWhiteSpace(title))" data-test="lore-create">@UiText.LoreCreate(Lang)</button>
+            </div>
+        </form>
+    }
+    @if (error is not null)
+    {
+        <div class="small text-warning" role="alert" data-test="lore-message">@error</div>
+    }
+
+    @if (books is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else if (books.Count == 0)
+    {
+        <div class="rf-ho-empty" data-test="lore-empty">
+            <Icon Name="journal-text" />
+            <p>@(Runs ? UiText.LoreEmptyMaster(Lang) : UiText.LoreEmptyPlayer(Lang))</p>
+        </div>
+    }
+    else
+    {
+        <ul class="rf-lore-list">
+            @foreach (var b in books)
+            {
+                var book = b;
+                <li class="rf-lore-row" data-test="lore-row">
+                    <span class="rf-lore-icon"><Icon Name="journal-text" /></span>
+                    <span class="rf-lore-text">
+                        <strong data-test="lore-row-title">@book.Title</strong>
+                        <span class="rf-lore-meta">
+                            @UiText.LoreUpdated(book.UpdatedAt, book.Length, Lang)
+                            @if (Runs)
+                            {
+                                <span class="rf-lore-state @(book.Shared ? "on" : null)" data-test="lore-state">@(book.Shared ? UiText.LoreShared(Lang) : UiText.LoreMasters(Lang))</span>
+                            }
+                        </span>
+                    </span>
+                    <span class="rf-lore-actions">
+                        <a class="btn btn-sm btn-rf-orange" href="@LoreDataService.EditorUrl(book.Id)" target="_blank" rel="noopener" data-test="lore-open">
+                            <Icon Name="external" /> @UiText.LoreOpen(book.CanEdit, Lang)
+                        </a>
+                        @if (book.CanEdit)
+                        {
+                            <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="() => ShareAsync(book)" data-test="lore-share">@(book.Shared ? UiText.LoreUnshare(Lang) : UiText.LoreShare(Lang))</button>
+                            <button type="button" class="btn btn-sm btn-rf-outline" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => removing = book" data-test="lore-delete"><Icon Name="trash" /></button>
+                        }
+                    </span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@if (removing is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => removing = null">
+        <div class="rf-modal-dialog" style="max-width: 460px;" @onclick:stopPropagation="true" data-test="lore-delete-confirm">
+            <p class="mb-3">@UiText.LoreDeleteConfirm(removing.Title, Lang)</p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => removing = null">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange rf-btn-danger" @onclick="DeleteAsync" data-test="lore-delete-yes">@UiText.BtnRemove(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter, EditorRequired] public CampaignRole Role { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool Runs => CampaignRules.RunsTheTable(Role);
+
+    private List<LoreBookDto>? books;
+    private bool creating;
+    private bool busy;
+    private string title = string.Empty;
+    private string? error;
+    private LoreBookDto? removing;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += StateHasChanged;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        books = await Lore.ListAsync(CampaignId) ?? new();
+    }
+
+    private async Task CreateAsync()
+    {
+        if (busy || string.IsNullOrWhiteSpace(title))
+        {
+            return;
+        }
+        busy = true;
+        error = null;
+        var (book, problem) = await Lore.CreateAsync(CampaignId, title.Trim());
+        busy = false;
+        if (book is null)
+        {
+            error = problem ?? UiText.LoreError(Lang);
+            return;
+        }
+        //	Straight to the editor (the page of its own: a full load)
+        Navigation.NavigateTo(LoreDataService.EditorUrl(book.Id), forceLoad: true);
+    }
+
+    private async Task ShareAsync(LoreBookDto book)
+    {
+        busy = true;
+        error = null;
+        if (!await Lore.SetSharedAsync(book.Id, !book.Shared))
+        {
+            error = UiText.LoreError(Lang);
+        }
+        await LoadAsync();
+        busy = false;
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (removing is not { } book)
+        {
+            return;
+        }
+        removing = null;
+        if (!await Lore.DeleteAsync(book.Id))
+        {
+            error = UiText.LoreError(Lang);
+        }
+        await LoadAsync();
+    }
+
+    public void Dispose()
+    {
+        LanguageState.OnLanguageChanged -= StateHasChanged;
+    }
+}

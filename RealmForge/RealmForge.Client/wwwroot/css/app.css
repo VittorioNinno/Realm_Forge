@@ -23568,6 +23568,18 @@ button.rf-vtt-clock.on {
         height: 100% !important;
     }
 
+    /* The dice over their marks on the felt (dust where they land, the rings of a natural 20 or 1) */
+    .rf-dice3d-layer canvas:not(.rf-dice3d-marks) {
+        position: relative;
+        z-index: 1;
+    }
+
+    .rf-dice3d-layer canvas.rf-dice3d-marks {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+    }
+
 
 
 /* The critical moment of a special die (a natural 20 or 1 of the d20): a canvas of its own over the dice */
@@ -26511,6 +26523,121 @@ html.rf-fx-off .rf-bg-msg { animation: none; }
     font-weight: 900;
     letter-spacing: .4px;
     text-transform: uppercase;
+}
+
+/* Manual of a campaign: its Lorebinder documents */
+.rf-lore {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.rf-lore-new {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid #242424;
+    border-top: 2px solid var(--rf-orange-primary);
+    border-radius: 12px;
+    background: #0e0e0e;
+}
+
+.rf-lore-label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: #a1a1aa;
+}
+
+.rf-lore-new-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-lore-new-row .rf-form-control {
+    flex: 1 1 240px;
+    min-width: 0;
+}
+
+.rf-lore-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rf-lore-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid #242424;
+    border-radius: 12px;
+    background: #0e0e0e;
+}
+
+.rf-lore-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 8px;
+    background: #1a1a1a;
+    color: var(--rf-orange-primary);
+    font-size: 20px;
+}
+
+.rf-lore-text {
+    display: flex;
+    flex: 1 1 200px;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.rf-lore-text strong {
+    overflow-wrap: anywhere;
+}
+
+.rf-lore-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: #a1a1aa;
+}
+
+.rf-lore-state {
+    padding: 0 8px;
+    border: 1px solid #3f3f46;
+    border-radius: 999px;
+    font-size: 11px;
+}
+
+.rf-lore-state.on {
+    border-color: var(--rf-orange-primary);
+    color: var(--rf-orange-primary);
+}
+
+.rf-lore-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-lore-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
 }
 
 .rf-ses-editor {

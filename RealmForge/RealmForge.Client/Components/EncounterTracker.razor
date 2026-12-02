@@ -498,7 +498,7 @@
 
     // ===== Running =====
 
-    private static int RollDie(int faces) => Random.Shared.Next(1, faces + 1);
+    private static int RollDie(int faces) => RealmForge.Shared.Rules.DiceRandom.Roll(faces);
 
     //	A dice formula rolled ("2d8 + 2"); null when it cannot be read
     private static int? Roll(string? formula)

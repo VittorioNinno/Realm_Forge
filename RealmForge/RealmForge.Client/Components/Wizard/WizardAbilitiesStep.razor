@@ -320,7 +320,7 @@ else
             {
                 for (var d = 0; d < 4; d++)
                 {
-                    row.Dice[d] = Random.Shared.Next(1, 7);
+                    row.Dice[d] = RealmForge.Shared.Rules.DiceRandom.Roll(6);
                 }
             }
             StateHasChanged();

@@ -46,11 +46,20 @@ namespace RealmForge.Client.Services
 				return response;
 			}
 
-			var refreshed = await TryRefreshAsync(request.RequestUri!, tokens.RefreshToken, cancellationToken);
+			var (refreshed, refused) = await TryRefreshAsync(request.RequestUri!, tokens.RefreshToken, cancellationToken);
 			if (refreshed is null)
 			{
-				await _tokens.ClearAsync();
-				return response;
+				if (refused)
+				{
+					//	The server said no (the session expired or was revoked): signed out
+					await _tokens.ClearAsync();
+					return response;
+				}
+
+				//	The server did not answer (asleep, restarting, no network): the session is kept and the caller sees a
+				//	temporary failure, not a "signed out"
+				response.Dispose();
+				return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { RequestMessage = request };
 			}
 
 			response.Dispose();
@@ -59,7 +68,8 @@ namespace RealmForge.Client.Services
 			return await base.SendAsync(retry, cancellationToken);
 		}
 
-		private async Task<AuthTokens?> TryRefreshAsync(Uri requestUri, string refreshToken, CancellationToken cancellationToken)
+		//	The new tokens; none with Refused when the server turned the refresh token down (only then the session ends)
+		private async Task<(AuthTokens? Tokens, bool Refused)> TryRefreshAsync(Uri requestUri, string refreshToken, CancellationToken cancellationToken)
 		{
 			try
 			{
@@ -72,22 +82,23 @@ namespace RealmForge.Client.Services
 				using var refreshResponse = await base.SendAsync(refreshRequest, cancellationToken);
 				if (!refreshResponse.IsSuccessStatusCode)
 				{
-					return null;
+					var code = (int)refreshResponse.StatusCode;
+					return (null, code is 400 or 401 or 403);
 				}
 
 				var body = await refreshResponse.Content.ReadFromJsonAsync<AccessTokenResponse>(cancellationToken: cancellationToken);
 				if (body is null)
 				{
-					return null;
+					return (null, false);
 				}
 
 				var tokens = body.ToTokens();
 				await _tokens.SetAsync(tokens);
-				return tokens;
+				return (tokens, false);
 			}
-			catch
+			catch (Exception)
 			{
-				return null;
+				return (null, false);
 			}
 		}
 

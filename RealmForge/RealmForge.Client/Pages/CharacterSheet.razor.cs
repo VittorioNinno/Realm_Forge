@@ -356,7 +356,7 @@ namespace RealmForge.Client.Pages
 		//	Short rest: a hit die spent heals die + Constitution modifier (at least 0)
 		private void SpendHitDie(int die, int available)
 		{
-			if (HitDiceSpent(die) >= available || computed is null || CharacterRests.SpendHitDie(Sheet, computed, die, size => Random.Shared.Next(1, size + 1)) is not { } spent)
+			if (HitDiceSpent(die) >= available || computed is null || CharacterRests.SpendHitDie(Sheet, computed, die, size => RealmForge.Shared.Rules.DiceRandom.Roll(size)) is not { } spent)
 			{
 				return;
 			}
@@ -396,12 +396,12 @@ namespace RealmForge.Client.Pages
 		//	A d20 with the roll mode: two dice for advantage or disadvantage, the other one dropped
 		private (int Die, List<DieFace> Dice) RollD20()
 		{
-			var first = Random.Shared.Next(1, 21);
+			var first = RealmForge.Shared.Rules.DiceRandom.D20();
 			if (rollMode == RollMode.Normal)
 			{
 				return (first, new List<DieFace> { new(20, first) });
 			}
-			var second = Random.Shared.Next(1, 21);
+			var second = RealmForge.Shared.Rules.DiceRandom.D20();
 			var keepFirst = rollMode == RollMode.Advantage ? first >= second : first <= second;
 			return (keepFirst ? first : second, new List<DieFace> { new(20, first, !keepFirst), new(20, second, keepFirst) });
 		}
@@ -423,7 +423,7 @@ namespace RealmForge.Client.Pages
 			var count = int.Parse(match.Groups[1].Value);
 			var size = int.Parse(match.Groups[2].Value);
 			var bonus = match.Groups[3].Success ? int.Parse(match.Groups[3].Value.Replace(" ", string.Empty)) : 0;
-			var rolls = Enumerable.Range(0, Math.Min(count, 20)).Select(_ => Random.Shared.Next(1, size + 1)).ToList();
+			var rolls = Enumerable.Range(0, Math.Min(count, 20)).Select(_ => RealmForge.Shared.Rules.DiceRandom.Roll(size)).ToList();
 			ShowRoll(new DiceRollResult($"{label} · {dice}", rolls.Select(r => new DieFace(size, r)).ToList(), bonus, Math.Max(0, rolls.Sum() + bonus)));
 		}
 

@@ -52,7 +52,16 @@ namespace RealmForge.Client.Services
 		///	</summary>
 		public async Task<bool> PrepareAsync(bool creating)
 		{
-			var ready = await OptionsAsync(creating, keep: true);
+			Ready? ready;
+			try
+			{
+				ready = await OptionsAsync(creating, keep: true);
+			}
+			catch (Exception)
+			{
+				//	The server did not answer (waking up, no network): the button stays, the options are read on the click
+				ready = null;
+			}
 			if (ready is null)
 			{
 				return await IsSupportedAsync();

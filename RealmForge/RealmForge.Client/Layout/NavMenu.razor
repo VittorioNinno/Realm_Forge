@@ -50,6 +50,12 @@
                     <span class="sb-icon"><Icon Name="collection" Class="rf-nav-icon" /></span>
                     <span class="sb-label">@UiText.NavHomebrew(Lang)</span>
                 </NavLink>
+                @* Lorebinder: the editor of lore and session notes laid out as a manual, a page of its own: target _top makes
+                   it a full load instead of a route of the app *@
+                <a class="nav-link sb-item" href="lorebinder/index.html" target="_top" data-tooltip="@UiText.NavLorebinder(Lang)" data-test="nav-lorebinder">
+                    <span class="sb-icon"><Icon Name="journal-text" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NavLorebinder(Lang)</span>
+                </a>
                 @* The campaigns: the table, its characters and the shared content *@
                 <NavLink class="nav-link sb-item" href="campaigns" data-tooltip="@UiText.CampaignsTitle(Lang)" data-test="nav-campaigns">
                     <span class="sb-icon"><Icon Name="campaigns" Class="rf-nav-icon" /></span>
