@@ -198,7 +198,7 @@ namespace RealmForge.Client.Services
 				var content = new StreamContent(file);
 				content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
 				form.Add(content, "file", fileName);
-				var response = await _http.PostAsync($"api/characters/import?lang={(int)lang}", form);
+				var response = await _http.PostAsync($"api/characters/import/pdf?lang={(int)lang}", form);
 				if (response.IsSuccessStatusCode)
 				{
 					return (await response.Content.ReadFromJsonAsync<RealmForge.Shared.Characters.Import.CharacterImportResult>(), null, null);

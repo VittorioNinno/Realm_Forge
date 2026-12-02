@@ -14,7 +14,7 @@ namespace RealmForge.Api.Controllers
 	///	wizard to open filled in. Nothing is saved here: the player reviews it and saves it from the wizard.
 	///	</summary>
 	[ApiController]
-	[Route("api/characters/import")]
+	[Route("api/characters/import/pdf")]
 	[Authorize]
 	public class CharacterImportController : ControllerBase
 	{
@@ -29,7 +29,7 @@ namespace RealmForge.Api.Controllers
 			_builder = builder;
 		}
 
-		//	POST: api/characters/import?lang=1 (multipart: file)
+		//	POST: api/characters/import/pdf?lang=1 (multipart: file)
 		[HttpPost]
 		[RequestSizeLimit(MaxPdfBytes + 64 * 1024)]
 		[RequestFormLimits(MultipartBodyLengthLimit = MaxPdfBytes + 64 * 1024)]
