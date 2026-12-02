@@ -23568,6 +23568,18 @@ button.rf-vtt-clock.on {
         height: 100% !important;
     }
 
+    /* The dice over their marks on the felt (dust where they land, the rings of a natural 20 or 1) */
+    .rf-dice3d-layer canvas:not(.rf-dice3d-marks) {
+        position: relative;
+        z-index: 1;
+    }
+
+    .rf-dice3d-layer canvas.rf-dice3d-marks {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+    }
+
 
 
 /* The critical moment of a special die (a natural 20 or 1 of the d20): a canvas of its own over the dice */
