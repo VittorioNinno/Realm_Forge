@@ -1,4 +1,5 @@
-﻿@* Edition (only for a new character), name and starting level *@
+﻿@* Edition (only for a new character), the ready-made heroes to start from, name and starting level *@
+@inject HeroDataService HeroData
 <div class="rf-wizard-row">
     <div class="rf-wizard-label">@UiText.LabelEdition(Lang)</div>
     <div class="rf-wizard-field">
@@ -13,6 +14,31 @@
     </div>
 </div>
 <div class="rf-wizard-text">@UiText.EditionIntro(Ruleset, Lang)</div>
+
+@if (W.Mode == WizardMode.Create && heroes is { Count: > 0 })
+{
+    <section class="rf-ready-heroes" data-test="wizard-heroes">
+        <div class="rf-ready-heroes-head">
+            <span class="rf-ready-heroes-kicker"><Icon Name="stars" /> @UiText.HeroesTitle(Lang)</span>
+            <span class="small">@UiText.HeroesHint(Lang)</span>
+        </div>
+        <div class="rf-ready-heroes-grid">
+            @foreach (var hero in heroes)
+            {
+                var h = hero;
+                <button type="button" class="rf-ready-hero @(W.HeroKey == h.Key ? "active" : null)" @onclick="() => Pick(h)" data-test="wizard-hero">
+                    <strong>@h.Texts.Name</strong>
+                    <span class="rf-ready-hero-what">@What(h)</span>
+                    <span class="rf-ready-hero-concept">@h.Texts.Concept</span>
+                </button>
+            }
+        </div>
+        @if (failed)
+        {
+            <div class="small text-warning mt-2">@UiText.HeroUnavailable(Lang)</div>
+        }
+    </section>
+}
 
 <div class="rf-wizard-row">
     <div class="rf-wizard-label">@UiText.LabelCharacterName(Lang)</div>
@@ -85,6 +111,39 @@
 }
 
 @code {
+    private List<HeroDto>? heroes;
+    private (RulesetVersion, LanguageCode)? loadedFor;
+    private readonly Dictionary<string, string> what = new();
+    private bool failed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (W.Mode != WizardMode.Create || loadedFor == (Ruleset, Lang))
+        {
+            return;
+        }
+        loadedFor = (Ruleset, Lang);
+        what.Clear();
+        heroes = await HeroData.ListAsync(Ruleset, Lang);
+    }
+
+    //	"Guerriero · Umano": the class and the species of a hero, in the reader's language
+    private string What(HeroDto hero)
+    {
+        if (!what.TryGetValue(hero.Key, out var text))
+        {
+            var input = HeroTemplates.FromPortable(hero.Rules, Context, out _);
+            var cls = input?.Build.Classes.FirstOrDefault() is { } c ? Context.Classes.FirstOrDefault(x => x.Id == c.ClassId)?.Name : null;
+            var species = Context.Species.FirstOrDefault(s => s.Id == input?.SpeciesId);
+            var sub = species?.Subspecies.FirstOrDefault(s => s.Id == input?.SubspeciesId);
+            text = string.Join(" · ", new[] { cls, sub?.Name ?? species?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            what[hero.Key] = text;
+        }
+        return text;
+    }
+
+    private void Pick(HeroDto hero) => failed = !W.StartFromHero(hero);
+
     private void ToggleModule(Guid id)
     {
         if (!Build.ModuleIds.Remove(id))

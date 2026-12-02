@@ -6,6 +6,6 @@
     <div class="rf-wizard-panel rf-wizard-notice mb-3" data-test="wizard-class-skill-fix">
         <div class="rf-wizard-block-title">@UiText.ClassSkillReplaceTitle(cls.Name, Lang)</div>
         <div class="small mb-2" style="color: var(--rf-text-secondary);">@UiText.ClassSkillReplaceText(Lang)</div>
-        <SkillPicker W="W" Chosen="entry.Skills" Count="cls.SkillChoiceCount" Options="cls.SkillOptions" DataTest="wizard-skill-fix" />
+        <SkillPicker W="W" Chosen="entry.Skills" Count="cls.SkillChoiceCount" Options="CharacterRules.ClassSkillOptions(cls)" DataTest="wizard-skill-fix" />
     </div>
 }

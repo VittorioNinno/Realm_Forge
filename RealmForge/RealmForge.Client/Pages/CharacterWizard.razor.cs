@@ -233,6 +233,39 @@ namespace RealmForge.Client.Pages
 			StateHasChanged();
 		}
 
+		//	The ready-made hero the new character started from (its choices can all be changed)
+		public string? HeroKey { get; private set; }
+
+		///	<summary>
+		///	A new character made from a ready-made hero of the edition: every choice filled in, its name and story on the
+		///	sheet, and the wizard on the summary, every step open to change.
+		///	</summary>
+		public bool StartFromHero(HeroDto hero)
+		{
+			if (Mode != WizardMode.Create || Context is null || hero.Ruleset != Ruleset)
+			{
+				return false;
+			}
+			var input = HeroTemplates.FromPortable(hero.Rules, Context, out var missing);
+			if (input is null || missing.Count > 0)
+			{
+				return false;
+			}
+			input.Sheet.Advancement = Input.Sheet.Advancement;
+			HeroTemplates.ApplyTexts(input, hero.Texts);
+			Input = input;
+			Abilities.LoadFrom(Build);
+			RolledHitPoints = new();
+			HeroKey = hero.Key;
+			Update();
+			furthestIndex = Steps.Count - 1;
+			stepIndex = Steps.IndexOf(WizardStep.Summary);
+			stepProblems = new();
+			_ = LoadDetailsAsync();
+			StateHasChanged();
+			return true;
+		}
+
 		// ===== Recompute =====
 
 		///	<summary>

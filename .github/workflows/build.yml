@@ -2135,6 +2135,18 @@ jobs:
           sr_alice=$(curl -s "$api/api/compendium/search?q=zzforge&lang=2" -H "Authorization: Bearer $A" | jq -c '[.[] | {name, otherName, isMine}]')
           sr_bob=$(curl -s "$api/api/compendium/search?q=zzforge&lang=2" -H "Authorization: Bearer $B" | jq length)
           ad_bob=$(code "$api/api/admin/stats" -H "Authorization: Bearer $B")
+          # Ready-made heroes: six per edition for everyone; each a complete level 1 character today; changed only by an admin
+          # who types the hero's name, and brought back to the code's version
+          hero_list=$(curl -s "$api/api/heroes" | jq -c '[group_by(.ruleset)[] | length]')
+          hero_check=$(curl -s "$api/api/admin/heroes/check" -H "Authorization: Bearer $C")
+          hero_valid=$(echo "$hero_check" | jq -c '[.[] | select(.valid | not) | {key, problems: .problems[:4]}]')
+          hero_bob=$(code "$api/api/admin/heroes" -H "Authorization: Bearer $B")
+          hero_id=$(curl -s "$api/api/heroes?ruleset=2" | jq -r '.[0].id')
+          hero_body() { jq -nc --arg c "$1" '{it:{name:"Eroe Prova",concept:"x"},en:{name:"Test Hero",concept:"x"},confirm:$c}'; }
+          hero_wrong=$(code -X PUT "$api/api/admin/heroes/$hero_id" $json -H "Authorization: Bearer $C" -d "$(hero_body sbagliato)")
+          hero_name=$(curl -s "$api/api/heroes?ruleset=2&lang=1" | jq -r '.[0].texts.name')
+          hero_saved=$(curl -s -X PUT "$api/api/admin/heroes/$hero_id" $json -H "Authorization: Bearer $C" -d "$(hero_body "$hero_name")" | jq -c '{customized, it: .it.name}')
+          hero_reset=$(curl -s -X POST "$api/api/admin/heroes/$hero_id/reset" $json -H "Authorization: Bearer $C" -d "$(hero_body "Test Hero")" | jq -c '{customized, same: (.it.name == "'"$hero_name"'")}')
           ad_stats=$(curl -s "$api/api/admin/stats" -H "Authorization: Bearer $C" | jq -c '{users: (.users >= 4), homebrew: (.homebrew >= 1)}')
           ad_users=$(curl -s "$api/api/admin/users?q=example.com" -H "Authorization: Bearer $C" | jq -c '[.[] | select(.email == "carol@example.com" or .email == "erin@example.com") | {email, isAdmin, isMe}] | sort_by(.email)')
           erin_id=$(curl -s "$api/api/admin/users?q=erin" -H "Authorization: Bearer $C" | jq -r '.[0].id')
@@ -2174,6 +2186,11 @@ jobs:
           adcheck "own private entry found" "$sr_alice" '[{"name":"Zzforge Segreto","otherName":"Zzforge Secret","isMine":true}]'
           adcheck "someone else's private entry hidden" "$sr_bob" "0"
           adcheck "not an administrator" "$ad_bob" "403"
+          adcheck "ready-made heroes: six per edition" "$hero_list" "[6,6]"
+          adcheck "ready-made heroes: each a complete level 1 character" "$hero_valid" "[]"
+          adcheck "ready-made heroes: only for admins" "$hero_bob" "403"
+          adcheck "ready-made heroes: changed only typing the name" "$hero_wrong|$hero_saved" '400|{"customized":true,"it":"Eroe Prova"}'
+          adcheck "ready-made heroes: back to the code's version" "$hero_reset" '{"customized":false,"same":true}'
           adcheck "achievements of an account" "$ad_ach_all|$ad_ach_bob|$ad_ach_unknown" "15|403|404"
           adcheck "achievement given" "$ad_ach_grant|$ad_ach_given" '204|{"earned":true,"given":true}'
           adcheck "achievement revoked" "$ad_ach_revoke|$ad_ach_revoked" '204|{"earned":false,"revoked":true}'

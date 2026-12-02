@@ -1993,6 +1993,127 @@ a.rf-term {
     color: var(--rf-text-secondary);
 }
 
+/* Ready-made heroes in the first step of a new character: one card each, the picked one in orange */
+.rf-ready-heroes {
+    margin-bottom: 24px;
+    padding: 16px;
+    border-radius: 8px;
+    border: 1px solid var(--rf-border-subtle);
+    background-color: var(--rf-bg-card);
+}
+
+.rf-ready-heroes-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 16px;
+    color: var(--rf-text-muted);
+}
+
+.rf-ready-heroes-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-orange-primary);
+    font-size: .75rem;
+    font-weight: 800;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+}
+
+.rf-ready-heroes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(208px, 1fr));
+    gap: 8px;
+}
+
+.rf-ready-hero {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--rf-border-light);
+    background-color: var(--rf-bg-surface);
+    color: var(--rf-text-primary);
+    text-align: left;
+}
+
+    .rf-ready-hero:hover {
+        border-color: var(--rf-orange-primary);
+    }
+
+    .rf-ready-hero.active {
+        border-color: var(--rf-orange-primary);
+        background-color: var(--rf-orange-dark);
+    }
+
+    .rf-ready-hero strong {
+        font-family: var(--rf-font-display);
+    }
+
+.rf-ready-hero-what {
+    color: var(--rf-orange-primary);
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.rf-ready-hero-concept {
+    color: var(--rf-text-secondary);
+    font-size: .8rem;
+    line-height: 1.4;
+}
+
+/* The steps of an admin's change of a hero */
+.rf-hero-steps {
+    display: flex;
+    gap: 8px;
+    padding: 0;
+    list-style: none;
+    counter-reset: hero-step;
+}
+
+    .rf-hero-steps li {
+        flex: 1;
+        padding: 4px 8px;
+        border-bottom: 2px solid var(--rf-border-light);
+        color: var(--rf-text-muted);
+        font-size: .75rem;
+        font-weight: 700;
+        counter-increment: hero-step;
+    }
+
+        .rf-hero-steps li::before {
+            content: counter(hero-step) ". ";
+        }
+
+        .rf-hero-steps li.active {
+            border-color: var(--rf-orange-primary);
+            color: var(--rf-orange-primary);
+        }
+
+        .rf-hero-steps li.done {
+            border-color: var(--rf-orange-dark);
+            color: var(--rf-text-secondary);
+        }
+
+.rf-hero-texts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 16px;
+    max-height: 60vh;
+    overflow-y: auto;
+}
+
+.rf-hero-texts-lang legend {
+    margin-bottom: 8px;
+    color: var(--rf-orange-primary);
+    font-size: .8rem;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+
 .rf-wizard-meta {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
