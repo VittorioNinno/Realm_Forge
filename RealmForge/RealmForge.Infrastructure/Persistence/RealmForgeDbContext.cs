@@ -57,6 +57,7 @@ namespace RealmForge.Infrastructure.Persistence
 
 		//	Player characters
 		public DbSet<Character> Characters => Set<Character>();
+		public DbSet<HeroTemplate> HeroTemplates => Set<HeroTemplate>();
 
 		//	Sharing: Homebrew entries and characters shared with chosen accounts
 		public DbSet<ContentShare> ContentShares => Set<ContentShare>();
@@ -492,6 +493,17 @@ namespace RealmForge.Infrastructure.Persistence
 			});
 
 			//	Characters configuration: private to their owner; the compendium entries they use cannot be deleted under them
+			modelBuilder.Entity<HeroTemplate>(entity =>
+			{
+				entity.HasKey(h => h.Id);
+				entity.HasIndex(h => h.Key).IsUnique();
+				entity.Property(h => h.Key).HasMaxLength(64);
+				entity.Property(h => h.Rules).HasColumnType("jsonb");
+				entity.Property(h => h.TextsIt).HasColumnType("jsonb");
+				entity.Property(h => h.TextsEn).HasColumnType("jsonb");
+				entity.Property(h => h.UpdatedById).HasMaxLength(450);
+			});
+
 			modelBuilder.Entity<Character>(entity =>
 			{
 				entity.ToTable("Characters", t =>

@@ -29,6 +29,15 @@ namespace RealmForge.Client.Localization
 		public static string SessionTitlePlaceholder(LanguageCode lang) => T(lang, "es. L'imboscata fuori dalla locanda", "e.g. The ambush outside the inn");
 		public static string SessionVisibleAll(LanguageCode lang) => T(lang, "Visibile a tutti", "Seen by everyone");
 		public static string SessionMastersOnly(LanguageCode lang) => T(lang, "Solo master e co-master", "Masters and co-masters only");
+		public static string SessionSummaryMake(LanguageCode lang) => T(lang, "Bozza dal tavolo", "Draft from the table");
+		public static string SessionSummaryHint(LanguageCode lang) => T(lang,
+			"Prepara un riepilogo con i tiri, i combattimenti, il tesoro e il diario della sessione: lo rivedi prima di aggiungerlo.",
+			"Prepares a recap with the session's rolls, fights, treasure and journal: you review it before adding it.");
+		public static string SessionSummaryFrom(LanguageCode lang) => T(lang, "Dalle", "From");
+		public static string SessionSummaryTo(LanguageCode lang) => T(lang, "Alle", "To");
+		public static string SessionSummaryAgain(LanguageCode lang) => T(lang, "Aggiorna", "Refresh");
+		public static string SessionSummaryAdd(LanguageCode lang) => T(lang, "Aggiungi al riassunto", "Add to the recap");
+		public static string SessionSummaryFailed(LanguageCode lang) => T(lang, "Non riesco a preparare la bozza per questo intervallo.", "The draft cannot be made for this span.");
 		public static string SessionRecapLater(LanguageCode lang) => T(lang, "Puoi aggiornare il riassunto anche dopo la fine della sessione.", "You can update the recap after the session too.");
 		public static string SessionNumber(int number, LanguageCode lang) => T(lang, $"Sessione {number}", $"Session {number}");
 		public static string SessionTitle(LanguageCode lang) => T(lang, "Titolo (facoltativo)", "Title (optional)");

@@ -8,6 +8,7 @@ using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Persistence;
 using RealmForge.Shared.Campaigns;
 using RealmForge.Shared.DTOs;
+using RealmForge.Shared.Enums;
 using RealmForge.Shared.Rules;
 
 namespace RealmForge.Api.Controllers
@@ -125,6 +126,64 @@ namespace RealmForge.Api.Controllers
 			_context.CampaignSessions.Remove(session);
 			await _context.SaveChangesAsync();
 			return NoContent();
+		}
+
+		//	GET: api/campaigns/{campaignId}/sessions/{id}/summary?from=&to=&tz=Europe/Rome&lang=2 — the draft recap from the
+		//	table, for the masters. Without a span: the session's date (from two hours before to twelve after), or the last
+		//	twelve hours
+		[HttpGet("{id:guid}/summary")]
+		public async Task<ActionResult<SessionSummaryDto>> Summary(Guid campaignId, Guid id, [FromQuery] DateTimeOffset? from, [FromQuery] DateTimeOffset? to,
+			[FromQuery] string? tz, [FromQuery] LanguageCode lang = LanguageCode.It)
+		{
+			if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } role)
+			{
+				return NotFound();
+			}
+			var session = await _context.CampaignSessions.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id && s.CampaignId == campaignId);
+			if (session is null)
+			{
+				return NotFound();
+			}
+			if (!SessionRules.CanManageSessions(role))
+			{
+				return Forbid();
+			}
+
+			var now = DateTimeOffset.UtcNow;
+			var end = to ?? (session.ScheduledAt is { } at && at < now ? Min(at.AddHours(12), now) : now);
+			var start = from ?? (session.ScheduledAt is { } at2 && at2 < now ? at2.AddHours(-2) : end.AddHours(-12));
+			if (end <= start || end - start > TimeSpan.FromDays(2))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The span must end after it starts and last two days at most.");
+			}
+
+			var rolls = await _context.CampaignRolls.AsNoTracking()
+				.Where(r => r.CampaignId == campaignId && r.CreatedAt >= start && r.CreatedAt <= end).ToListAsync();
+			var encounters = await _context.CampaignEncounters.AsNoTracking()
+				.Where(e => e.CampaignId == campaignId && e.UpdatedAt >= start && e.UpdatedAt <= end.AddHours(1)).ToListAsync();
+			var loot = await _context.CampaignLoot.AsNoTracking()
+				.Where(l => l.CampaignId == campaignId && l.CreatedAt >= start && l.CreatedAt <= end).ToListAsync();
+			var journal = await _context.CampaignNotes.AsNoTracking()
+				.Where(n => n.CampaignId == campaignId && n.Kind == CampaignNoteKind.Journal && n.UpdatedAt >= start && n.UpdatedAt <= end.AddHours(1)).ToListAsync();
+
+			var zone = await ZoneAsync(tz);
+			var markdown = RealmForge.Api.Campaigns.SessionSummary.Write(session, start, end, zone, lang, rolls, encounters, loot, journal);
+			return Ok(new SessionSummaryDto(markdown, start, end, rolls.Count(r => !r.Hidden), encounters.Count(e => e.Status != EncounterStatus.Planned || e.Round > 0)));
+		}
+
+		private static DateTimeOffset Min(DateTimeOffset a, DateTimeOffset b) => a < b ? a : b;
+
+		//	The time zone asked for, else the one the account last gave (the dice stats keep it), else UTC
+		private async Task<TimeZoneInfo> ZoneAsync(string? tz)
+		{
+			foreach (var id in new[] { tz, await _context.UserDiceStats.Where(s => s.UserId == UserId).Select(s => s.TimeZone).FirstOrDefaultAsync() })
+			{
+				if (!string.IsNullOrWhiteSpace(id) && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
+				{
+					return zone;
+				}
+			}
+			return TimeZoneInfo.Utc;
 		}
 
 		private void Apply(CampaignSession session, SaveCampaignSessionDto dto)

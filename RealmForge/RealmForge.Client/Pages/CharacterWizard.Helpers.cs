@@ -98,7 +98,7 @@ namespace RealmForge.Client.Pages
 			var chosen = entry.Skills;
 			var others = KnownSkillsExcept(entry);
 			return chosen.Count <= cls.SkillChoiceCount && chosen.Distinct().Count() == chosen.Count
-				&& chosen.All(cls.SkillOptions.Contains) && !chosen.Any(others.Contains);
+				&& chosen.All(CharacterRules.ClassSkillOptions(cls).Contains) && !chosen.Any(others.Contains);
 		}
 
 		///	<summary>
@@ -174,7 +174,8 @@ namespace RealmForge.Client.Pages
 		///	</summary>
 		private void RefreshPreview()
 		{
-			if (Mode != WizardMode.Create || Context is null)
+			//	An imported character keeps the inventory of its sheet
+			if (Mode != WizardMode.Create || Context is null || Imported is not null)
 			{
 				return;
 			}

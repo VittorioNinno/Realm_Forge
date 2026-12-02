@@ -21,6 +21,7 @@ public static class DatabaseSeeder
 		await RunAsync("magic items", () => MagicItemSeeder.SeedAsync(context, cancellationToken), context, logger);
 		await RunAsync("monsters", () => MonsterSeeder.SeedAsync(context, cancellationToken), context, logger);
 		await RunAsync("rules glossary", () => RulesGlossarySeeder.SeedAsync(context, cancellationToken), context, logger);
+		await RunAsync("ready-made heroes", () => HeroSeeder.SeedAsync(context, cancellationToken), context, logger);
 	}
 
 	private static async Task RunAsync(string module, Func<Task> seed, RealmForgeDbContext context, ILogger logger)

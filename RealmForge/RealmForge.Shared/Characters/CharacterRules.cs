@@ -279,6 +279,13 @@ public static class CharacterRules
 		_ => Array.Empty<string>()
 	};
 
+	///	<summary>
+	///	The skills a class lets you choose from at level 1: its list, or any skill when the list is empty (the bard's
+	///	"any three"; a Homebrew class with no list means the same).
+	///	</summary>
+	public static IReadOnlyList<Skill> ClassSkillOptions(ContextClass cls) =>
+		cls.SkillOptions.Count == 0 ? Enum.GetValues<Skill>() : cls.SkillOptions;
+
 	public static int ClassLanguageChoices(ContextClass cls, RulesetVersion ruleset, int classLevel) => (cls.Key, ruleset) switch
 	{
 		//	2024 Deft Explorer; 2014 Favored Enemy (one language per favored enemy, at levels 1, 6 and 14)

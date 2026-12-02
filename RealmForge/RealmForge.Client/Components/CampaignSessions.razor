@@ -52,6 +52,32 @@
                         <span class="rf-ses-tag public">@UiText.SessionVisibleAll(Lang)</span>
                     </div>
                     <textarea class="rf-form-control rf-ses-text" rows="6" maxlength="8000" placeholder="@UiText.SessionPlanHint(Lang)" @bind="draft.Plan" @bind:event="oninput" hidden="@recapTab" data-test="session-plan"></textarea>
+                    @if (recapTab && editing is { } sessionId && sessionId != Guid.Empty)
+                    {
+                        @* The draft from the table: the rolls, fights, treasure and journal of the session, to review and add *@
+                        <div class="rf-ses-summary" data-test="session-summary">
+                            @if (summary is null)
+                            {
+                                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@summarizing" @onclick="() => SummarizeAsync(sessionId)" data-test="session-summary-make">
+                                    <Icon Name="stars" /> @UiText.SessionSummaryMake(Lang)
+                                </button>
+                                <span class="rf-ses-hint">@UiText.SessionSummaryHint(Lang)</span>
+                            }
+                            else
+                            {
+                                <div class="rf-ses-summary-span">
+                                    <label>@UiText.SessionSummaryFrom(Lang) <input type="datetime-local" class="rf-form-control" value="@Local(summaryFrom)" @onchange="e => summaryFrom = Parse(e.Value) ?? summaryFrom" /></label>
+                                    <label>@UiText.SessionSummaryTo(Lang) <input type="datetime-local" class="rf-form-control" value="@Local(summaryTo)" @onchange="e => summaryTo = Parse(e.Value) ?? summaryTo" /></label>
+                                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@summarizing" @onclick="() => SummarizeAsync(sessionId, summaryFrom, summaryTo)" data-test="session-summary-again">@UiText.SessionSummaryAgain(Lang)</button>
+                                </div>
+                                <div class="rf-markdown-container rf-ses-summary-preview" data-test="session-summary-preview">@((MarkupString)MarkdownText.ToHtml(summary.Markdown, null))</div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="AddSummary" data-test="session-summary-add">@UiText.SessionSummaryAdd(Lang)</button>
+                                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => summary = null">@UiText.BtnCancel(Lang)</button>
+                                </div>
+                            }
+                        </div>
+                    }
                     <textarea class="rf-form-control rf-ses-text" rows="6" maxlength="8000" placeholder="@UiText.SessionRecapHint(Lang)" @bind="draft.Recap" @bind:event="oninput" hidden="@(!recapTab)" data-test="session-recap"></textarea>
                 </div>
                 <div class="rf-ses-pane secret">
@@ -189,6 +215,48 @@
     //	The session whose log is being exported
     private Guid? exporting;
 
+    // ===== The draft recap from the table =====
+
+    private SessionSummaryDto? summary;
+    private bool summarizing;
+    private DateTimeOffset summaryFrom;
+    private DateTimeOffset summaryTo;
+
+    private async Task SummarizeAsync(Guid sessionId, DateTimeOffset? from = null, DateTimeOffset? to = null)
+    {
+        summarizing = true;
+        error = null;
+        var made = await Campaigns.GetSessionSummaryAsync(CampaignId, sessionId, Lang, from, to);
+        summarizing = false;
+        if (made is null)
+        {
+            error = UiText.SessionSummaryFailed(Lang);
+            return;
+        }
+        summary = made;
+        summaryFrom = made.From;
+        summaryTo = made.To;
+    }
+
+    //	Added under what the recap already says (the whole recap stays within its 8000 characters)
+    private void AddSummary()
+    {
+        if (summary is null)
+        {
+            return;
+        }
+        var recap = string.IsNullOrWhiteSpace(draft.Recap) ? summary.Markdown.Trim() : draft.Recap.TrimEnd() + "\n\n" + summary.Markdown.Trim();
+        draft.Recap = recap.Length > 8000 ? recap[..8000] : recap;
+        summary = null;
+    }
+
+    private static string Local(DateTimeOffset at) => at.ToLocalTime().ToString(WhenFormat, System.Globalization.CultureInfo.InvariantCulture);
+
+    private static DateTimeOffset? Parse(object? value) =>
+        DateTime.TryParseExact(value?.ToString(), WhenFormat, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var local)
+            ? new DateTimeOffset(local)
+            : null;
+
     //	The log of a session as Markdown: the session and the rolls of its day
     private async Task ExportAsync(CampaignSessionDto session)
     {
@@ -298,6 +366,7 @@
         when = last?.ScheduledAt is { } previous ? previous.ToLocalTime().AddDays(7).DateTime : null;
         error = null;
         editing = Guid.Empty;
+        summary = null;
         editingNumber = (sessions?.Select(s => s.Number).DefaultIfEmpty(0).Max() ?? 0) + 1;
     }
 
@@ -315,6 +384,7 @@
         error = null;
         editing = session.Id;
         editingNumber = session.Number;
+        summary = null;
     }
 
     private async Task SaveAsync()

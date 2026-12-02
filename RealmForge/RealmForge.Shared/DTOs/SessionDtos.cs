@@ -30,6 +30,12 @@ namespace RealmForge.Shared.DTOs
 	}
 
 	///	<summary>
+	///	A draft recap of a session for its masters, written from what happened at the table between From and To (the rolls
+	///	everyone saw, the fights, the treasure, the journal): Markdown to review and add to the recap.
+	///	</summary>
+	public record SessionSummaryDto(string Markdown, DateTimeOffset From, DateTimeOffset To, int Rolls, int Encounters);
+
+	///	<summary>
 	///	A die of a shared roll (Dropped: left out by advantage, disadvantage or keep).
 	///	</summary>
 	public record RollDieDto(int Sides, int Value, bool Dropped = false);
