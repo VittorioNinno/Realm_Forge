@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <!-- Lorebinder (VittorioNinno/Lorebinder at 74d94da), served by RealmForge at /lorebinder/: the documents are kept in
+       this browser as before or, with ?doc=<id>, on the RealmForge account (personal ones and the campaigns' ones) -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lorebinder</title>
+  <link rel="icon" href="/img/favicon-32.png" type="image/png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/document.css" id="doc-css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="home" href="/" title="Torna a RealmForge" data-test="lore-home">← RealmForge</a>
+    <h1>Lorebinder</h1>
+    <span id="cloud-status" class="cloud-status" hidden data-test="lore-status"></span>
+    <span class="tabs">
+      <button id="tab-editor" type="button" data-edit>Editor</button>
+      <button id="tab-preview" type="button">Anteprima</button>
+    </span>
+    <button id="btn-docs" type="button" data-test="lore-docs">Documenti</button>
+    <button id="btn-new" type="button" data-edit>Nuovo</button>
+    <button id="btn-sample" type="button" data-edit>Esempio</button>
+    <button id="btn-import" type="button" data-edit>Importa JSON</button>
+    <button id="btn-export" type="button">Esporta JSON</button>
+    <button id="btn-import-html" type="button" data-edit title="Importa un manuale HTML nel formato di Sol-Aeterna.html">Importa HTML</button>
+    <button id="btn-images" type="button" data-edit title="Scegli la cartella delle immagini per collegare i percorsi locali del manuale importato">Collega immagini</button>
+    <button id="btn-export-html" type="button">Esporta HTML</button>
+    <button id="btn-theme" type="button">Tema</button>
+    <button id="btn-pdf" type="button" class="primary">Esporta PDF</button>
+    <input id="file-import" type="file" accept="application/json" hidden>
+    <input id="file-import-html" type="file" accept=".html,.htm,text/html" hidden>
+    <input id="dir-images" type="file" webkitdirectory multiple hidden>
+  </header>
+  <main class="app">
+    <section id="editor" class="editor" aria-label="Editor" data-test="lore-editor"></section>
+    <section class="preview-pane" aria-label="Anteprima">
+      <article id="document" class="paper" data-test="lore-document"></article>
+    </section>
+  </main>
+  <dialog id="docs-dialog" class="docs-dialog" data-test="lore-docs-dialog">
+    <div class="docs-head">
+      <h2>Documenti</h2>
+      <button type="button" class="sm" data-doc-action="close" aria-label="Chiudi">✕</button>
+    </div>
+    <div class="docs-body"></div>
+  </dialog>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

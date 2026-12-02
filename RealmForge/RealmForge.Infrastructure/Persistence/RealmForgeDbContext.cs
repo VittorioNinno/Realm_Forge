@@ -94,6 +94,7 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<CampaignMapEdit> CampaignMapEdits => Set<CampaignMapEdit>();
 		public DbSet<CampaignMonsterGroup> CampaignMonsterGroups => Set<CampaignMonsterGroup>();
 		public DbSet<UserImage> UserImages => Set<UserImage>();
+		public DbSet<LoreBook> LoreBooks => Set<LoreBook>();
 		public DbSet<MonsterImageChoice> MonsterImageChoices => Set<MonsterImageChoice>();
 
 		//	The bin: deleted characters, campaigns and Homebrew, restorable for a few days
@@ -789,6 +790,17 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasOne(e => e.Campaign).WithMany(c => c.Maps).HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 				entity.HasMany(e => e.Tokens).WithOne(t => t.Map).HasForeignKey(t => t.MapId).OnDelete(DeleteBehavior.Cascade);
 				entity.HasMany(e => e.Shapes).WithOne(t => t.Map).HasForeignKey(t => t.MapId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<LoreBook>(entity =>
+			{
+				entity.HasKey(e => e.Id);
+				entity.Property(e => e.OwnerId).IsRequired().HasMaxLength(450);
+				entity.Property(e => e.Title).IsRequired().HasMaxLength(LoreBook.MaxTitleLength);
+				entity.Property(e => e.Content).IsRequired();
+				entity.HasIndex(e => e.OwnerId);
+				entity.HasIndex(e => e.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
 			modelBuilder.Entity<UserImage>(entity =>

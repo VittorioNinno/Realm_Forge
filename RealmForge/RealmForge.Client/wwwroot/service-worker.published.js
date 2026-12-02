@@ -16,7 +16,7 @@ const cacheName = `${cacheNamePrefix}${self.assetsManifest.version}`;
 const apiCacheName = 'rf-api-v1';
 const offlineAssetsInclude = [/\.dll$/, /\.pdb$/, /\.wasm/, /\.html/, /\.js$/, /\.json$/, /\.css$/, /\.woff2?$/, /\.png$/, /\.jpe?g$/, /\.gif$/, /\.ico$/, /\.blat$/, /\.dat$/, /\.webmanifest$/];
 // The backstory assistant's language model library (7 MB) is fetched only by who opens the assistant, not installed by all
-const offlineAssetsExclude = [/^service-worker\.js$/, /^lib\/webllm\//, /^scheduler\//];
+const offlineAssetsExclude = [/^service-worker\.js$/, /^lib\/webllm\//, /^scheduler\//, /^lorebinder\//];
 const base = '/';
 const baseUrl = new URL(base, self.origin);
 const manifestUrlList = self.assetsManifest.assets.map(asset => new URL(asset.url, baseUrl).href);
@@ -79,8 +79,8 @@ async function onFetch(event) {
             throw error;
         }
     }
-    // The D&D Session Scheduler is a page of its own, not a route of the app: always asked to the host
-    if (url.origin !== self.origin || url.pathname.startsWith('/scheduler/')) {
+    // The D&D Session Scheduler and Lorebinder are pages of their own, not routes of the app: always asked to the host
+    if (url.origin !== self.origin || url.pathname.startsWith('/scheduler/') || url.pathname.startsWith('/lorebinder/')) {
         return fetch(request);
     }
     const shouldServeIndexHtml = request.mode === 'navigate' && !manifestUrlList.some(u => u === request.url);

@@ -98,6 +98,8 @@ namespace RealmForge.Api.Security
 			}
 			_context.CampaignInvites.RemoveRange(await _context.CampaignInvites.Where(i => i.UserId == userId).ToListAsync());
 			_context.CampaignNotes.RemoveRange(await _context.CampaignNotes.Where(n => n.AuthorId == userId && n.Kind == CampaignNoteKind.Private).ToListAsync());
+			//	The personal Lorebinder documents go; a campaign's stay with its table
+			_context.LoreBooks.RemoveRange(await _context.LoreBooks.Where(b => b.OwnerId == userId && b.CampaignId == null).ToListAsync());
 			_context.CampaignContents.RemoveRange(await _context.CampaignContents
 				.Where(c => c.SharedById == userId && c.Status == CampaignContentStatus.Pending).ToListAsync());
 
