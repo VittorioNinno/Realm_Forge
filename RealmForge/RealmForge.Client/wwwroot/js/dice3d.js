@@ -535,23 +535,164 @@ window.rfDice3d = (() => {
         return layer;
     }
 
-    // The dice settle sooner than the library's default: still for a fifth of a second instead of nine tenths, a
-    // little more damping, a little more gravity; the faces shown are the same
-    function quicken(b) {
+    // ----- The throw: physics, faces, sounds, marks -----
+
+    // Randomness of the motion only (where and how hard the dice fly): the faces shown are decided by the app
+    const rand = () => {
+        try { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] / 4294967296; } catch { return Math.random(); }
+    };
+
+    // How each material behaves on the felt: bounce, grip, how long it keeps rolling, how heavy it feels. Resin rolls and
+    // bounces, metal is heavy and stops sooner, glass is lively and slides, wood grips
+    const materials = {
+        resin: { desk: [0.55, 0.42], wall: 0.55, dice: [0.45, 0.45], damping: [0.14, 0.2], gravity: 800, power: 1, sound: 'plastic', shine: 60 },
+        none: { desk: [0.55, 0.38], wall: 0.5, dice: [0.45, 0.4], damping: [0.15, 0.22], gravity: 800, power: 1, sound: 'plastic', shine: 25 },
+        metal: { desk: [0.45, 0.26], wall: 0.4, dice: [0.35, 0.32], damping: [0.12, 0.26], gravity: 900, power: 1.1, sound: 'metal' },
+        glass: { desk: [0.32, 0.5], wall: 0.6, dice: [0.3, 0.55], damping: [0.12, 0.16], gravity: 780, power: 0.95, sound: 'plastic' },
+        wood: { desk: [0.7, 0.34], wall: 0.48, dice: [0.5, 0.38], damping: [0.16, 0.24], gravity: 820, power: 1, sound: 'wood' }
+    };
+
+    function physicsOf() {
+        const special = look && specials[look.skin];
+        return materials[special ? special.material : 'resin'] || materials.resin;
+    }
+
+    // The library adds three pairs, in this order: felt and dice, walls and dice, dice and dice
+    function applyPhysics(b) {
+        const m = physicsOf();
+        const pairs = (b.world && b.world.contactmaterials) || [];
+        if (pairs[0]) { pairs[0].friction = m.desk[0]; pairs[0].restitution = m.desk[1]; }
+        if (pairs[1]) { pairs[1].restitution = m.wall; }
+        if (pairs[2]) { pairs[2].friction = m.dice[0]; pairs[2].restitution = m.dice[1]; }
+        if (b.world && b.world.gravity) b.world.gravity.set(0, 0, -9.8 * m.gravity);
+    }
+
+    // How far a die rests from flat: the smallest angle between a numbered face and the table (the face read is the one
+    // upward, the bottom one for the d4). A die leaning on another or on the edge is thrown again
+    function tiltOf(die) {
+        try {
+            const geo = die.geometry, normals = geo.getAttribute('normal').array, q = die.body.quaternion;
+            const V = die.body.position.constructor;
+            const up = die.shape === 'd4' ? -1 : 1;
+            let best = Math.PI;
+            for (let i = 0; i < geo.groups.length; i++) {
+                if (geo.groups[i].materialIndex === 0) continue;
+                const k = i * 9;
+                const n = q.vmult(new V(normals[k], normals[k + 1], normals[k + 2]));
+                const len = Math.hypot(n.x, n.y, n.z) || 1;
+                best = Math.min(best, Math.acos(Math.max(-1, Math.min(1, n.z * up / len))));
+            }
+            return best;
+        } catch { return 0; }
+    }
+
+    function tune(b) {
+        // Each die: a little damping, still for a third of a second before it counts as resting (it rolls and bounces
+        // instead of stopping dead)
         const spawn = b.spawnDice.bind(b);
         b.spawnDice = (vectors, reset) => {
             const die = spawn(vectors, reset);
             const target = die || reset || b.diceList[b.diceList.length - 1];
             if (target && target.body) {
-                target.body.sleepTimeLimit = 0.2;
-                target.body.linearDamping = 0.35;
-                target.body.angularDamping = 0.35;
+                const m = physicsOf();
+                target.body.sleepTimeLimit = 0.35;
+                target.body.sleepSpeedLimit = 60;
+                target.body.linearDamping = m.damping[0];
+                target.body.angularDamping = m.damping[1];
             }
             return die;
         };
+
+        // Thrown from any edge of the screen, toward the middle, never twice the same way: the direction is any angle,
+        // the strength changes at every throw (and with the weight of the material)
+        b.startClickThrow = function (text) {
+            if (this.rolling) { this.clearDice(); this.rolling = false; }
+            const w = this.display.currentWidth, h = this.display.currentHeight;
+            const angle = rand() * Math.PI * 2, reach = 0.55 + rand() * 0.9;
+            const dir = { x: Math.cos(angle) * w * reach || 1, y: Math.sin(angle) * h * reach || 1 };
+            const dist = Math.hypot(dir.x, dir.y) + 100;
+            const force = (2.5 + rand() * 1.4) * dist * this.strength * physicsOf().power;
+            this.rfText = text;
+            return this.getNotationVectors(text, dir, force, dist);
+        };
+
+        // The throw is played once out of sight to find where the dice rest, then shown: the faces are painted so that
+        // the one on top is the value decided. A die resting on an edge (or still moving at the end) is thrown again,
+        // from a new direction, at most three times
+        b.rollDice = function (done) {
+            if (this.notationVectors.error) { done.call(this); return; }
+            const text = this.rfText;
+            for (let attempt = 0; ; attempt++) {
+                this.clearDice();
+                for (const v of this.notationVectors.vectors) this.spawnDice(v);
+                this.simulateThrow();
+                const unfinished = this.iteration > this.iterationLimit;
+                const cocked = this.diceList.some(d => d && tiltOf(d) > 0.3);
+                if ((!unfinished && !cocked) || attempt >= 3 || !text) break;
+                const again = this.startClickThrow(text);
+                if (!again || again.error) break;
+                this.notationVectors = again;
+            }
+            this.steps = 0;
+            this.iteration = 0;
+            for (let i = 0; i < this.diceList.length; ++i) {
+                if (this.diceList[i]) this.spawnDice(this.notationVectors.vectors[i], this.diceList[i]);
+            }
+            const result = this.notationVectors.result || [];
+            for (let i = 0; i < result.length; i++) {
+                const die = this.diceList[i];
+                if (die && die.getLastValue().value != result[i]) this.swapDiceFace(die, result[i]);
+            }
+            this.rolling = true;
+            this.running = Date.now();
+            this.last_time = 0;
+            this.animateThrow(this.running, done);
+        };
+
+        // The sound of a hit follows how hard it was (the speed along the contact, not the speed of the die), with the
+        // voice of the material and a slightly different pitch each time; a hard landing marks the felt
+        b.eventCollide = function (event) {
+            // The listener is on the die (target); body is what it hit: another die, or the felt and the walls (no mass)
+            const self = event.target, other = event.body;
+            if (!self || !other || this.animstate === 'simulate') return;
+            let impact = 0;
+            try { impact = Math.abs(event.contact.getImpactVelocityAlongNormal()); } catch { impact = self.velocity.length(); }
+            const now = Date.now();
+            const table = !(other.mass > 0);
+            let felt = false;
+            try { felt = table && Math.abs(event.contact.ni.z) > 0.7; } catch { }
+            if (felt && impact > 900) {
+                const die = (this.diceList || []).find(d => d && d.body === self);
+                if (die) mark(this, die, impact);
+            }
+            if (!this.sounds || this.volume <= 0 || impact < 140) return;
+            if (this.lastSoundStep === self.world.stepnumber || this.lastSound > now) return;
+            const set = table
+                ? (this.sounds_table[this.surface] || [])
+                : (this.sounds_dice[physicsOf().sound] || this.sounds_dice[this.sound_dieMaterial] || []);
+            let audio = set[Math.floor(rand() * set.length)];
+            if (!audio) return;
+            if (!audio.paused) audio = audio.cloneNode();
+            audio.volume = Math.min(1, Math.pow(impact / 5000, 0.75)) * (this.volume / 100);
+            try { audio.preservesPitch = false; audio.playbackRate = 0.9 + rand() * 0.2; } catch { }
+            audio.play().catch(() => { });
+            this.lastSoundStep = self.world.stepnumber;
+            this.lastSound = now + 25;
+        };
+
+        // Softer, sharper shadows and a second, dimmer light from the other side for the reflections of the faces (set
+        // again when the box is resized: the library makes its light anew)
+        const size = b.setDimensions.bind(b);
+        b.setDimensions = (dims) => {
+            const r = size(dims);
+            lights(b);
+            return r;
+        };
+        lights(b);
+
         // The dice light up a little with their own colour, more when it is dark: every colour reads on the dark pages
         // (inside the scene: a CSS filter on the canvas can stop it being drawn under the particles). The special dice
-        // glow with the colour of their texture
+        // glow with the colour of their texture; resin is glossy, metal satin, glass polished
         const factory = b.DiceFactory;
         const create = factory.createMaterials.bind(factory);
         factory.createMaterials = (...args) => {
@@ -565,6 +706,8 @@ window.rfDice3d = (() => {
                         m.emissive.set(look.background);
                         m.emissiveIntensity = luma < 0.25 ? 0.55 : luma < 0.45 ? 0.3 : 0.12;
                     }
+                    if (m && 'shininess' in m) m.shininess = physicsOf().shine;
+                    if (m && m.specular && m.specular.setRGB) m.specular.setRGB(0.35, 0.35, 0.35);
                 }
             }
             if (special) {
@@ -577,10 +720,103 @@ window.rfDice3d = (() => {
                     // Satin metal: without a reflected environment a true metal turns black
                     if (special.material === 'metal' && 'metalness' in m) { m.metalness = 0.3; m.roughness = 0.45; }
                     if (special.material === 'glass' && 'roughness' in m) { m.roughness = 0.05; m.metalness = 0.1; }
+                    if (special.material === 'wood' && 'roughness' in m) { m.roughness = 0.8; m.metalness = 0; }
+                    if (special.material === 'none' && 'shininess' in m) m.shininess = physicsOf().shine;
                 }
             }
             return materials;
         };
+    }
+
+    let rim = null;
+    function lights(b) {
+        try {
+            const light = b.light;
+            if (!light) return;
+            light.shadow.mapSize.width = 2048;
+            light.shadow.mapSize.height = 2048;
+            light.shadow.bias = -0.0004;
+            if (light.shadow.map) { light.shadow.map.dispose(); light.shadow.map = null; }
+            const t = Math.max(b.display.containerWidth, b.display.containerHeight);
+            if (rim) b.scene.remove(rim);
+            rim = new light.constructor(0xfff4e0, (b.light_intensity || 1) * 0.35);
+            rim.position.set(t / 2, -t / 2, t * 2.5);
+            rim.target.position.set(0, 0, 0);
+            rim.distance = t * 5;
+            rim.angle = Math.PI / 4;
+            rim.castShadow = false;
+            b.scene.add(rim);
+        } catch { }
+    }
+
+    // ----- Marks on the felt: a puff of dust where a die lands hard, and the ring of a natural 20 or 1 -----
+
+    let marks = null, markList = [], markRun = false;
+
+    function markLayer() {
+        if (marks && layer && layer.contains(marks)) return marks;
+        marks = document.createElement('canvas');
+        marks.className = 'rf-dice3d-marks';
+        layer.insertBefore(marks, layer.firstChild);
+        return marks;
+    }
+
+    function mark(b, die, impact) {
+        if (!layer) return;
+        const { P, px } = space(b, die);
+        const o = P(0, 0, 0);
+        markList.push({ x: o.x, y: o.y, r: px * (0.9 + Math.min(1.2, impact / 4000)), born: performance.now(), life: 650, kind: 'dust' });
+        drawMarks();
+    }
+
+    function ring(b, die, high) {
+        if (!layer) return;
+        const { P, px } = space(b, die);
+        const o = P(0, 0, 0);
+        const now = performance.now();
+        for (let i = 0; i < 3; i++) markList.push({ x: o.x, y: o.y, r: px * 3.2, born: now + i * 220, life: 1300, kind: high ? 'high' : 'low' });
+        drawMarks();
+    }
+
+    function drawMarks() {
+        if (markRun) return;
+        markRun = true;
+        const c = markLayer(), g = c.getContext('2d');
+        const frame = () => {
+            const dpr = Math.min(2, window.devicePixelRatio || 1);
+            if (c.width !== Math.round(innerWidth * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); }
+            g.setTransform(dpr, 0, 0, dpr, 0, 0);
+            g.clearRect(0, 0, innerWidth, innerHeight);
+            const now = performance.now();
+            markList = markList.filter(m => now - m.born < m.life);
+            for (const m of markList) {
+                const t = Math.max(0, (now - m.born) / m.life);
+                if (now < m.born) continue;
+                if (m.kind === 'dust') {
+                    const r = m.r * (0.6 + ease(t) * 0.9);
+                    const grad = g.createRadialGradient(m.x, m.y, r * 0.2, m.x, m.y, r);
+                    grad.addColorStop(0, `rgba(0,0,0,${(0.22 * (1 - t)).toFixed(3)})`);
+                    grad.addColorStop(0.7, `rgba(255,236,200,${(0.12 * (1 - t)).toFixed(3)})`);
+                    grad.addColorStop(1, 'rgba(255,236,200,0)');
+                    g.fillStyle = grad;
+                    g.beginPath(); g.ellipse(m.x, m.y, r, r * 0.55, 0, 0, Math.PI * 2); g.fill();
+                } else {
+                    const color = m.kind === 'high' ? [255, 196, 64] : [220, 38, 38];
+                    const r = m.r * (0.3 + ease(t) * 1.1);
+                    g.save();
+                    g.globalCompositeOperation = 'lighter';
+                    g.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},${(0.75 * (1 - t)).toFixed(3)})`;
+                    g.lineWidth = 4 * (1 - t) + 1;
+                    g.shadowColor = `rgb(${color[0]},${color[1]},${color[2]})`;
+                    g.shadowBlur = 18;
+                    g.beginPath(); g.ellipse(m.x, m.y, r, r * 0.55, 0, 0, Math.PI * 2); g.stroke();
+                    g.restore();
+                }
+            }
+            if (markList.length > 0) requestAnimationFrame(frame);
+            else { g.clearRect(0, 0, innerWidth, innerHeight); markRun = false; }
+        };
+        requestAnimationFrame(frame);
     }
 
     async function ensureBox(sound) {
@@ -604,10 +840,11 @@ window.rfDice3d = (() => {
                 theme_customColorset: resin('forge')
             });
             await next.initialize();
-            quicken(next);
+            tune(next);
             box = next;
             boxSound = sound;
             look = { skin: 'resin', name: 'rf-resin-forge', background: colors.forge.background };
+            applyPhysics(next);
         })();
         try { await loading; } finally { loading = null; }
         return box;
@@ -631,6 +868,20 @@ window.rfDice3d = (() => {
         }
         look = { skin: special ? skin : 'resin', name, background: special ? special.background : set.background };
         b.DiceFactory.materials_cache = {};
+        applyPhysics(b);
+        await soundsOf(b);
+    }
+
+    // The voice of the material (metal and wood have their own hits), loaded the first time it is needed
+    async function soundsOf(b) {
+        const kind = physicsOf().sound;
+        if (!b.sounds || !kind || (b.sounds_dice && b.sounds_dice[kind])) return;
+        const count = { metal: 12, plastic: 15, wood: 12 }[kind] || 0;
+        const list = [];
+        for (let i = 1; i <= count; i++) {
+            try { list.push(await b.loadAudio(`${b.assetPath}sounds/dicehit/dicehit_${kind}${i}.mp3`)); } catch { }
+        }
+        b.sounds_dice[kind] = list;
     }
 
     // "1d20+2d6@17,3,5": the dice grouped by kind, the faces in the same order (and the dice in that order, to find
@@ -2441,7 +2692,14 @@ window.rfDice3d = (() => {
         if (special) startPulse(b, special);
         await Promise.race([rolled, new Promise(r => setTimeout(r, 10000))]);
         // A natural 20 or 1 of a d20 that counts (not the one set aside by advantage or disadvantage)
-        const crits = special ? d20s(b, thrown).filter(x => !x.face.dropped && (x.face.value === 20 || x.face.value === 1)) : [];
+        const natural = d20s(b, thrown).filter(x => !x.face.dropped && (x.face.value === 20 || x.face.value === 1));
+        // Every die: rings on the felt around a natural 20 (gold) or 1 (red)
+        for (const x of natural) if (x.die) ring(b, x.die, x.face.value === 20);
+        const crits = special ? natural : [];
+        if (!special && natural.length > 0) {
+            hideLater(2200);
+            return true;
+        }
         if (crits.length > 0) {
             const shown = crits.find(x => x.face.value === 20) || crits[0];
             hideLater(3300);
