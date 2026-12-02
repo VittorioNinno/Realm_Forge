@@ -26497,6 +26497,12 @@ html.rf-fx-off .rf-bg-msg { animation: none; }
     color: #a1a1aa;
 }
 
+.rf-ses-top-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
 .rf-ses-new {
     display: inline-flex;
     align-items: center;
