@@ -67,6 +67,7 @@ namespace RealmForge.Client
 			builder.Services.AddScoped<LiveTableService>();
 			builder.Services.AddScoped<TrashDataService>();
 			builder.Services.AddScoped<CharacterDataService>();
+			builder.Services.AddScoped<HeroDataService>();
 			builder.Services.AddScoped<ShareDataService>();
 			builder.Services.AddScoped<AdminDataService>();
 

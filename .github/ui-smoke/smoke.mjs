@@ -1282,6 +1282,18 @@ try {
   if (!/Nessun account/.test(shareError)) throw new Error(`sharing with an unknown address: "${shareError}"`);
   ok('character sharing: the dialog adds people by e-mail and explains an unknown address');
   const sheetUrl = page.url();
+  // Ready-made heroes: six for the edition in the first step of a new character; picking one fills every step and opens the
+  // summary with the character complete (not saved: the draft stays in the browser)
+  await page.goto(`${base}/characters/new`);
+  await page.locator('[data-test=wizard-hero]').first().waitFor({ timeout: 60000 });
+  const heroCount = await page.locator('[data-test=wizard-hero]').count();
+  const heroName = (await page.locator('[data-test=wizard-hero] strong').first().innerText()).trim();
+  await page.locator('[data-test=wizard-hero]').first().click();
+  await page.locator('[data-test=summary-ac]').waitFor({ timeout: 15000 });
+  const heroReady = await page.locator('[data-test=wizard-forge]').isEnabled();
+  await shot(page, 'wizard-hero', 'main');
+  if (heroCount !== 6 || !heroReady) throw new Error(`unexpected ready-made heroes: ${JSON.stringify({ heroCount, heroName, heroReady })}`);
+  ok(`ready-made heroes: 6 to pick from, "${heroName}" fills every step and can be saved at once`);
   // Monsters: 441 statblocks of 2014 (the base NPCs too) grouped by type, type filter, the Goblin's statblock, a Homebrew variant made from it (then deleted)
   await page.goto(`${base}/monsters`);
   await page.locator('[data-test=monster-group]').first().waitFor({ timeout: 60000 });
