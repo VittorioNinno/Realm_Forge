@@ -677,7 +677,7 @@ public static class CharacterCalculator
 			var (count, any) = info.Starting
 				? (info.Class.SkillChoiceCount, false)
 				: CharacterRules.MulticlassSkills(info.Class);
-			var options = any ? Enum.GetValues<Skill>().ToList() : info.Class.SkillOptions;
+			var options = any ? Enum.GetValues<Skill>().ToList() : CharacterRules.ClassSkillOptions(info.Class).ToList();
 			var skillArea = info.Starting ? IssueAreas.Class : IssueAreas.Progression;
 			if (chosen.Count > count || chosen.Distinct().Count() != chosen.Count || chosen.Any(s => !options.Contains(s)) || chosen.Any(skills.Contains))
 			{
