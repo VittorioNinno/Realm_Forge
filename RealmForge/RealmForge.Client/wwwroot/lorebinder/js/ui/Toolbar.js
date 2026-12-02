@@ -9,7 +9,9 @@ const $ = (id) => document.getElementById(id);
 export class Toolbar {
   constructor(store) {
     this.store = store;
-    this.#applyTheme(this.#savedTheme());
+    // L'interfaccia segue lo stile scuro di RealmForge (il documento resta su carta chiara): il vecchio tema chiaro
+    // non si applica più
+    document.documentElement.dataset.theme = 'dark';
 
     $('btn-pdf').onclick = () => { document.body.classList.add('show-preview'); window.print(); };
     $('btn-export').onclick = () => this.#download();
@@ -22,7 +24,12 @@ export class Toolbar {
     $('btn-export-html').onclick = () => this.#exportHtml();
     $('btn-new').onclick = () => confirm('Creare un documento vuoto? Il lavoro attuale andrà perso se non l\'hai esportato.') && store.blank();
     $('btn-sample').onclick = () => confirm('Caricare il documento di esempio al posto di quello attuale?') && store.reset();
-    $('btn-theme').onclick = () => this.#applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+    // Il menu File si chiude dopo una scelta o un clic altrove
+    const menu = document.querySelector('.topbar .menu');
+    if (menu) {
+      menu.addEventListener('click', (e) => { if (e.target.closest('.menu-list button')) menu.open = false; });
+      document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    }
     $('tab-editor').onclick = () => document.body.classList.remove('show-preview');
     $('tab-preview').onclick = () => document.body.classList.add('show-preview');
   }
@@ -72,16 +79,6 @@ export class Toolbar {
     a.download = `${slug(title)}.html`;
     a.click();
     URL.revokeObjectURL(a.href);
-  }
-
-  #savedTheme() {
-    try { return localStorage.getItem('lore-pdf-generator:theme'); } catch { return null; }
-  }
-
-  #applyTheme(theme) {
-    if (!theme) return;
-    document.documentElement.dataset.theme = theme;
-    try { localStorage.setItem('lore-pdf-generator:theme', theme); } catch { /* ignora */ }
   }
 
   #download() {
