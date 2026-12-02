@@ -8480,9 +8480,10 @@ textarea.rf-form-control {
 
 .rf-admin-row-actions {
     display: flex;
+    justify-content: flex-end;
     align-items: center;
     gap: 8px;
-    min-width: 160px;
+    margin-left: auto;
 }
 
 /* ===== Passkeys ===== */
