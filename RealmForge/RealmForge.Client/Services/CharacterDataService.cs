@@ -189,6 +189,29 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		//	A character read from the PDF of another site (D&D Beyond), for the wizard: nothing is saved
+		public async Task<(RealmForge.Shared.Characters.Import.CharacterImportResult? Result, System.Net.HttpStatusCode? Status, string? Error)> ImportPdfAsync(Stream file, string fileName, LanguageCode lang)
+		{
+			try
+			{
+				var form = new MultipartFormDataContent();
+				var content = new StreamContent(file);
+				content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/pdf");
+				form.Add(content, "file", fileName);
+				var response = await _http.PostAsync($"api/characters/import?lang={(int)lang}", form);
+				if (response.IsSuccessStatusCode)
+				{
+					return (await response.Content.ReadFromJsonAsync<RealmForge.Shared.Characters.Import.CharacterImportResult>(), null, null);
+				}
+				return (null, response.StatusCode, await ReadProblemTitleAsync(response));
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Error importing a character PDF");
+				return (null, null, ex.Message);
+			}
+		}
+
 		//	Hit points and conditions of the sheet (null when they cannot be read)
 		public async Task<SheetVitalsDto?> GetVitalsAsync(Guid id)
 		{

@@ -174,7 +174,8 @@ namespace RealmForge.Client.Pages
 		///	</summary>
 		private void RefreshPreview()
 		{
-			if (Mode != WizardMode.Create || Context is null)
+			//	An imported character keeps the inventory of its sheet
+			if (Mode != WizardMode.Create || Context is null || Imported is not null)
 			{
 				return;
 			}

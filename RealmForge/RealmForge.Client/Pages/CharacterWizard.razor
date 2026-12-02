@@ -55,6 +55,30 @@
                         @UiText.WizardStepOf(stepIndex + 1, Steps.Count, Lang)@UiText.WizardStepName(CurrentStep, Ruleset, Lang)
                     </div>
 
+                    @if (Imported is { } imported && CurrentStep == WizardStep.Summary && (imported.ToCheck.Count > 0 || imported.NotImported.Count > 0))
+                    {
+                        @* The imported sheet: the steps to look at again, and what the compendium does not have *@
+                        <div class="rf-import-report" data-test="wizard-import-report">
+                            @if (imported.ToCheck.Count > 0)
+                            {
+                                <div class="rf-import-report-row">
+                                    <span class="rf-import-report-label"><Icon Name="warning" /> @UiText.ImportCheck(Lang)</span>
+                                    @foreach (var area in imported.ToCheck)
+                                    {
+                                        var step = ImportStep(area);
+                                        <button type="button" class="rf-chip-btn" @onclick="() => GoTo(Steps.IndexOf(step))" data-test="wizard-import-check">@UiText.WizardStepName(step, Ruleset, Lang)</button>
+                                    }
+                                </div>
+                            }
+                            @if (imported.NotImported.Count > 0)
+                            {
+                                <div class="rf-import-report-row">
+                                    <span class="rf-import-report-label">@UiText.ImportLeftOut(Lang)</span>
+                                    <span class="rf-import-report-list" data-test="wizard-import-missing">@string.Join(", ", imported.NotImported)</span>
+                                </div>
+                            }
+                        </div>
+                    }
                     <div class="rf-wizard-section" @key="CurrentStep" data-test="wizard-step-@CurrentStep.ToString().ToLowerInvariant()">
                         @switch (CurrentStep)
                         {

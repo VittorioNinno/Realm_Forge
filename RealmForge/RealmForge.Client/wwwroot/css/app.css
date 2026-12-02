@@ -2065,6 +2065,57 @@ a.rf-term {
     line-height: 1.4;
 }
 
+/* A character imported from another site: what to check (buttons to the steps) and what was left out */
+.rf-import-pdf .btn {
+    align-self: flex-start;
+}
+
+.rf-import-report {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: 1px solid var(--rf-orange-primary);
+    background-color: var(--rf-orange-dark);
+    font-size: .8rem;
+}
+
+.rf-import-report-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-import-report-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--rf-orange-primary);
+    font-weight: 700;
+}
+
+.rf-import-report-list {
+    color: var(--rf-text-secondary);
+}
+
+.rf-chip-btn {
+    min-height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: 1px solid var(--rf-orange-primary);
+    background: none;
+    color: var(--rf-text-primary);
+    font-size: .75rem;
+}
+
+    .rf-chip-btn:hover {
+        background-color: var(--rf-orange-primary);
+        color: #09090b;
+    }
+
 /* The steps of an admin's change of a hero */
 .rf-hero-steps {
     display: flex;
