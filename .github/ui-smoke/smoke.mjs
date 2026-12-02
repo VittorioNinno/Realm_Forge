@@ -495,7 +495,7 @@ try {
     return { label: el.textContent.trim(), inset: Math.round(icon.left - el.getBoundingClientRect().left), left: Math.round(icon.left) };
   }));
   results.push(`INFO menu icons: ${iconGaps.map((g) => `${g.label}@${g.left}(+${g.inset})`).join(', ')}`);
-  if (iconGaps.length !== 18 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
+  if (iconGaps.length !== 19 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
   await page.locator('[data-test=nav-compendium] button').click();
   ok('"Compendio" menu group: Specie, Background, Talenti, Incantesimi, Classi, Equipaggiamento, and Glossario next to it; collapsed elsewhere and toggles on click; icons padded and aligned');
   // The menu folded to its icons and back: the name and the labels go, the icons stay in one column
@@ -1675,6 +1675,29 @@ try {
   await page.locator('[data-test=session]', { hasText: 'La cripta' }).waitFor({ timeout: 15000 });
   campaignUi.session = (await page.locator('[data-test=session]').first().innerText()).replace(/\s+/g, ' ').trim();
   await shot(page, 'campaign-sessions', 'main');
+  // The manual of the campaign: a Lorebinder document made by the master opens in Lorebinder, saved on the account
+  // (the title written there comes back after a reload)
+  await page.locator('[data-test=campaign-tab-lore]').click();
+  await page.locator('[data-test=lore-new]').click();
+  await page.locator('[data-test=lore-title]').fill('Atlante della cripta');
+  await page.locator('[data-test=lore-create]').click();
+  await page.waitForURL(/\/lorebinder\/(index\.html)?\?doc=/, { timeout: 30000 });
+  await page.locator('[data-test=lore-status][data-state=saved]').waitFor({ timeout: 30000 });
+  await page.locator('[data-test=lore-editor] [data-meta=subtitle]').fill('Appunti del master');
+  await page.locator('[data-test=lore-editor] [data-action=section-add]').click();
+  await page.locator('[data-test=lore-status][data-state=saving]').waitFor({ timeout: 10000 }).catch(() => {});
+  await page.locator('[data-test=lore-status][data-state=saved]').waitFor({ timeout: 30000 });
+  await shot(page, 'lorebinder', null);
+  await page.reload();
+  await page.locator('[data-test=lore-status][data-state=saved]').waitFor({ timeout: 30000 });
+  const lore = {
+    subtitle: await page.locator('[data-test=lore-editor] [data-meta=subtitle]').inputValue(),
+    sections: await page.locator('[data-test=lore-editor] .section').count(),
+    cover: (await page.locator('[data-test=lore-document] .cover h1').textContent().catch(() => '') || '').trim(),
+  };
+  results.push(`INFO Lorebinder: ${JSON.stringify(lore)}`);
+  if (lore.subtitle !== 'Appunti del master' || lore.sections !== 1 || lore.cover !== 'Atlante della cripta') throw new Error(`unexpected Lorebinder document: ${JSON.stringify(lore)}`);
+  ok('campaign manual: a Lorebinder document created from the campaign, edited and saved on the account');
   // The Dice page, free rolls (kept in this browser): with "keep the dice" the same d6 is rolled again and again
   await page.goto(`${base}/dice`);
   await page.locator('[data-test=roll-d6]').click();
