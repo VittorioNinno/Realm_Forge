@@ -1340,12 +1340,12 @@ jobs:
           lb_read=$(curl -s "$api/api/lore/$lb_id" -H "Authorization: Bearer $A" | jq -c --argjson v "$(echo "$lb_save" | jq .version)" '{title, same: (.version == $v), blocks: (.content | fromjson | .sections[0].blocks | length)}')
           lb_cp=$(curl -s -X POST "$api/api/lore" $json -H "Authorization: Bearer $B" -d "$(jq -nc --arg c "$ss_cp" '{title:"Segreti del lich",campaignId:$c}')" | jq -r .id)
           lb_player_make=$(code -X POST "$api/api/lore" $json -H "Authorization: Bearer $A" -d "$(jq -nc --arg c "$ss_cp" '{title:"X",campaignId:$c}')")
-          lb_hidden=$(code "$api/api/lore/$lb_cp" -H "Authorization: Bearer $A")|$(curl -s "$api/api/lore?campaignId=$ss_cp" -H "Authorization: Bearer $A" | jq length)
+          lb_hidden="$(code "$api/api/lore/$lb_cp" -H "Authorization: Bearer $A")|$(curl -s "$api/api/lore?campaignId=$ss_cp" -H "Authorization: Bearer $A" | jq length)"
           curl -s -X PUT "$api/api/lore/$lb_cp/settings" $json -H "Authorization: Bearer $B" -d '{"shared":true}' > /dev/null
           lb_shared=$(curl -s "$api/api/lore/$lb_cp" -H "Authorization: Bearer $A" | jq -c '{title, canEdit, shared, campaignName}')
           lb_player_save=$(code -X PUT "$api/api/lore/$lb_cp" $json -H "Authorization: Bearer $A" -d "$(jq -nc --arg c "$lb_doc" '{content:$c,baseVersion:0}')")
           lb_list=$(curl -s "$api/api/lore" -H "Authorization: Bearer $A" | jq -c '[.[] | {title, campaign: (.campaignId != null), canEdit}] | sort_by(.title)')
-          lb_delete=$(code -X DELETE "$api/api/lore/$lb_id" -H "Authorization: Bearer $A")|$(code "$api/api/lore/$lb_id" -H "Authorization: Bearer $A")
+          lb_delete="$(code -X DELETE "$api/api/lore/$lb_id" -H "Authorization: Bearer $A")|$(code "$api/api/lore/$lb_id" -H "Authorization: Bearer $A")"
           # Virtual tabletop: the master prepares a map, hides one token, shows the map; the player sees the visible token only
           # and cannot create maps nor move a token that is not theirs
           png="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
