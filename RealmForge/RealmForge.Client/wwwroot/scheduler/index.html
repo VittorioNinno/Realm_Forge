@@ -40,8 +40,9 @@
         button, input, textarea { font-family: inherit; }
         .hidden { display: none !important; }
 
+        /* RealmForge: as wide as the other pages of the site (up to 1600 px), the grid taller on large screens */
         .app {
-            max-width: 1040px;
+            max-width: 1600px;
             margin: 0 auto;
             padding: 24px;
             display: flex;
@@ -538,6 +539,10 @@
         .converter-result { display: flex; flex-direction: column; gap: 8px; }
         .converter-result p { margin: 0; color: var(--success); font-size: 12px; font-weight: 700; }
 
+        @media (min-width: 1280px) and (min-height: 820px) {
+            .wg-hour-lbl, .wg-cell { height: 36px; }
+            .wg-hour-lbl { font-size: 11.5px; }
+        }
         @media (max-width: 860px) {
             .ms-results-grid { grid-template-columns: 1fr; }
         }
