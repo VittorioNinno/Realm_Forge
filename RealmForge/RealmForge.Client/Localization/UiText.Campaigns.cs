@@ -262,7 +262,7 @@ namespace RealmForge.Client.Localization
 		public static string NicknameTitle(LanguageCode lang) => T(lang, "Nickname", "Nickname");
 		public static string NicknameHint(LanguageCode lang) => T(lang, "Il nome con cui ti vedono gli altri giocatori, al posto dell'e-mail. È unico: nessun altro può usarlo.",
 			"The name other players see instead of your e-mail. It is unique: nobody else can use it.");
-		public static string NicknamePlaceholder(LanguageCode lang) => T(lang, "Es. Sylas il Bardo", "E.g. Sylas the Bard");
+		public static string NicknamePlaceholder(LanguageCode lang) => T(lang, "Es. Victor10", "E.g. Victor10");
 		public static string BtnSaveNickname(LanguageCode lang) => T(lang, "Salva", "Save");
 		public static string NicknameSaved(string name, LanguageCode lang) => T(lang, $"Ora gli altri ti vedono come {name}.", $"Others now see you as {name}.");
 		public static string NicknameRemoved(LanguageCode lang) => T(lang, "Nickname rimosso: gli altri vedono solo le prime lettere della tua e-mail.", "Nickname removed: others see only the first letters of your e-mail.");
