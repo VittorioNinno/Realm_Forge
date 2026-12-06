@@ -26,7 +26,7 @@ public static partial class Nicknames
 	public static bool IsValid(string? nickname) =>
 		nickname is not null && nickname.Length is >= MinLength and <= MaxLength && Allowed().IsMatch(nickname);
 
-	//	The form the uniqueness is checked on ("Sylas" and "SYLAS" are the same name)
+	//	The form the uniqueness is checked on ("Victor10" and "VICTOR10" are the same name)
 	public static string Normalize(string nickname) => nickname.ToUpperInvariant();
 
 	///	<summary>
