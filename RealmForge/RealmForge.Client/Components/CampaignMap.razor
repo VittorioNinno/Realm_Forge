@@ -1992,8 +1992,42 @@ else
 
     //	The hit points of the characters as the server sent them with the tokens: newer than those of the page
     //	(a monster hit one, a player healed on the sheet); a vitals read that no longer matches goes
+    //	When each sheet and statblock on the map last changed (from the table's state): a change read again in the
+    //	background, so a sheet edited elsewhere (equipment, level, a homebrew statblock) shows on its token at once
+    private readonly Dictionary<string, long> sheetStamps = new();
+
+    private void TakeSheetStamps()
+    {
+        var monsterChanged = false;
+        foreach (var t in tokens.Where(t => t.SheetStamp is not null).DistinctBy(StatsKey))
+        {
+            var key = StatsKey(t);
+            if (key.Length == 0)
+            {
+                continue;
+            }
+            var stamp = t.SheetStamp!.Value;
+            if (sheetStamps.TryGetValue(key, out var seen) && seen != stamp)
+            {
+                InvalidateStats(key);
+                if (stats.ContainsKey(key))
+                {
+                    _ = LoadStatsAsync(t);
+                }
+                monsterChanged |= key.StartsWith("m:", StringComparison.Ordinal);
+            }
+            sheetStamps[key] = stamp;
+        }
+        if (monsterChanged)
+        {
+            MonsterService.ForgetLists();
+            _ = LoadMonstersAsync();
+        }
+    }
+
     private void TakeSheetLife()
     {
+        TakeSheetStamps();
         foreach (var t in tokens)
         {
             if (t.CharacterId is not { } id || t.SheetHp is not { } now || t.SheetMaxHp is not { } max)

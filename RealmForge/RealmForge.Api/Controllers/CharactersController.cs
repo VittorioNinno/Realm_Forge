@@ -370,6 +370,8 @@ namespace RealmForge.Api.Controllers
 
 			Apply(character, dto, sheet, computed);
 			character.UpdatedById = UserId;
+			//	Edited (levels, equipment, spells): the tables it stands on read its sheet again
+			await WakeMapsAsync(_context, character.Id);
 			await _context.SaveChangesAsync();
 			return Ok(ToDto(character) with { IsOwner = character.OwnerId == UserId, CampaignModuleIds = modules });
 		}
@@ -425,29 +427,43 @@ namespace RealmForge.Api.Controllers
 			}
 			CharacterVitals.Normalize(sheet, computed.MaxHitPoints);
 
+			//	What the table shows of the creature changed (hit points, armour, conditions, exhaustion, concentration, death
+			//	saves, darkvision): the maps it stands on wake up, so every screen at the table follows at once. A note or an
+			//	item moved in the backpack wakes nobody
+			var tableSees = character.Darkvision != computed.Darkvision || !stored.Conditions.ToHashSet().SetEquals(sheet.Conditions)
+				|| character.MaxHitPoints != computed.MaxHitPoints || character.ArmorClass != computed.ArmorClass
+				|| stored.CurrentHitPoints != sheet.CurrentHitPoints || stored.TemporaryHitPoints != sheet.TemporaryHitPoints
+				|| stored.Exhaustion != sheet.Exhaustion || stored.Concentration != sheet.Concentration
+				|| stored.DeathSaveSuccesses != sheet.DeathSaveSuccesses || stored.DeathSaveFailures != sheet.DeathSaveFailures;
 			character.Sheet = JsonSerializer.Serialize(sheet, Json);
 			character.MaxHitPoints = computed.MaxHitPoints;
 			character.ArmorClass = computed.ArmorClass;
 			character.Defenses = DamageDefenses.Write(computed.Resistances, computed.Immunities);
-			//	What the creature sees changed (darkvision, blinded or any other condition): the maps it stands on wake up,
-			//	so the tables work out the sight again at once
-			var seesOtherwise = character.Darkvision != computed.Darkvision || !stored.Conditions.ToHashSet().SetEquals(sheet.Conditions);
 			character.Darkvision = computed.Darkvision;
 			character.UpdatedAt = DateTimeOffset.UtcNow;
 			character.UpdatedById = UserId;
-			if (seesOtherwise)
+			if (tableSees)
 			{
-				var now = DateTimeOffset.UtcNow;
-				var mapIds = await _context.CampaignTokens.Where(t => t.CharacterId == character.Id || t.SheetCharacterId == character.Id).Select(t => t.MapId).Distinct().ToListAsync();
-				foreach (var map in await _context.CampaignMaps.Where(m => mapIds.Contains(m.Id)).ToListAsync())
-				{
-					map.UpdatedAt = now;
-				}
+				await WakeMapsAsync(_context, character.Id);
 			}
 			await _context.SaveChangesAsync();
 
 			return Ok(new CharacterSavedDto(character.Id, character.MaxHitPoints, character.ArmorClass, character.UpdatedAt,
 				fromEncounter || fromStore ? SheetVitalsDto.From(sheet, character.MaxHitPoints, character.UpdatedAt) : null));
+		}
+
+		///	<summary>
+		///	The maps a character stands on (its token, or an NPC using its sheet) wake up: their tables read them again and
+		///	see the changed sheet. Saved by the caller.
+		///	</summary>
+		internal static async Task WakeMapsAsync(RealmForgeDbContext context, Guid characterId)
+		{
+			var now = DateTimeOffset.UtcNow;
+			var mapIds = await context.CampaignTokens.Where(t => t.CharacterId == characterId || t.SheetCharacterId == characterId).Select(t => t.MapId).Distinct().ToListAsync();
+			foreach (var map in await context.CampaignMaps.Where(m => mapIds.Contains(m.Id)).ToListAsync())
+			{
+				map.UpdatedAt = now;
+			}
 		}
 
 		//	GET: api/characters/{id}/vitals — hit points and conditions, read often by an open sheet to follow the encounters
