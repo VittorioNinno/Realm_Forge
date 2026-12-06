@@ -6,12 +6,45 @@ window.rfFx = (() => {
     const key = 'rf-fx';
     let canvas = null, ctx = null, parts = [], rings = [], bolts = [], running = false, last = 0, dpr = 1;
 
+    // Nothing chosen: full effects, unless the device asks for less (reduced motion) or is too slow for them (few
+    // cores or little memory, or frames measured slow once): then the reduced ones, so the site stays smooth
+    const autoKey = 'rf-fx-auto';
+    function weakDevice() {
+        try { if (localStorage.getItem(autoKey) === 'reduced') return true; } catch { }
+        const cores = navigator.hardwareConcurrency || 8;
+        const memory = navigator.deviceMemory || 8;
+        return cores <= 2 || memory <= 2;
+    }
+
     function level() {
-        let v = 'full';
-        try { v = localStorage.getItem(key) || 'full'; } catch { }
+        let chosen = null;
+        try { chosen = localStorage.getItem(key); } catch { }
+        let v = chosen || 'full';
         if (!['full', 'reduced', 'off'].includes(v)) v = 'full';
         if (v === 'full' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) v = 'reduced';
+        if (v === 'full' && !chosen && weakDevice()) v = 'reduced';
         return v;
+    }
+
+    // Once per browser, shortly after the first load: two seconds of frames. Slow ones (under ~40 per second while
+    // nothing heavy runs) switch the default to the reduced effects
+    function measureOnce() {
+        try { if (localStorage.getItem(autoKey)) return; } catch { return; }
+        if (document.hidden) return;
+        const times = [];
+        let last = 0;
+        const frame = (t) => {
+            if (last) times.push(t - last);
+            last = t;
+            if (times.length < 120 && !document.hidden) { requestAnimationFrame(frame); return; }
+            if (times.length < 60) return;
+            times.sort((a, b) => a - b);
+            const median = times[Math.floor(times.length / 2)];
+            const slow = median > 25;
+            try { localStorage.setItem(autoKey, slow ? 'reduced' : 'full'); } catch { }
+            if (slow) window.rfFx.applyLevel();
+        };
+        setTimeout(() => requestAnimationFrame(frame), 4000);
     }
 
     function particles() { return level() === 'full'; }
@@ -349,6 +382,8 @@ window.rfFx = (() => {
             setTimeout(() => el.classList.remove('rf-page-in'), 450);
         },
 
+        measureOnce,
+
         // The level on the page: "off" also stops the flashes of the tokens and the dice
         applyLevel() {
             const v = level();
@@ -359,3 +394,5 @@ window.rfFx = (() => {
     };
 })();
 window.rfFx.applyLevel();
+window.rfFx.measureOnce && window.rfFx.measureOnce();
+document.addEventListener('visibilitychange', () => document.documentElement.classList.toggle('rf-hidden', document.hidden));
