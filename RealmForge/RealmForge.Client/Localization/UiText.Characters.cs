@@ -1223,6 +1223,13 @@ namespace RealmForge.Client.Localization
 		public static string BookFreeCorrection(LanguageCode lang) => T(lang, "Correzione libera (d'accordo col master)", "Free correction (with the game master)");
 		public static string BookPrepared(LanguageCode lang) => T(lang, "Preparati", "Prepared");
 		public static string BookSpellbook(LanguageCode lang) => T(lang, "Libro", "Spellbook");
+		public static string PdfSpellbook(LanguageCode lang) => T(lang, "Libro degli incantesimi", "Spellbook");
+		public static string PdfSpellbookLegend(LanguageCode lang) => T(lang, "* = preparato", "* = prepared");
+		public static string PdfWeaponMasteries(LanguageCode lang) => T(lang, "Padronanze nelle armi", "Weapon Mastery");
+		public static string PdfFreeCast(LanguageCode lang) => T(lang, "senza slot, riposo lungo", "no slot, long rest");
+		public static string BtnDownloadPdfRested(LanguageCode lang) => T(lang, "PDF a riposo completo: PF, slot, dadi vita e risorse pieni, da spuntare a mano", "PDF after a long rest: hit points, slots, hit dice and resources full, to tick by hand");
+		public static string PdfSkillProficient(LanguageCode lang) => T(lang, "Competenza", "Proficient");
+		public static string PdfSkillExpertise(LanguageCode lang) => T(lang, "Maestria", "Expertise");
 		public static string BookFreeLeft(int count, LanguageCode lang) => T(lang, $"Incantesimi gratis da scrivere: {count}", $"Free spells to write: {count}");
 		public static string BookCopyCost(int gold, LanguageCode lang) => T(lang, $"copie: {gold} mo", $"copies: {gold} gp");
 		public static string BookLearned(LanguageCode lang) => T(lang, "nel libro", "in the book");
