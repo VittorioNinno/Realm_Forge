@@ -33,7 +33,7 @@ namespace RealmForge.Client.Pages
 		[SupplyParameterFromQuery(Name = "back")]
 		public string? BackQuery { get; set; }
 
-		public string? Back => ReturnPath.Safe(BackQuery);
+		public string? ReturnTo => ReturnPath.Safe(BackQuery);
 
 		[Inject] public LanguageStateService LanguageState { get; set; } = default!;
 		[Inject] public CharacterDataService Characters { get; set; } = default!;
@@ -823,7 +823,7 @@ namespace RealmForge.Client.Pages
 			if (saved is not null)
 			{
 				await ClearDraftAsync();
-				Navigation.NavigateTo(Back ?? $"characters/{saved.Id}");
+				Navigation.NavigateTo(ReturnTo ?? $"characters/{saved.Id}");
 				return;
 			}
 
