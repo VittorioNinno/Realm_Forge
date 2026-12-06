@@ -1626,6 +1626,10 @@ namespace RealmForge.Api.Controllers
 			var characterIds = map.Tokens.Where(t => t.CharacterId is not null).Select(t => t.CharacterId!.Value).Distinct().ToList();
 			var characters = await _context.Characters.AsNoTracking()
 				.Where(c => characterIds.Contains(c.Id)).Select(c => new { c.Id, c.OwnerId, c.Sheet, c.MaxHitPoints, c.Darkvision }).ToListAsync();
+			//	When each sheet and statblock last changed: the tables read again what changed
+			var sheetIds = map.Tokens.Select(t => t.CharacterId ?? t.SheetCharacterId).OfType<Guid>().Distinct().ToList();
+			var sheetStamps = await _context.Characters.AsNoTracking().Where(c => sheetIds.Contains(c.Id))
+				.Select(c => new { c.Id, c.UpdatedAt }).ToDictionaryAsync(c => c.Id, c => c.UpdatedAt);
 			//	The table screen counts the whole party's characters as its own
 			var party = global::RealmForge.Api.Campaigns.TableScreen.Party;
 			var mine = characters.Where(c => c.OwnerId == UserId || party?.Contains(c.OwnerId) == true).Select(c => c.Id).ToHashSet();
@@ -1633,7 +1637,7 @@ namespace RealmForge.Api.Controllers
 			var sheetConditions = sheets.ToDictionary(s => s.Key, s => EncounterSheetSync.ConditionsOf(s.Value.Sheet));
 			var monsterIds = map.Tokens.Where(t => t.MonsterId is not null).Select(t => t.MonsterId!.Value).Distinct().ToList();
 			var creatures = await _context.Monsters.AsNoTracking().Where(m => monsterIds.Contains(m.Id))
-				.Select(m => new { m.Id, m.Size, m.Type }).ToDictionaryAsync(m => m.Id);
+				.Select(m => new { m.Id, m.Size, m.Type, m.UpdatedAt }).ToDictionaryAsync(m => m.Id);
 			var links = runs ? await LinksOfAsync(map) : new();
 			var listed = map.Tokens
 				.Where(t => runs || !t.Hidden)
@@ -1645,7 +1649,11 @@ namespace RealmForge.Api.Controllers
 					var dto = ToDto(t, MapRules.CanMove(role, controls, map.Shown, t.Hidden) && (runs || t.Layer == TokenLayer.Tokens)) with { Controlled = controls };
 					if (t.MonsterId is { } monsterId && creatures.TryGetValue(monsterId, out var creature))
 					{
-						dto = dto with { CreatureSize = creature.Size, CreatureType = creature.Type };
+						dto = dto with { CreatureSize = creature.Size, CreatureType = creature.Type, SheetStamp = creature.UpdatedAt.ToUnixTimeMilliseconds() };
+					}
+					if ((t.CharacterId ?? t.SheetCharacterId) is { } stampedSheet && sheetStamps.TryGetValue(stampedSheet, out var sheetStamp))
+					{
+						dto = dto with { SheetStamp = sheetStamp.ToUnixTimeMilliseconds() };
 					}
 					//	The masters and whoever controls it know its numbers (the others too when a master shows them); the
 					//	others how hurt it looks

@@ -2413,6 +2413,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<int>("Type")
                         .HasColumnType("integer");
 
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<Guid?>("VariantOfId")
                         .HasColumnType("uuid");
 

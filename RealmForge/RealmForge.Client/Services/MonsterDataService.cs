@@ -51,6 +51,9 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		//	A statblock changed elsewhere (seen by a table): the lists are read again
+		public void ForgetLists() => _lists.Clear();
+
 		public async Task<MonsterDetailDto?> GetMonsterAsync(Guid id, LanguageCode language)
 		{
 			try
