@@ -263,7 +263,7 @@ public static partial class CharacterTextRules
 	public static List<ContextOption> FeatureOptions(string? englishText, string? localizedText)
 	{
 		var english = OptionParagraphs(englishText);
-		var marker = (englishText ?? string.Empty).IndexOf("Invocation Options", StringComparison.OrdinalIgnoreCase);
+		var marker = (englishText ?? string.Empty).LastIndexOf("Invocation Options", StringComparison.OrdinalIgnoreCase);
 		if (marker >= 0)
 		{
 			english = english.Where(p => p.Position > marker).ToList();
