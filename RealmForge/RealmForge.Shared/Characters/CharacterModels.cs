@@ -96,6 +96,8 @@ public sealed class CharacterClassBuild
 
 	//	Starting class: tools picked for its tool proficiency ("Three Musical Instruments of your choice")
 	public List<Guid> Tools { get; set; } = new();
+	//	Warlock: the Eldritch Invocations known (keys of ContextClass.Invocations; a repeatable one may appear twice)
+	public List<string> Invocations { get; set; } = new();
 }
 
 ///	<summary>

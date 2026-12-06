@@ -1337,6 +1337,17 @@
             }
         }
 
+        @if (c.Invocations.Count > 0)
+        {
+            <section class="rf-card2" data-test="sheet-invocations">
+                <div class="rf-card2-head"><span>@UiText.SheetInvocations(Lang)</span></div>
+                @foreach (var invocation in c.Invocations)
+                {
+                    <FeatureBlock Title="@invocation.Name" Text="@invocation.Text" Ruleset="Ruleset" />
+                }
+            </section>
+        }
+
         @if (backgroundDetail is not null && !string.IsNullOrWhiteSpace(backgroundDetail.FeatureName))
         {
             <section class="rf-card2">

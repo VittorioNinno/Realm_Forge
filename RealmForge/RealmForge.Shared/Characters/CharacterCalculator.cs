@@ -56,6 +56,8 @@ public static class IssueCodes
 	public const string Module = "module";
 	public const string Tools = "tools";
 	public const string ToolsMissing = "tools-missing";
+	public const string Invocations = "invocations";
+	public const string InvocationsMissing = "invocations-missing";
 }
 
 ///	<summary>
@@ -265,6 +267,7 @@ public static class CharacterCalculator
 		ComputeTools(build, result, context, background);
 		ComputeSpells(input, result, context, subspecies);
 		ComputeClassOptions(input, result, context);
+		ComputeInvocations(result);
 		ComputeDefenses(input, result, context, species);
 
 		if (checkEquipment)
@@ -1688,6 +1691,44 @@ public static class CharacterCalculator
 			else if (info.Build.Tools.Count > 0)
 			{
 				result.ErrorIn(IssueAreas.Class, IssueCodes.Tools);
+			}
+		}
+	}
+
+	// ===== Eldritch Invocations =====
+
+	///	<summary>
+	///	The invocations of each class that has them: as many as the Invocations column of its table allows at its level,
+	///	each known in the class and of a level reached, the same one twice only when it is repeatable.
+	///	</summary>
+	private static void ComputeInvocations(ComputedCharacter result)
+	{
+		foreach (var info in result.Classes)
+		{
+			var options = info.Class.Invocations ?? new List<ContextOption>();
+			var chosen = info.Build.Invocations;
+			if (options.Count == 0)
+			{
+				if (chosen.Count > 0)
+				{
+					result.Error(IssueCodes.Invocations, info.Class.Name);
+				}
+				continue;
+			}
+
+			var allowed = CharacterMath.TableValue(info.Class.ProgressionTable, info.Level, h => h.Contains("invocation") || h.Contains("suppliche"));
+			var picked = chosen.Select(k => options.FirstOrDefault(o => o.Key == k)).ToList();
+			if (chosen.Count > allowed || picked.Any(o => o is null || o.Level > info.Level)
+				|| picked.OfType<ContextOption>().GroupBy(o => o.Key).Any(g => g.Count() > 1 && !g.First().Repeatable))
+			{
+				result.Error(IssueCodes.Invocations, info.Class.Name);
+				continue;
+			}
+
+			result.Invocations.AddRange(picked.OfType<ContextOption>());
+			if (chosen.Count < allowed)
+			{
+				result.Todo(IssueCodes.InvocationsMissing, info.Class.Name, allowed - chosen.Count);
 			}
 		}
 	}

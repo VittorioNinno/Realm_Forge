@@ -36,7 +36,14 @@ public sealed record ContextClass(
 	List<ContextSubclass> Subclasses,
 	ContextLoadout Equipment,
 	List<RuleEffect>? Effects = null,
-	ContextTools? Tools = null);
+	ContextTools? Tools = null,
+	List<ContextOption>? Invocations = null);
+
+///	<summary>
+///	An option of a class feature the player picks by name, such as an Eldritch Invocation: a key from the English name,
+///	the name and text in the reader's language, the class level it needs and whether it may be taken more than once.
+///	</summary>
+public sealed record ContextOption(string Key, string Name, int Level, bool Repeatable, string Text);
 
 public sealed record ContextSubclass(Guid Id, string Name, string? Key, CasterProgression CasterProgression, AbilityScore? SpellcastingAbility, List<RuleEffect>? Effects = null);
 

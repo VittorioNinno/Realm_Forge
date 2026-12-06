@@ -206,6 +206,28 @@ namespace RealmForge.Shared.Rules
 			return new SpellAllowance(cantrips, spells, maxLevel);
 		}
 
+		///	<summary>
+		///	The number in the column of the class table whose (lowercase) header matches, at a class level; 0 when the
+		///	column or the level is missing or the cell holds a dash.
+		///	</summary>
+		public static int TableValue(string? progressionTable, int level, Func<string, bool> header)
+		{
+			var rows = (progressionTable ?? string.Empty).Replace("\r", string.Empty).Split('\n')
+				.Select(l => l.Trim())
+				.Where(l => l.StartsWith('|'))
+				.Select(l => l.Trim('|').Split('|').Select(c => c.Trim()).ToArray())
+				.Where(r => !r.All(c => c.Length == 0 || c.All(ch => ch == '-' || ch == ':')))
+				.ToList();
+			if (rows.Count < 2)
+			{
+				return 0;
+			}
+
+			var column = Array.FindIndex(rows[0], h => header(h.ToLowerInvariant()));
+			var row = rows.Skip(1).FirstOrDefault(r => LeadingNumber(r[0]) == level);
+			return column >= 0 && row is not null && column < row.Length ? LeadingNumber(row[column]) ?? 0 : 0;
+		}
+
 		private static int? LeadingNumber(string text)
 		{
 			var m = Number().Match(text);
