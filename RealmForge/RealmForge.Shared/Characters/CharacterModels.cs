@@ -35,6 +35,9 @@ public sealed class CharacterBuild
 
 	public List<string> Languages { get; set; } = new();
 
+	//	Tools picked for the background's tool proficiency ("One kind of Gaming Set of your choice"), compendium ids
+	public List<Guid> BackgroundTools { get; set; } = new();
+
 	//	First entry: the starting class. Levels[0] is character level 1
 	public List<CharacterClassBuild> Classes { get; set; } = new();
 	public List<CharacterLevelBuild> Levels { get; set; } = new();
@@ -90,6 +93,9 @@ public sealed class CharacterClassBuild
 	public string? SubclassOption { get; set; }
 
 	public List<Guid> WeaponMasteries { get; set; } = new();
+
+	//	Starting class: tools picked for its tool proficiency ("Three Musical Instruments of your choice")
+	public List<Guid> Tools { get; set; } = new();
 }
 
 ///	<summary>

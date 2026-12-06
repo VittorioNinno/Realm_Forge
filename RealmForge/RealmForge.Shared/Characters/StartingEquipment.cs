@@ -7,7 +7,7 @@ namespace RealmForge.Shared.Characters;
 ///	weapons ready), the items picked for the generic lines, free entries and the coins in the purse. The wizard uses it
 ///	for the preview, the API when the character is created, so both show the same Armor Class and attacks.
 ///	</summary>
-public static class StartingEquipment
+public static partial class StartingEquipment
 {
 	public static (List<InventoryItem> Items, CoinPurse Coins) Build(CharacterBuild build, CharacterContextDto context, Guid backgroundId)
 	{
@@ -52,7 +52,19 @@ public static class StartingEquipment
 				}
 			}
 
-			if (entry.Pick is not null)
+			//	The tool picked for the proficiency of the same background or class; the text when none is picked yet
+			var tools = entry.Pick?.Kind == LoadoutPickKind.ChosenTool
+				? (slot.StartsWith("background/", StringComparison.Ordinal) ? build.BackgroundTools : build.Classes.FirstOrDefault()?.Tools ?? new List<Guid>())
+					.Where(items.ContainsKey).Take(Math.Max(1, entry.Pick.Count)).ToList()
+				: null;
+			if (tools is { Count: > 0 })
+			{
+				foreach (var toolId in tools)
+				{
+					Add(toolId, null, 1);
+				}
+			}
+			else if (entry.Pick is not null && (entry.Pick.Kind != LoadoutPickKind.ChosenTool || picks.ContainsKey(slot)))
 			{
 				foreach (var pickId in (picks.GetValueOrDefault(slot) ?? new List<Guid>()).Where(items.ContainsKey))
 				{
@@ -63,7 +75,7 @@ public static class StartingEquipment
 			{
 				Add(entry.EquipmentId, null, entry.Quantity);
 			}
-			else if (entry.CoinAmount is null && !string.IsNullOrWhiteSpace(entry.Label))
+			else if (entry.CoinAmount is null && !string.IsNullOrWhiteSpace(entry.Label) && (entry.Pick is null || tools is not null))
 			{
 				Add(null, entry.Label, entry.Quantity);
 			}
@@ -72,6 +84,40 @@ public static class StartingEquipment
 		Equip(inventory, items, build.EquippedItems);
 		return (inventory, coins);
 	}
+
+	///	<summary>
+	///	Characters made before tools could be picked keep the starting line as text ("Gaming Set (the one chosen
+	///	above)"): once the tools are picked, each such line becomes the tool (the class's for the monk's "chosen for the
+	///	tool proficiency", the background's otherwise). True when the inventory changed.
+	///	</summary>
+	public static bool ReplaceChosenToolLines(List<InventoryItem> inventory, CharacterBuild build, IReadOnlyDictionary<Guid, ContextItem> items)
+	{
+		var changed = false;
+		foreach (var line in inventory.Where(i => i.EquipmentId is null && i.Name is { } n && ChosenLine().IsMatch(n)).ToList())
+		{
+			var forClass = ProficiencyLine().IsMatch(line.Name!);
+			var tools = (forClass ? build.Classes.FirstOrDefault()?.Tools ?? new List<Guid>() : build.BackgroundTools).Where(items.ContainsKey).ToList();
+			if (tools.Count == 0)
+			{
+				continue;
+			}
+
+			var index = inventory.IndexOf(line);
+			inventory.RemoveAt(index);
+			foreach (var id in tools.Take(1).Where(id => inventory.All(i => i.EquipmentId != id)))
+			{
+				inventory.Insert(index, new InventoryItem { EquipmentId = id, Quantity = 1, Notes = line.Notes });
+			}
+			changed = true;
+		}
+		return changed;
+	}
+
+	[System.Text.RegularExpressions.GeneratedRegex(@"chosen\s+above|chosen\s+for\s+the\s+tool\s+proficiency|scelt[oaie]\s+sopra|scelt[oaie]\s+per\s+la\s+competenza", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+	private static partial System.Text.RegularExpressions.Regex ChosenLine();
+
+	[System.Text.RegularExpressions.GeneratedRegex(@"tool\s+proficiency|competenza", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+	private static partial System.Text.RegularExpressions.Regex ProficiencyLine();
 
 	///	<summary>
 	///	What is worn and held: the items chosen, in order, as long as they fit (one body armour, one shield, two hands);

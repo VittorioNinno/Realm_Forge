@@ -698,6 +698,7 @@ jobs:
           imp_bad=$(code -X POST "$api/api/characters/import/pdf" -H "Authorization: Bearer $A" -F "file=@.github/workflows/build.yml;type=application/pdf")
           imp_anon=$(code -X POST "$api/api/characters/import/pdf" -F "file=@.github/fixtures/ddb-sheet-test.pdf;type=application/pdf")
           ctx_it=$(get "$api/api/characters/context?ruleset=1&lang=2" | jq -r '[.classes[] | select(.key == "fighter") | .equipment.rows[] | [.options[].letter] | join("")] | join(" ")')
+          ctx_tools=$(echo "$ctx" | jq -r '[(.backgrounds[] | select(.key == "soldier") | "\(.tools.count)/\(.tools.categories | join(","))/\([.equipment.kits[0].items[] | select(.pick.kind == 6)] | length)"), (.classes[] | select(.key == "bard") | "\(.tools.count)")] | join(" ")')
           wizard=$(echo "$ctx" | jq -r '.classes[] | select(.key == "wizard") | .id')
           fighter=$(echo "$ctx" | jq -r '.classes[] | select(.key == "fighter") | .id')
           barbarian=$(echo "$ctx" | jq -r '.classes[] | select(.key == "barbarian") | .id')
@@ -1147,6 +1148,7 @@ jobs:
           chfail=0
           chcheck() { if [ "$2" != "$3" ]; then echo "::error title=characters::$1: got '$2', expected '$3'"; chfail=1; fi; }
           chcheck "2014 fighter rows (letters from the English text)" "$ctx_it" "ab ab ab ab"
+          chcheck "tool choices (soldier gaming set linked to its equipment, bard instruments)" "$ctx_tools" "1/2/1 3"
           chcheck "anonymous list" "$ch_anon" "401"
           chcheck "PDF import (D&D Beyond)" "$imp_made" '{"ruleset":2,"name":"Test Wizard","wizard":true,"levels":3,"evoker":"evoker","lineage":"high-elf","initiate":2,"languages":["common-sign-language","elvish"],"gp":164,"items":5,"free":["Lucky Pebble"],"left":["Made Up Spell"],"check":["abilities","spells"]}'
           chcheck "PDF import: not a PDF, not signed in" "$imp_bad|$imp_anon" "400|401"

@@ -565,6 +565,7 @@ namespace RealmForge.Client.Pages
 				Build.BonusChoices.Clear();
 			}
 			Build.BackgroundEquipment = null;
+			Build.BackgroundTools.Clear();
 			Build.EquipmentPicks.RemoveAll(p => p.Slot.StartsWith("background/"));
 			FixBackground();
 			await UpdateAsync();
@@ -720,6 +721,12 @@ namespace RealmForge.Client.Pages
 
 			//	Scores are needed by the later steps: the ability step must have all six
 			var issues = Computed.Issues.Where(i => i.Area == area).ToList();
+
+			//	A character made before tools could be picked levels up all the same (the edit asks for them)
+			if (Mode == WizardMode.LevelUp)
+			{
+				issues.RemoveAll(i => i.Code == IssueCodes.ToolsMissing);
+			}
 
 			if (step == WizardStep.Class && (!Reached(WizardStep.Background) || !Reached(WizardStep.Species)) && StartingClassSkillsFine())
 			{

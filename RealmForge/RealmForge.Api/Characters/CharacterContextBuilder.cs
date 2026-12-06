@@ -88,6 +88,7 @@ namespace RealmForge.Api.Characters
 				var en = c.Translations.Localize(LanguageCode.En);
 				var local = c.Translations.Localize(lang);
 				var key = c.IsOfficialSRD ? BaseClassKeys.Of(c.Id, ruleset) : null;
+				var tools = CharacterTextRules.Tools(en?.ToolProficiencies, local?.ToolProficiencies);
 				return new ContextClass(
 					c.Id, local?.Name ?? string.Empty, key, c.HitDie, c.PrimaryAbilities, c.SavingThrows, c.SkillChoiceCount, c.SkillOptions,
 					c.CasterProgression, c.SpellcastingAbility, BaseClassKeys.SpellList(key), c.SubclassLevel, en?.ProgressionTable,
@@ -95,8 +96,9 @@ namespace RealmForge.Api.Characters
 						.Select(s => new ContextSubclass(s.Id, s.Translations.Localize(lang)?.Name ?? string.Empty, Key(s.Id, s.IsOfficialSRD), s.CasterProgression, s.SpellcastingAbility, FeatureEffects(s.Id)))
 						.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
 						.ToList(),
-					CharacterTextRules.Loadout(en?.StartingEquipment, local?.StartingEquipment, false, null, lang, matcher.Find),
-					FeatureEffects(c.Id));
+					CharacterTextRules.LinkTools(CharacterTextRules.Loadout(en?.StartingEquipment, local?.StartingEquipment, false, null, lang, matcher.Find), tools),
+					FeatureEffects(c.Id),
+					tools);
 			}).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
 			var contextSpecies = species.Select(s => new ContextSpecies(
@@ -112,10 +114,12 @@ namespace RealmForge.Api.Characters
 			{
 				var en = b.Translations.Localize(LanguageCode.En);
 				var local = b.Translations.Localize(lang);
+				var tools = CharacterTextRules.Tools(en?.ToolProficiencies, local?.ToolProficiencies);
 				return new ContextBackground(
 					b.Id, local?.Name ?? string.Empty, Key(b.Id, b.IsOfficialSRD), b.AbilityOptions, b.SkillProficiencies, b.OriginFeatId,
 					CharacterTextRules.LanguageChoices(en?.Languages),
-					CharacterTextRules.Loadout(en?.Equipment, local?.Equipment, true, b.EquipmentGoldAlternative, lang, matcher.Find));
+					CharacterTextRules.LinkTools(CharacterTextRules.Loadout(en?.Equipment, local?.Equipment, true, b.EquipmentGoldAlternative, lang, matcher.Find), tools),
+					tools);
 			}).OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
 			var contextFeats = feats.Select(f =>

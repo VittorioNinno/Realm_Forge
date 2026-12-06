@@ -3,7 +3,11 @@
     @foreach (var (slot, item) in CharacterCalculator.ChosenOptions(Prefix, Loadout, Choice))
     {
         <li class="@(item.CoinAmount is not null && item.EquipmentId is null && item.Pick is null ? "rf-loadout-coins" : null)">
-            @if (item.Pick is { } pick)
+            @if (item.Pick is { Kind: LoadoutPickKind.ChosenTool })
+            {
+                <span class="rf-loadout-name">@ChosenToolLabel(slot, item)</span>
+            }
+            else if (item.Pick is { } pick)
             {
                 <div class="w-100">
                     <div class="rf-loadout-name mb-2">@UiText.PickLabel(pick.Kind, pick.MeleeOnly, Lang)@(pick.Count > 1 ? $" ×{pick.Count}" : null)</div>
@@ -33,6 +37,14 @@
     [Parameter, EditorRequired] public string Prefix { get; set; } = string.Empty;
     [Parameter, EditorRequired] public ContextLoadout Loadout { get; set; } = ContextLoadout.Empty;
     [Parameter, EditorRequired] public IReadOnlyList<string> Choice { get; set; } = Array.Empty<string>();
+
+    //	The tool picked for the proficiency (background or class step), the text until then
+    private string ChosenToolLabel(string slot, ContextLoadoutItem item)
+    {
+        var tools = slot.StartsWith("background/", StringComparison.Ordinal) ? Build.BackgroundTools : W.StartingClassBuild?.Tools ?? new List<Guid>();
+        var names = tools.Select(id => Context.Items.FirstOrDefault(i => i.Id == id)?.Name).OfType<string>().ToList();
+        return names.Count > 0 ? string.Join(", ", names) : item.Label;
+    }
 
     private Guid? Picked(string slot, int number)
     {
