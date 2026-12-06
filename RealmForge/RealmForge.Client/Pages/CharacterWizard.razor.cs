@@ -29,6 +29,12 @@ namespace RealmForge.Client.Pages
 		[SupplyParameterFromQuery(Name = "levelup")]
 		public bool LevelUpQuery { get; set; }
 
+		//	Where the editing was started from (a campaign's characters): saved, the wizard goes back there
+		[SupplyParameterFromQuery(Name = "back")]
+		public string? BackQuery { get; set; }
+
+		public string? ReturnTo => ReturnPath.Safe(BackQuery);
+
 		[Inject] public LanguageStateService LanguageState { get; set; } = default!;
 		[Inject] public CharacterDataService Characters { get; set; } = default!;
 		[Inject] public SpeciesDataService SpeciesService { get; set; } = default!;
@@ -817,7 +823,7 @@ namespace RealmForge.Client.Pages
 			if (saved is not null)
 			{
 				await ClearDraftAsync();
-				Navigation.NavigateTo($"characters/{saved.Id}");
+				Navigation.NavigateTo(ReturnTo ?? $"characters/{saved.Id}");
 				return;
 			}
 

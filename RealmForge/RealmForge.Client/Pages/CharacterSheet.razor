@@ -11,7 +11,7 @@
 <PageTitle>RealmForge - @(character?.Name ?? UiText.NavCharacters(Lang))</PageTitle>
 
 <div class="py-4">
-    <a href="characters" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.BtnBackToCharacters(Lang)</a>
+    <a href="@(Back ?? "characters")" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);" data-test="sheet-back"><Icon Name="left" /> @(Back is null ? UiText.BtnBackToCharacters(Lang) : UiText.BtnBackToCampaign(Lang))</a>
 
     @if (loading)
     {
@@ -66,7 +66,7 @@
                     {
                         <button type="button" class="rf-tool-btn" @onclick="ReloadAsync" data-test="sheet-reload"><Icon Name="refresh" /> @UiText.BtnRefresh(Lang)</button>
                     }
-                    <a class="rf-tool-btn" href="@($"characters/{character.Id}/edit")" title="@UiText.BtnEditCharacter(Lang)" data-test="sheet-edit"><Icon Name="edit" /><span>@UiText.BtnEditShort(Lang)</span></a>
+                    <a class="rf-tool-btn" href="@ReturnPath.With($"characters/{character.Id}/edit", Back)" title="@UiText.BtnEditCharacter(Lang)" data-test="sheet-edit"><Icon Name="edit" /><span>@UiText.BtnEditShort(Lang)</span></a>
                     <button type="button" class="rf-tool-btn" @onclick="DownloadPdfAsync" title="@UiText.BtnDownloadPdf(Lang)" data-test="sheet-pdf"><Icon Name="download" /><span>PDF</span></button>
                     <button type="button" class="rf-tool-btn" @onclick="DownloadJsonAsync" title="@UiText.BtnDownloadJson(Lang)" data-test="sheet-json"><Icon Name="download" /><span>JSON</span></button>
                     @if (transferError is not null)
@@ -116,7 +116,7 @@
                                 </button>
                                 @if (c.Level < 20 && !ReadOnly)
                                 {
-                                    <a class="rf-hero-pill @(ReadyToLevelUp ? "ready rf-pulse" : null)" href="@($"characters/{character.Id}/edit?levelup=true")" data-test="sheet-levelup">
+                                    <a class="rf-hero-pill @(ReadyToLevelUp ? "ready rf-pulse" : null)" href="@ReturnPath.With($"characters/{character.Id}/edit?levelup=true", Back)" data-test="sheet-levelup">
                                         <Icon Name="up" /><span>@UiText.BtnLevelUp(Lang)</span>
                                     </a>
                                 }
@@ -218,7 +218,7 @@
                 <div class="rf-sheet-todo" data-test="sheet-todo">
                     <span class="fw-bold">@UiText.SheetTodoBanner(Lang)</span>
                     @string.Join(" · ", c.Issues.Select(i => UiText.Issue(i, Ruleset, Lang)).Distinct().Take(6))
-                    <a href="@($"characters/{character.Id}/edit")" class="ms-2">@UiText.BtnEditCharacter(Lang)</a>
+                    <a href="@ReturnPath.With($"characters/{character.Id}/edit", Back)" class="ms-2">@UiText.BtnEditCharacter(Lang)</a>
                 </div>
             }
 

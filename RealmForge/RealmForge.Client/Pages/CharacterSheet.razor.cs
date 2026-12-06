@@ -35,6 +35,12 @@ namespace RealmForge.Client.Pages
 	{
 		[Parameter] public Guid Id { get; set; }
 
+		//	Opened from a campaign (?back=campaigns/…): the way back and the editing go back there
+		[SupplyParameterFromQuery(Name = "back")]
+		public string? BackQuery { get; set; }
+
+		private string? Back => ReturnPath.Safe(BackQuery);
+
 		[Inject] private CharacterDataService Characters { get; set; } = default!;
 		[Inject] private LanguageStateService LanguageState { get; set; } = default!;
 		[Inject] private GlossaryService Glossary { get; set; } = default!;
