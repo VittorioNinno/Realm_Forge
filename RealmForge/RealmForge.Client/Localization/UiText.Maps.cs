@@ -65,7 +65,10 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "Segnalino", "Marker")
 		};
 		public static string TokenArmorClass(int value, LanguageCode lang) => T(lang, $"CA {value}", $"AC {value}");
-		public static string TokenHitPoints(int current, int max, LanguageCode lang) => T(lang, $"PF {current}/{max}", $"HP {current}/{max}");
+		public static string TokenHitPoints(int current, int max, LanguageCode lang, int temp = 0) => T(lang, $"PF {current}/{max}", $"HP {current}/{max}") + TempHp(temp);
+
+		//	Temporary hit points after the hit points: "12/15 +3" (nothing without them)
+		public static string TempHp(int temp) => temp > 0 ? $" +{temp}" : string.Empty;
 		public static string TokenHitPointsMax(int max, LanguageCode lang) => T(lang, $"PF {max}", $"HP {max}");
 		public static string TokenLevel(int level, string classLine, LanguageCode lang) => T(lang, $"Liv. {level} · {classLine}", $"Lv. {level} · {classLine}");
 		public static string TokenOpenSheet(LanguageCode lang) => T(lang, "Apri la scheda", "Open the sheet");
@@ -162,6 +165,23 @@ namespace RealmForge.Client.Localization
 		public static string VttTurnFree(LanguageCode lang) => T(lang, "disponibile", "available");
 		public static string VttTurnUsed(LanguageCode lang) => T(lang, "usata", "used");
 		public static string VttTurnAttacks(int made, int most, LanguageCode lang) => T(lang, $"attacchi {made}/{most}", $"attacks {made}/{most}");
+		//	The standard actions of the rules, by their glossary key (both editions)
+		public static string VttStandardAction(string key, LanguageCode lang) => key switch
+		{
+			"dash" => T(lang, "Scatto", "Dash"),
+			"disengage" => T(lang, "Disimpegno", "Disengage"),
+			"dodge" => T(lang, "Schivata", "Dodge"),
+			"help" => T(lang, "Aiuto", "Help"),
+			"hide" => T(lang, "Nascondersi", "Hide"),
+			"influence" => T(lang, "Influenzare", "Influence"),
+			"ready" => T(lang, "Preparare", "Ready"),
+			"search" => T(lang, "Cercare", "Search"),
+			"study" => T(lang, "Studiare", "Study"),
+			"utilize" => T(lang, "Utilizzare", "Utilize"),
+			"use-an-object" => T(lang, "Usare un oggetto", "Use an Object"),
+			_ => key
+		};
+		public static string VttOpportunityAttack(LanguageCode lang) => T(lang, "Attacco di opportunità", "Opportunity Attack");
 		public static string VttTurnKind(string kind, LanguageCode lang) => kind switch
 		{
 			"dash" => T(lang, "Scatto", "Dash"),

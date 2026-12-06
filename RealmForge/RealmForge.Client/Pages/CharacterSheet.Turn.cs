@@ -237,35 +237,11 @@ namespace RealmForge.Client.Pages
 		private int? FeatureUsesLeft(TurnFeature feature) =>
 			feature.ResourceKey is { } key && ClassResources.FirstOrDefault(r => r.Key == key) is { } resource ? ResourceLeft(resource) : null;
 
-		//	Unarmed Strike: Strength (Monk: the better of Strength and Dexterity with the Martial Arts die), always proficient
-		private (int Bonus, string Damage) UnarmedStrike(ComputedCharacter c)
-		{
-			var str = c.Modifier(AbilityScore.Strength);
-			var monk = c.ClassLevel("monk");
-			if (monk > 0)
-			{
-				var mod = Math.Max(str, c.Modifier(AbilityScore.Dexterity));
-				var die = Ruleset == RulesetVersion.Dnd5e_2024
-					? (monk >= 17 ? 12 : monk >= 11 ? 10 : monk >= 5 ? 8 : 6)
-					: (monk >= 17 ? 10 : monk >= 11 ? 8 : monk >= 5 ? 6 : 4);
-				return (mod + c.ProficiencyBonus, $"1d{die}{(mod == 0 ? string.Empty : CharacterMath.FormatModifier(mod))}");
-			}
-			return (str + c.ProficiencyBonus, $"{Math.Max(0, 1 + str)}");
-		}
+		private static (int Bonus, string Damage) UnarmedStrike(ComputedCharacter c) => TurnActions.UnarmedStrike(c);
 
-		//	Two light weapons in hand: one more attack as a bonus action, without the positive ability modifier to damage
-		private List<AttackInfo> OffHandAttacks(ComputedCharacter c)
-		{
-			var light = c.Attacks.Where(a => a.InHand && a.Item.WeaponProperties.Contains(WeaponProperty.Light) && a.Item.WeaponRange != WeaponRange.Ranged).ToList();
-			return light.Count >= 2 ? light : new List<AttackInfo>();
-		}
+		private static List<AttackInfo> OffHandAttacks(ComputedCharacter c) => TurnActions.OffHandAttacks(c);
 
-		private static string OffHandDamage(AttackInfo attack)
-		{
-			var dice = attack.Item.DamageDice ?? attack.Damage;
-			var mod = attack.Damage.Length > dice.Length ? attack.Damage[dice.Length..] : string.Empty;
-			return mod.StartsWith('−') || mod.StartsWith('-') ? dice + mod : dice;
-		}
+		private static string OffHandDamage(AttackInfo attack) => TurnActions.OffHandDamage(attack);
 
 		// ===== Casting a spell =====
 

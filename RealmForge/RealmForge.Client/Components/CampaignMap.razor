@@ -956,7 +956,7 @@ else
         if (CharacterOf(t) is { } c)
         {
             var ch = c.Character;
-            return $"{UiText.TokenHitPoints(LifeHp(c), LifeMax(c), Lang)} · {UiText.TokenArmorClass(ch.ArmorClass, Lang)}";
+            return $"{UiText.TokenHitPoints(LifeHp(c), LifeMax(c), Lang, TempOf(t))} · {UiText.TokenArmorClass(ch.ArmorClass, Lang)}";
         }
         if (RunsTheTable && t.MonsterId is { } id && monsters.TryGetValue(id, out var m))
         {
@@ -1707,11 +1707,11 @@ else
                         }
                         else if (character is not null)
                         {
-                            <p class="small mb-0">@UiText.TokenHitPoints(character.Character.CurrentHitPoints, character.Character.MaxHitPoints, Lang)</p>
+                            <p class="small mb-0">@UiText.TokenHitPoints(LifeHp(character), LifeMax(character), Lang, TempOf(it))</p>
                         }
                         else if (it.Hp is { } shownHp && it.MaxHp is { } shownMax)
                         {
-                            <p class="small mb-0">@UiText.TokenHitPoints(shownHp, shownMax, Lang)</p>
+                            <p class="small mb-0">@UiText.TokenHitPoints(shownHp, shownMax, Lang, TempOf(it))</p>
                         }
                     </div>
                     break;
@@ -1983,6 +1983,11 @@ else
     private bool CanChangeHp(MapTokenDto t, CampaignCharacterDto? character) => t.PropType is null && (character is not null
         ? character.IsMine || (RunsTheTable && character.CanEdit) || t.Controlled
         : RunsTheTable || t.Controlled);
+
+    //	Temporary hit points of a token: a character's from its sheet (as the table last saw it), a creature's its own
+    private int TempOf(MapTokenDto t) => CharacterOf(t) is { } c
+        ? (charVitals.TryGetValue(c.Character.Id, out var v) ? v.TemporaryHitPoints : t.SheetTempHp ?? 0)
+        : t.TempHp ?? 0;
 
     private int LifeHp(CampaignCharacterDto c) => charVitals.TryGetValue(c.Character.Id, out var v) ? v.CurrentHitPoints ?? v.MaxHitPoints
         : hpAfterRest.TryGetValue(c.Character.Id, out var r) ? r.Now : c.Character.CurrentHitPoints;
@@ -2288,7 +2293,7 @@ else
         {
             var ch = character.Character;
             //	The hit points as the table last saw them (a hit, a heal, a rest), not those the page was opened with
-            return $"{UiText.TokenHitPoints(LifeHp(character), LifeMax(character), Lang)} · {UiText.TokenArmorClass(ch.ArmorClass, Lang)} · {UiText.TokenLevel(ch.Level, ch.ClassLine, Lang)}";
+            return $"{UiText.TokenHitPoints(LifeHp(character), LifeMax(character), Lang, TempOf(it))} · {UiText.TokenArmorClass(ch.ArmorClass, Lang)} · {UiText.TokenLevel(ch.Level, ch.ClassLine, Lang)}";
         }
         var parts = new List<string>();
         if (!RunsTheTable && it.CreatureType is { } creatureType)
@@ -2298,7 +2303,7 @@ else
         }
         if (it.Hp is { } hp && it.MaxHp is { } max && (RunsTheTable || it.Controlled || it.ShowHp))
         {
-            parts.Add(RunsTheTable ? $"{hp}/{max}" : UiText.TokenHitPoints(hp, max, Lang));
+            parts.Add(RunsTheTable ? $"{hp}/{max}{UiText.TempHp(TempOf(it))}" : UiText.TokenHitPoints(hp, max, Lang, TempOf(it)));
         }
         else if (RunsTheTable && it.Health is { } health)
         {
@@ -2491,11 +2496,11 @@ else
         if (CharacterOf(t) is { } c && c.Character.MaxHitPoints > 0)
         {
             var (current, top) = (LifeHp(c), LifeMax(c));
-            return new Life(Math.Clamp((double)current / Math.Max(1, top), 0, 1), $"{current}/{top}");
+            return new Life(Math.Clamp((double)current / Math.Max(1, top), 0, 1), $"{current}/{top}{UiText.TempHp(TempOf(t))}");
         }
         if (t.Hp is { } hp && t.MaxHp is { } max && max > 0)
         {
-            return new Life(Math.Clamp((double)hp / max, 0, 1), $"{hp}/{max}");
+            return new Life(Math.Clamp((double)hp / max, 0, 1), $"{hp}/{max}{UiText.TempHp(TempOf(t))}");
         }
         return t.Health is { } health
             ? new Life(health switch { CombatantHealth.Unharmed => 1, CombatantHealth.Wounded => .75, CombatantHealth.Bloodied => .4, _ => 0 }, UiText.HealthName(health, Lang))
@@ -5857,7 +5862,7 @@ else
         var (character, computed) = loaded.Value;
         var rolls = new List<TokenRoll> { new(UiText.RollInitiative(Lang), Bonus(computed.Initiative), D20(computed.Initiative), false) };
         var attacks = new List<SheetLine>();
-        foreach (var attack in computed.Attacks.Where(a => a.InHand).Take(4))
+        foreach (var attack in computed.Attacks.Where(a => a.InHand))
         {
             var hit = new TokenRoll(UiText.RollAttack(attack.Item.Name, Lang), Bonus(attack.AttackBonus), D20(attack.AttackBonus), false);
             var damage = attack.Damage.Replace(" ", string.Empty);
@@ -5872,6 +5877,16 @@ else
                 props.Contains(WeaponProperty.Thrown), attack.Item.NormalRange, attack.Item.LongRange);
             attacks.Add(new SheetLine(attack.Item.Name, $"{Bonus(attack.AttackBonus)} · {attack.Damage}", hit, hurt, attack.AttackBonus, hurt is null ? null : damage,
                 attack.DamageType is { } type ? EquipmentTerms.DamageTypeName(type, Lang).ToLowerInvariant() : null, reach, attack.InventoryId));
+        }
+        {
+            //	The Unarmed Strike, always there (a fixed damage is not a roll)
+            var (unarmedBonus, unarmedDamage) = TurnActions.UnarmedStrike(computed);
+            var name = UiText.UnarmedStrike(Lang);
+            var hit = new TokenRoll(UiText.RollAttack(name, Lang), Bonus(unarmedBonus), D20(unarmedBonus), false);
+            var hurt = System.Text.RegularExpressions.Regex.IsMatch(unarmedDamage, @"^\d*d\d+([+-]\d+)?$") ? new TokenRoll(UiText.RollDamage(name, Lang), unarmedDamage, unarmedDamage, false) : null;
+            rolls.Add(hit);
+            attacks.Add(new SheetLine(name, $"{Bonus(unarmedBonus)} · {unarmedDamage}", hit, hurt, unarmedBonus, hurt is null ? null : unarmedDamage,
+                EquipmentTerms.DamageTypeName(DamageType.Bludgeoning, Lang).ToLowerInvariant(), RealmForge.Shared.Campaigns.TableCombat.OfWeapon(false, false, false, null, null), null));
         }
         var abilities = new List<SheetAbility>();
         var saves = new List<SheetSave>();
@@ -5907,7 +5922,7 @@ else
                 new(string.Empty, (10 + computed.SkillBonus(Skill.Insight)).ToString(CultureInfo.InvariantCulture), UiText.VttPassiveInsight(Lang), false)
             },
             attacks, new List<SheetProse>(), $"characters/{id}",
-            TurnGroups(computed), CastingOf(computed, character.Sheet, contexts.GetValueOrDefault(id)), await FeatureGroupsAsync(character, computed));
+            await TurnGroupsAsync(computed, contexts.GetValueOrDefault(id)), CastingOf(computed, character.Sheet, contexts.GetValueOrDefault(id)), await FeatureGroupsAsync(character, computed));
         var left = Enumerable.Range(0, 9).Select(i => Math.Max(0, computed.SpellSlots[i] - (i < character.Sheet.SpentSlots.Count ? character.Sheet.SpentSlots[i] : 0))).ToArray();
         return new TokenStats(computed.Speed, rolls, sheet, new TokenSlots(left, Math.Max(0, computed.PactSlots - character.Sheet.SpentPactSlots), computed.PactSlotLevel),
             TurnActions.AttacksPerAction(computed), RealmForge.Shared.Characters.FeatureUses.For(computed, Lang),
@@ -5918,11 +5933,64 @@ else
                 computed.SkillBonus(Skill.Athletics), computed.SkillBonus(Skill.Acrobatics), computed.Ruleset != RulesetVersion.Dnd5e_2014));
     }
 
-    //	What the character does in a turn besides the standard actions: its features by action, bonus action, reaction
-    private List<SheetGroup> TurnGroups(RealmForge.Shared.Characters.ComputedCharacter c) =>
-        TurnActions.Features(c, Lang).GroupBy(f => f.Slot).OrderBy(g => g.Key)
-            .Select(g => new SheetGroup(UiText.VttTurnSlot((int)g.Key, Lang), g.Select(f => new SheetEntry(f.Name, f.Note ?? string.Empty)).ToList()))
-            .ToList();
+    //	Everything the character can do in a turn, as the full sheet lists it: by action (its features and the standard
+    //	actions), bonus action (the second light weapon, features, spells), reaction (the attack of opportunity, features,
+    //	spells) and what takes no action. The weapon attacks are above, the spells by level in their own tab
+    private async Task<List<SheetGroup>> TurnGroupsAsync(RealmForge.Shared.Characters.ComputedCharacter c, RealmForge.Shared.Characters.CharacterContextDto? context)
+    {
+        var features = TurnActions.Features(c, Lang);
+        var times = await CastingTimesAsync(c);
+        var byId = context?.Spells.ToDictionary(sp => sp.Id) ?? new();
+        List<SheetEntry> Spells(TurnSlot slot) => c.AllSpellSources().SelectMany(src => src.Known).Distinct()
+            .Where(sid => times.TryGetValue(sid, out var time) && TurnActions.SlotOfCastingTime(time) == slot && byId.ContainsKey(sid))
+            .Select(sid => byId[sid]).OrderBy(sp => sp.Level).ThenBy(sp => sp.Name)
+            .Select(sp => new SheetEntry(sp.Name, string.Empty, sp.Level == 0 ? UiText.TurnCantrips(Lang) : $"{sp.Level}°")).ToList();
+        List<SheetEntry> Features(TurnSlot slot) => features.Where(f => f.Slot == slot).Select(f => new SheetEntry(f.Name, f.Note ?? string.Empty)).ToList();
+
+        var magicKey = c.Ruleset == RulesetVersion.Dnd5e_2024 ? "magic" : "cast-a-spell";
+        var actions = Features(TurnSlot.Action);
+        actions.AddRange(TurnActions.StandardActionKeys(c.Ruleset).Where(k => k != "attack" && k != magicKey)
+            .Select(k => new SheetEntry(UiText.VttStandardAction(k, Lang), string.Empty)));
+        var bonus = TurnActions.OffHandAttacks(c)
+            .Select(a => new SheetEntry($"{a.Item.Name} · {UiText.TurnOffHand(Lang)}", string.Empty, $"{Bonus(a.AttackBonus)} · {TurnActions.OffHandDamage(a)}")).ToList();
+        bonus.AddRange(Features(TurnSlot.BonusAction));
+        bonus.AddRange(Spells(TurnSlot.BonusAction));
+        var reactions = new List<SheetEntry> { new(UiText.VttOpportunityAttack(Lang), string.Empty) };
+        reactions.AddRange(Features(TurnSlot.Reaction));
+        reactions.AddRange(Spells(TurnSlot.Reaction));
+        var free = new List<SheetEntry> { new(UiText.TurnInteract(Lang), string.Empty), new(UiText.TurnTalk(Lang), string.Empty) };
+        return new List<SheetGroup>
+        {
+            new(UiText.VttTurnSlot((int)TurnSlot.Action, Lang), actions),
+            new(UiText.VttTurnSlot((int)TurnSlot.BonusAction, Lang), bonus),
+            new(UiText.VttTurnSlot((int)TurnSlot.Reaction, Lang), reactions),
+            new(UiText.TurnFree(Lang), free)
+        }.Where(g => g.Entries.Count > 0).ToList();
+    }
+
+    //	The casting times of the character's spells (in the spell details): read once, in parallel, kept for the table
+    private readonly Dictionary<Guid, string?> castingTimes = new();
+
+    private async Task<Dictionary<Guid, string?>> CastingTimesAsync(RealmForge.Shared.Characters.ComputedCharacter c)
+    {
+        var missing = c.AllSpellSources().SelectMany(src => src.Known).Distinct().Where(sid => !castingTimes.ContainsKey(sid)).ToList();
+        if (missing.Count > 0)
+        {
+            try
+            {
+                var details = await Task.WhenAll(missing.Select(sid => SpellService.GetSpellDetailAsync(sid, Lang)));
+                foreach (var detail in details.Where(d => d is not null))
+                {
+                    castingTimes[detail!.Id] = detail.CastingTime;
+                }
+            }
+            catch (Exception)
+            {
+                //	Without the details the spells stay in their own tab only
+            }
+        }
+        return castingTimes;
+    }
 
     //	Each source of spells: save DC, attack (rolled from here), slots left, the spells by level
     private List<SheetCasting> CastingOf(RealmForge.Shared.Characters.ComputedCharacter c, RealmForge.Shared.Characters.CharacterSheetState sheet, RealmForge.Shared.Characters.CharacterContextDto? context)
