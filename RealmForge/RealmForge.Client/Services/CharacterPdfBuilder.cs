@@ -241,6 +241,7 @@ namespace RealmForge.Client.Services
 			Add(data.Personality, UiText.LabelFlaws(lang), sheet.Flaws);
 			Add(data.Notes, UiText.LabelAppearance(lang), sheet.Appearance);
 			Add(data.Notes, UiText.LabelBackstory(lang), sheet.Backstory);
+			Add(data.Notes, UiText.LabelTrinket(lang), sheet.Trinket);
 			Add(data.Notes, UiText.LabelAllies(lang), sheet.Allies);
 			Add(data.Notes, UiText.TabFeatures(lang), sheet.FeatureNotes);
 			Add(data.Notes, UiText.LabelNotes(lang), sheet.Notes);

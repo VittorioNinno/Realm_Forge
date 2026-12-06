@@ -218,6 +218,9 @@ public sealed class CharacterSheetState
 	public string? Flaws { get; set; }
 	public string? Appearance { get; set; }
 	public string? Backstory { get; set; }
+
+	//	The trinket chosen or rolled on creation (it is also in the inventory)
+	public string? Trinket { get; set; }
 	public string? Allies { get; set; }
 	public string? Notes { get; set; }
 

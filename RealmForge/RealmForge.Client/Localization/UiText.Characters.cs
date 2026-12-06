@@ -498,6 +498,10 @@ namespace RealmForge.Client.Localization
 		// Details
 		public static string LabelAppearance(LanguageCode lang) => T(lang, "Aspetto", "Appearance");
 		public static string LabelBackstory(LanguageCode lang) => T(lang, "Storia", "Backstory");
+		public static string LabelTrinket(LanguageCode lang) => T(lang, "Monile", "Trinket");
+		public static string HintTrinket(LanguageCode lang) => T(lang,
+			"Un piccolo oggetto curioso che il personaggio porta con sé: scrivilo o tira (1d20). Finisce nell'inventario.",
+			"A small curious object the character carries: write it or roll (1d20). It goes into the inventory.");
 		public static string LabelAllies(LanguageCode lang) => T(lang, "Alleati e organizzazioni", "Allies and organizations");
 		public static string LabelNotes(LanguageCode lang) => T(lang, "Note", "Notes");
 		public static string BtnRollTable(LanguageCode lang) => T(lang, "Tira", "Roll");
