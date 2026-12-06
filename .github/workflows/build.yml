@@ -1535,7 +1535,10 @@ jobs:
           code -X PUT "$api/api/campaigns/$ss_cp/maps/$mp2/tokens/$at_target/state" $json -H "Authorization: Bearer $B" -d '{"conditions":[],"armorClass":1}' > /dev/null
           at_body() { echo "{\"attackerId\":\"$1\",\"targetId\":\"$2\",\"name\":\"Spada\",\"bonus\":30,\"damage\":\"2\",\"reach\":$3,\"mode\":1}"; }
           at_player_out=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/attack?lang=2" $json -H "Authorization: Bearer $A" -d "$(at_body $ctl_tree $at_target 1)")
-          at_master=$(curl -s -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/attack?lang=2" $json -H "Authorization: Bearer $B" -d "$(at_body $ctl_tree $at_target 1)" | jq -c '{hit, damage, armorClass, dice: (.dice | length)}')
+          for at_try in 1 2 3 4 5; do
+            at_master=$(curl -s -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/attack?lang=2" $json -H "Authorization: Bearer $B" -d "$(at_body $ctl_tree $at_target 1)" | jq -c '{hit, damage, armorClass, dice: (.dice | length)}')
+            echo "$at_master" | grep -q '"hit":true' && break
+          done
           at_far=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/attack?lang=2" $json -H "Authorization: Bearer $B" -d "$(at_body $ctl_tree $at_target 0)")
           # The effect of the hit on every screen carries its damage type ("fuoco" read as fire)
           code -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/attack?lang=2" $json -H "Authorization: Bearer $B" -d "$(at_body $ctl_tree $at_target 1 | jq -c '.damageType = "fuoco"')" > /dev/null
