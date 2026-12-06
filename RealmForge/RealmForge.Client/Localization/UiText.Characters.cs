@@ -566,6 +566,8 @@ namespace RealmForge.Client.Localization
 				IssueCodes.SubclassOption => T(lang, $"La terra scelta per {A(0)} non è valida.", $"The land chosen for {A(0)} is not valid."),
 				IssueCodes.SubclassOptionMissing => T(lang, $"Scegli la terra di {A(0)}.", $"Choose the land of {A(0)}."),
 				IssueCodes.WeaponMastery => T(lang, $"Maestria nelle armi non valida ({A(0)}).", $"Invalid Weapon Mastery ({A(0)})."),
+				IssueCodes.Invocations => T(lang, $"Suppliche occulte non valide per {A(0)}.", $"Invalid Eldritch Invocations for {A(0)}."),
+				IssueCodes.InvocationsMissing => T(lang, $"Scegli ancora {A(1)} suppliche occulte ({A(0)}).", $"Choose {A(1)} more Eldritch Invocations ({A(0)})."),
 				IssueCodes.WeaponMasteryMissing => T(lang, $"Scegli ancora {A(1)} armi per la Maestria di {A(0)}.", $"Choose {A(1)} more weapons for the {A(0)} Weapon Mastery."),
 				IssueCodes.Equipment => T(lang, "Completa le scelte dell'equipaggiamento.", "Complete the equipment choices."),
 				_ => issue.ToString()
@@ -684,6 +686,9 @@ namespace RealmForge.Client.Localization
 		public static string LabelExtraExpertise(LanguageCode lang) => T(lang, "Altre maestrie", "Other Expertise");
 		public static string LabelExtraSaves(LanguageCode lang) => T(lang, "Altri tiri salvezza", "Other saving throws");
 		public static string LabelOtherProficiencies(LanguageCode lang) => T(lang, "Strumenti e altre competenze", "Tools and other proficiencies");
+		public static string LabelInvocations(int count, LanguageCode lang) => T(lang, $"Suppliche occulte ({count})", $"Eldritch Invocations ({count})");
+		public static string SheetInvocations(LanguageCode lang) => T(lang, "Suppliche occulte", "Eldritch Invocations");
+		public static string InvocationLevel(int level, LanguageCode lang) => T(lang, $"Liv. {level}+", $"Level {level}+");
 		public static string LabelFeatureNotes(LanguageCode lang) => T(lang, "Opzioni dei privilegi (suppliche, metamagia, manovre...)", "Feature options (invocations, metamagic, maneuvers...)");
 		public static string SheetFeaturesOf(string name, int level, LanguageCode lang) => T(lang, $"{name} · {level}° livello", $"{name} · level {level}");
 		public static string PdfPassives(LanguageCode lang) => T(lang, "Sensi passivi", "Passive senses");

@@ -83,6 +83,16 @@ namespace RealmForge.Api.Characters
 
 			string? Key(Guid id, bool isBase) => isBase ? BaseContentKeys.Of(id) : null;
 
+			//	Eldritch Invocations: the options listed in the text of the warlock's feature
+			var invocationIds = new[] { RulesetVersion.Dnd5e_2014, RulesetVersion.Dnd5e_2024 }
+				.Select(r => DeterministicGuid.ForSrd(r, "class-feature", "warlock/eldritch-invocations")).ToList();
+			var invocations = (await _context.ClassFeatures.AsNoTracking().Include(f => f.Translations)
+					.Where(f => invocationIds.Contains(f.Id) && f.CharacterClassId != null)
+					.ToListAsync())
+				.GroupBy(f => f.CharacterClassId!.Value)
+				.ToDictionary(g => g.Key, g => CharacterTextRules.FeatureOptions(
+					g.First().Translations.Localize(LanguageCode.En)?.Description, g.First().Translations.Localize(lang)?.Description));
+
 			var contextClasses = classes.Select(c =>
 			{
 				var en = c.Translations.Localize(LanguageCode.En);
@@ -98,7 +108,8 @@ namespace RealmForge.Api.Characters
 						.ToList(),
 					CharacterTextRules.LinkTools(CharacterTextRules.Loadout(en?.StartingEquipment, local?.StartingEquipment, false, null, lang, matcher.Find), tools),
 					FeatureEffects(c.Id),
-					tools);
+					tools,
+					invocations.GetValueOrDefault(c.Id) is { Count: > 0 } options ? options : null);
 			}).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
 			var contextSpecies = species.Select(s => new ContextSpecies(

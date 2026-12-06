@@ -255,6 +255,80 @@ public static partial class CharacterTextRules
 		return new ContextLoadout(loadout.Kits.Select(Option).ToList(), loadout.Rows.Select(r => new ContextLoadoutRow(r.Options.Select(Option).ToList())).ToList());
 	}
 
+	///	<summary>
+	///	The options described at the end of a feature ("**Agonizing Blast.** *Prerequisite: Level 2+ Warlock…*"): key,
+	///	level and "Repeatable" from the English text, name and text from the localized one when it lists as many
+	///	options (they are the last paragraphs with a bold title in both).
+	///	</summary>
+	public static List<ContextOption> FeatureOptions(string? englishText, string? localizedText)
+	{
+		var english = OptionParagraphs(englishText);
+		var marker = (englishText ?? string.Empty).LastIndexOf("Invocation Options", StringComparison.OrdinalIgnoreCase);
+		if (marker >= 0)
+		{
+			english = english.Where(p => p.Position > marker).ToList();
+		}
+		if (english.Count == 0)
+		{
+			return new List<ContextOption>();
+		}
+
+		var localized = OptionParagraphs(localizedText);
+		localized = localized.Count >= english.Count ? localized.Skip(localized.Count - english.Count).ToList() : english;
+
+		return english.Select((p, i) =>
+		{
+			var level = OptionLevel().Match(p.Body) is { Success: true } m ? int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value) : 1;
+			var key = OptionKey().Replace(p.Name.ToLowerInvariant().Replace("'", string.Empty).Replace("’", string.Empty), "-").Trim('-');
+			return new ContextOption(key, localized[i].Name, level, p.Body.Contains("Repeatable", StringComparison.OrdinalIgnoreCase), localized[i].Body);
+		}).ToList();
+	}
+
+	private sealed record OptionParagraph(string Name, string Body, int Position);
+
+	private static List<OptionParagraph> OptionParagraphs(string? text)
+	{
+		var result = new List<OptionParagraph>();
+		var source = (text ?? string.Empty).Replace("\r", string.Empty);
+		var position = 0;
+		string? name = null;
+		var body = new List<string>();
+		var start = 0;
+		foreach (var line in source.Split('\n'))
+		{
+			var m = OptionTitle().Match(line);
+			if (m.Success)
+			{
+				if (name is not null)
+				{
+					result.Add(new OptionParagraph(name, string.Join("\n", body).Trim(), start));
+				}
+				name = m.Groups["name"].Value.Trim();
+				body = new List<string> { m.Groups["body"].Value };
+				start = position;
+			}
+			else if (name is not null)
+			{
+				body.Add(line);
+			}
+			position += line.Length + 1;
+		}
+		if (name is not null)
+		{
+			result.Add(new OptionParagraph(name, string.Join("\n", body).Trim(), start));
+		}
+		return result;
+	}
+
+	[GeneratedRegex(@"^\*{2,3}(?<name>[^*\n]+?)\.\*{2,3}\s*(?<body>.*)$")]
+	private static partial Regex OptionTitle();
+
+	[GeneratedRegex(@"Prerequisite:?\*?\s*(?:Level\s+(\d+)\+|(\d+)(?:st|nd|rd|th)\s+level)", RegexOptions.IgnoreCase)]
+	private static partial Regex OptionLevel();
+
+	[GeneratedRegex(@"[^a-z0-9]+")]
+	private static partial Regex OptionKey();
+
 	[GeneratedRegex(@"(?:^|\b)(\d+)\s*(gp|sp|cp|ep|pp)\b", RegexOptions.IgnoreCase)]
 	private static partial Regex Coins();
 

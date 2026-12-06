@@ -130,6 +130,30 @@ public class CharacterEngineTests
 		Assert.Equal(dice, inventory.Single().EquipmentId);
 	}
 
+	// ===== Eldritch Invocations =====
+
+	[Theory]
+	[InlineData(RulesetVersion.Dnd5e_2014, 32, 9, "Deflagrazione Agonizzante", 2, 2)]
+	[InlineData(RulesetVersion.Dnd5e_2024, 28, 5, "Deflagrazione agonizzante", 1, 1)]
+	public void Invocations_come_from_the_warlock_feature_in_both_languages(RulesetVersion ruleset, int count, int ascendantLevel, string italianName, int level, int known)
+	{
+		var warlock = Classes.Single(c => c.Ruleset == ruleset && BaseClassKeys.Of(c.Id, c.Ruleset) == "warlock");
+		var feature = warlock.Features.Single(f => f.Translations.Any(t => t.Language == LanguageCode.En && t.Name == "Eldritch Invocations"));
+		var options = CharacterTextRules.FeatureOptions(
+			feature.Translations.Single(t => t.Language == LanguageCode.En).Description,
+			feature.Translations.Single(t => t.Language == LanguageCode.It).Description);
+
+		Assert.Equal(count, options.Count);
+		Assert.Equal(options.Count, options.Select(o => o.Key).Distinct().Count());
+		Assert.Equal(italianName, options.Single(o => o.Key == "agonizing-blast").Name);
+		Assert.Equal(ascendantLevel, options.Single(o => o.Key == "ascendant-step").Level);
+		Assert.All(options, o => Assert.False(string.IsNullOrWhiteSpace(o.Text)));
+
+		var table = warlock.Translations.Single(t => t.Language == LanguageCode.En).ProgressionTable;
+		Assert.Equal(known, RealmForge.Shared.Rules.CharacterMath.TableValue(table, level, h => h.Contains("invocation")));
+		Assert.True(RealmForge.Shared.Rules.CharacterMath.TableValue(table, 20, h => h.Contains("invocation")) >= 8);
+	}
+
 	// ===== Keys of the Base content =====
 
 	[Theory]

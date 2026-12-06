@@ -333,9 +333,19 @@ public static class DdbImporter
 			build.Size = species.Sizes[0];
 		}
 
-		//	What the sheet chose in its features and the compendium has no place for (maneuvers, invocations…)
+		//	Eldritch Invocations by name; what the sheet chose in its features and the compendium has no place for (maneuvers…)
+		var invoker = build.Classes.FirstOrDefault(b => context.Classes.FirstOrDefault(c => c.Id == b.ClassId)?.Invocations is { Count: > 0 });
+		var invocationOptions = invoker is null ? new List<ContextOption>() : context.Classes.First(c => c.Id == invoker.ClassId).Invocations!;
+		var invocationMax = invoker is null ? 0 : CharacterMath.TableValue(context.Classes.First(c => c.Id == invoker.ClassId).ProgressionTable,
+			build.Levels.Count(l => l.ClassId == invoker.ClassId), h => h.Contains("invocation") || h.Contains("suppliche"));
 		foreach (var choice in sheet.Choices)
 		{
+			var slug = System.Text.RegularExpressions.Regex.Replace(choice.ToLowerInvariant().Replace("'", string.Empty).Replace("’", string.Empty), "[^a-z0-9]+", "-").Trim('-');
+			if (invoker is not null && invoker.Invocations.Count < invocationMax && invocationOptions.FirstOrDefault(o => o.Key == slug || string.Equals(o.Name, choice, StringComparison.OrdinalIgnoreCase)) is { } invocation)
+			{
+				invoker.Invocations.Add(invocation.Key);
+				continue;
+			}
 			if (Ability(choice) is null && !choice.Contains(" - ", StringComparison.Ordinal) && !choice.Contains(':', StringComparison.Ordinal)
 				&& !choice.Contains('/', StringComparison.Ordinal) && !choice.StartsWith("Increase ", StringComparison.Ordinal) && !Used(choice))
 			{

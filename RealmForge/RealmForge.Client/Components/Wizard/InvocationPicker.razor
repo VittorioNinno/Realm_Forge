@@ -1,0 +1,35 @@
+@* Eldritch Invocations: pills by name (the level they need beside), then the text of the ones chosen *@
+<div class="rf-wizard-counter">@UiText.LabelInvocations(Max, Lang) · @Chosen.Count / @Max</div>
+<div class="rf-wizard-pills mb-2" data-test="wizard-invocations">
+    @foreach (var option in Options.OrderBy(o => o.Level).ThenBy(o => o.Name))
+    {
+        var o = option;
+        var selected = Chosen.Contains(o.Key);
+        var locked = !selected && (o.Level > ClassLevel || Chosen.Count >= Max);
+        <button type="button" class="rf-wizard-pill @(selected ? "selected" : null)" disabled="@locked" aria-pressed="@(selected ? "true" : "false")"
+                title="@Plain(o.Text)" @onclick="() => W.Toggle(Chosen, o.Key, Max)" data-test="wizard-invocation-option">
+            @o.Name
+            @if (o.Level > 1)
+            {
+                <small>· @UiText.InvocationLevel(o.Level, Lang)</small>
+            }
+        </button>
+    }
+</div>
+@foreach (var key in Chosen.Distinct())
+{
+    if (Options.FirstOrDefault(o => o.Key == key) is { } chosen)
+    {
+        <FeatureBlock Title="@chosen.Name" Text="@chosen.Text" Ruleset="Ruleset" />
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public List<ContextOption> Options { get; set; } = new();
+    [Parameter, EditorRequired] public List<string> Chosen { get; set; } = new();
+    [Parameter] public int Max { get; set; }
+    [Parameter] public int ClassLevel { get; set; }
+
+    //	The tooltip without the markdown marks
+    private static string Plain(string text) => text.Replace("*", string.Empty).Replace("_", string.Empty);
+}

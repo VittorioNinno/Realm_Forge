@@ -167,9 +167,8 @@ namespace RealmForge.Client.Services
 					proficiencies.Add(new PdfLine(UiText.LabelWeapons(lang), detail.WeaponProficiencies));
 				}
 			}
-			//	Tools: the background's and the first class's, those added by the rule modules
-			var tools = new[] { background?.ToolProficiencies }
-				.Concat(c.Classes.Where(i => i.Starting).Select(i => classDetails.GetValueOrDefault(i.Class.Id)?.ToolProficiencies))
+			//	Tools: the background's and the first class's with the tools picked, those added by the rule modules
+			var tools = c.Tools.AsEnumerable()
 				.Concat(c.ExtraTools)
 				.Where(t => !string.IsNullOrWhiteSpace(t) && t.Trim() != "—")
 				.Select(t => t!.Trim())
@@ -227,6 +226,10 @@ namespace RealmForge.Client.Services
 			if (masteries.Count > 0)
 			{
 				features.Add(new PdfLine(UiText.PdfWeaponMasteries(lang), string.Join(", ", masteries)));
+			}
+			if (c.Invocations.Count > 0)
+			{
+				features.Add(new PdfLine(UiText.SheetInvocations(lang), string.Join(", ", c.Invocations.Select(i => i.Name))));
 			}
 			var resources = CharacterResources.For(c, lang)
 				.Select(r => $"{r.Name} {r.Maximum - Math.Clamp(Spent(sheet.ResourceUses.GetValueOrDefault(r.Key)), 0, r.Maximum)}/{r.Maximum}")
