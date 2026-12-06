@@ -41,6 +41,11 @@
     </div>
 }
 
+@if (background is not null)
+{
+    <ToolPicker W="W" Tools="background.Tools" Chosen="Build.BackgroundTools" DataTest="wizard-background-tool" />
+}
+
 @if (Is2024 && background is not null)
 {
     <div class="rf-wizard-block-title">@UiText.LabelAbilityIncreases(Lang)</div>

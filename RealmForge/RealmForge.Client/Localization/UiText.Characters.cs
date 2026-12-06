@@ -481,8 +481,13 @@ namespace RealmForge.Client.Localization
 			(LoadoutPickKind.SimpleWeapon, false) => T(lang, "Arma semplice", "Simple weapon"),
 			(LoadoutPickKind.MartialWeapon, true) => T(lang, "Arma da guerra da mischia", "Martial melee weapon"),
 			(LoadoutPickKind.MartialWeapon, false) => T(lang, "Arma da guerra", "Martial weapon"),
+			(LoadoutPickKind.GamingSet, _) => T(lang, "Set da gioco", "Gaming set"),
+			(LoadoutPickKind.ArtisansTools, _) => T(lang, "Strumenti da artigiano", "Artisan's tools"),
 			_ => T(lang, "Strumento musicale", "Musical instrument")
 		};
+		public static string LabelToolChoice(int count, LanguageCode lang) => count == 1
+			? T(lang, "Competenza negli strumenti: scegli lo strumento", "Tool proficiency: choose the tool")
+			: T(lang, $"Competenza negli strumenti: scegli {count} strumenti", $"Tool proficiency: choose {count} tools");
 		public static string LabelCoins(LanguageCode lang) => T(lang, "Monete", "Coins");
 		public static string HintEquipmentLater(LanguageCode lang) => T(lang,
 			"L'equipaggiamento iniziale è diventato l'inventario: gestiscilo dalla scheda.",
@@ -545,6 +550,8 @@ namespace RealmForge.Client.Localization
 				IssueCodes.Expertise => T(lang, $"Maestria non valida ({A(0)}).", $"Invalid Expertise ({A(0)})."),
 				IssueCodes.ExpertiseMissing => T(lang, $"Scegli ancora {A(1)} abilità per la Maestria di {A(0)}.", $"Choose {A(1)} more skills for the {A(0)} Expertise."),
 				IssueCodes.Languages => Is2014(ruleset) ? T(lang, "Linguaggi non validi o troppi.", "Invalid or too many languages.") : T(lang, "Lingue non valide o troppe.", "Invalid or too many languages."),
+				IssueCodes.Tools => T(lang, "Gli strumenti scelti non sono validi.", "The chosen tools are not valid."),
+				IssueCodes.ToolsMissing => A(0) == "1" ? T(lang, "Scegli lo strumento della competenza.", "Choose the tool of the proficiency.") : T(lang, $"Scegli ancora {A(0)} strumenti.", $"Choose {A(0)} more tools."),
 				IssueCodes.LanguagesMissing => Is2014(ruleset) ? T(lang, $"Scegli ancora {A(0)} linguaggi.", $"Choose {A(0)} more languages.") : T(lang, $"Scegli ancora {A(0)} lingue.", $"Choose {A(0)} more languages."),
 				IssueCodes.Spells => T(lang, $"Incantesimi non validi ({A(0)}).", $"Invalid spells ({A(0)})."),
 				IssueCodes.CantripsMissing => T(lang, $"Scegli ancora {A(1)} trucchetti ({A(0)}).", $"Choose {A(1)} more cantrips ({A(0)})."),

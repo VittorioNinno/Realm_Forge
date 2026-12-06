@@ -203,9 +203,9 @@
                     {
                         <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.SheetWeaponTraining(Lang)</span>@string.Join(", ", c.ExtraWeapons.Select(w => context?.Items.FirstOrDefault(i => string.Equals(i.EnglishName, w, StringComparison.OrdinalIgnoreCase))?.Name ?? w))</div>
                     }
-                    @if (!string.IsNullOrWhiteSpace(backgroundDetail?.ToolProficiencies) || c.ExtraTools.Count > 0)
+                    @if (c.Tools.Count > 0 || c.ExtraTools.Count > 0)
                     {
-                        <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.LabelTools(Lang)</span>@string.Join(", ", new[] { backgroundDetail?.ToolProficiencies }.Concat(c.ExtraTools).Where(t => !string.IsNullOrWhiteSpace(t)))</div>
+                        <div class="rf-hero-prof" data-test="sheet-tools"><span class="rf-mini-label">@UiText.LabelTools(Lang)</span>@string.Join(", ", c.Tools.Concat(c.ExtraTools).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase))</div>
                     }
                     @if (c.Modules.Count > 0)
                     {

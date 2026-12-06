@@ -362,6 +362,12 @@ namespace RealmForge.Api.Controllers
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: Describe(computed));
 			}
 
+			//	Tools picked now for a starting line kept as text: the inventory gets the tool (open sheets take it)
+			if (StartingEquipment.ReplaceChosenToolLines(sheet.Inventory, dto.Build, context.Items.ToDictionary(i => i.Id)))
+			{
+				sheet.StoreStamp++;
+			}
+
 			if (sheet.CurrentHitPoints is { } current)
 			{
 				//	Gaining levels raises the current hit points as much as the maximum

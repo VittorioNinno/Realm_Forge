@@ -65,6 +65,8 @@
             <div class="small mb-3" style="color: var(--rf-text-muted);">@UiText.HintKnownSkills(Lang)</div>
         }
 
+        <ToolPicker W="W" Tools="cls.Tools" Chosen="entry.Tools" DataTest="wizard-class-tool" />
+
         @if (detail is not null)
         {
             <div class="rf-wizard-block-title">@UiText.LabelFeaturesUpToLevel(Math.Max(1, level), Lang)</div>
