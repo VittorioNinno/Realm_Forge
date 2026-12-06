@@ -1484,7 +1484,10 @@ try {
   // The whole card opens the sheet (no "open" button), taking out is a small action on it
   campaignUi.cardButtons = await page.locator('[data-test=campaign-character] .btn').count();
   await page.locator('[data-test=campaign-character]').click({ position: { x: 24, y: 64 } });
-  await page.waitForURL(/\/characters\/[0-9a-f-]+$/, { timeout: 15000 });
+  // Opened from the campaign: the way back to its characters goes with it
+  await page.waitForURL(/\/characters\/[0-9a-f-]+\?back=campaigns/, { timeout: 15000 });
+  campaignUi.backToCampaign = (await page.locator('[data-test=sheet-back]').getAttribute('href')) || '';
+  if (!/^campaigns\/[0-9a-f-]+\?tab=characters$/.test(campaignUi.backToCampaign)) throw new Error(`unexpected way back: ${campaignUi.backToCampaign}`);
   campaignUi.cardOpens = true;
   // The list of characters shows the campaign on the card, with edit and delete
   await page.goto(`${base}/characters`);
