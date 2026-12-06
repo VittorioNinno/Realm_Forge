@@ -28573,3 +28573,34 @@ input[type="number"]:not(.rf-stepper-input):not(.rf-coin-input):not(.rf-hp-amoun
         font-size: .85rem;
     }
 
+
+
+/* Smoothness: with reduced effects (chosen, asked by the system or set for a slow device) and with none, the endless
+   glows stop after their first beat and the areas stop running: box-shadow and stroke animations repaint every frame */
+html.rf-fx-reduced .rf-pulse,
+html.rf-fx-reduced .rf-hp.low .rf-hp-heart,
+html.rf-fx-reduced .rf-concentration-dot,
+html.rf-fx-reduced .rf-enc-dot,
+html.rf-fx-reduced .rf-live-dot,
+html.rf-fx-reduced .rf-vtt-ping-dot,
+html.rf-fx-reduced .rf-vtt-ready.fired,
+html.rf-fx-off .rf-pulse,
+html.rf-fx-off .rf-hp.low .rf-hp-heart,
+html.rf-fx-off .rf-concentration-dot,
+html.rf-fx-off .rf-enc-dot,
+html.rf-fx-off .rf-live-dot,
+html.rf-fx-off .rf-vtt-ping-dot,
+html.rf-fx-off .rf-vtt-ready.fired {
+    animation-iteration-count: 1 !important;
+}
+
+html.rf-fx-reduced .rf-area-fx {
+    animation: none !important;
+}
+
+/* The page out of sight paints nothing: the endless animations wait (the browser already slows the timers) */
+html.rf-hidden *,
+html.rf-hidden *::before,
+html.rf-hidden *::after {
+    animation-play-state: paused !important;
+}

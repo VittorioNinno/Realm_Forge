@@ -733,12 +733,15 @@ window.rfDice3d = (() => {
         try {
             const light = b.light;
             if (!light) return;
-            light.shadow.mapSize.width = 2048;
-            light.shadow.mapSize.height = 2048;
+            // Lighter on a slow device or with reduced effects: smaller shadows, no second light
+            const lite = document.documentElement.classList.contains('rf-fx-reduced') || document.documentElement.classList.contains('rf-fx-off');
+            light.shadow.mapSize.width = lite ? 1024 : 2048;
+            light.shadow.mapSize.height = lite ? 1024 : 2048;
             light.shadow.bias = -0.0004;
             if (light.shadow.map) { light.shadow.map.dispose(); light.shadow.map = null; }
             const t = Math.max(b.display.containerWidth, b.display.containerHeight);
-            if (rim) b.scene.remove(rim);
+            if (rim) { b.scene.remove(rim); rim = null; }
+            if (lite) return;
             rim = new light.constructor(0xfff4e0, (b.light_intensity || 1) * 0.35);
             rim.position.set(t / 2, -t / 2, t * 2.5);
             rim.target.position.set(0, 0, 0);
