@@ -313,6 +313,7 @@ namespace RealmForge.Api.Controllers
 			{
 				(sheet.Inventory, sheet.Coins) = StartingEquipment.Build(dto.Build ?? new CharacterBuild(), context, dto.BackgroundId);
 			}
+			Trinkets.AddTo(sheet.Inventory, sheet.Trinket, dto.Language);
 
 			var input = Input(dto, sheet);
 			var computed = CharacterCalculator.Compute(input, context, checkEquipment: !dto.KeepInventory);
@@ -758,6 +759,7 @@ namespace RealmForge.Api.Controllers
 			sheet.Flaws = Text(sheet.Flaws);
 			sheet.Appearance = Text(sheet.Appearance);
 			sheet.Backstory = Text(sheet.Backstory, 20000);
+			sheet.Trinket = Text(sheet.Trinket, 200);
 			sheet.Allies = Text(sheet.Allies);
 			sheet.Notes = Text(sheet.Notes, 20000);
 			sheet.OtherProficiencies = Text(sheet.OtherProficiencies, 2000);
