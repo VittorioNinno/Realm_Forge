@@ -16,12 +16,18 @@ namespace RealmForge.Client.Services
 	public static class CharacterPdfBuilder
 	{
 		public static CharacterPdfData Build(CharacterDto character, ComputedCharacter c, CharacterContextDto context,
-			IReadOnlyList<RuleEntryResponseDto> conditions, IReadOnlyDictionary<Guid, ClassDetailResponseDto> classDetails, LanguageCode lang)
+			IReadOnlyList<RuleEntryResponseDto> conditions, IReadOnlyDictionary<Guid, ClassDetailResponseDto> classDetails, LanguageCode lang,
+			BackgroundDetailResponseDto? background = null, bool rested = false)
 		{
 			var ruleset = character.Ruleset;
 			var sheet = character.Sheet;
 			var maxHp = c.MaxHitPoints;
-			var current = Math.Clamp(sheet.CurrentHitPoints ?? maxHp, 0, maxHp);
+			var current = rested ? maxHp : Math.Clamp(sheet.CurrentHitPoints ?? maxHp, 0, maxHp);
+			var temporary = rested ? 0 : sheet.TemporaryHitPoints;
+
+			//	What is spent (slots, resources, hit dice, free casts): nothing when exported after a long rest, so the
+			//	paper starts full and the uses are ticked by hand
+			int Spent(int value) => rested ? 0 : value;
 			string Mod(int value) => CharacterMath.FormatModifier(value);
 
 			var data = new CharacterPdfData
@@ -38,12 +44,12 @@ namespace RealmForge.Client.Services
 			data.Meta.Add(new PdfField(UiText.LabelSize(lang), UiText.FormatSizeSingle(character.Build.Size, lang)));
 
 			data.Vitals.Add(new PdfField(UiText.SheetArmorClassLong(lang), $"{c.ArmorClass}"));
-			data.Vitals.Add(new PdfField(UiText.SheetHitPoints(lang), sheet.TemporaryHitPoints > 0 ? $"{current} / {maxHp} +{sheet.TemporaryHitPoints}" : $"{current} / {maxHp}"));
+			data.Vitals.Add(new PdfField(UiText.SheetHitPoints(lang), temporary > 0 ? $"{current} / {maxHp} +{temporary}" : $"{current} / {maxHp}"));
 			data.Vitals.Add(new PdfField(UiText.SheetInitiative(lang), Mod(c.Initiative)));
 			data.Vitals.Add(new PdfField(UiText.SheetSpeed(lang), UiText.FormatSpeed(c.Speed, lang)));
 			data.Vitals.Add(new PdfField(UiText.SheetProficiency(lang), Mod(c.ProficiencyBonus)));
 			data.Vitals.Add(new PdfField(UiText.PdfPassivePerception(lang), $"{c.PassivePerception}"));
-			data.Vitals.Add(new PdfField(UiText.SheetHitDice(lang), string.Join(" ", c.HitDice.Select(h => $"{h.Count - sheet.HitDiceSpent.GetValueOrDefault(h.Die)}d{h.Die}"))));
+			data.Vitals.Add(new PdfField(UiText.SheetHitDice(lang), string.Join(" ", c.HitDice.Select(h => $"{h.Count - Spent(sheet.HitDiceSpent.GetValueOrDefault(h.Die))}d{h.Die}"))));
 
 			foreach (var ability in CharacterMath.Abilities)
 			{
@@ -76,6 +82,8 @@ namespace RealmForge.Client.Services
 
 			// Skills
 			data.SkillsTitle = UiText.SheetSkills(lang);
+			data.SkillProficient = UiText.PdfSkillProficient(lang);
+			data.SkillExpertise = UiText.PdfSkillExpertise(lang);
 			data.Skills = Enum.GetValues<Skill>().OrderBy(s => GameTerms.SkillName(s, lang))
 				.Select(s => new PdfSkill(GameTerms.SkillName(s, lang), UiText.AbilityShort(GameTerms.SkillAbility(s), lang), Mod(c.SkillBonus(s)),
 					c.SkillProficiencies.Contains(s), c.Expertise.Contains(s)))
@@ -103,11 +111,11 @@ namespace RealmForge.Client.Services
 			// Spells: the slots in the title, one card per source
 			data.SpellsTitle = UiText.SheetSpells(lang);
 			var slots = Enumerable.Range(1, 9).Where(l => c.SpellSlots[l - 1] > 0)
-				.Select(l => $"{l}°: {c.SpellSlots[l - 1] - (l - 1 < sheet.SpentSlots.Count ? sheet.SpentSlots[l - 1] : 0)} / {c.SpellSlots[l - 1]}")
+				.Select(l => $"{l}°: {c.SpellSlots[l - 1] - Spent(l - 1 < sheet.SpentSlots.Count ? sheet.SpentSlots[l - 1] : 0)} / {c.SpellSlots[l - 1]}")
 				.ToList();
 			if (c.PactSlots > 0)
 			{
-				slots.Add($"{UiText.SheetPactSlots(c.PactSlotLevel, lang)}: {c.PactSlots - sheet.SpentPactSlots} / {c.PactSlots}");
+				slots.Add($"{UiText.SheetPactSlots(c.PactSlotLevel, lang)}: {c.PactSlots - Spent(sheet.SpentPactSlots)} / {c.PactSlots}");
 			}
 			if (slots.Count > 0)
 			{
@@ -129,6 +137,24 @@ namespace RealmForge.Client.Services
 				data.Casters.Add(new PdfCaster(name, stats, lines));
 			}
 
+			//	The wizard's spellbook: every spell written in it by level, the prepared ones marked
+			foreach (var entry in character.Build.Classes.Where(e => e.Spellbook.Count > 0))
+			{
+				var owner = c.Classes.FirstOrDefault(i => i.Class.Id == entry.ClassId)?.Class.Name ?? string.Empty;
+				var book = entry.Spellbook.Distinct()
+					.Select(id => context.Spells.FirstOrDefault(s => s.Id == id))
+					.Where(s => s is not null)
+					.Select(s => s!)
+					.GroupBy(s => s.Level)
+					.OrderBy(g => g.Key)
+					.Select(g => new PdfLine(GameTerms.SpellLevel(g.Key, lang), string.Join(", ", g.OrderBy(s => s.Name).Select(s => entry.Spells.Contains(s.Id) ? $"{s.Name}*" : s.Name))))
+					.ToList();
+				if (book.Count > 0)
+				{
+					data.Casters.Add(new PdfCaster($"{owner} · {UiText.PdfSpellbook(lang)}", UiText.PdfSpellbookLegend(lang), book));
+				}
+			}
+
 			// Proficiencies and languages
 			var proficiencies = new List<PdfLine>
 			{
@@ -140,6 +166,18 @@ namespace RealmForge.Client.Services
 				{
 					proficiencies.Add(new PdfLine(UiText.LabelWeapons(lang), detail.WeaponProficiencies));
 				}
+			}
+			//	Tools: the background's and the first class's, those added by the rule modules
+			var tools = new[] { background?.ToolProficiencies }
+				.Concat(c.Classes.Where(i => i.Starting).Select(i => classDetails.GetValueOrDefault(i.Class.Id)?.ToolProficiencies))
+				.Concat(c.ExtraTools)
+				.Where(t => !string.IsNullOrWhiteSpace(t) && t.Trim() != "—")
+				.Select(t => t!.Trim())
+				.Distinct(StringComparer.OrdinalIgnoreCase)
+				.ToList();
+			if (tools.Count > 0)
+			{
+				proficiencies.Add(new PdfLine(UiText.LabelTools(lang), string.Join("; ", tools)));
 			}
 			if (!string.IsNullOrWhiteSpace(sheet.OtherProficiencies))
 			{
@@ -180,10 +218,29 @@ namespace RealmForge.Client.Services
 					features.Add(new PdfLine(subclass.Name, string.Join(", ", subNames)));
 				}
 			}
-			var resources = CharacterResources.For(c, lang)
-				.Select(r => $"{r.Name} {r.Maximum - Math.Clamp(sheet.ResourceUses.GetValueOrDefault(r.Key), 0, r.Maximum)}/{r.Maximum}")
-				.Concat(sheet.Resources.Select(r => $"{r.Name} {r.Maximum - r.Used}/{r.Maximum}"))
+			//	Weapon Mastery (2024): each weapon with its property
+			var masteries = character.Build.Classes.SelectMany(e => e.WeaponMasteries).Distinct()
+				.Select(id => context.Items.FirstOrDefault(i => i.Id == id))
+				.Where(i => i is not null)
+				.Select(i => i!.Mastery is { } mastery ? $"{i.Name} — {EquipmentTerms.MasteryName(mastery, lang)}" : i.Name)
 				.ToList();
+			if (masteries.Count > 0)
+			{
+				features.Add(new PdfLine(UiText.PdfWeaponMasteries(lang), string.Join(", ", masteries)));
+			}
+			var resources = CharacterResources.For(c, lang)
+				.Select(r => $"{r.Name} {r.Maximum - Math.Clamp(Spent(sheet.ResourceUses.GetValueOrDefault(r.Key)), 0, r.Maximum)}/{r.Maximum}")
+				.Concat(sheet.Resources.Select(r => $"{r.Name} {r.Maximum - Spent(r.Used)}/{r.Maximum}"))
+				.ToList();
+			//	Spells of a feat or of the species cast once per long rest without a slot (Magic Initiate, Fey Touched…)
+			foreach (var source in c.AllSpellSources().Where(s => s.Class is null))
+			{
+				foreach (var spell in source.Known.Select(id => context.Spells.FirstOrDefault(s => s.Id == id)).Where(s => s is { Level: > 0 }).Select(s => s!))
+				{
+					var used = Spent(sheet.ResourceUses.GetValueOrDefault($"free:{spell.Id:N}")) > 0 ? 1 : 0;
+					resources.Add($"{spell.Name} ({UiText.PdfFreeCast(lang)}) {1 - used}/1");
+				}
+			}
 			if (resources.Count > 0)
 			{
 				features.Add(new PdfLine(UiText.PdfResources(lang), string.Join(", ", resources)));

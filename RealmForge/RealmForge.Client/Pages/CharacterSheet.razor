@@ -68,6 +68,7 @@
                     }
                     <a class="rf-tool-btn" href="@($"characters/{character.Id}/edit")" title="@UiText.BtnEditCharacter(Lang)" data-test="sheet-edit"><Icon Name="edit" /><span>@UiText.BtnEditShort(Lang)</span></a>
                     <button type="button" class="rf-tool-btn" @onclick="DownloadPdfAsync" title="@UiText.BtnDownloadPdf(Lang)" data-test="sheet-pdf"><Icon Name="download" /><span>PDF</span></button>
+                    <button type="button" class="rf-tool-btn" @onclick="() => DownloadPdfAsync(true)" title="@UiText.BtnDownloadPdfRested(Lang)" aria-label="@UiText.BtnDownloadPdfRested(Lang)" data-test="sheet-pdf-rested"><Icon Name="moon-stars" /><span>PDF</span></button>
                     <button type="button" class="rf-tool-btn" @onclick="DownloadJsonAsync" title="@UiText.BtnDownloadJson(Lang)" data-test="sheet-json"><Icon Name="download" /><span>JSON</span></button>
                     @if (transferError is not null)
                     {

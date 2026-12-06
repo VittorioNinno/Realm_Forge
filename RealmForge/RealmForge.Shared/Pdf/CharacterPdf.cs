@@ -19,6 +19,10 @@ public sealed class CharacterPdfData
 	public string? Status { get; set; }
 
 	public string SkillsTitle { get; set; } = string.Empty;
+
+	//	The legend of the marks next to the skills: proficiency (full dot) and expertise (ringed dot)
+	public string SkillProficient { get; set; } = string.Empty;
+	public string SkillExpertise { get; set; } = string.Empty;
 	public List<PdfSkill> Skills { get; set; } = new();
 
 	//	Passive senses at the foot of the skills (Perception, Insight, Investigation)
@@ -282,6 +286,19 @@ public static class CharacterPdf
 		var row = Math.Clamp((h - Pad - TitleHeight - passives - Pad) / Math.Max(1, data.Skills.Count), minRow, maxRow);
 		pdf.RoundRect(x, y, w, h, 7, White, BorderStrong);
 		BoxTitle(pdf, x, y, w, data.SkillsTitle, null);
+		if (data.SkillProficient.Length > 0)
+		{
+			//	Legend at the right of the title: ● proficient  ◉ expertise
+			var ew = PdfDocument.Measure(data.SkillExpertise, PdfFont.Regular, 6.5);
+			var pw = PdfDocument.Measure(data.SkillProficient, PdfFont.Regular, 6.5);
+			var lx = x + w - Pad - ew;
+			pdf.Text(lx, y + Pad + 1.5, data.SkillExpertise, PdfFont.Regular, 6.5, Dim);
+			Dot(pdf, lx - 6, y + Pad + 4.6, true);
+			pdf.Circle(lx - 6, y + Pad + 4.6, 4.2, null, Accent, 0.7);
+			lx -= 14 + pw;
+			pdf.Text(lx, y + Pad + 1.5, data.SkillProficient, PdfFont.Regular, 6.5, Dim);
+			Dot(pdf, lx - 6, y + Pad + 4.6, true);
+		}
 		var ry = y + Pad + TitleHeight;
 		var offset = (row - minRow) / 2;
 		foreach (var s in data.Skills)
