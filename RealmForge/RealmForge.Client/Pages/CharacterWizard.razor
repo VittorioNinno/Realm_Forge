@@ -3,6 +3,7 @@
 @using RealmForge.Client.Components
 @using RealmForge.Client.Components.Wizard
 @using RealmForge.Client.Localization
+@using RealmForge.Client.Services
 @using RealmForge.Shared.Characters
 @using RealmForge.Shared.Enums
 
@@ -13,7 +14,7 @@
         <div class="py-4">
             @if (Id is { } backId)
             {
-                <a href="@($"characters/{backId}")" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.BtnBackToSheet(Lang)</a>
+                <a href="@ReturnPath.With($"characters/{backId}", Back)" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.BtnBackToSheet(Lang)</a>
             }
             else
             {

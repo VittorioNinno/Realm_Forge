@@ -47,6 +47,7 @@ namespace RealmForge.Client.Localization
 			$"Vuoi eliminare il personaggio \"{name}\"? Potrai recuperarlo dal cestino per 3 giorni.",
 			$"Do you want to delete the character \"{name}\"? You can restore it from the bin for 3 days.");
 		public static string BtnBackToCharacters(LanguageCode lang) => T(lang, "Tutti i personaggi", "All characters");
+		public static string BtnBackToCampaign(LanguageCode lang) => T(lang, "Torna alla campagna", "Back to the campaign");
 		public static string BtnBackToSheet(LanguageCode lang) => T(lang, "Torna alla scheda", "Back to the sheet");
 		public static string CharacterNotFound(LanguageCode lang) => T(lang,
 			"Personaggio non trovato: forse è stato eliminato, oppure appartiene a un altro account.",

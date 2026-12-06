@@ -1664,6 +1664,10 @@ try {
   campaignUi.current = await page.locator('.rf-combatant.current').count();
   // Sessions: the master plans the next one (date, plan, notes behind the screen); the overview shows it
   await page.locator('[data-test=campaign-tab-sessions]').click();
+  // The section stays in the address: a reload opens it again
+  await page.waitForURL(/[?&]tab=sessions/, { timeout: 10000 });
+  await page.reload();
+  await page.locator('[data-test=campaign-tab-sessions].active').waitFor({ timeout: 30000 });
   campaignUi.calendar = await page.locator('[data-test=session-calendar]').getAttribute('href');
   {
     // The scheduler is served with the app as a page of its own (not the Blazor index)

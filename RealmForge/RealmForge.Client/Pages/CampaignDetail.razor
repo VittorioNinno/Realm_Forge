@@ -69,7 +69,7 @@
             {
                 var current = t;
                 <button type="button" role="tab" class="rf-sheet-tab @(tab == current ? "active" : null)" aria-selected="@(tab == current)"
-                        @onclick="() => tab = current" data-test="@($"campaign-tab-{current.ToString().ToLowerInvariant()}")">
+                        @onclick="() => SelectTab(current)" data-test="@($"campaign-tab-{current.ToString().ToLowerInvariant()}")">
                     @TabName(current)
                     @if (current == Tab.Content && PendingCount > 0 && CampaignRules.CanReview(role))
                     {
@@ -84,7 +84,7 @@
             case Tab.Overview:
                 @if (CampaignSessions.NextSession(sessions) is { } next)
                 {
-                    <button type="button" class="rf-next-session mb-3" @onclick="() => tab = Tab.Sessions" data-test="campaign-next-session">
+                    <button type="button" class="rf-next-session mb-3" @onclick="() => SelectTab(Tab.Sessions)" data-test="campaign-next-session">
                         <span class="rf-next-session-icon"><Icon Name="calendar-event" /></span>
                         <span class="rf-next-session-text">
                             <span class="rf-mini-label">@UiText.SessionNext(Lang) · @UiText.SessionNumber(next.Number, Lang)</span>
@@ -305,7 +305,7 @@
                                 var e = entry;
                                 var ch = e.Character;
                                 @* The card opens the sheet; edit, deactivate and remove only for the owner, the master and the co-masters *@
-                                <CharacterCard Character="ch" Href="@(e.CanOpen ? $"characters/{ch.Id}" : null)" Shared="!e.IsMine" Inactive="!e.Active"
+                                <CharacterCard Character="ch" Href="@(e.CanOpen ? ReturnPath.With($"characters/{ch.Id}", HereBack) : null)" Shared="!e.IsMine" Inactive="!e.Active"
                                                Owner="@(e.IsMine ? UiText.CharacterYours(Lang) : UiText.CharacterOf(e.OwnerName, Lang))" DataTest="campaign-character"
                                                Actions="@(e.CanRemove ? CampaignCharacterActions(e) : null)" />
                             }
@@ -513,6 +513,9 @@
 @code {
     [Parameter] public Guid Id { get; set; }
 
+    //	The section open (?tab=sessions): kept in the address, so that going back or reloading opens it again
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
+
     private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Lore, Vault, Handouts, Shops, Treasure, Progress }
     private enum Confirm { None, Leave, Delete }
 
@@ -572,6 +575,21 @@
         .ToList();
 
     private string JoinUrl(string code) => Navigation.ToAbsoluteUri($"campaigns/join/{code}").ToString();
+
+    protected override void OnParametersSet()
+    {
+        tab = Enum.TryParse<Tab>(TabQuery, true, out var fromQuery) && Enum.IsDefined(fromQuery) ? fromQuery : Tab.Overview;
+    }
+
+    //	A section chosen: written in the address in place of the current one (no new step in the history)
+    private void SelectTab(Tab next)
+    {
+        tab = next;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("tab", next == Tab.Overview ? null : next.ToString().ToLowerInvariant()), replace: true);
+    }
+
+    //	The way back to this section, for the pages opened from it (a character's sheet or its editing)
+    private string HereBack => tab == Tab.Overview ? $"campaigns/{Id}" : $"campaigns/{Id}?tab={tab.ToString().ToLowerInvariant()}";
 
     protected override async Task OnInitializedAsync()
     {
@@ -727,7 +745,7 @@
 
     //	The owner edits the character in the wizard; a master or a co-master edits another player's character on its sheet
     private RenderFragment CampaignCharacterActions(CampaignCharacterDto e) => @<text>
-        <a class="rf-pc-action" href="@(e.IsMine ? $"characters/{e.Character.Id}/edit" : $"characters/{e.Character.Id}")" data-test="campaign-character-edit"><Icon Name="edit" /> @UiText.BtnEditShort(Lang)</a>
+        <a class="rf-pc-action" href="@ReturnPath.With(e.IsMine ? $"characters/{e.Character.Id}/edit" : $"characters/{e.Character.Id}", HereBack)" data-test="campaign-character-edit"><Icon Name="edit" /> @UiText.BtnEditShort(Lang)</a>
         <button type="button" class="rf-pc-action" title="@UiText.HintDeactivate(Lang)" @onclick="() => ToggleActiveAsync(e)" data-test="campaign-character-active">
             <Icon Name="@(e.Active ? "pause" : "resume")" /> @(e.Active ? UiText.BtnDeactivate(Lang) : UiText.BtnActivate(Lang))
         </button>
