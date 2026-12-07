@@ -2011,6 +2011,18 @@ a.rf-term {
         }
 
 /* Information panels and blocks */
+/* The choices of a feat with the "i" for its card in the top right corner */
+.rf-wizard-panel.rf-feat-panel {
+    position: relative;
+    padding-right: 48px;
+}
+
+.rf-feat-panel-info {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+}
+
 .rf-wizard-panel {
     margin-top: 16px;
     padding: 16px;

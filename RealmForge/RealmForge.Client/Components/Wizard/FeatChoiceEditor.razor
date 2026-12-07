@@ -1,6 +1,7 @@
 ﻿@* Choices of a feat: its ability increase (two for the 2024 Ability Score Improvement), skills, Expertise and the
    spell list of Magic Initiate (its spells are chosen in the Spells step) *@
-<div class="rf-wizard-panel mt-2 mb-3" data-test="wizard-feat-choices">
+<div class="rf-wizard-panel rf-feat-panel mt-2 mb-3" data-test="wizard-feat-choices">
+    <button type="button" class="rf-info-i rf-feat-panel-info" title="@UiText.FeatDetails(Lang)" aria-label="@UiText.FeatDetails(Lang)" @onclick="() => detailId = Feat.Id" data-test="feat-info">i</button>
     @if (IsAsi)
     {
         <div class="rf-wizard-counter">@UiText.LabelAsiIncrease(Lang)</div>
@@ -67,6 +68,7 @@
         <div class="small mb-0" style="color: var(--rf-text-muted);">@UiText.FeatNoChoices(Lang)</div>
     }
 </div>
+<FeatDetailModal FeatId="detailId" OnClose="() => detailId = null" />
 
 @code {
     [Parameter, EditorRequired] public ContextFeat Feat { get; set; } = default!;
@@ -74,6 +76,8 @@
 
     //	The character level the feat is taken at (0: origin or species)
     [Parameter] public int Level { get; set; }
+
+    private Guid? detailId;
 
     private bool IsAsi => Feat.Key == "ability-score-improvement";
 
