@@ -3543,6 +3543,23 @@ button.rf-stat-card {
 }
 
 /* A spell the class recommends */
+/* Advantages on saving throws under the ability scores of the sheet */
+.rf-save-advantages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 16px;
+}
+
+.rf-save-advantage {
+    padding: 4px 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 999px;
+    font-size: .75rem;
+    color: var(--rf-text-secondary);
+}
+
 .rf-spell-recommended {
     display: inline-flex;
     align-items: center;

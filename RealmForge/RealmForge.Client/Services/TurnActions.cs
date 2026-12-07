@@ -52,6 +52,22 @@ namespace RealmForge.Client.Services
 			return (str + c.ProficiencyBonus, $"{Math.Max(0, 1 + str)}");
 		}
 
+		//	Every Unarmed Strike: the plain one and those of the natural weapons of the species (claws, horns, a bite),
+		//	with their die + Strength (Monk: the better of Strength and Dexterity) and their kind of damage
+		public static List<(string Name, int Bonus, string Damage, DamageType Type)> UnarmedStrikes(ComputedCharacter c, LanguageCode lang)
+		{
+			var (bonus, damage) = UnarmedStrike(c);
+			var plain = lang == LanguageCode.It ? "Colpo senz'armi" : "Unarmed Strike";
+			var list = new List<(string, int, string, DamageType)> { (plain, bonus, damage, DamageType.Bludgeoning) };
+			var mod = c.ClassLevel("monk") > 0 ? Math.Max(c.Modifier(AbilityScore.Strength), c.Modifier(AbilityScore.Dexterity)) : c.Modifier(AbilityScore.Strength);
+			foreach (var (natural, _) in c.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.UnarmedStrike && e.Effect.DamageType is not null && e.Effect.Roll is not null))
+			{
+				list.Add(($"{plain} ({natural.Name(lang)})", mod + c.ProficiencyBonus,
+					$"{natural.Roll}{(mod == 0 ? string.Empty : RealmForge.Shared.Rules.CharacterMath.FormatModifier(mod))}", natural.DamageType!.Value));
+			}
+			return list;
+		}
+
 		//	Two light weapons in hand: one more attack as a bonus action, without the positive ability modifier to damage
 		public static List<AttackInfo> OffHandAttacks(ComputedCharacter c)
 		{

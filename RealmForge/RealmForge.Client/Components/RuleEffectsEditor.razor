@@ -39,7 +39,69 @@
             <div class="row g-2">
                 @switch (effect.Kind)
                 {
-                    case RuleEffectKind.ArmorClass or RuleEffectKind.SavingThrows or RuleEffectKind.AbilityChecks or RuleEffectKind.Initiative
+                    case RuleEffectKind.Initiative:
+                        <div class="col-sm-4">
+                            <label class="rf-form-label">@UiText.EffectInitiativeLabel(Lang)</label>
+                            <RfSelect TValue="string" Value="@(effect.Text == HomebrewChoices.ProficiencyBonus ? HomebrewChoices.ProficiencyBonus : string.Empty)"
+                                      ValueChanged="v => { effect.Text = string.IsNullOrEmpty(v) ? null : v; Changed(); }"
+                                      Options="@(new List<RfSelect<string>.OptionItem> { new(string.Empty, UiText.EffectInitiativeFixed(Lang)), new(HomebrewChoices.ProficiencyBonus, UiText.EffectInitiativePb(Lang)) })" />
+                        </div>
+                        @if (effect.Text != HomebrewChoices.ProficiencyBonus)
+                        {
+                            <div class="col-sm-4">@ValueInput(effect, -10, 20)</div>
+                        }
+                        break;
+                    case RuleEffectKind.NaturalArmor:
+                        <div class="col-sm-4">@ValueInput(effect, 10, 25)</div>
+                        <div class="col-sm-8" data-test="effect-armor-dex">
+                            <label class="rf-form-label">@UiText.EffectArmorDexLabel(Lang)</label>
+                            <RfSelect TValue="string" Value="@(effect.Text ?? string.Empty)" ValueChanged="v => { effect.Text = string.IsNullOrEmpty(v) ? null : v; Changed(); }"
+                                      Options="@(new List<RfSelect<string>.OptionItem> { new("dex", UiText.EffectArmorPlusDex(Lang)), new(string.Empty, UiText.EffectArmorFlat(Lang)) })" />
+                        </div>
+                        break;
+                    case RuleEffectKind.SaveAdvantage:
+                        <div class="col-sm-6">
+                            <label class="rf-form-label">@UiText.EffectAbilityLabel(Lang)</label>
+                            <RfSelect TValue="string" Value="@(effect.Ability is { } sa ? ((int)sa).ToString() : string.Empty)"
+                                      ValueChanged="v => { effect.Ability = int.TryParse(v, out var n) ? (AbilityScore)n : null; Changed(); }"
+                                      Options="@(new[] { new RfSelect<string>.OptionItem(string.Empty, UiText.EffectAllSaves(Lang)) }.Concat(Enum.GetValues<AbilityScore>().Select(a => new RfSelect<string>.OptionItem(((int)a).ToString(), FeatPrerequisiteFormatter.AbilityName(a, Lang)))).ToList())" />
+                        </div>
+                        <div class="col-sm-6" data-test="effect-against">
+                            <label class="rf-form-label">@UiText.EffectAgainstLabel(Lang)</label>
+                            <RfSelect TValue="string" Value="@(effect.Text ?? string.Empty)" ValueChanged="v => { effect.Text = string.IsNullOrEmpty(v) ? null : v; Changed(); }"
+                                      Options="@(new[] { new RfSelect<string>.OptionItem(string.Empty, UiText.EffectAgainstAlways(Lang)) }.Concat(HomebrewChoices.SaveAgainst.Select(k => new RfSelect<string>.OptionItem(k, UiText.EffectAgainstName(k, Lang)))).ToList())" />
+                        </div>
+                        break;
+                    case RuleEffectKind.UnarmedStrike:
+                        <div class="col-sm-6">
+                            <label class="rf-form-label">@UiText.EffectNameIt(Lang)</label>
+                            <input type="text" class="rf-form-control" maxlength="40" value="@effect.NameIt" placeholder="Artigli" data-test="effect-name-it"
+                                   @onchange="e => { effect.NameIt = e.Value?.ToString(); Changed(); }" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="rf-form-label">@UiText.EffectNameEn(Lang)</label>
+                            <input type="text" class="rf-form-control" maxlength="40" value="@effect.NameEn" placeholder="Claws" data-test="effect-name-en"
+                                   @onchange="e => { effect.NameEn = e.Value?.ToString(); Changed(); }" />
+                        </div>
+                        <div class="col-sm-6">
+                            <label class="rf-form-label">@UiText.EffectUnarmedDieLabel(Lang)</label>
+                            <RfSelect TValue="string" Value="effect.Roll" ValueChanged="v => { effect.Roll = v; Changed(); }"
+                                      Options="@(new[] { "1d4", "1d6", "1d8", "1d10", "1d12", "2d6" }.Select(r => new RfSelect<string>.OptionItem(r, $"{r} + {UiText.AbilityShort(AbilityScore.Strength, Lang)}")).ToList())" />
+                        </div>
+                        <div class="col-sm-6" data-test="effect-damage">
+                            <label class="rf-form-label">@UiText.EffectDamageLabel(Lang)</label>
+                            <RfSelect TValue="DamageType?" Value="effect.DamageType" ValueChanged="d => { effect.DamageType = d; Changed(); }" Options="DamageOptions" />
+                        </div>
+                        break;
+                    case RuleEffectKind.ToolChoice:
+                        <div class="col-sm-4">@ValueInput(effect, 1, 3)</div>
+                        <div class="col-sm-8" data-test="effect-tools">
+                            <label class="rf-form-label">@UiText.EffectToolKindLabel(Lang)</label>
+                            <RfSelect TValue="string" Value="@(effect.Text ?? string.Empty)" ValueChanged="v => { effect.Text = string.IsNullOrEmpty(v) ? null : v; Changed(); }"
+                                      Options="@(new[] { new RfSelect<string>.OptionItem(string.Empty, UiText.EffectAnyTool(Lang)) }.Concat(Enum.GetValues<ToolCategory>().Select(c => new RfSelect<string>.OptionItem(c.ToString(), EquipmentTerms.ToolCategoryName(c, Lang)))).ToList())" />
+                        </div>
+                        break;
+                    case RuleEffectKind.ArmorClass or RuleEffectKind.SavingThrows or RuleEffectKind.AbilityChecks
                         or RuleEffectKind.MaxHitPoints or RuleEffectKind.MaxHitPointsPerLevel or RuleEffectKind.SpellAttack or RuleEffectKind.SpellSaveDc:
                         <div class="col-sm-4">@ValueInput(effect, -10, 20)</div>
                         break;
@@ -498,6 +560,10 @@
         RuleEffectKind.Ability => new RuleEffect { Kind = kind, Slot = FeatureSlot.Action, Roll = "1d8+MOD", Ability = AbilityScore.Wisdom, Outcome = "heal" },
         RuleEffectKind.OnHitDamage => new RuleEffect { Kind = kind, Roll = "1d6", DamageType = DamageType.Fire, OncePerTurn = true },
         RuleEffectKind.SpeedMode => new RuleEffect { Kind = kind, Text = "fly" },
+        RuleEffectKind.NaturalArmor => new RuleEffect { Kind = kind, Value = 13, Text = "dex" },
+        RuleEffectKind.SaveAdvantage => new RuleEffect { Kind = kind, Text = "charmed" },
+        RuleEffectKind.UnarmedStrike => new RuleEffect { Kind = kind, Roll = "1d6", DamageType = DamageType.Slashing },
+        RuleEffectKind.ToolChoice => new RuleEffect { Kind = kind, Value = 1, Text = nameof(ToolCategory.MusicalInstrument) },
         RuleEffectKind.SkillChoice => new RuleEffect { Kind = kind, Value = 1 },
         RuleEffectKind.FeatChoice => new RuleEffect { Kind = kind, Text = "origin" },
         RuleEffectKind.InnateSpell => new RuleEffect { Kind = kind, AbilityKey = HomebrewChoices.ChosenAbility },

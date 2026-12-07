@@ -87,6 +87,32 @@ namespace RealmForge.Client.Localization
 		public static string EffectSpeedUnit(LanguageCode lang) => T(lang, "metri", "feet");
 		public static string EffectRemove(LanguageCode lang) => T(lang, "Rimuovi", "Remove");
 		public static string EffectSpeedModeLabel(LanguageCode lang) => T(lang, "Movimento", "Movement");
+		public static string EffectInitiativeLabel(LanguageCode lang) => T(lang, "Bonus", "Bonus");
+		public static string EffectInitiativeFixed(LanguageCode lang) => T(lang, "Un numero", "A number");
+		public static string EffectInitiativePb(LanguageCode lang) => T(lang, "Bonus di competenza", "Proficiency Bonus");
+		public static string EffectArmorDexLabel(LanguageCode lang) => T(lang, "Destrezza", "Dexterity");
+		public static string EffectArmorPlusDex(LanguageCode lang) => T(lang, "Si somma la Destrezza", "Plus Dexterity");
+		public static string EffectArmorFlat(LanguageCode lang) => T(lang, "Valore fisso", "Fixed value");
+		public static string EffectAllSaves(LanguageCode lang) => T(lang, "Tutti i tiri salvezza", "Every saving throw");
+		public static string EffectAgainstLabel(LanguageCode lang) => T(lang, "Contro", "Against");
+		public static string EffectAgainstAlways(LanguageCode lang) => T(lang, "Sempre", "Always");
+		public static string EffectAgainstName(string key, LanguageCode lang) => key switch
+		{
+			"spells" => T(lang, "Incantesimi", "Spells"),
+			"magic" => T(lang, "Effetti magici", "Magical effects"),
+			"exhaustion" => T(lang, "Indebolimento", "Exhaustion"),
+			_ => ConditionName(key, lang)
+		};
+		public static string EffectAgainstText(string key, LanguageCode lang) => key switch
+		{
+			"spells" => T(lang, "contro gli incantesimi", "against spells"),
+			"magic" => T(lang, "contro gli effetti magici", "against magical effects"),
+			_ => T(lang, $"per evitare o terminare la condizione {EffectAgainstName(key, lang).ToLowerInvariant()}", $"to avoid or end the {EffectAgainstName(key, lang).ToLowerInvariant()} condition")
+		};
+		public static string EffectUnarmedDieLabel(LanguageCode lang) => T(lang, "Danni", "Damage");
+		public static string EffectToolKindLabel(LanguageCode lang) => T(lang, "Tipo di strumento", "Kind of tool");
+		public static string EffectAnyTool(LanguageCode lang) => T(lang, "Qualsiasi strumento", "Any tool");
+		public static string SheetSaveAdvantages(LanguageCode lang) => T(lang, "Vantaggi ai tiri salvezza", "Saving throw advantages");
 		public static string EffectSpeedModeName(string mode, LanguageCode lang) => mode switch
 		{
 			"climb" => T(lang, "Scalata", "Climb"),
@@ -153,6 +179,10 @@ namespace RealmForge.Client.Localization
 			RuleEffectKind.Ability => T(lang, "Capacità da usare al tavolo (dadi, cura, risorsa)", "A feature to use at the table (dice, healing, resource)"),
 			RuleEffectKind.OnHitDamage => T(lang, "Danni in più sui colpi", "Extra damage on a hit"),
 			RuleEffectKind.SpeedMode => T(lang, "Velocità di scalata, nuoto o volo", "Climb, swim or fly Speed"),
+			RuleEffectKind.NaturalArmor => T(lang, "Armatura naturale", "Natural armor"),
+			RuleEffectKind.SaveAdvantage => T(lang, "Vantaggio ai tiri salvezza", "Advantage on saving throws"),
+			RuleEffectKind.UnarmedStrike => T(lang, "Arma naturale (colpo senz'armi)", "Natural weapon (Unarmed Strike)"),
+			RuleEffectKind.ToolChoice => T(lang, "Strumenti a scelta", "Tools to choose"),
 			RuleEffectKind.SkillChoice => T(lang, "Abilità a scelta", "Skills to choose"),
 			RuleEffectKind.FeatChoice => T(lang, "Un talento a scelta", "A feat to choose"),
 			RuleEffectKind.InnateSpell => T(lang, "Incantesimo innato", "Innate spell"),
@@ -214,7 +244,18 @@ namespace RealmForge.Client.Localization
 				RuleEffectKind.ArmorClass => T(lang, $"{Signed(e.Value)} alla Classe Armatura", $"{Signed(e.Value)} to Armor Class"),
 				RuleEffectKind.SavingThrows => T(lang, $"{Signed(e.Value)} a tutti i tiri salvezza", $"{Signed(e.Value)} to all saving throws"),
 				RuleEffectKind.AbilityChecks => T(lang, $"{Signed(e.Value)} a tutte le prove di caratteristica", $"{Signed(e.Value)} to all ability checks"),
-				RuleEffectKind.Initiative => T(lang, $"{Signed(e.Value)} all'Iniziativa", $"{Signed(e.Value)} to Initiative"),
+				RuleEffectKind.Initiative => e.Text == HomebrewChoices.ProficiencyBonus
+					? T(lang, "Bonus di competenza all'Iniziativa", "Proficiency Bonus to Initiative")
+					: T(lang, $"{Signed(e.Value)} all'Iniziativa", $"{Signed(e.Value)} to Initiative"),
+				RuleEffectKind.NaturalArmor => e.Text == "dex"
+					? T(lang, $"CA base {e.Value} + Destrezza senza armatura (o se migliore)", $"Base AC {e.Value} + Dexterity without armor (or when better)")
+					: T(lang, $"CA base {e.Value} (la Destrezza non conta)", $"Base AC {e.Value} (Dexterity does not count)"),
+				RuleEffectKind.SaveAdvantage => T(lang,
+					$"Vantaggio ai tiri salvezza{(e.Ability is { } sa ? $" su {FeatPrerequisiteFormatter.AbilityName(sa, lang)}" : string.Empty)}{(string.IsNullOrEmpty(e.Text) ? string.Empty : $" {EffectAgainstText(e.Text, lang)}")}",
+					$"Advantage on {(e.Ability is { } sa2 ? FeatPrerequisiteFormatter.AbilityName(sa2, lang) + " " : string.Empty)}saving throws{(string.IsNullOrEmpty(e.Text) ? string.Empty : $" {EffectAgainstText(e.Text, lang)}")}"),
+				RuleEffectKind.UnarmedStrike => T(lang, $"Colpo senz'armi ({e.Name(lang)}): {e.Roll} + Forza, danni {damage.ToLowerInvariant()}",
+					$"Unarmed Strike ({e.Name(lang)}): {e.Roll} + Strength {damage.ToLowerInvariant()} damage"),
+				RuleEffectKind.ToolChoice => T(lang, $"Competenza in {e.Value} strumento/i a scelta ({ToolKinds()})", $"Proficiency with {e.Value} tool(s) of your choice ({ToolKinds()})"),
 				RuleEffectKind.Speed => T(lang, $"{(e.Value >= 0 ? "+" : "−")}{Distance(Math.Abs(e.Value), lang)} alla velocità", $"{(e.Value >= 0 ? "+" : "−")}{Distance(Math.Abs(e.Value), lang)} to Speed"),
 				RuleEffectKind.MaxHitPoints => T(lang, $"{Signed(e.Value)} ai punti ferita massimi", $"{Signed(e.Value)} to hit point maximum"),
 				RuleEffectKind.MaxHitPointsPerLevel => T(lang, $"{Signed(e.Value)} punti ferita massimi per livello", $"{Signed(e.Value)} hit point maximum per level"),
@@ -258,6 +299,8 @@ namespace RealmForge.Client.Localization
 					$"{e.Value} cantrip(s) of your choice from the {ListName()} list, with {SpellAbility()}"),
 				_ => e.Kind.ToString()
 			};
+			string ToolKinds() => string.IsNullOrEmpty(e.Text) ? EffectAnyTool(lang).ToLowerInvariant()
+				: string.Join(", ", (HomebrewChoices.ToolCategoriesOf(e.Text) ?? Array.Empty<ToolCategory>()).Select(c => EquipmentTerms.ToolCategoryName(c, lang).ToLowerInvariant()));
 			string SpellName() => string.IsNullOrWhiteSpace(e.NameIt ?? e.NameEn) ? e.Text ?? "?" : e.Name(lang);
 			string SpellAbility() => e.AbilityKey == HomebrewChoices.ChosenAbility ? EffectAbilityChosen(lang).ToLowerInvariant() : Ability();
 			string ListName() => HomebrewChoices.ListOf(e.Text) is { } list ? GameTerms.ClassName(list, lang) : "?";

@@ -1490,6 +1490,12 @@ public static class CharacterCalculator
 			}
 		}
 
+		//	Natural armor of the species (scales, a shell): when better than what is worn
+		foreach (var (natural, _) in result.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.NaturalArmor))
+		{
+			ac = Math.Max(ac, natural.Value + (natural.Text == "dex" ? dex : 0));
+		}
+
 		ac += shield?.ArmorClass ?? 0;
 
 		//	Magic items: +N armor and shields, rings and cloaks; Bracers of Defense only without armor and shield
@@ -1590,7 +1596,10 @@ public static class CharacterCalculator
 		{
 			initiative += ruleset == RulesetVersion.Dnd5e_2024 ? result.ProficiencyBonus : 5;
 		}
-		result.Initiative = initiative + result.CheckBonusAll + MagicItemRules.Sum(input.Sheet, MagicEffectKind.Initiative) + result.ModuleSum(RuleEffectKind.Initiative)
+		//	+N, or the Proficiency Bonus for the effects that say so
+		var moduleInitiative = result.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.Initiative)
+			.Sum(e => e.Effect.Text == HomebrewChoices.ProficiencyBonus ? result.ProficiencyBonus : e.Effect.Value);
+		result.Initiative = initiative + result.CheckBonusAll + MagicItemRules.Sum(input.Sheet, MagicEffectKind.Initiative) + moduleInitiative
 			+ input.Sheet.InitiativeAdjustment;
 
 		var observant = ruleset == RulesetVersion.Dnd5e_2014 && result.Feats.Any(f => f.Feat.Key == "observant") ? 5 : 0;
@@ -1704,6 +1713,7 @@ public static class CharacterCalculator
 		}
 
 		Check(IssueAreas.Background, background?.Tools, build.BackgroundTools);
+		Check(IssueAreas.Species, HomebrewChoices.Tools(result.Species, result.Subspecies), build.SpeciesTools);
 
 		//	The same tool cannot be picked for the background and for the class
 		if (build.Classes.FirstOrDefault() is { } starting && starting.Tools.Intersect(build.BackgroundTools).Any())

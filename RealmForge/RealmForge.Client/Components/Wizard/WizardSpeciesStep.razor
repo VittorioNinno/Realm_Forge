@@ -114,6 +114,8 @@
     <div class="rf-wizard-block-title">@UiText.LabelSpeciesSkills(skillChoices, Lang)</div>
     <SkillPicker W="W" Chosen="Build.SpeciesSkills" Count="skillChoices" Options="skillOptions" DataTest="wizard-species-skill" />
 }
+@* Tools of a Homebrew species (a musical instrument of your choice) *@
+<ToolPicker W="W" Tools="HomebrewChoices.Tools(species, subspecies)" Chosen="Build.SpeciesTools" DataTest="wizard-species-tool" />
 
 @if (CharacterRules.SpeciesGrantsFeat(Ruleset, species, subspecies))
 {
