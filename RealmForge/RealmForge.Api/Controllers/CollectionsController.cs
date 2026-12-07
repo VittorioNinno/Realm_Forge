@@ -176,7 +176,14 @@ namespace RealmForge.Api.Controllers
 			}
 			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
 			var entries = await _homebrew.FindAsync(collection.EntityIds, lang);
-			var already = await _context.CampaignContents.Where(c => c.CampaignId == campaignId).Select(c => c.EntityId).ToListAsync();
+			var existing = await _context.CampaignContents.Where(c => c.CampaignId == campaignId).ToListAsync();
+			var already = existing.Select(c => c.EntityId).ToList();
+
+			//	An entry already shared on its own joins the collection: switched on, replacing the Base or off with it
+			foreach (var single in existing.Where(c => c.CollectionId == null && collection.EntityIds.Contains(c.EntityId)))
+			{
+				single.CollectionId = collection.Id;
+			}
 			var room = CampaignsController.MaxContents - already.Count;
 			var status = CampaignRules.StatusOfNewShare(role);
 			var added = 0;
@@ -221,13 +228,18 @@ namespace RealmForge.Api.Controllers
 			{
 				return Forbid();
 			}
-			var contents = await _context.CampaignContents.Where(c => c.CampaignId == campaignId && c.CollectionId == collectionId).ToListAsync();
-			if (contents.Count == 0)
+			//	Its entries shared on their own before the collection was switched on count as part of it
+			var members = (await _context.ContentCollections.AsNoTracking().FirstOrDefaultAsync(c => c.Id == collectionId))?.EntityIds ?? new List<Guid>();
+			var contents = await _context.CampaignContents
+				.Where(c => c.CampaignId == campaignId && (c.CollectionId == collectionId || (c.CollectionId == null && members.Contains(c.EntityId))))
+				.ToListAsync();
+			if (!contents.Any(c => c.CollectionId == collectionId))
 			{
 				return NotFound();
 			}
 			foreach (var content in contents)
 			{
+				content.CollectionId = collectionId;
 				content.ReplacesBase = dto.ReplacesBase;
 			}
 			(await _context.Campaigns.FirstAsync(c => c.Id == campaignId)).UpdatedAt = DateTimeOffset.UtcNow;
