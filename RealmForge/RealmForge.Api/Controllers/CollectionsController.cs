@@ -75,8 +75,60 @@ namespace RealmForge.Api.Controllers
 				return error;
 			}
 			collection.UpdatedAt = DateTimeOffset.UtcNow;
+			await SyncCampaignsAsync(collection);
 			await _context.SaveChangesAsync();
 			return Ok(Summary(collection));
+		}
+
+		///	<summary>
+		///	The campaigns where the collection is switched on follow its entries: what was added comes in the way the
+		///	collection is there (approved or waiting, replacing the Base or not), what was taken out leaves.
+		///	</summary>
+		private async Task SyncCampaignsAsync(ContentCollection collection)
+		{
+			var ids = collection.EntityIds.ToHashSet();
+			var rows = await _context.CampaignContents.Where(c => c.CollectionId == collection.Id).ToListAsync();
+			if (rows.Count == 0)
+			{
+				return;
+			}
+			var entries = await _homebrew.FindAsync(collection.EntityIds, LanguageCode.En);
+			foreach (var group in rows.GroupBy(r => r.CampaignId))
+			{
+				var campaign = await _context.Campaigns.FirstOrDefaultAsync(c => c.Id == group.Key);
+				if (campaign is null)
+				{
+					continue;
+				}
+				var model = group.First();
+				_context.CampaignContents.RemoveRange(group.Where(r => !ids.Contains(r.EntityId)));
+				var existing = await _context.CampaignContents.Where(c => c.CampaignId == group.Key).ToListAsync();
+				foreach (var single in existing.Where(c => c.CollectionId == null && ids.Contains(c.EntityId)))
+				{
+					single.CollectionId = collection.Id;
+					single.ReplacesBase = model.ReplacesBase;
+				}
+				var room = CampaignsController.MaxContents - existing.Count(c => c.CollectionId != collection.Id || ids.Contains(c.EntityId));
+				foreach (var id in collection.EntityIds.Where(i => existing.All(c => c.EntityId != i)))
+				{
+					if (room <= 0 || !entries.TryGetValue(id, out var entry) || entry.IsBase || (campaign.Ruleset is { } ruleset && entry.Ruleset != ruleset))
+					{
+						continue;
+					}
+					_context.CampaignContents.Add(new CampaignContent
+					{
+						CampaignId = group.Key,
+						EntityId = id,
+						SharedById = model.SharedById,
+						Status = model.Status,
+						ReviewedById = model.ReviewedById,
+						CollectionId = collection.Id,
+						ReplacesBase = model.ReplacesBase
+					});
+					room--;
+				}
+				campaign.UpdatedAt = DateTimeOffset.UtcNow;
+			}
 		}
 
 		//	DELETE: api/collections/{id} — the entries switched on in campaigns stay there, one by one
