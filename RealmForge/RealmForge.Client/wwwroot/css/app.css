@@ -2369,6 +2369,51 @@ button.rf-wizard-feature {
     border: 1px solid #222;
 }
 
+/* The primary ability of the starting class: an orange edge and a badge on top, so the highest score goes there */
+.rf-stat-card.primary {
+    position: relative;
+    border-color: var(--rf-orange-primary);
+    box-shadow: 0 0 0 1px rgba(255, 140, 0, .35), 0 0 16px rgba(255, 140, 0, .15);
+}
+
+.rf-stat-card-primary {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--rf-orange-primary);
+    color: #0a0a0a;
+    font-size: .65rem;
+    font-weight: 900;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rf-stat-primary-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 140, 0, .35);
+    border-radius: 8px;
+    background: rgba(255, 140, 0, .08);
+    color: var(--rf-text-secondary);
+    font-size: .85rem;
+}
+
+    .rf-stat-primary-hint .rf-icon {
+        flex-shrink: 0;
+        color: var(--rf-orange-primary);
+    }
+
 .rf-stat-card-label {
     margin-bottom: 8px;
     font-size: 0.75rem;

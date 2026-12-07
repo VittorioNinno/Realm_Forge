@@ -52,13 +52,25 @@ else
     </div>
 }
 
+@if (W.StartingClass is { PrimaryAbilities.Count: > 0 } primaryClass)
+{
+    <div class="rf-stat-primary-hint" data-test="wizard-primary-hint">
+        <Icon Name="star-fill" />
+        <span>@UiText.AbilityPrimaryHint(primaryClass.Name, string.Join(UiText.WordOr(Lang), primaryClass.PrimaryAbilities.Select(a => FeatPrerequisiteFormatter.AbilityName(a, Lang))), Lang)</span>
+    </div>
+}
 <div class="rf-stat-grid" data-test="wizard-stats">
     @for (var i = 0; i < state.Count; i++)
     {
         var index = i;
         var extra = index >= 6 ? Computed.ExtraAbilities.FirstOrDefault(e => string.Equals(e.Key, state.Extras[index - 6].Key, StringComparison.OrdinalIgnoreCase)) : null;
         var value = state.Base(index);
-        <div class="rf-stat-card @(index >= 6 ? "rf-stat-card-extra" : null)" data-test="wizard-stat-@index">
+        var primary = index < 6 && W.StartingClass?.PrimaryAbilities.Contains(CharacterMath.Abilities[index]) == true;
+        <div class="rf-stat-card @(index >= 6 ? "rf-stat-card-extra" : null) @(primary ? "primary" : null)" data-test="wizard-stat-@index">
+            @if (primary)
+            {
+                <span class="rf-stat-card-primary" data-test="wizard-stat-primary"><Icon Name="star-fill" /> @UiText.AbilityPrimaryBadge(Lang)</span>
+            }
             <div class="rf-stat-card-label">@(index < 6 ? FeatPrerequisiteFormatter.AbilityName(CharacterMath.Abilities[index], Lang) : state.Extras[index - 6].Name(Lang))</div>
             @if (state.Method == AbilityMethod.PointBuy)
             {
