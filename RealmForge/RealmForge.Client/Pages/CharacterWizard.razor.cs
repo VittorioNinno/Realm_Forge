@@ -49,6 +49,9 @@ namespace RealmForge.Client.Pages
 		public Guid? CampaignQuery { get; set; }
 		public Guid? CampaignId { get; private set; }
 		public List<CampaignSummaryDto> MyCampaigns { get; private set; } = new();
+
+		//	Editing my character: the campaigns it is in (one alone is picked at once); one picked that it is not in, it joins on save
+		public List<Guid> CharacterCampaigns { get; private set; } = new();
 		[Inject] private NavigationManager Navigation { get; set; } = default!;
 
 		public LanguageCode Lang => LanguageState.CurrentLanguage;
@@ -120,14 +123,14 @@ namespace RealmForge.Client.Pages
 		private Guid? ownerContextOf;
 
 		private Task<CharacterContextDto?> ContextAsync(RulesetVersion ruleset) => ownerContextOf is { } characterId
-			? Characters.GetCharacterContextAsync(characterId, ruleset, Lang)
+			? Characters.GetCharacterContextAsync(characterId, ruleset, Lang, CampaignId)
 			: Characters.GetContextAsync(ruleset, Lang, campaign: CampaignId);
 
-		//	The campaign the new character is made for: the choices are read again with its Homebrew; what is no longer
-		//	among them goes back to the first option
+		//	The campaign the character is made or edited for: the choices are read again with its Homebrew; for a new one,
+		//	what is no longer among them goes back to the first option
 		public async Task SetCampaignAsync(Guid? id)
 		{
-			if (Mode != WizardMode.Create || id == CampaignId)
+			if (Mode == WizardMode.LevelUp || id == CampaignId)
 			{
 				return;
 			}
@@ -143,8 +146,9 @@ namespace RealmForge.Client.Pages
 			if (context is not null)
 			{
 				Context = context;
-				var missing = context.Species.All(s => s.Id != Input.SpeciesId) || context.Backgrounds.All(b => b.Id != Input.BackgroundId)
-					|| Build.Classes.Any(e => context.Classes.All(c => c.Id != e.ClassId));
+				//	Editing, the choices it was saved with stay among the options: nothing is reset
+				var missing = Mode == WizardMode.Create && (context.Species.All(s => s.Id != Input.SpeciesId) || context.Backgrounds.All(b => b.Id != Input.BackgroundId)
+					|| Build.Classes.Any(e => context.Classes.All(c => c.Id != e.ClassId)));
 				if (missing)
 				{
 					ApplyDefaults();
@@ -188,6 +192,20 @@ namespace RealmForge.Client.Pages
 				SavedLevels = Build.Levels.Count;
 				//	Its rules: the compendium its owner sees, with the Homebrew of its campaigns
 				ownerContextOf = character.Id;
+				CharacterCampaigns = character.Campaigns ?? new();
+				CampaignId = null;
+				MyCampaigns = new();
+				if (Mode == WizardMode.Edit && character.IsOwner)
+				{
+					//	Only those of its edition: editing does not change it
+					MyCampaigns = (await CampaignData.GetCampaignsAsync() ?? new())
+						.Where(c => c.Ruleset is null || c.Ruleset == character.Ruleset)
+						.OrderBy(c => c.Name).ToList();
+					if (CharacterCampaigns.Count == 1 && MyCampaigns.Any(c => c.Id == CharacterCampaigns[0]))
+					{
+						CampaignId = CharacterCampaigns[0];
+					}
+				}
 			}
 
 			else
@@ -902,7 +920,7 @@ namespace RealmForge.Client.Pages
 			if (saved is not null)
 			{
 				//	Made for a campaign: it joins it (a reason it cannot is shown in the campaign, where it can be brought later)
-				if (Mode == WizardMode.Create && CampaignId is { } campaignId)
+				if (CampaignId is { } campaignId && !CharacterCampaigns.Contains(campaignId))
 				{
 					await CampaignData.AddCharacterAsync(campaignId, saved.Id, Lang);
 				}

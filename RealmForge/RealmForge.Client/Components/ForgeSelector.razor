@@ -8,7 +8,18 @@
     <button type="button" class="rf-forge-selector-btn" aria-label="‹" disabled="@ArrowsDisabled" @onclick="() => Step(-1)" data-test="selector-prev">
         <Icon Name="chevron-left" />
     </button>
-    <button type="button" class="rf-forge-selector-display @(HasValue ? null : "placeholder")" @onclick="() => open = !open" data-test="selector-value">@(HasValue ? CurrentLabel : Placeholder ?? UiText.SelectorPlaceholder(LanguageState.CurrentLanguage))</button>
+    <button type="button" class="rf-forge-selector-display @(HasValue ? null : "placeholder")" @onclick="() => open = !open" data-test="selector-value">@if (HasValue)
+    {
+        @CurrentLabel
+        @if (CurrentTag is { } tag)
+        {
+            <span class="rf-forge-tag" data-test="selector-tag">@tag</span>
+        }
+    }
+    else
+    {
+        @(Placeholder ?? UiText.SelectorPlaceholder(LanguageState.CurrentLanguage))
+    }</button>
     <button type="button" class="rf-forge-selector-btn" aria-label="›" disabled="@ArrowsDisabled" @onclick="() => Step(1)" data-test="selector-next">
         <Icon Name="chevron-right" />
     </button>
@@ -22,7 +33,13 @@
                 @* An option that cannot be chosen stays in the list, greyed out, with the reason under its name *@
                 <button type="button" role="option" class="rf-forge-selector-option @(selected ? "selected" : null) @(option.Disabled ? "disabled" : null)"
                         disabled="@option.Disabled" aria-disabled="@(option.Disabled ? "true" : null)" @onclick="() => SelectAsync(option.Value)">
-                    <span>@option.Label</span>
+                    <span class="rf-forge-selector-label">
+                        <span>@option.Label</span>
+                        @if (option.Tag is not null)
+                        {
+                            <span class="rf-forge-tag">@option.Tag</span>
+                        }
+                    </span>
                     @if (option.Note is not null)
                     {
                         <small>@option.Note</small>
@@ -34,8 +51,9 @@
 </div>
 
 @code {
-    //	Disabled: shown but not selectable (a requirement not met); Note: the requirement, under the name
-    public record Option(TValue Value, string Label, bool Disabled = false, string? Note = null);
+    //	Disabled: shown but not selectable (a requirement not met); Note: the requirement, under the name; Tag: a mark beside
+    //	the name ("Homebrew", to tell it from the Base entry of the same name)
+    public record Option(TValue Value, string Label, bool Disabled = false, string? Note = null, string? Tag = null);
 
     [Parameter] public TValue? Value { get; set; }
     [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
@@ -50,6 +68,8 @@
     private bool HasValue => Options.Any(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value));
 
     private bool ArrowsDisabled => Options.Count == 0 || (Options.Count == 1 && HasValue);
+
+    private string? CurrentTag => Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value))?.Tag;
 
     private string CurrentLabel => Options.FirstOrDefault(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value))?.Label ?? "—";
 
