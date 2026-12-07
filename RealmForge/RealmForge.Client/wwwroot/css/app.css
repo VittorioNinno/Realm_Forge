@@ -698,6 +698,55 @@ select.rf-form-control {
             border-radius: 0.25rem;
         }
 
+    /* Inside a card (a trait, a feature): one inset box with dividers and an orange dot per item, not a card per item */
+    .rf-markdown-container.rf-md-inset ul {
+        gap: 0;
+        margin-top: 8px;
+        margin-bottom: 16px;
+        border: 1px solid var(--rf-border-subtle);
+        border-radius: 8px;
+        background-color: #141414;
+        overflow: hidden;
+    }
+
+        .rf-markdown-container.rf-md-inset ul li {
+            position: relative;
+            padding: 8px 16px 8px 32px;
+            border-left: 0;
+            border-bottom: 1px solid #1e1e1e;
+            border-radius: 0;
+            background-color: transparent;
+            line-height: 1.5;
+        }
+
+            .rf-markdown-container.rf-md-inset ul li:last-child {
+                border-bottom: 0;
+            }
+
+            .rf-markdown-container.rf-md-inset ul li::before {
+                content: "";
+                position: absolute;
+                left: 16px;
+                top: 16px;
+                width: 6px;
+                height: 6px;
+                border-radius: 50%;
+                background-color: var(--rf-orange-primary);
+            }
+
+            .rf-markdown-container.rf-md-inset ul li strong:first-child {
+                color: #ffb74d;
+                font-weight: 800;
+            }
+
+            .rf-markdown-container.rf-md-inset ul li p {
+                margin-bottom: 0;
+            }
+
+    .rf-markdown-container.rf-md-inset > :last-child {
+        margin-bottom: 0;
+    }
+
     /* Markdown Tables (Dark Forge Aesthetic) */
     .rf-markdown-container table {
         width: 100%;
