@@ -57,6 +57,10 @@ namespace RealmForge.Client.Localization
 		public static string HomebrewNoneFound(LanguageCode lang) => T(lang, "Nessun contenuto trovato con i filtri attuali.", "No entry matches the current filters.");
 		public static string HomebrewNoneFoundHint(LanguageCode lang) => T(lang, "Prova a cambiare filtro o a svuotare la ricerca.", "Try another filter or clear the search.");
 		public static string HomebrewMissingEn(int count, LanguageCode lang) => T(lang, $"{count} da tradurre in EN", $"{count} to translate into EN");
+		public static string HomebrewCollectionFilter(LanguageCode lang) => T(lang, "Filtra per raccolta", "Filter by collection");
+		public static string HomebrewAllCollections(LanguageCode lang) => T(lang, "Tutte le raccolte", "All collections");
+		public static string HomebrewNoCollection(LanguageCode lang) => T(lang, "In nessuna raccolta", "In no collection");
+		public static string HomebrewInCollection(string name, LanguageCode lang) => T(lang, $"Fa parte della raccolta «{name}»", $"Part of the collection \"{name}\"");
 		public static string HomebrewKindPlural(string kind, LanguageCode lang) => (kind, lang == LanguageCode.It) switch
 		{
 			("species", true) => "Specie", ("species", false) => "Species",

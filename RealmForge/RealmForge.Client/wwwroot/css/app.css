@@ -22349,6 +22349,40 @@ a.rf-hb-name:hover {
     color: var(--rf-text-secondary);
 }
 
+.rf-hb-coll {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 160px;
+    height: 24px;
+    padding: 0 8px;
+    overflow: hidden;
+    border: 1px solid rgba(255, 140, 0, .35);
+    border-radius: 8px;
+    font-size: .7rem;
+    font-weight: 700;
+    color: #ffb74d;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rf-hb-select {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+@media (max-width: 720px) {
+    .rf-hb-coll {
+        display: none;
+    }
+}
+
 .rf-hb-lang.missing {
     border: 1px dashed rgba(255, 140, 0, .65);
     background: rgba(255, 140, 0, .08);

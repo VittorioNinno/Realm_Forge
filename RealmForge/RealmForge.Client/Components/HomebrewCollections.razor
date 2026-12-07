@@ -69,6 +69,9 @@
     //	The entries selected in the page
     [Parameter, EditorRequired] public IReadOnlyCollection<Guid> Selected { get; set; } = Array.Empty<Guid>();
 
+    //	The collections changed (the page shows which collection each entry belongs to)
+    [Parameter] public EventCallback OnChanged { get; set; }
+
     private List<ContentCollectionSummaryDto>? collections;
     private SaveContentCollectionDto? draft;
     private bool busy;
@@ -112,6 +115,7 @@
         draft = null;
         message = null;
         await LoadAsync();
+        await OnChanged.InvokeAsync();
     }
 
     private async Task DeleteAsync(ContentCollectionSummaryDto c)
@@ -120,6 +124,7 @@
         await Transfer.DeleteCollectionAsync(c.Id);
         busy = false;
         await LoadAsync();
+        await OnChanged.InvokeAsync();
     }
 
     private async Task CopyAsync(ContentCollectionSummaryDto c)
