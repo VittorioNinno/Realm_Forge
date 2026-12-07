@@ -167,10 +167,6 @@
     private List<ForgeSelector<Guid?>.Option> SubspeciesOptions(ContextSpecies species)
     {
         var options = species.Subspecies.Select(s => new ForgeSelector<Guid?>.Option(s.Id, s.Name)).ToList();
-        if (species.Key is null)
-        {
-            options.Insert(0, new ForgeSelector<Guid?>.Option(null, "—"));
-        }
         return options;
     }
 

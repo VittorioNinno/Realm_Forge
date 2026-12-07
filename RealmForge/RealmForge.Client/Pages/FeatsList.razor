@@ -547,7 +547,7 @@
     }
 
     private List<RfSelect<FeatFeatureRequirement?>.OptionItem> FeatureOptions =>
-        new List<RfSelect<FeatFeatureRequirement?>.OptionItem> { new(null, "—") }
+        new List<RfSelect<FeatFeatureRequirement?>.OptionItem> { new(null, UiText.OptionNone(LanguageState.CurrentLanguage)) }
             .Concat(Enum.GetValues<FeatFeatureRequirement>()
                 .Select(f => new RfSelect<FeatFeatureRequirement?>.OptionItem(f, FeatPrerequisiteFormatter.FeatureName(f, newRuleset, LanguageState.CurrentLanguage))))
             .ToList();

@@ -325,7 +325,7 @@
             .ToList();
 
     private List<RfSelect<decimal?>.OptionItem> ChallengeOptions =>
-        new List<RfSelect<decimal?>.OptionItem> { new(null, "—") }
+        new List<RfSelect<decimal?>.OptionItem> { new(null, UiText.OptionAny(Lang)) }
             .Concat(MonsterMath.Challenges.Select(c => new RfSelect<decimal?>.OptionItem(c.Rating, MonsterMath.FormatChallenge(c.Rating))))
             .ToList();
 

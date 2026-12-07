@@ -3,7 +3,7 @@
 <div class="rf-custom-select-wrapper" @onclick:stopPropagation="true">
     @* Select bar (keeps the full width of its container) *@
     <div class="rf-custom-select-trigger @(isOpen ? "active" : "")" @onclick="ToggleOpen">
-        <span class="rf-select-value">@GetSelectedLabel()</span>
+        <span class="rf-select-value @(HasValue ? null : "placeholder")">@(HasValue ? GetSelectedLabel() : Placeholder)</span>
         <span class="rf-select-arrow @(isOpen ? "open" : "")"><Icon Name="caret-down" /></span>
     </div>
 
@@ -30,6 +30,11 @@
     [Parameter] public EventCallback<TValue> ValueChanged { get; set; }
     [Parameter] public List<OptionItem> Options { get; set; } = new();
     [Parameter] public EventCallback OnChange { get; set; }
+
+    //	Shown while nothing is chosen: an empty choice is never an option of the list
+    [Parameter] public string? Placeholder { get; set; }
+
+    private bool HasValue => Options.Any(o => EqualityComparer<TValue>.Default.Equals(o.Value, Value));
 
     private bool isOpen = false;
 
