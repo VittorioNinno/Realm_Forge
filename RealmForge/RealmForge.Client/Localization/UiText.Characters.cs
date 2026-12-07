@@ -504,6 +504,7 @@ namespace RealmForge.Client.Localization
 		public static string SpellsNoLongerAvailable(LanguageCode lang) => T(lang, "Scelti prima ma non più disponibili (livello o lista cambiati): toglili per continuare", "Chosen before but no longer available (level or list changed): remove them to continue");
 		public static string NoSpellsForClass(LanguageCode lang) => T(lang, "Nessun trucchetto o incantesimo da scegliere a questo livello.", "No cantrips or spells to choose at this level.");
 		public static string PlaceholderSearchSpell(LanguageCode lang) => T(lang, "Cerca un incantesimo", "Search a spell");
+		public static string SpellRecommended(LanguageCode lang) => T(lang, "Consigliato", "Recommended");
 		public static string SpellSourceSpecies(RulesetVersion ruleset, LanguageCode lang) => Is2014(ruleset) ? T(lang, "Razza", "Race") : T(lang, "Specie", "Species");
 
 		// Details
