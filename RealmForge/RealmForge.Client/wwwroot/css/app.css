@@ -2010,6 +2010,39 @@ a.rf-term {
             color: #ffaa00;
         }
 
+.rf-forge-selector-label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* The mark of a Homebrew entry beside its name, to tell it from the Base entry of the same name */
+.rf-forge-tag {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 8px;
+    padding: 0 8px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    color: var(--rf-orange-primary);
+    font-size: .65rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    line-height: 16px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+    .rf-forge-selector-label .rf-forge-tag {
+        margin-left: 0;
+    }
+
+    .rf-forge-selector-option:hover .rf-forge-tag, .rf-forge-selector-option.selected .rf-forge-tag {
+        border-color: #fff;
+        color: #fff;
+    }
+
 /* Information panels and blocks */
 /* The choices of a feat with the "i" for its card in the top right corner */
 .rf-wizard-panel.rf-feat-panel {

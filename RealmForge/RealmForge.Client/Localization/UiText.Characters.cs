@@ -511,6 +511,12 @@ namespace RealmForge.Client.Localization
 		public static string LabelAppearance(LanguageCode lang) => T(lang, "Aspetto", "Appearance");
 		public static string LabelWizardCampaign(LanguageCode lang) => T(lang, "Campagna", "Campaign");
 		public static string WizardNoCampaign(LanguageCode lang) => T(lang, "Nessuna", "None");
+		//	The mark of a Homebrew entry in the wizard's lists (Base entries have a key, Homebrew none)
+		public static string? HomebrewTag(string? key, LanguageCode lang) => key is null ? T(lang, "Homebrew", "Homebrew") : null;
+		public static string WizardItsCampaigns(LanguageCode lang) => T(lang, "Le campagne in cui gioca", "The campaigns it plays in");
+		public static string HintWizardCampaignEdit(LanguageCode lang) => T(lang,
+			"Le scelte seguono i contenuti Homebrew delle campagne del personaggio e di quella scelta qui (anche quelli che sostituiscono i contenuti base). Se il personaggio non fa ancora parte della campagna scelta, ci entra al salvataggio. Le scelte già salvate restano disponibili.",
+			"The choices follow the Homebrew of the character's campaigns and of the one picked here (including the entries that replace Base content). If the character is not in the picked campaign yet, it joins it when saved. The choices already saved stay available.");
 		public static string HintWizardCampaign(LanguageCode lang) => T(lang,
 			"Se crei il personaggio per una campagna, le scelte seguono i suoi contenuti Homebrew (anche quelli che sostituiscono i contenuti base) e al salvataggio il personaggio entra nella campagna.",
 			"Made for a campaign, the choices follow its Homebrew (including the entries that replace Base content) and the character joins it when saved.");

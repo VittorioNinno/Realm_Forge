@@ -16,7 +16,7 @@
 </div>
 <div class="rf-wizard-text">@UiText.EditionIntro(Ruleset, Lang)</div>
 
-@if (W.Mode == WizardMode.Create && W.MyCampaigns.Count > 0)
+@if (W.Mode != WizardMode.LevelUp && W.MyCampaigns.Count > 0)
 {
     <div class="rf-wizard-row">
         <div class="rf-wizard-label">@UiText.LabelWizardCampaign(Lang)</div>
@@ -24,7 +24,7 @@
             <ForgeSelector TValue="Guid?" Value="W.CampaignId" ValueChanged="W.SetCampaignAsync" Options="CampaignOptions" DataTest="wizard-campaign" />
         </div>
     </div>
-    <div class="rf-wizard-text">@UiText.HintWizardCampaign(Lang)</div>
+    <div class="rf-wizard-text">@(W.Mode == WizardMode.Edit ? UiText.HintWizardCampaignEdit(Lang) : UiText.HintWizardCampaign(Lang))</div>
 }
 
 @if (W.Mode == WizardMode.Create && heroes is { Count: > 0 })
@@ -143,7 +143,7 @@
 
 @code {
     private List<ForgeSelector<Guid?>.Option> CampaignOptions =>
-        new[] { new ForgeSelector<Guid?>.Option(null, UiText.WizardNoCampaign(Lang)) }
+        new[] { new ForgeSelector<Guid?>.Option(null, W.Mode == WizardMode.Edit && W.CharacterCampaigns.Count > 0 ? UiText.WizardItsCampaigns(Lang) : UiText.WizardNoCampaign(Lang)) }
             .Concat(W.MyCampaigns.Select(c => new ForgeSelector<Guid?>.Option(c.Id, c.Ruleset is { } r ? $"{c.Name} · {UiText.FormatRuleset(r, Lang)}" : c.Name)))
             .ToList();
 

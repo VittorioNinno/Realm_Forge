@@ -25,7 +25,7 @@
     {
         get
         {
-            var options = Class.Subclasses.Select(s => new ForgeSelector<Guid?>.Option(s.Id, s.Name)).ToList();
+            var options = Class.Subclasses.Select(s => new ForgeSelector<Guid?>.Option(s.Id, s.Name, Tag: Class.Key is null ? null : UiText.HomebrewTag(s.Key, Lang))).ToList();
             return options;
         }
     }

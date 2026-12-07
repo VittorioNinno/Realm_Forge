@@ -164,11 +164,12 @@
 
 @code {
     private List<ForgeSelector<Guid>.Option> SpeciesOptions =>
-        Context.Species.Select(s => new ForgeSelector<Guid>.Option(s.Id, s.Name)).ToList();
+        Context.Species.Select(s => new ForgeSelector<Guid>.Option(s.Id, s.Name, Tag: UiText.HomebrewTag(s.Key, Lang))).ToList();
 
     private List<ForgeSelector<Guid?>.Option> SubspeciesOptions(ContextSpecies species)
     {
-        var options = species.Subspecies.Select(s => new ForgeSelector<Guid?>.Option(s.Id, s.Name)).ToList();
+        //	A Homebrew lineage of a Base species is marked (those of a Homebrew species all are)
+        var options = species.Subspecies.Select(s => new ForgeSelector<Guid?>.Option(s.Id, s.Name, Tag: species.Key is null ? null : UiText.HomebrewTag(s.Key, Lang))).ToList();
         return options;
     }
 
@@ -179,7 +180,7 @@
         {
             var originOnly = CharacterRules.SpeciesFeatOriginOnly(Ruleset, W.Species, W.Subspecies);
             var feats = Context.Feats.Where(f => !originOnly || f.Category == FeatCategory.Origin);
-            var options = feats.Select(f => new ForgeSelector<Guid?>.Option(f.Id, f.Name)).ToList();
+            var options = feats.Select(f => new ForgeSelector<Guid?>.Option(f.Id, f.Name, Tag: UiText.HomebrewTag(f.Key, Lang))).ToList();
             return options;
         }
     }

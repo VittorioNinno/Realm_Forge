@@ -66,5 +66,5 @@
 
 @code {
     private List<ForgeSelector<Guid>.Option> BackgroundOptions =>
-        Context.Backgrounds.Select(b => new ForgeSelector<Guid>.Option(b.Id, b.Name)).ToList();
+        Context.Backgrounds.Select(b => new ForgeSelector<Guid>.Option(b.Id, b.Name, Tag: UiText.HomebrewTag(b.Key, Lang))).ToList();
 }
