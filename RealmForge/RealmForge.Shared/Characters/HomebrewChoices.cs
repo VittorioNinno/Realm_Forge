@@ -13,6 +13,39 @@ public static class HomebrewChoices
 
 	public static readonly string[] SpeedModes = ["climb", "swim", "fly"];
 
+	public const string ProficiencyBonus = "pb";
+
+	//	What an advantage on saving throws can be against (empty: always)
+	public static readonly string[] SaveAgainst = ["spells", "magic", "charmed", "frightened", "poisoned", "stunned", "paralyzed", "prone", "restrained", "grappled", "blinded", "deafened", "exhaustion"];
+
+	public static IReadOnlyList<ToolCategory>? ToolCategoriesOf(string? text)
+	{
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return Enum.GetValues<ToolCategory>();
+		}
+		var categories = new List<ToolCategory>();
+		foreach (var part in text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+		{
+			if (!Enum.TryParse<ToolCategory>(part, true, out var category) || !Enum.IsDefined(category))
+			{
+				return null;
+			}
+			categories.Add(category);
+		}
+		return categories.Count == 0 ? null : categories.Distinct().ToList();
+	}
+
+	///	<summary>
+	///	Tools to choose with the species: how many and of which kinds (null: none).
+	///	</summary>
+	public static ContextTools? Tools(ContextSpecies? species, ContextSubspecies? subspecies)
+	{
+		var choices = Effects(species, subspecies).Where(e => e.Kind == RuleEffectKind.ToolChoice && ToolCategoriesOf(e.Text) is not null).ToList();
+		return choices.Count == 0 ? null
+			: new ContextTools(new List<string>(), choices.Sum(e => Math.Clamp(e.Value, 1, 3)), choices.SelectMany(e => ToolCategoriesOf(e.Text)!).Distinct().ToList());
+	}
+
 	public static IEnumerable<RuleEffect> Effects(ContextSpecies? species, ContextSubspecies? subspecies) =>
 		(species?.Effects ?? Enumerable.Empty<RuleEffect>()).Concat(subspecies?.Effects ?? Enumerable.Empty<RuleEffect>());
 

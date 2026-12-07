@@ -85,11 +85,39 @@ public class HomebrewSpeciesChoicesTests
 	}
 
 	[Fact]
+	public void Natural_armor_initiative_and_natural_weapons_apply()
+	{
+		var species = Species() with
+		{
+			Effects = new List<RuleEffect>
+			{
+				new() { Kind = RuleEffectKind.NaturalArmor, Value = 13, Text = "dex" },
+				new() { Kind = RuleEffectKind.Initiative, Text = HomebrewChoices.ProficiencyBonus },
+				new() { Kind = RuleEffectKind.UnarmedStrike, NameIt = "Morso", NameEn = "Bite", Roll = "1d6", DamageType = DamageType.Slashing },
+				new() { Kind = RuleEffectKind.SaveAdvantage, Text = "charmed" }
+			}
+		};
+		var context = Context(species);
+		var input = Input(context, 1, null);
+		input.Build.SpeciesSkills.Clear();
+		var computed = CharacterCalculator.Compute(input, context);
+		var dex = computed.Modifier(AbilityScore.Dexterity);
+		Assert.Equal(Math.Max(10 + dex, 13 + dex), computed.ArmorClass);
+		Assert.Equal(dex + computed.ProficiencyBonus, computed.Initiative);
+		Assert.Contains(computed.ModuleEffects, e => e.Effect.Kind == RuleEffectKind.UnarmedStrike);
+		Assert.Null(RuleEffectRules.Validate(species.Effects!));
+	}
+
+	[Fact]
 	public void Invalid_choices_are_refused()
 	{
 		Assert.Equal("Value", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.SkillChoice, Value = 1, Text = "Flying" } }));
 		Assert.Equal("Text", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.SpeedMode, Text = "dig" } }));
 		Assert.Equal("Ability", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.InnateSpell, Text = "light", AbilityKey = "luck" } }));
 		Assert.Null(RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.InnateSpell, Text = "light", AbilityKey = HomebrewChoices.ChosenAbility } }));
+		Assert.Equal("Value", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.NaturalArmor, Value = 40 } }));
+		Assert.Equal("Roll", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.UnarmedStrike, NameIt = "Corna", Roll = "1d6+STR", DamageType = DamageType.Piercing } }));
+		Assert.Equal("Text", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.SaveAdvantage, Text = "boredom" } }));
+		Assert.Null(RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.ToolChoice, Value = 1, Text = "MusicalInstrument" } }));
 	}
 }

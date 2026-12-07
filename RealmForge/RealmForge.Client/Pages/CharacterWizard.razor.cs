@@ -573,6 +573,7 @@ namespace RealmForge.Client.Pages
 			Input.SpeciesId = id;
 			Input.SubspeciesId = null;
 			Build.SpeciesSkills.Clear();
+			Build.SpeciesTools.Clear();
 			Build.SpeciesFeatId = null;
 			Build.SpeciesFeat = new FeatChoice();
 			Build.SpeciesCantrips.Clear();
@@ -595,6 +596,7 @@ namespace RealmForge.Client.Pages
 			if (Species?.Key is null)
 			{
 				Build.SpeciesSkills.Clear();
+				Build.SpeciesTools.Clear();
 				if (!CharacterRules.SpeciesGrantsFeat(Ruleset, Species, Subspecies))
 				{
 					Build.SpeciesFeatId = null;
