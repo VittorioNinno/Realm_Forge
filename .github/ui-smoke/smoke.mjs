@@ -68,6 +68,10 @@ const overflowOf = async (target, label) => target.evaluate((label) => {
 const started = Date.now();
 let lastOkAt = started;
 const durations = [];
+//	The UI job runs in parallel parts (SHARD=compendium | account | play); without SHARD every check runs, one after the other
+const SHARD = process.env.SHARD ?? 'all';
+const part = (name) => SHARD === 'all' || SHARD === name;
+
 const ok = (name) => {
   results.push(`OK ${name}`);
   const now = Date.now();
@@ -129,6 +133,15 @@ try {
   await page.locator('[data-test=feat-expand-all]').click();
   await page.getByText('Allerta').first().waitFor({ timeout: 30000 });
   ok('feats list loaded from the API, grouped by category');
+
+  //	Used by both parts (the spells here, the monsters later)
+  const pickOption = async (filter, label) => {
+    await page.locator(`[data-test=${filter}] .rf-custom-select-trigger`).click();
+    await page.locator(`[data-test=${filter}] .rf-custom-select-option`, { hasText: label }).first().click();
+  };
+
+  // ===== Part "compendium": the reference pages, read by a visitor =====
+  if (part('compendium')) {
 
   // Blazor boot UI: the error bar stays hidden when nothing failed, the loading ring is a styled ring (not a black disc)
   const bootUi = await page.evaluate(() => {
@@ -211,10 +224,6 @@ try {
     return spellCount();
   };
   const allSpells = await waitCount('752 incantesimi');
-  const pickOption = async (filter, label) => {
-    await page.locator(`[data-test=${filter}] .rf-custom-select-trigger`).click();
-    await page.locator(`[data-test=${filter}] .rf-custom-select-option`, { hasText: label }).first().click();
-  };
   // Counts of one edition: all, wizard 3rd level (and with concentration), rituals
   const editionCounts = async () => {
     const all = await spellCount();
@@ -489,6 +498,10 @@ try {
   results.push(`INFO glossary terms in Command 2024: ${JSON.stringify(commandTerms)} | tooltip="${tooltip.slice(0, 90)}" | link opens ${linkedEntry}`);
   if (commandTerms.join(',') !== 'prono,azione bonus' || !tooltip.startsWith('Prono Condizione Mentre ha la condizione di prono') || linkedEntry !== 'Prono') throw new Error('unexpected glossary links in spell texts');
   ok('glossary links: Command 2024 links "prono" and "azione bonus"; hover shows the Prone tooltip, click opens the glossary entry');
+  }
+
+  // ===== Part "account": the menu, sign-up and e-mail confirmation, Homebrew, the account, passkeys, administration =====
+  if (part('account')) {
 
 
   await page.goto(`${base}/account`);
@@ -946,6 +959,32 @@ try {
   results.push(`INFO admin: stats='${adminStats}' locked login=${lockedLogin} reactivated login=${unlockedLogin} homebrew rows=${moderated}`);
   if (lockedLogin !== 401 || unlockedLogin !== 200 || moderated < 1 || !/account/i.test(adminStats)) throw new Error('unexpected administration page');
   ok('administration: ordinary account turned away; figures, a suspended account cannot sign in until reactivated, then deleted; Homebrew listed for moderation');
+
+  }
+
+  // ===== Part "play": characters, monsters and NPCs, campaigns, the virtual tabletop, dice, level up, sign-out =====
+  if (part('play')) {
+  //	On its own the part signs up and confirms the e-mail first (the account part checks how)
+  if (SHARD === 'play') {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`${base}/account`);
+    await page.getByText('Non hai un account? Registrati').click();
+    await page.locator('input[type=email]').fill(email);
+    await page.locator('input[type=password]').fill(throwawayCredential);
+    await page.getByRole('button', { name: 'Registrati' }).click();
+    await page.locator('[data-test=account-area]', { hasText: email }).waitFor({ timeout: 30000 });
+    let confirmLink;
+    for (let i = 0; i < 40 && !confirmLink; i++) {
+      confirmLink = readFileSync('../../api.log', 'utf8').match(new RegExp(`for ${email.replace(/[.]/g, '\\.')}: (\\S+)`))?.[1];
+      if (!confirmLink) await page.waitForTimeout(500);
+    }
+    if (!confirmLink) throw new Error('confirmation link not found in the API log');
+    await page.goto(confirmLink);
+    await page.locator('[data-test=confirm-email-ok]').waitFor({ timeout: 30000 });
+    await page.goto(`${base}/feats`);
+    await page.getByText('+ NUOVO TALENTO').waitFor({ timeout: 30000 });
+    ok('play part: account signed up and confirmed');
+  }
 
   // Character creation at phone width (375 px): edition order, every step of the 2024 wizard (overflow checked),
   // the interactive sheet (damage saved on its own, rests, tabs, PDF), a level up into a second class and the list
@@ -2888,6 +2927,13 @@ try {
   await page.locator('[data-test=account-area]').getByRole('button', { name: 'Esci' }).click();
   await page.locator('[data-test=account-area]', { hasText: 'Accedi' }).waitFor({ timeout: 15000 });
   ok('password recovery: link on the sign-in form, e-mail link to /reset-password, mismatch rejected, new password signs in with Enter (the first Enter moving to the empty e-mail field)');
+  //	The pages of the characters at phone width, audited along the way (the compendium part audits the others)
+  const wideCharacters = characterAudits.filter(Boolean);
+  if (SHARD === 'play' && wideCharacters.length) throw new Error(`content wider than a 375 px phone: ${wideCharacters.join(' | ').slice(0, 300)}`);
+  }
+
+  // ===== Part "compendium" again: the language and the visitor's pages at phone width =====
+  if (part('compendium')) {
   await page.goto(`${base}/backgrounds`);
   await page.getByText('Accedi per forgiare').first().waitFor({ timeout: 30000 });
 
@@ -2936,6 +2982,7 @@ try {
   results.push(`INFO phone layout: ${wide.length ? wide.join(' | ') : 'every page and detail fits 375 px'}`);
   if (wide.length) throw new Error(`content wider than a 375 px phone: ${wide.join(' | ').slice(0, 300)}`);
   ok('phone layout: dashboard, characters (list, every wizard step, sheet), glossary, species, backgrounds, feats, spells, classes, equipment and account (with their details) fit a 375 px screen');
+  }
 } catch (e) {
   results.push(`FAIL ${e.message.split('\n').filter(Boolean).slice(0, 8).join(' | ').slice(0, 1500)}`);
   const lastOk = results.filter((r) => r.startsWith('OK')).at(-1) ?? '';
