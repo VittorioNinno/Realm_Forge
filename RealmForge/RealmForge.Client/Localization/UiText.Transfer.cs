@@ -38,6 +38,41 @@ namespace RealmForge.Client.Localization
 		public static string ToTranslate(LanguageCode language, LanguageCode lang) => language == LanguageCode.It
 			? T(lang, "Da tradurre in IT", "To translate into IT")
 			: T(lang, "Da tradurre in EN", "To translate into EN");
+		public static string HomebrewCount(int count, LanguageCode lang) => T(lang, count == 1 ? "1 elemento" : $"{count} elementi", count == 1 ? "1 entry" : $"{count} entries");
+		public static string HomebrewSearch(LanguageCode lang) => T(lang, "Cerca contenuto…", "Search entries…");
+		public static string HomebrewFoldAll(LanguageCode lang) => T(lang, "Riduci tutto", "Collapse all");
+		public static string HomebrewUnfoldAll(LanguageCode lang) => T(lang, "Espandi tutto", "Expand all");
+		public static string HomebrewSelect(LanguageCode lang) => T(lang, "Seleziona", "Select");
+		public static string HomebrewSelectDone(LanguageCode lang) => T(lang, "Fine selezione", "Done selecting");
+		public static string HomebrewSelected(int count, LanguageCode lang) => T(lang, count == 1 ? "1 selezionato" : $"{count} selezionati", $"{count} selected");
+		public static string HomebrewSelectedShort(int count, LanguageCode lang) => T(lang, $"{count} sel.", $"{count} sel.");
+		public static string HomebrewSelectVisible(LanguageCode lang) => T(lang, "Seleziona tutti i visibili", "Select all shown");
+		public static string HomebrewSelectKind(LanguageCode lang) => T(lang, "Seleziona tutta la categoria", "Select the whole kind");
+		public static string HomebrewDelete(LanguageCode lang) => T(lang, "Elimina", "Delete");
+		public static string HomebrewDeleteHint(LanguageCode lang) => T(lang, "Finiscono nel cestino: per qualche giorno si possono ripristinare.", "They go to the bin: they can be restored for a few days.");
+		public static string HomebrewDeleteConfirm(int count, LanguageCode lang) => T(lang, $"Conferma: sposta {count} nel cestino", $"Confirm: move {count} to the bin");
+		public static string HomebrewDeleted(int done, int total, LanguageCode lang) => done == total
+			? T(lang, done == 1 ? "1 voce spostata nel cestino." : $"{done} voci spostate nel cestino.", done == 1 ? "1 entry moved to the bin." : $"{done} entries moved to the bin.")
+			: T(lang, $"{done} voci su {total} spostate nel cestino: le altre non si possono eliminare (usate altrove?).", $"{done} of {total} entries moved to the bin: the others cannot be deleted (used elsewhere?).");
+		public static string HomebrewNoneFound(LanguageCode lang) => T(lang, "Nessun contenuto trovato con i filtri attuali.", "No entry matches the current filters.");
+		public static string HomebrewNoneFoundHint(LanguageCode lang) => T(lang, "Prova a cambiare filtro o a svuotare la ricerca.", "Try another filter or clear the search.");
+		public static string HomebrewMissingEn(int count, LanguageCode lang) => T(lang, $"{count} da tradurre in EN", $"{count} to translate into EN");
+		public static string HomebrewKindPlural(string kind, LanguageCode lang) => (kind, lang == LanguageCode.It) switch
+		{
+			("species", true) => "Specie", ("species", false) => "Species",
+			("subspecies", true) => "Sottospecie", ("subspecies", false) => "Subspecies",
+			("class", true) => "Classi", ("class", false) => "Classes",
+			("subclass", true) => "Sottoclassi", ("subclass", false) => "Subclasses",
+			("background", _) => "Background",
+			("feat", true) => "Talenti", ("feat", false) => "Feats",
+			("spell", true) => "Incantesimi", ("spell", false) => "Spells",
+			("equipment", true) => "Equipaggiamento", ("equipment", false) => "Equipment",
+			("monster", true) => "Mostri", ("monster", false) => "Monsters",
+			("npc", true) => "PNG", ("npc", false) => "NPCs",
+			("magic-item", true) => "Oggetti magici", ("magic-item", false) => "Magic items",
+			("module", true) => "Moduli di regole", ("module", false) => "Rule modules",
+			_ => TrashKind(kind, lang)
+		};
 		public static string ClearSelection(LanguageCode lang) => T(lang, "Deseleziona", "Clear selection");
 		public static string ExportSelected(int count, LanguageCode lang) => T(lang, $"Esporta {count} selezionati", $"Export {count} selected");
 		public static string ExportAll(LanguageCode lang) => T(lang, "Esporta tutto", "Export everything");

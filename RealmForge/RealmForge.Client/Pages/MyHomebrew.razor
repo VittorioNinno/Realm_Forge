@@ -13,26 +13,33 @@
 
 @* The account's Homebrew in one place: what it wrote, by kind, the languages each entry is written in, and the JSON
    files to keep it or to take it to another RealmForge (and to bring it back) *@
-<div class="container-fluid px-0 py-4" style="max-width: 960px;" data-test="homebrew-page">
-    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 pb-3" style="border-bottom: 2px solid var(--rf-orange-primary);">
-        <div>
-            <h1 class="h3 fw-bold mb-2 rf-page-title">@UiText.MyHomebrewTitle(Lang)</h1>
-            <p class="mb-0 small" style="color: var(--rf-text-muted); letter-spacing: 1px; text-transform: uppercase;">@UiText.MyHomebrewSubtitle(Lang)</p>
+<div class="rf-hb @(selecting ? "is-selecting" : null)" data-test="homebrew-page">
+    <header class="rf-hb-top">
+        <div class="rf-hb-brand">
+            <div class="rf-hb-title-row">
+                <Icon Name="magic" Class="rf-hb-head-ico" />
+                <h1 class="rf-hb-title">@UiText.MyHomebrewTitle(Lang)</h1>
+                @if (entries is { Count: > 0 })
+                {
+                    <span class="rf-hb-total" data-test="homebrew-total">@UiText.HomebrewCount(entries.Count, Lang)</span>
+                }
+            </div>
+            <p class="rf-hb-sub">@UiText.MyHomebrewSubtitle(Lang)</p>
         </div>
         <AuthorizeView>
             <Authorized>
-                <div class="d-flex flex-wrap gap-2">
-                    <label class="btn btn-rf-outline mb-0 @(busy ? "disabled" : null)" title="@UiText.ImportHomebrewHint(Lang)" data-test="homebrew-import">
-                        <Icon Name="download" Class="rf-icon rf-icon-flip" /> @UiText.BtnImport(Lang)
+                <div class="rf-hb-actions">
+                    <label class="rf-hb-btn @(busy ? "disabled" : null)" title="@UiText.ImportHomebrewHint(Lang)" data-test="homebrew-import">
+                        <Icon Name="upload" /> <span>@UiText.BtnImport(Lang)</span>
                         <InputFile OnChange="ImportAsync" accept=".json,application/json" class="d-none" data-test="homebrew-import-file" />
                     </label>
-                    <button type="button" class="btn btn-rf-orange" disabled="@(busy || entries is not { Count: > 0 })" @onclick="ExportAsync" data-test="homebrew-export">
-                        <Icon Name="download" /> @(selected.Count > 0 ? UiText.ExportSelected(selected.Count, Lang) : UiText.ExportAll(Lang))
+                    <button type="button" class="rf-hb-btn primary" disabled="@(busy || entries is not { Count: > 0 })" @onclick="() => ExportAsync(false)" data-test="homebrew-export">
+                        <Icon Name="download" /> <span>@UiText.ExportAll(Lang)</span>
                     </button>
                 </div>
             </Authorized>
         </AuthorizeView>
-    </div>
+    </header>
 
     <AuthorizeView>
         <Authorized>
@@ -67,47 +74,132 @@
             }
             else if (entries.Count == 0)
             {
-                <div class="rf-account-card text-center" data-test="homebrew-empty">
-                    <p class="mb-0" style="color: var(--rf-text-secondary);">@UiText.MyHomebrewEmpty(Lang)</p>
+                <div class="rf-hb-empty" data-test="homebrew-empty">
+                    <p>@UiText.MyHomebrewEmpty(Lang)</p>
                 </div>
             }
             else
             {
-                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-                    <span class="rf-vtt-chips" role="group" aria-label="@UiText.MyHomebrewFilter(Lang)">
-                        <button type="button" class="rf-vtt-chip @(filter == null ? "active" : null)" @onclick="() => filter = null" data-test="homebrew-filter-all">@UiText.FilterAll(Lang)</button>
-                        <button type="button" class="rf-vtt-chip @(filter == LanguageCode.It ? "active" : null)" @onclick="() => filter = LanguageCode.It" data-test="homebrew-filter-it">@UiText.ToTranslate(LanguageCode.It, Lang) (@Missing(LanguageCode.It))</button>
-                        <button type="button" class="rf-vtt-chip @(filter == LanguageCode.En ? "active" : null)" @onclick="() => filter = LanguageCode.En" data-test="homebrew-filter-en">@UiText.ToTranslate(LanguageCode.En, Lang) (@Missing(LanguageCode.En))</button>
-                    </span>
-                    @if (selected.Count > 0)
-                    {
-                        <button type="button" class="rf-vtt-row-action" @onclick="() => selected.Clear()" data-test="homebrew-clear">@UiText.ClearSelection(Lang)</button>
-                    }
+                <div class="rf-hb-toolbar">
+                    <div class="rf-hb-filters" role="group" aria-label="@UiText.MyHomebrewFilter(Lang)">
+                        <button type="button" class="rf-hb-pill @(filter == null ? "active" : null)" @onclick="() => filter = null" data-test="homebrew-filter-all">@UiText.FilterAll(Lang) (@entries.Count)</button>
+                        <button type="button" class="rf-hb-pill @(filter == LanguageCode.It ? "active" : null)" @onclick="() => filter = LanguageCode.It" data-test="homebrew-filter-it">@UiText.ToTranslate(LanguageCode.It, Lang) (@Missing(LanguageCode.It))</button>
+                        <button type="button" class="rf-hb-pill @(filter == LanguageCode.En ? "active" : null)" @onclick="() => filter = LanguageCode.En" data-test="homebrew-filter-en">@UiText.ToTranslate(LanguageCode.En, Lang) (@Missing(LanguageCode.En))</button>
+                    </div>
+                    <div class="rf-hb-tools">
+                        <label class="rf-hb-search">
+                            <Icon Name="search" />
+                            <input type="search" placeholder="@UiText.HomebrewSearch(Lang)" value="@search" @oninput="e => search = e.Value?.ToString() ?? string.Empty" aria-label="@UiText.HomebrewSearch(Lang)" data-test="homebrew-search" />
+                        </label>
+                        <button type="button" class="rf-hb-tool" @onclick="ToggleAll" data-test="homebrew-fold-all">@(closed.Count == 0 ? UiText.HomebrewFoldAll(Lang) : UiText.HomebrewUnfoldAll(Lang))</button>
+                        <button type="button" class="rf-hb-tool select @(selecting ? "active" : null)" aria-pressed="@(selecting ? "true" : "false")" @onclick="ToggleSelecting" data-test="homebrew-select-mode">
+                            <Icon Name="check" /> @(selecting ? UiText.HomebrewSelectDone(Lang) : UiText.HomebrewSelect(Lang))
+                        </button>
+                    </div>
                 </div>
-                @foreach (var group in Shown.GroupBy(KindOf))
+
+                @if (selecting && selected.Count > 0)
                 {
-                    <h2 class="rf-homebrew-kind">@UiText.TrashKind(group.Key, Lang) <span>@group.Count()</span></h2>
-                    <div class="rf-homebrew-list">
-                        @foreach (var e in group)
-                        {
-                            var entry = e;
-                            <div class="rf-homebrew-row" data-test="homebrew-row">
-                                <input type="checkbox" class="rf-checkbox" checked="@selected.Contains(entry.Id)" aria-label="@entry.Name"
-                                       @onchange="@(c => Toggle(entry, c.Value is true))" data-test="homebrew-select" />
-                                <a href="@entry.Link" class="rf-homebrew-name">@entry.Name</a>
-                                <span class="rf-homebrew-tags">
-                                    <span class="rf-homebrew-tag">@(entry.Ruleset == RulesetVersion.Dnd5e_2014 ? "2014" : "2024")</span>
-                                    @foreach (var language in new[] { LanguageCode.It, LanguageCode.En })
-                                    {
-                                        var has = entry.Languages.Contains(language);
-                                        <span class="rf-homebrew-tag @(has ? null : "missing")" title="@(has ? null : UiText.ToTranslate(language, Lang))" data-test="homebrew-language-@(has ? "ok" : "missing")">@(language == LanguageCode.It ? "IT" : "EN")</span>
-                                    }
-                                </span>
-                            </div>
-                        }
+                    <div class="rf-hb-bulk" data-test="homebrew-bulk">
+                        <div class="rf-hb-bulk-left">
+                            <span class="rf-hb-bulk-count">@UiText.HomebrewSelected(selected.Count, Lang)</span>
+                            <button type="button" class="rf-hb-link" @onclick="SelectVisible" data-test="homebrew-select-visible">@UiText.HomebrewSelectVisible(Lang)</button>
+                            <button type="button" class="rf-hb-link" @onclick="ClearSelection" data-test="homebrew-clear">@UiText.ClearSelection(Lang)</button>
+                        </div>
+                        <div class="rf-hb-bulk-actions">
+                            <button type="button" class="rf-hb-btn primary small" disabled="@busy" @onclick="() => ExportAsync(true)" data-test="homebrew-export-selected">
+                                <Icon Name="download" /> <span>@UiText.ExportSelected(selected.Count, Lang)</span>
+                            </button>
+                            @if (confirmDelete)
+                            {
+                                <button type="button" class="rf-hb-btn danger small" disabled="@busy" @onclick="DeleteAsync" data-test="homebrew-delete-confirm">
+                                    <Icon Name="trash" /> <span>@UiText.HomebrewDeleteConfirm(selected.Count, Lang)</span>
+                                </button>
+                                <button type="button" class="rf-hb-link" @onclick="() => confirmDelete = false">@UiText.BtnCancel(Lang)</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="rf-hb-btn danger small" disabled="@busy" @onclick="() => confirmDelete = true" title="@UiText.HomebrewDeleteHint(Lang)" data-test="homebrew-delete">
+                                    <Icon Name="trash" /> <span>@UiText.HomebrewDelete(Lang)</span>
+                                </button>
+                            }
+                        </div>
                     </div>
                 }
-                <HomebrewCollections Selected="selected" />
+
+                var groups = Shown.GroupBy(KindOf).ToList();
+                @if (groups.Count == 0)
+                {
+                    <div class="rf-hb-empty" data-test="homebrew-none-found">
+                        <p>@UiText.HomebrewNoneFound(Lang)</p>
+                        <span>@UiText.HomebrewNoneFoundHint(Lang)</span>
+                    </div>
+                }
+                <div class="rf-hb-stack">
+                    @foreach (var g in groups)
+                    {
+                        var group = g;
+                        var items = group.ToList();
+                        var open = search.Trim().Length > 0 || !closed.Contains(group.Key);
+                        var inGroup = items.Count(i => selected.Contains(i.Id));
+                        var missingEn = items.Count(i => !i.Languages.Contains(LanguageCode.En));
+                        <section class="rf-hb-cat @(open ? "open" : null)" data-test="homebrew-kind">
+                            <header class="rf-hb-cat-head" role="button" tabindex="0" aria-expanded="@(open ? "true" : "false")" @onclick="() => Fold(group.Key)">
+                                <div class="rf-hb-cat-left">
+                                    @if (selecting)
+                                    {
+                                        <input type="checkbox" class="rf-checkbox" checked="@(inGroup == items.Count)" aria-label="@UiText.HomebrewSelectKind(Lang)"
+                                               @onclick:stopPropagation="true" @onchange="_ => ToggleGroup(items)" data-test="homebrew-select-kind" />
+                                    }
+                                    <Icon Name="chevron-down" Class="rf-hb-chev" />
+                                    <span class="rf-hb-kicker">@UiText.HomebrewKindPlural(group.Key, Lang)</span>
+                                    <span class="rf-hb-count">@items.Count</span>
+                                    @if (inGroup > 0)
+                                    {
+                                        <span class="rf-hb-sel">@UiText.HomebrewSelectedShort(inGroup, Lang)</span>
+                                    }
+                                </div>
+                                @if (missingEn > 0)
+                                {
+                                    <span class="rf-hb-cat-hint">@UiText.HomebrewMissingEn(missingEn, Lang)</span>
+                                }
+                            </header>
+                            @if (open)
+                            {
+                                <div class="rf-hb-list">
+                                    @foreach (var e in items)
+                                    {
+                                        var entry = e;
+                                        var on = selected.Contains(entry.Id);
+                                        <div class="rf-hb-row @(on ? "selected" : null)" data-test="homebrew-row" @onclick="@(ev => RowClick(entry, ev.ShiftKey))">
+                                            <div class="rf-hb-row-left">
+                                                @if (selecting)
+                                                {
+                                                    <input type="checkbox" class="rf-checkbox" checked="@on" aria-label="@entry.Name" tabindex="-1"
+                                                           @onclick:preventDefault="true" data-test="homebrew-select" />
+                                                    <span class="rf-hb-name">@entry.Name</span>
+                                                }
+                                                else
+                                                {
+                                                    <a href="@entry.Link" class="rf-hb-name">@entry.Name</a>
+                                                }
+                                            </div>
+                                            <div class="rf-hb-row-right">
+                                                <span class="rf-hb-tag">@(entry.Ruleset == RulesetVersion.Dnd5e_2014 ? "2014" : "2024")</span>
+                                                @foreach (var language in new[] { LanguageCode.It, LanguageCode.En })
+                                                {
+                                                    var has = entry.Languages.Contains(language);
+                                                    <span class="rf-hb-lang @(has ? null : "missing")" title="@(has ? null : UiText.ToTranslate(language, Lang))" data-test="homebrew-language-@(has ? "ok" : "missing")">@(language == LanguageCode.It ? "IT" : "EN")</span>
+                                                }
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </section>
+                    }
+                </div>
+                <HomebrewCollections Selected="CollectionSelection" />
             }
         </Authorized>
         <NotAuthorized>
@@ -119,21 +211,31 @@
 @code {
     private List<MyHomebrewDto>? entries;
     private readonly HashSet<Guid> selected = new();
+    private readonly HashSet<string> closed = new();
     private List<HomebrewImportedDto>? imported;
     private LanguageCode? filter;
+    private string search = string.Empty;
+    private bool selecting;
+    private bool confirmDelete;
+    private Guid? lastClicked;
     private bool busy;
     private string? message;
     private bool messageOk;
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
 
-    //	The entries shown: all, or those not written yet in a language
     //	The NPCs are monsters on the server (one kind to export or collect), listed apart: their page is the NPC's own
     private static string KindOf(MyHomebrewDto e) => e.Kind == "monster" && e.Link.StartsWith("npcs/") ? "npc" : e.Kind;
 
-    private IEnumerable<MyHomebrewDto> Shown => filter is { } language ? entries!.Where(e => !e.Languages.Contains(language)) : entries!;
+    //	The entries shown: all, or those not written yet in a language, whose name has the text searched
+    private IEnumerable<MyHomebrewDto> Shown => entries!
+        .Where(e => filter is not { } language || !e.Languages.Contains(language))
+        .Where(e => search.Trim().Length == 0 || e.Name.Contains(search.Trim(), StringComparison.CurrentCultureIgnoreCase));
 
     private int Missing(LanguageCode language) => entries?.Count(e => !e.Languages.Contains(language)) ?? 0;
+
+    //	The selection counts only while selecting (a new collection is made of it too)
+    private IReadOnlyCollection<Guid> CollectionSelection => selecting ? selected : Array.Empty<Guid>();
 
     protected override async Task OnInitializedAsync()
     {
@@ -145,22 +247,90 @@
     {
         var result = await Transfer.MineAsync(Lang);
         entries = result.Value ?? new();
+        selected.IntersectWith(entries.Select(e => e.Id));
     }
 
-    private void Toggle(MyHomebrewDto entry, bool on)
+    private void ToggleSelecting()
     {
-        if (on)
+        selecting = !selecting;
+        confirmDelete = false;
+        lastClicked = null;
+        if (!selecting)
+        {
+            selected.Clear();
+        }
+    }
+
+    //	While selecting a row is picked (Shift: every row between it and the last one picked); otherwise its link opens
+    private void RowClick(MyHomebrewDto entry, bool shift)
+    {
+        if (!selecting)
+        {
+            return;
+        }
+        confirmDelete = false;
+        var visible = Shown.GroupBy(KindOf).Where(g => search.Trim().Length > 0 || !closed.Contains(g.Key)).SelectMany(g => g).Select(e => e.Id).ToList();
+        if (shift && lastClicked is { } last && visible.IndexOf(last) is var a and >= 0 && visible.IndexOf(entry.Id) is var b and >= 0)
+        {
+            foreach (var id in visible.Skip(Math.Min(a, b)).Take(Math.Abs(a - b) + 1))
+            {
+                selected.Add(id);
+            }
+        }
+        else if (!selected.Remove(entry.Id))
         {
             selected.Add(entry.Id);
         }
+        lastClicked = entry.Id;
+    }
+
+    private void ToggleGroup(List<MyHomebrewDto> items)
+    {
+        confirmDelete = false;
+        if (items.All(i => selected.Contains(i.Id)))
+        {
+            selected.ExceptWith(items.Select(i => i.Id));
+        }
         else
         {
-            selected.Remove(entry.Id);
+            selected.UnionWith(items.Select(i => i.Id));
         }
     }
 
-    //	The selected entries (all of them when none is selected) as one file
-    private async Task ExportAsync()
+    private void SelectVisible()
+    {
+        selected.UnionWith(Shown.Select(e => e.Id));
+        confirmDelete = false;
+    }
+
+    private void ClearSelection()
+    {
+        selected.Clear();
+        confirmDelete = false;
+    }
+
+    private void Fold(string kind)
+    {
+        if (!closed.Remove(kind))
+        {
+            closed.Add(kind);
+        }
+    }
+
+    private void ToggleAll()
+    {
+        if (closed.Count == 0)
+        {
+            closed.UnionWith(entries!.Select(KindOf));
+        }
+        else
+        {
+            closed.Clear();
+        }
+    }
+
+    //	Everything, or (in selection mode) the entries selected, as one file
+    private async Task ExportAsync(bool onlySelected)
     {
         if (entries is null)
         {
@@ -168,7 +338,12 @@
         }
         busy = true;
         message = null;
-        var chosen = (selected.Count > 0 ? entries.Where(e => selected.Contains(e.Id)) : entries).Take(100).Select(e => new HomebrewRefDto(e.Kind, e.Id)).ToList();
+        var chosen = (onlySelected && selecting ? entries.Where(e => selected.Contains(e.Id)) : entries).Take(100).Select(e => new HomebrewRefDto(e.Kind, e.Id)).ToList();
+        if (chosen.Count == 0)
+        {
+            busy = false;
+            return;
+        }
         var result = await Transfer.ExportHomebrewAsync(chosen, Lang);
         busy = false;
         if (result.Value is null)
@@ -180,6 +355,31 @@
         var name = chosen.Count == 1 ? entries.First(e => e.Id == chosen[0].Id).Name : UiText.MyHomebrewTitle(Lang);
         await JS.InvokeVoidAsync("rfDownloadFile", SessionLogExport.FileName(name, "realmforge", "json"), "application/json", Convert.ToBase64String(bytes));
         (message, messageOk) = (UiText.Exported(result.Value.Items.Count, Lang), true);
+    }
+
+    //	The entries selected go to the bin (they can be restored from there for a few days)
+    private async Task DeleteAsync()
+    {
+        if (entries is null || !selecting)
+        {
+            return;
+        }
+        busy = true;
+        message = null;
+        var chosen = entries.Where(e => selected.Contains(e.Id)).ToList();
+        var done = 0;
+        foreach (var entry in chosen)
+        {
+            if (await Transfer.DeleteHomebrewAsync(entry.Kind, entry.Id))
+            {
+                done++;
+                selected.Remove(entry.Id);
+            }
+        }
+        busy = false;
+        confirmDelete = false;
+        (message, messageOk) = (UiText.HomebrewDeleted(done, chosen.Count, Lang), done == chosen.Count);
+        await LoadAsync();
     }
 
     private async Task ImportAsync(InputFileChangeEventArgs e)
