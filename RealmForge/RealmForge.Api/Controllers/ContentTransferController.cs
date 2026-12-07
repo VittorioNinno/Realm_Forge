@@ -120,11 +120,12 @@ namespace RealmForge.Api.Controllers
 			return Ok(file);
 		}
 
-		//	POST: api/content/import?lang=2 — every entry of a file as a new private entry of the account
+		//	POST: api/content/import?lang=2 — every entry of a file as a new private entry of the account; with update=true an
+		//	entry the account already has (same kind, name and edition) is updated in place instead, keeping its ids
 		[HttpPost("import")]
 		[RequireConfirmedEmail]
 		[RequestSizeLimit(8_000_000)]
-		public async Task<ActionResult<List<HomebrewImportedDto>>> Import([FromBody] HomebrewExportDto file, [FromQuery] LanguageCode lang = LanguageCode.It)
+		public async Task<ActionResult<List<HomebrewImportedDto>>> Import([FromBody] HomebrewExportDto file, [FromQuery] LanguageCode lang = LanguageCode.It, [FromQuery] bool update = false)
 		{
 			if (file.Format != HomebrewExportDto.FormatName || file.Version is < 1 or > HomebrewExportDto.CurrentVersion)
 			{
@@ -134,7 +135,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The file is empty or too big.", detail: "size");
 			}
-			var results = new List<(HomebrewExportItemDto Item, object? Entity, string? Missing)>();
+			var results = new List<(HomebrewExportItemDto Item, object? Entity, string? Missing, bool Updated)>();
 			foreach (var item in file.Items)
 			{
 				List<ContentRow> rows;
@@ -144,16 +145,22 @@ namespace RealmForge.Api.Controllers
 				}
 				catch (JsonException)
 				{
-					results.Add((item, null, "format"));
+					results.Add((item, null, "format", false));
 					continue;
 				}
 				if (!ContentCopier.Kinds.TryGetValue(item.Kind ?? string.Empty, out var type) || rows.Count == 0 || rows[0].Type != type.Name)
 				{
-					results.Add((item, null, "type"));
+					results.Add((item, null, "type", false));
+					continue;
+				}
+				if (update && await _copier.FindOwnAsync(rows, UserId) is { } own)
+				{
+					var (updated, problem) = await _copier.UpdateAsync(own, rows, UserId);
+					results.Add((item, updated, problem, updated is not null));
 					continue;
 				}
 				var (entity, missing) = await _copier.InsertAsync(rows, UserId);
-				results.Add((item, entity, missing));
+				results.Add((item, entity, missing, false));
 			}
 			try
 			{
@@ -169,7 +176,7 @@ namespace RealmForge.Api.Controllers
 			{
 				var id = (r.Entity as GameEntity)?.Id;
 				var name = r.Entity is { } e ? ContentCopier.NameOf(e, lang) : r.Item.Name ?? "?";
-				return new HomebrewImportedDto(r.Item.Kind ?? "?", name, id, id is { } i ? links.GetValueOrDefault(i)?.Link : null, r.Missing);
+				return new HomebrewImportedDto(r.Item.Kind ?? "?", name, id, id is { } i ? links.GetValueOrDefault(i)?.Link : null, r.Missing, r.Updated);
 			}).ToList());
 		}
 	}

@@ -83,6 +83,14 @@ namespace RealmForge.Client.Localization
 		public static string ExportSelected(int count, LanguageCode lang) => T(lang, $"Esporta {count} selezionati", $"Export {count} selected");
 		public static string ExportAll(LanguageCode lang) => T(lang, "Esporta tutto", "Export everything");
 		public static string Exported(int count, LanguageCode lang) => T(lang, count == 1 ? "1 voce esportata." : $"{count} voci esportate.", count == 1 ? "1 entry exported." : $"{count} entries exported.");
+		public static string BtnImportUpdate(LanguageCode lang) => T(lang, "Aggiorna da file", "Update from file");
+		public static string ImportUpdateHint(LanguageCode lang) => T(lang,
+			"Le voci del file che hai già (stesso tipo, nome ed edizione) vengono aggiornate mantenendo personaggi, raccolte e collegamenti; le altre vengono importate come nuove.",
+			"The entries of the file you already have (same kind, name and edition) are updated, keeping characters, collections and links; the others are imported as new.");
+		public static string ImportUpdatedTag(LanguageCode lang) => T(lang, "aggiornata", "updated");
+		public static string ImportedUpdated(int updated, int added, int total, LanguageCode lang) => T(lang,
+			$"{updated} voci aggiornate e {added} importate come nuove, su {total}.",
+			$"{updated} entries updated and {added} imported as new, of {total}.");
 		public static string Imported(int done, int total, LanguageCode lang) => T(lang, $"Importate {done} voci su {total}: le trovi qui sotto, private.", $"{done} of {total} entries imported: they are below, private.");
 		public static string ForkButton(LanguageCode lang) => T(lang, "Clona e personalizza", "Clone and customise");
 		public static string ForkHint(LanguageCode lang) => T(lang, "Una copia privata da modificare per le tue campagne: ricorda da dove viene", "A private copy to change for your campaigns: it remembers where it comes from");
