@@ -63,7 +63,7 @@ namespace RealmForge.Api.Search
 		private static readonly Section[] Sections =
 		[
 			new Section<Species, SpeciesTranslation>("species", c => c.Species, "SpeciesId", e => $"species?id={e.Id}", _ => null),
-			new Section<Subspecies, SubspeciesTranslation>("subspecies", c => c.Subspecies, "SubspeciesId", e => $"subspecies?id={e.Id}", _ => null),
+			new Section<Subspecies, SubspeciesTranslation>("subspecies", c => c.Subspecies, "SubspeciesId", e => $"species?id={e.SpeciesId}&subspecies={e.Id}", _ => null),
 			new Section<CharacterClass, CharacterClassTranslation>("class", c => c.Classes, "CharacterClassId", e => $"classes?id={e.Id}", _ => null),
 			new Section<Subclass, SubclassTranslation>("subclass", c => c.Subclasses, "SubclassId", e => $"classes?id={e.CharacterClassId}&subclass={e.Id}", _ => null),
 			new Section<Background, BackgroundTranslation>("background", c => c.Backgrounds, "BackgroundId", e => $"backgrounds?id={e.Id}", _ => null),

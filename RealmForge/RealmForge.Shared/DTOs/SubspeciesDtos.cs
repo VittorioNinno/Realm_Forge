@@ -21,7 +21,10 @@ namespace RealmForge.Shared.DTOs
 ContentVisibility Visibility = ContentVisibility.Public,
 
 		//	Rule effects the sheet applies (Homebrew)
-		List<RuleEffect>? Effects = null
+		List<RuleEffect>? Effects = null,
+
+		//	The species it belongs to (a link to a lineage opens the species with it)
+		Guid? SpeciesId = null
 	);
 
 	///	<summary>

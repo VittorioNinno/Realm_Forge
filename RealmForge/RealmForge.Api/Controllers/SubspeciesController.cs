@@ -156,7 +156,8 @@ namespace RealmForge.Api.Controllers
 				CanEdit: _access.CanModify(sub, User),
 				Source: sub.Source,
 				Visibility: sub.Visibility,
-				Effects: RuleEffectJson.Read(sub.Effects)
+				Effects: RuleEffectJson.Read(sub.Effects),
+				SpeciesId: sub.SpeciesId
 			);
 
 			return Ok(response);
