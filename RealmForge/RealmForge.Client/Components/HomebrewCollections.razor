@@ -9,12 +9,16 @@
 
 @* The account's collections of Homebrew: made from the entries selected in the page, each with its link *@
 <section class="rf-card2 mt-4 d-flex flex-column gap-2" data-test="homebrew-collections">
-    <h2 class="rf-homebrew-kind mb-0">@UiText.CollectionsTitle(Lang) <span>@(collections?.Count ?? 0)</span></h2>
+    <h2 class="rf-homebrew-kind mt-0 mb-0">@UiText.CollectionsTitle(Lang) <span>@(collections?.Count ?? 0)</span></h2>
     <span class="small" style="color: var(--rf-text-muted);">@UiText.CollectionsHint(Lang)</span>
 
-    @if (draft is null)
+    @if (draft is null && Selected.Count == 0)
     {
-        <button type="button" class="btn btn-sm btn-rf-orange align-self-start" disabled="@(Selected.Count == 0)" title="@(Selected.Count == 0 ? UiText.CollectionSelectFirst(Lang) : null)"
+        <span class="small" style="color: var(--rf-text-muted);" data-test="collection-select-first">@UiText.CollectionSelectFirst(Lang)</span>
+    }
+    else if (draft is null)
+    {
+        <button type="button" class="btn btn-sm btn-rf-orange align-self-start rf-collection-new" disabled="@(Selected.Count == 0)" title="@(Selected.Count == 0 ? UiText.CollectionSelectFirst(Lang) : null)"
                 @onclick="New" data-test="collection-new"><Icon Name="collection" /> @UiText.CollectionNewFromSelection(Selected.Count, Lang)</button>
     }
     else

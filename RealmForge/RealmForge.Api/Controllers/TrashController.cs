@@ -81,6 +81,16 @@ namespace RealmForge.Api.Controllers
 			return Ok(new TrashRestoredDto(entry.Kind, entry.EntityId, link));
 		}
 
+		//	DELETE: api/trash — the whole bin emptied, gone for good
+		[HttpDelete]
+		public async Task<IActionResult> Empty()
+		{
+			var entries = await _context.TrashEntries.Where(t => t.UserId == UserId).ToListAsync();
+			_context.TrashEntries.RemoveRange(entries);
+			await _context.SaveChangesAsync();
+			return NoContent();
+		}
+
 		//	DELETE: api/trash/{id} — gone for good, now
 		[HttpDelete("{id:guid}")]
 		public async Task<IActionResult> Purge(Guid id)

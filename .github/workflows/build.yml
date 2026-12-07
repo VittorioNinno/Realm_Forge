@@ -2326,9 +2326,15 @@ jobs:
           pkcheck "no passkey saved" "$pk_list" "0"
           test "$pkfail" = "0"
 
+  # The UI smoke test in three parts at once, each with its own API, client and database
   ui:
+    name: ui (${{ matrix.shard }})
     runs-on: ubuntu-24.04
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [ compendium, account, play ]
     permissions:
       contents: write
     services:
@@ -2399,7 +2405,7 @@ jobs:
         working-directory: .github/ui-smoke
         run: |
           npx playwright install --with-deps chromium >/dev/null
-          node smoke.mjs
+          SHARD=${{ matrix.shard }} node smoke.mjs
 
       - name: What the API said when the smoke test failed
         if: failure()
@@ -2414,13 +2420,13 @@ jobs:
           cd .github/ui-smoke/shots || exit 0
           git init -q -b shots . && git add -A
           git -c user.name=ci -c user.email=ci@localhost commit -qm "shots ${GITHUB_SHA}"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" shots:refs/heads/ci-shots/${GITHUB_SHA::8}
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" shots:refs/heads/ci-shots/${GITHUB_SHA::8}-${{ matrix.shard }}
 
       - name: Keep the screenshots of the smoke test
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-shots
+          name: ui-shots-${{ matrix.shard }}
           path: |
             .github/ui-smoke/shots/
             .github/ui-smoke/ui-failure.png
