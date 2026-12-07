@@ -129,7 +129,12 @@ namespace RealmForge.Api.Controllers
 				{
 					return NotFound();
 				}
-				var homebrew = await ReplacingAsync(_context.CampaignCharacters.Where(cc => cc.CharacterId == characterId).Select(cc => cc.CampaignId));
+				//	Its campaigns, and the one its owner picks while editing it (it joins that one on save)
+				Guid? picked = campaign is { } p && found.OwnerId == UserId
+					&& await _context.CampaignMembers.AnyAsync(m => m.CampaignId == p && m.UserId == UserId) ? p : null;
+				var homebrew = await ReplacingAsync(_context.Campaigns
+					.Where(c => c.Id == picked || _context.CampaignCharacters.Any(cc => cc.CharacterId == characterId && cc.CampaignId == c.Id))
+					.Select(c => c.Id));
 				var replace = homebrew.Count == 0 ? null : new ContextReplace(homebrew, UsedBy(found.SpeciesId, found.SubspeciesId, found.BackgroundId, ReadBuild(found.Build)));
 				return Ok(await _builder.BuildAsync(ruleset, lang, Owner(found.OwnerId), await CampaignModulesAsync(characterId), replace));
 			}

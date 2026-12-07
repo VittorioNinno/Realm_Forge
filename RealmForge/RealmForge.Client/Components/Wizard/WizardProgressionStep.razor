@@ -312,7 +312,7 @@
     {
         var taken = Build.Levels.Any(l => l.ClassId == c.Id);
         var note = CharacterRules.MulticlassPrerequisite(c).Abilities.Count == 0 ? null : UiText.MulticlassRequires(PrerequisiteText(c), Lang);
-        return new ForgeSelector<Guid>.Option(c.Id, c.Name, !taken && !CanTake(c), taken ? null : note);
+        return new ForgeSelector<Guid>.Option(c.Id, c.Name, !taken && !CanTake(c), taken ? null : note, UiText.HomebrewTag(c.Key, Lang));
     }).ToList();
 
     private bool CanTake(ContextClass cls) =>
@@ -337,7 +337,7 @@
         .Where(f => f.Id == current || CharacterCalculator.FeatAvailable(f, plan.Level, Computed))
         .OrderBy(f => f.Category == FeatCategory.EpicBoon ? 0 : f.Key == "ability-score-improvement" ? 1 : 2)
         .ThenBy(f => f.Name)
-        .Select(f => new ForgeSelector<Guid?>.Option(f.Id, f.Name))
+        .Select(f => new ForgeSelector<Guid?>.Option(f.Id, f.Name, Tag: UiText.HomebrewTag(f.Key, Lang)))
         .ToList();
 
     private int HiddenFeats(LevelPlanEntry plan) => EditionFeats(plan).Count(f => !CharacterCalculator.FeatAvailable(f, plan.Level, Computed));

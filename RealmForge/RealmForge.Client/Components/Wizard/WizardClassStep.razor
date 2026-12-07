@@ -87,5 +87,5 @@
 
 @code {
     private List<ForgeSelector<Guid>.Option> ClassOptions =>
-        Context.Classes.Select(c => new ForgeSelector<Guid>.Option(c.Id, c.Name)).ToList();
+        Context.Classes.Select(c => new ForgeSelector<Guid>.Option(c.Id, c.Name, Tag: UiText.HomebrewTag(c.Key, Lang))).ToList();
 }

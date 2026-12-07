@@ -101,11 +101,13 @@ namespace RealmForge.Client.Services
 		}
 
 		//	Rules of a character shared with me: the compendium its owner sees (not cached)
-		public async Task<CharacterContextDto?> GetCharacterContextAsync(Guid characterId, RulesetVersion ruleset, LanguageCode language)
+		//	campaign: one its owner picks while editing it, whose Homebrew joins that of the campaigns it is in
+		public async Task<CharacterContextDto?> GetCharacterContextAsync(Guid characterId, RulesetVersion ruleset, LanguageCode language, Guid? campaign = null)
 		{
 			try
 			{
-				return await _http.GetFromJsonAsync<CharacterContextDto>($"api/characters/context?ruleset={(int)ruleset}&lang={(int)language}&character={characterId}");
+				return await _http.GetFromJsonAsync<CharacterContextDto>($"api/characters/context?ruleset={(int)ruleset}&lang={(int)language}&character={characterId}"
+					+ (campaign is { } c ? $"&campaign={c}" : string.Empty));
 			}
 			catch (Exception ex)
 			{
