@@ -206,6 +206,272 @@ namespace RealmForge.Infrastructure.Persistence.Content
 			return (first, null);
 		}
 
+		///	<summary>
+		///	The author's own Homebrew entry of the kind of a file's root with one of its names and its edition, to update
+		///	from the file; null when there is none.
+		///	</summary>
+		public async Task<object?> FindOwnAsync(IReadOnlyList<ContentRow> rows, string authorId)
+		{
+			if (rows.Count == 0 || _context.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType.Name == rows[0].Type && typeof(GameEntity).IsAssignableFrom(t.ClrType)) is not { } type
+				|| KindOf(type.ClrType) is null)
+			{
+				return null;
+			}
+			var types = rows.Select(r => _context.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType.Name == r.Type && IsContent(t.ClrType))).ToList();
+			if (types.Any(t => t is null))
+			{
+				return null;
+			}
+			var rootId = IdOf(rows[0], type);
+			var names = rootId is { } id ? NamesOf(rows, types!).GetValueOrDefault(id) : null;
+			if (names is not { Count: > 0 })
+			{
+				return null;
+			}
+			var ruleset = rows[0].Values.TryGetValue(nameof(GameEntity.Ruleset), out var r) && r.ValueKind == JsonValueKind.Number ? (RulesetVersion?)r.GetInt32() : null;
+			var mine = (Task<List<object>>)OwnMethod.MakeGenericMethod(type.ClrType).Invoke(null, new object?[] { _context, authorId })!;
+			foreach (var candidate in await mine)
+			{
+				var entity = (GameEntity)candidate;
+				var theirs = (candidate.GetType().GetProperty("Translations")?.GetValue(candidate) as System.Collections.IEnumerable)?
+					.OfType<ITranslation>().Select(t => Normal(t.Name)).ToHashSet() ?? new HashSet<string>();
+				if ((ruleset is null || entity.Ruleset == ruleset) && theirs.Overlaps(names))
+				{
+					return candidate;
+				}
+			}
+			return null;
+		}
+
+		///	<summary>
+		///	Updates in place an entry of the author from the rows of a file (added to the context, not saved): the root and
+		///	what belongs to it keep their ids when the file has them under the same name (a lineage, a trait, a
+		///	feature…) or language (a translation), so characters, collections and links that point at them still do; what
+		///	the file no longer has goes, what is new is added. Who can see it and where it comes from stay as they are.
+		///	</summary>
+		public async Task<(object? Root, string? Missing)> UpdateAsync(object existing, IReadOnlyList<ContentRow> rows, string authorId)
+		{
+			if (rows.Count == 0 || rows.Count > MaxRows)
+			{
+				return (null, "empty");
+			}
+			var types = new List<IEntityType>();
+			foreach (var row in rows)
+			{
+				var type = _context.Model.GetEntityTypes().FirstOrDefault(t => t.ClrType.Name == row.Type && IsContent(t.ClrType));
+				if (type is null || type.FindPrimaryKey() is not { Properties: [{ ClrType: var keyType }] } || keyType != typeof(Guid))
+				{
+					return (null, "type");
+				}
+				types.Add(type);
+			}
+			if (types[0].ClrType != existing.GetType() || IdOf(rows[0], types[0]) is not { } fileRoot)
+			{
+				return (null, "type");
+			}
+
+			//	What is there now, row by row
+			var current = await SnapshotAsync(existing);
+			var currentTypes = current.Select(r => _context.Model.GetEntityTypes().First(t => t.ClrType.Name == r.Type)).ToList();
+			var currentNames = NamesOf(current, currentTypes);
+			var fileNames = NamesOf(rows, types);
+
+			//	Each row of the file takes the id of the row it replaces, else a new one. A row is matched once the rows it
+			//	points at are (a lineage before its traits), so the matching runs until nothing more is found
+			var ids = new Dictionary<Guid, Guid> { [fileRoot] = ((GameEntity)existing).Id };
+			var claimed = new HashSet<Guid> { ((GameEntity)existing).Id };
+			var fileIds = rows.Select((row, i) => IdOf(row, types[i])).OfType<Guid>().ToHashSet();
+			bool found;
+			do
+			{
+				found = false;
+				for (var i = 1; i < rows.Count; i++)
+				{
+					if (IdOf(rows[i], types[i]) is not { } fileId || ids.ContainsKey(fileId))
+					{
+						continue;
+					}
+					var references = types[i].GetForeignKeys().Where(f => f.PrincipalKey.IsPrimaryKey()).SelectMany(f => f.Properties).Select(p => p.Name).ToList();
+					if (references.Any(name => Guid.TryParse(Raw(rows[i], name), out var to) && fileIds.Contains(to) && !ids.ContainsKey(to)))
+					{
+						continue;
+					}
+					for (var j = 0; j < current.Count; j++)
+					{
+						if (currentTypes[j] != types[i] || IdOf(current[j], currentTypes[j]) is not { } currentId || claimed.Contains(currentId))
+						{
+							continue;
+						}
+						var sameOwner = references.All(name => Same(Reference(rows[i], name, ids), Raw(current[j], name)));
+						var sameIdentity = typeof(ITranslation).IsAssignableFrom(types[i].ClrType)
+							? Raw(rows[i], nameof(ITranslation.Language)) == Raw(current[j], nameof(ITranslation.Language))
+							: fileNames.GetValueOrDefault(fileId) is { Count: > 0 } a && currentNames.GetValueOrDefault(currentId) is { Count: > 0 } b ? a.Overlaps(b) : !fileNames.ContainsKey(fileId);
+						if (sameOwner && sameIdentity)
+						{
+							ids[fileId] = currentId;
+							claimed.Add(currentId);
+							found = true;
+							break;
+						}
+					}
+				}
+			}
+			while (found);
+			foreach (var fileId in fileIds.Where(id => !ids.ContainsKey(id)))
+			{
+				ids[fileId] = Guid.NewGuid();
+			}
+
+			//	What the file no longer has
+			for (var j = 0; j < current.Count; j++)
+			{
+				if (IdOf(current[j], currentTypes[j]) is { } currentId && !claimed.Contains(currentId)
+					&& await _context.FindAsync(currentTypes[j].ClrType, currentId) is { } gone)
+				{
+					_context.Remove(gone);
+				}
+			}
+
+			for (var i = 0; i < rows.Count; i++)
+			{
+				var type = types[i];
+				if (IdOf(rows[i], type) is not { } fileId)
+				{
+					continue;
+				}
+				var target = ids[fileId];
+				var kept = claimed.Contains(target) ? await _context.FindAsync(type.ClrType, target) : null;
+				var instance = kept ?? Activator.CreateInstance(type.ClrType, nonPublic: true)!;
+				var foreignKeys = type.GetForeignKeys().SelectMany(f => f.Properties).Select(p => p.Name).ToHashSet();
+				foreach (var property in type.GetProperties().Where(p => !p.IsShadowProperty() && p.PropertyInfo is { SetMethod: not null }))
+				{
+					//	An entry kept keeps its id, its author, who can see it and where it comes from
+					if (kept is not null && (property.IsPrimaryKey() || property.Name is nameof(GameEntity.AuthorId) or nameof(GameEntity.Visibility)
+						or nameof(GameEntity.IsOfficialSRD) or nameof(GameEntity.Source) or nameof(GameEntity.ForkedFromId)))
+					{
+						continue;
+					}
+					if (!rows[i].Values.TryGetValue(property.Name, out var json))
+					{
+						continue;
+					}
+					object? value;
+					try
+					{
+						value = json.Deserialize(property.ClrType, Json);
+					}
+					catch (JsonException)
+					{
+						continue;
+					}
+					if (value is Guid guid && ids.TryGetValue(guid, out var mapped) && (property.IsPrimaryKey() || foreignKeys.Contains(property.Name)))
+					{
+						value = mapped;
+					}
+					property.PropertyInfo!.SetValue(instance, value);
+				}
+
+				//	References to content outside the file: kept when it is here
+				var skip = false;
+				foreach (var fk in type.GetForeignKeys().Where(f => f.PrincipalKey.IsPrimaryKey()))
+				{
+					var values = fk.Properties.Select(p => p.PropertyInfo?.GetValue(instance)).ToArray();
+					if (values.Any(v => v is null) || values.All(v => v is Guid g && ids.ContainsValue(g)))
+					{
+						continue;
+					}
+					if (await _context.FindAsync(fk.PrincipalEntityType.ClrType, values) is not null)
+					{
+						continue;
+					}
+					if (fk.IsRequired)
+					{
+						if (i == 0)
+						{
+							return (null, KindOf(fk.PrincipalEntityType.ClrType) ?? fk.PrincipalEntityType.ClrType.Name.ToLowerInvariant());
+						}
+						skip = true;
+						break;
+					}
+					foreach (var p in fk.Properties)
+					{
+						p.PropertyInfo?.SetValue(instance, null);
+					}
+				}
+				if (skip)
+				{
+					if (kept is not null)
+					{
+						_context.Remove(kept);
+					}
+					continue;
+				}
+				if (kept is null)
+				{
+					if (instance is GameEntity content)
+					{
+						content.AuthorId = authorId;
+						content.IsOfficialSRD = false;
+						content.Source = null;
+						content.Visibility = ContentVisibility.Private;
+					}
+					_context.Add(instance);
+				}
+			}
+			return (existing, null);
+		}
+
+		private static readonly MethodInfo OwnMethod =
+			typeof(ContentCopier).GetMethod(nameof(OwnAsync), BindingFlags.NonPublic | BindingFlags.Static)!;
+
+		//	The author's Homebrew of a type, with its translations
+		private static async Task<List<object>> OwnAsync<T>(DbContext context, string authorId) where T : GameEntity
+		{
+			var rows = await context.Set<T>().Include("Translations").Where(e => e.AuthorId == authorId && !e.IsOfficialSRD).ToListAsync();
+			return rows.Cast<object>().ToList();
+		}
+
+		private static string Normal(string? name) => (name ?? string.Empty).Trim().ToLowerInvariant();
+
+		private static Guid? IdOf(ContentRow row, IEntityType type) =>
+			row.Values.TryGetValue(type.FindPrimaryKey()!.Properties[0].Name, out var value) && value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out var id) ? id : null;
+
+		private static string? Raw(ContentRow row, string property) =>
+			row.Values.TryGetValue(property, out var value) && value.ValueKind != JsonValueKind.Null ? value.ToString() : null;
+
+		//	A reference of a file row as it will be stored: to a row of the file, the id that row takes
+		private static string? Reference(ContentRow row, string property, IReadOnlyDictionary<Guid, Guid> ids)
+		{
+			var raw = Raw(row, property);
+			return Guid.TryParse(raw, out var id) && ids.TryGetValue(id, out var mapped) ? mapped.ToString() : raw;
+		}
+
+		private static bool Same(string? a, string? b) => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
+
+		//	The names of the entries among some rows, from their translations (by the id of the entry)
+		private static Dictionary<Guid, HashSet<string>> NamesOf(IReadOnlyList<ContentRow> rows, IReadOnlyList<IEntityType> types)
+		{
+			var names = new Dictionary<Guid, HashSet<string>>();
+			for (var i = 0; i < rows.Count; i++)
+			{
+				if (!typeof(ITranslation).IsAssignableFrom(types[i].ClrType))
+				{
+					continue;
+				}
+				var owner = types[i].GetForeignKeys().FirstOrDefault(f => typeof(GameEntity).IsAssignableFrom(f.PrincipalEntityType.ClrType));
+				if (owner is null || !Guid.TryParse(Raw(rows[i], owner.Properties[0].Name), out var ownerId) || Raw(rows[i], nameof(ITranslation.Name)) is not { } name)
+				{
+					continue;
+				}
+				if (!names.TryGetValue(ownerId, out var set))
+				{
+					names[ownerId] = set = new HashSet<string>();
+				}
+				set.Add(Normal(name));
+			}
+			return names;
+		}
+
 		///	<summary>The name of an entry in a language (its translation in it, else any).</summary>
 		public static string NameOf(object entity, LanguageCode lang)
 		{
