@@ -56,7 +56,7 @@ else
 {
     <div class="rf-stat-primary-hint" data-test="wizard-primary-hint">
         <Icon Name="star-fill" />
-        <span>@UiText.AbilityPrimaryHint(primaryClass.Name, string.Join(UiText.WordOr(Lang), primaryClass.PrimaryAbilities.Select(a => FeatPrerequisiteFormatter.AbilityName(a, Lang))), Lang)</span>
+        <span>@UiText.AbilityPrimaryHint(primaryClass.Name, string.Join(", ", primaryClass.PrimaryAbilities.Select(a => FeatPrerequisiteFormatter.AbilityName(a, Lang))), Lang)</span>
     </div>
 }
 <div class="rf-stat-grid" data-test="wizard-stats">

@@ -726,8 +726,8 @@ namespace RealmForge.Client.Localization
 			: T(lang, "Punteggio base + incrementi del background e dei talenti = punteggio finale.", "Base score + background and feat increases = final score.");
 		public static string AbilityPrimaryBadge(LanguageCode lang) => T(lang, "Principale", "Primary");
 		public static string AbilityPrimaryHint(string className, string abilities, LanguageCode lang) => T(lang,
-			$"Caratteristica principale del {className}: {abilities}. Mettici il punteggio più alto.",
-			$"Primary ability of the {className}: {abilities}. Put your highest score there.");
+			$"Caratteristica principale ({className}): {abilities}. Mettici il punteggio più alto.",
+			$"Primary ability ({className}): {abilities}. Put your highest score there.");
 		public static string WordOr(LanguageCode lang) => T(lang, " o ", " or ");
 		public static string WordAnd(LanguageCode lang) => T(lang, " e ", " and ");
 		public static string LabelOption(LanguageCode lang) => T(lang, "Opzione", "Option");
