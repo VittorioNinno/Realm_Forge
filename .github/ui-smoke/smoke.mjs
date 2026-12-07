@@ -960,6 +960,170 @@ try {
   if (lockedLogin !== 401 || unlockedLogin !== 200 || moderated < 1 || !/account/i.test(adminStats)) throw new Error('unexpected administration page');
   ok('administration: ordinary account turned away; figures, a suspended account cannot sign in until reactivated, then deleted; Homebrew listed for moderation');
 
+  // Monsters, NPCs and a magic item: they need an account, not the characters
+  // Monsters: 441 statblocks of 2014 (the base NPCs too) grouped by type, type filter, the Goblin's statblock, a Homebrew variant made from it (then deleted)
+  await page.goto(`${base}/monsters`);
+  await page.locator('[data-test=monster-group]').first().waitFor({ timeout: 60000 });
+  const monsterCount = async (expected) => {
+    for (let i = 0; i < 100 && (await page.locator('[data-test=monster-count]').innerText()).trim() !== expected; i++) await page.waitForTimeout(100);
+    return (await page.locator('[data-test=monster-count]').innerText()).trim();
+  };
+  const monsterUi = { all: await monsterCount('441 mostri') };
+  await pickOption('monster-type', 'Drago');
+  monsterUi.dragons = await monsterCount('46 mostri');
+  await pickOption('monster-type', 'Tutti i tipi');
+  await page.locator('[data-test=monster-search]').fill('goblin');
+  monsterUi.goblins = await monsterCount('7 mostri');
+  await shot(page, 'monsters-goblins', 'main');
+  await page.locator('[data-test=monster-card]').filter({ has: page.locator('.rf-card-title', { hasText: /^Goblin$/ }) }).click();
+  await page.locator('[data-test=monster-statblock]').waitFor({ timeout: 15000 });
+  const goblinBlock = (await page.locator('[data-test=monster-statblock]').innerText()).replace(/\s+/g, ' ');
+  monsterUi.statblock = ['Classe Armatura 15 (armatura di cuoio, scudo)', 'Punti Ferita 7 (2d6)', 'Sfida 1/4 50 PE', 'Fuga agile'].filter((t) => goblinBlock.includes(t)).length;
+  await page.locator('[data-test=monster-variant]').click();
+  await page.locator('[data-test=monster-form]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=monster-form-hp]').fill('12');
+  await page.locator('[data-test=monster-form-save]').click();
+  await page.locator('[data-test=monster-detail-name]', { hasText: 'Goblin (variante)' }).waitFor({ timeout: 15000 });
+  monsterUi.variantOf = (await page.locator('[data-test=monster-variant-of]').innerText()).trim();
+  monsterUi.variantHp = (await page.locator('[data-test=monster-statblock]').innerText()).replace(/\s+/g, ' ').includes('Punti Ferita 12');
+  await page.locator('[data-test=monster-delete]').click();
+  await page.locator('[data-test=monster-delete-yes]').click();
+  await page.locator('[data-test=monster-detail]').waitFor({ state: 'detached', timeout: 15000 });
+  results.push(`INFO monsters: ${JSON.stringify(monsterUi)}`);
+  if (monsterUi.all !== '441 mostri' || monsterUi.dragons !== '46 mostri' || monsterUi.goblins !== '7 mostri' || monsterUi.statblock !== 4
+    || !/Goblin/.test(monsterUi.variantOf) || !monsterUi.variantHp) throw new Error(`unexpected monsters page: ${JSON.stringify(monsterUi)}`);
+  ok('monsters: 441 statblocks of 2014 (the 21 base NPCs included), 46 dragons, 7 goblinoids, the Goblin statblock, a Homebrew variant with its own hit points (then deleted)');
+  // NPC registry: only the NPCs written by users (the base statblocks stay among the monsters); an account without NPCs sees
+  // the empty cast with three statblocks to start from; the veteran becomes Brannoc (role, place, attitude, secrets,
+  // tactics), its dossier (vitals, hit points for the table, attacks with their rolls), its card and filters, then deleted;
+  // "Crea PNG" from a monster opens the NPC editor with that statblock
+  await page.goto(`${base}/npcs`);
+  await page.locator('[data-test=npc-empty-state]').waitFor({ timeout: 60000 });
+  const npcCount = async (expected) => {
+    const read = async () => Number(((await page.locator('[data-test=npc-count]').innerText()).match(/\d+/) ?? ['-1'])[0]);
+    for (let i = 0; i < 100 && (await read()) !== expected; i++) await page.waitForTimeout(100);
+    return read();
+  };
+  const npcUi = {
+    title: (await page.locator('[data-test=npc-page-title]').innerText()).trim(),
+    count: await npcCount(0),
+    cards: await page.locator('[data-test=npc-card]').count(),
+    starters: await page.locator('[data-test=npc-starter]').count()
+  };
+  await shot(page, 'npcs-empty', 'main');
+  // "Improvvisa PNG" fills the editor with a name, a trade, an attitude and a hook
+  await page.locator('[data-test=npc-improvise]').click();
+  await page.locator('[data-test=monster-form]').waitFor({ timeout: 15000 });
+  npcUi.randomName = (await page.locator('[data-test=monster-form-name]').inputValue()).length > 0;
+  npcUi.randomRole = (await page.locator('[data-test=npc-form-role]').inputValue()).length > 0;
+  await page.locator('[data-test=monster-form]').getByRole('button', { name: 'Annulla' }).click();
+  // The veteran of the starters, with a name and the dossier
+  await page.locator('[data-test=npc-starter]').nth(1).locator('[data-test=npc-starter-clone]').click();
+  await page.locator('[data-test=npc-form-head]').waitFor({ timeout: 15000 });
+  await pickOption('npc-form-attitude', 'Amichevole');
+  await page.locator('[data-test=monster-form-name]').fill('Brannoc');
+  await page.locator('[data-test=npc-form-role]').fill('Locandiere');
+  await page.locator('[data-test=npc-form-ancestry]').fill('Nano delle colline');
+  await page.locator('[data-test=npc-form-location]').fill('Locanda del Cervo');
+  await page.locator('[data-test=monster-form-personality]').fill('Parla poco e asciuga sempre lo stesso boccale.');
+  await page.locator('[data-test=monster-form-secrets]').fill('Nasconde la chiave della cripta.');
+  await page.locator('[data-test=monster-form-tactics]').fill('Difende il bancone con lo spadone.');
+  await page.locator('[data-test=npc-form-faction]').fill('Rete del Cervo');
+  await page.locator('[data-test=npc-form-dc] input').fill('15');
+  await page.locator('[data-test=monster-form-goal]').fill('Saldare il debito con la gilda.');
+  await page.locator('[data-test=monster-form-save]').click();
+  await page.waitForURL(/\/npcs\/[0-9a-f-]{36}$/, { timeout: 15000 });
+  await page.locator('[data-test=npc-sheet-name]').waitFor({ timeout: 15000 });
+  npcUi.sheet = {
+    name: (await page.locator('[data-test=npc-sheet-name]').innerText()).trim(),
+    role: (await page.locator('[data-test=npc-sheet-role]').innerText()).trim(),
+    archetype: (await page.locator('[data-test=npc-sheet-archetype]').innerText()).trim(),
+    attitude: (await page.locator('[data-test=npc-sheet-attitude]').innerText()).trim(),
+    location: (await page.locator('[data-test=npc-sheet-location]').innerText()).trim(),
+    personality: /boccale/.test(await page.locator('[data-test=npc-personality]').innerText()),
+    secrets: /cripta/.test(await page.locator('[data-test=npc-secrets]').innerText()),
+    faction: (await page.locator('[data-test=npc-sheet-faction]').innerText()).trim(),
+    social: (await page.locator('[data-test=npc-social]').innerText()).replace(/\s+/g, ' ').trim(),
+    basedOn: (await page.locator('[data-test=npc-sheet-variant-of]').innerText()).replace(/\s+/g, ' ').trim()
+  };
+  await shot(page, 'npc-sheet', 'main');
+  // The combat view: the veteran's weapons with their rolls, hit points counted for the table, the tactics
+  await page.locator('[data-test=npc-tab-combat]').click();
+  await page.locator('[data-test=npc-hp-tracker]').waitFor({ timeout: 10000 });
+  await page.locator('[data-test=npc-hp-damage]').click();
+  npcUi.sheet.weapons = await page.locator('[data-test=npc-weapon]').count();
+  npcUi.sheet.hp = (await page.locator('[data-test=npc-hp]').innerText()).trim();
+  npcUi.sheet.tactics = /spadone/.test(await page.locator('[data-test=npc-tactics]').innerText());
+  await shot(page, 'npc-combat', 'main');
+  await page.locator('[data-test=npc-back]').click();
+  await page.locator('[data-test=npc-card]').first().waitFor({ timeout: 30000 });
+  npcUi.after = await npcCount(1);
+  npcUi.firstCard = (await page.locator('[data-test=npc-card]').first().innerText()).replace(/\s+/g, ' ').trim();
+  npcUi.emptyAfter = await page.locator('[data-test=npc-empty-state]').count();
+  npcUi.mine = (await page.locator('[data-test=npc-library-mine]').innerText()).replace(/\s+/g, ' ').trim();
+  await pickOption('npc-cr', 'Alto (GS 5+)');
+  npcUi.high = await npcCount(0);
+  await pickOption('npc-cr', 'Medio (GS 2 – 4)');
+  npcUi.medium = await npcCount(1);
+  await pickOption('npc-cr', 'Qualsiasi GS');
+  await page.locator('[data-test=npc-fn-4]').click();
+  npcUi.threats = await npcCount(0);
+  await page.locator('[data-test=npc-fn-1]').click();
+  npcUi.allies = await npcCount(1);
+  await page.locator('[data-test=npc-fn-all]').click();
+  await page.locator('[data-test=npc-search]').fill('cervo');
+  npcUi.byPlace = await npcCount(1);
+  await page.locator('[data-test=npc-search]').fill('');
+  await shot(page, 'npcs', 'main');
+  await page.locator('[data-test=npc-card]').first().locator('[data-test=npc-delete]').click();
+  await page.locator('[data-test=npc-delete-yes]').click();
+  npcUi.deleted = await npcCount(0);
+  // From the monsters: "Crea PNG" on the Goblin opens the NPC editor with its statblock
+  await page.goto(`${base}/monsters`);
+  await page.locator('[data-test=monster-group]').first().waitFor({ timeout: 60000 });
+  await page.locator('[data-test=monster-search]').fill('goblin');
+  await page.locator('[data-test=monster-card]').filter({ has: page.locator('.rf-card-title', { hasText: /^Goblin$/ }) }).click();
+  await page.locator('[data-test=monster-make-npc]').click();
+  await page.locator('[data-test=npc-form-head]').waitFor({ timeout: 15000 });
+  npcUi.fromMonster = await page.locator('[data-test=monster-form-name]').inputValue();
+  await page.locator('[data-test=monster-form]').getByRole('button', { name: 'Annulla' }).click();
+  results.push(`INFO npcs: ${JSON.stringify(npcUi)}`);
+  if (!/^registro dei png$/i.test(npcUi.title) || npcUi.count !== 0 || npcUi.cards !== 0 || npcUi.starters !== 3
+    || !npcUi.randomName || !npcUi.randomRole || !/^brannoc$/i.test(npcUi.sheet.name) || npcUi.sheet.role !== 'Locandiere'
+    || !/alleati/i.test(npcUi.sheet.archetype) || !/amichevole/i.test(npcUi.sheet.attitude) || !/Locanda del Cervo/.test(npcUi.sheet.location)
+    || !npcUi.sheet.personality || !npcUi.sheet.secrets || npcUi.sheet.faction !== 'Rete del Cervo' || !/CD base: 15/i.test(npcUi.sheet.social)
+    || !/gilda/.test(npcUi.sheet.social) || !/Veterano/.test(npcUi.sheet.basedOn)
+    || npcUi.sheet.weapons < 1 || npcUi.sheet.hp !== '57' || !npcUi.sheet.tactics
+    || npcUi.after !== 1 || !/Brannoc .*Mio PNG/i.test(npcUi.firstCard) || !/Locanda del Cervo/.test(npcUi.firstCard) || npcUi.emptyAfter !== 0
+    || !/1$/.test(npcUi.mine) || npcUi.high !== 0 || npcUi.medium !== 1 || npcUi.threats !== 0 || npcUi.allies !== 1 || npcUi.byPlace !== 1
+    || npcUi.deleted !== 0 || npcUi.fromMonster !== 'Goblin') {
+    throw new Error(`unexpected NPC page: ${JSON.stringify(npcUi)}`);
+  }
+  ok('NPC registry: no base statblock, empty cast with 3 statblocks, improvised NPC, the veteran made into Brannoc (sheet with dossier, social checks, secrets; combat view with weapons, table hit points, tactics), card with place and filters, deleted, "Crea PNG" from a monster');
+  // Homebrew magic item: a new wondrous item with a rule the sheet applies (+1 AC), its detail, then deleted
+  await page.goto(`${base}/magic-items`);
+  await page.locator('[data-test=magic-group]').first().waitFor({ timeout: 60000 });
+  await page.locator('[data-test=magic-new]').click();
+  await page.locator('[data-test=magic-form]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=magic-form-name]').fill('Amuleto di prova');
+  await page.locator('[data-test=magic-form-subtitle]').fill('Oggetto meraviglioso, non comune');
+  await page.locator('[data-test=magic-form-description]').fill('Un amuleto che **protegge** chi lo indossa.');
+  await page.locator('[data-test=magic-add-effect]').click();
+  await shot(page, 'magic-form', '[data-test=magic-form]');
+  await page.locator('[data-test=magic-form-save]').click();
+  await page.locator('[data-test=magic-detail-name]', { hasText: 'Amuleto di prova' }).waitFor({ timeout: 15000 });
+  const magicUi = {
+    onSheet: (await page.locator('[data-test=magic-on-sheet]').innerText()).trim(),
+    text: (await page.locator('[data-test=magic-description]').innerText()).trim(),
+    edit: await page.locator('[data-test=magic-edit]').count()
+  };
+  await shot(page, 'magic-homebrew', '[data-test=magic-detail]');
+  await page.locator('[data-test=magic-delete]').click();
+  await page.locator('[data-test=magic-delete-yes]').click();
+  await page.locator('[data-test=magic-detail]').waitFor({ state: 'detached', timeout: 15000 });
+  results.push(`INFO magic homebrew: ${JSON.stringify(magicUi)}`);
+  if (!/\+1/.test(magicUi.onSheet) || !/protegge/.test(magicUi.text) || magicUi.edit !== 1) throw new Error(`unexpected Homebrew magic item: ${JSON.stringify(magicUi)}`);
+  ok('magic items: a Homebrew wondrous item with +1 AC applied by the sheet, its detail, then deleted');
   }
 
   // ===== Part "play": characters, monsters and NPCs, campaigns, the virtual tabletop, dice, level up, sign-out =====
@@ -1360,177 +1524,6 @@ try {
   await shot(page, 'wizard-hero', 'main');
   if (heroCount !== 6 || !heroReady) throw new Error(`unexpected ready-made heroes: ${JSON.stringify({ heroCount, heroName, heroReady })}`);
   ok(`ready-made heroes: 6 to pick from, "${heroName}" fills every step and can be saved at once`);
-  }
-
-  // ===== Part "account" again: monsters, NPCs and a magic item (they need an account, not the characters) =====
-  if (part('account')) {
-  // Monsters: 441 statblocks of 2014 (the base NPCs too) grouped by type, type filter, the Goblin's statblock, a Homebrew variant made from it (then deleted)
-  await page.goto(`${base}/monsters`);
-  await page.locator('[data-test=monster-group]').first().waitFor({ timeout: 60000 });
-  const monsterCount = async (expected) => {
-    for (let i = 0; i < 100 && (await page.locator('[data-test=monster-count]').innerText()).trim() !== expected; i++) await page.waitForTimeout(100);
-    return (await page.locator('[data-test=monster-count]').innerText()).trim();
-  };
-  const monsterUi = { all: await monsterCount('441 mostri') };
-  await pickOption('monster-type', 'Drago');
-  monsterUi.dragons = await monsterCount('46 mostri');
-  await pickOption('monster-type', 'Tutti i tipi');
-  await page.locator('[data-test=monster-search]').fill('goblin');
-  monsterUi.goblins = await monsterCount('7 mostri');
-  await shot(page, 'monsters-goblins', 'main');
-  await page.locator('[data-test=monster-card]').filter({ has: page.locator('.rf-card-title', { hasText: /^Goblin$/ }) }).click();
-  await page.locator('[data-test=monster-statblock]').waitFor({ timeout: 15000 });
-  const goblinBlock = (await page.locator('[data-test=monster-statblock]').innerText()).replace(/\s+/g, ' ');
-  monsterUi.statblock = ['Classe Armatura 15 (armatura di cuoio, scudo)', 'Punti Ferita 7 (2d6)', 'Sfida 1/4 50 PE', 'Fuga agile'].filter((t) => goblinBlock.includes(t)).length;
-  await page.locator('[data-test=monster-variant]').click();
-  await page.locator('[data-test=monster-form]').waitFor({ timeout: 15000 });
-  await page.locator('[data-test=monster-form-hp]').fill('12');
-  await page.locator('[data-test=monster-form-save]').click();
-  await page.locator('[data-test=monster-detail-name]', { hasText: 'Goblin (variante)' }).waitFor({ timeout: 15000 });
-  monsterUi.variantOf = (await page.locator('[data-test=monster-variant-of]').innerText()).trim();
-  monsterUi.variantHp = (await page.locator('[data-test=monster-statblock]').innerText()).replace(/\s+/g, ' ').includes('Punti Ferita 12');
-  await page.locator('[data-test=monster-delete]').click();
-  await page.locator('[data-test=monster-delete-yes]').click();
-  await page.locator('[data-test=monster-detail]').waitFor({ state: 'detached', timeout: 15000 });
-  results.push(`INFO monsters: ${JSON.stringify(monsterUi)}`);
-  if (monsterUi.all !== '441 mostri' || monsterUi.dragons !== '46 mostri' || monsterUi.goblins !== '7 mostri' || monsterUi.statblock !== 4
-    || !/Goblin/.test(monsterUi.variantOf) || !monsterUi.variantHp) throw new Error(`unexpected monsters page: ${JSON.stringify(monsterUi)}`);
-  ok('monsters: 441 statblocks of 2014 (the 21 base NPCs included), 46 dragons, 7 goblinoids, the Goblin statblock, a Homebrew variant with its own hit points (then deleted)');
-  // NPC registry: only the NPCs written by users (the base statblocks stay among the monsters); an account without NPCs sees
-  // the empty cast with three statblocks to start from; the veteran becomes Brannoc (role, place, attitude, secrets,
-  // tactics), its dossier (vitals, hit points for the table, attacks with their rolls), its card and filters, then deleted;
-  // "Crea PNG" from a monster opens the NPC editor with that statblock
-  await page.goto(`${base}/npcs`);
-  await page.locator('[data-test=npc-empty-state]').waitFor({ timeout: 60000 });
-  const npcCount = async (expected) => {
-    const read = async () => Number(((await page.locator('[data-test=npc-count]').innerText()).match(/\d+/) ?? ['-1'])[0]);
-    for (let i = 0; i < 100 && (await read()) !== expected; i++) await page.waitForTimeout(100);
-    return read();
-  };
-  const npcUi = {
-    title: (await page.locator('[data-test=npc-page-title]').innerText()).trim(),
-    count: await npcCount(0),
-    cards: await page.locator('[data-test=npc-card]').count(),
-    starters: await page.locator('[data-test=npc-starter]').count()
-  };
-  await shot(page, 'npcs-empty', 'main');
-  // "Improvvisa PNG" fills the editor with a name, a trade, an attitude and a hook
-  await page.locator('[data-test=npc-improvise]').click();
-  await page.locator('[data-test=monster-form]').waitFor({ timeout: 15000 });
-  npcUi.randomName = (await page.locator('[data-test=monster-form-name]').inputValue()).length > 0;
-  npcUi.randomRole = (await page.locator('[data-test=npc-form-role]').inputValue()).length > 0;
-  await page.locator('[data-test=monster-form]').getByRole('button', { name: 'Annulla' }).click();
-  // The veteran of the starters, with a name and the dossier
-  await page.locator('[data-test=npc-starter]').nth(1).locator('[data-test=npc-starter-clone]').click();
-  await page.locator('[data-test=npc-form-head]').waitFor({ timeout: 15000 });
-  await pickOption('npc-form-attitude', 'Amichevole');
-  await page.locator('[data-test=monster-form-name]').fill('Brannoc');
-  await page.locator('[data-test=npc-form-role]').fill('Locandiere');
-  await page.locator('[data-test=npc-form-ancestry]').fill('Nano delle colline');
-  await page.locator('[data-test=npc-form-location]').fill('Locanda del Cervo');
-  await page.locator('[data-test=monster-form-personality]').fill('Parla poco e asciuga sempre lo stesso boccale.');
-  await page.locator('[data-test=monster-form-secrets]').fill('Nasconde la chiave della cripta.');
-  await page.locator('[data-test=monster-form-tactics]').fill('Difende il bancone con lo spadone.');
-  await page.locator('[data-test=npc-form-faction]').fill('Rete del Cervo');
-  await page.locator('[data-test=npc-form-dc] input').fill('15');
-  await page.locator('[data-test=monster-form-goal]').fill('Saldare il debito con la gilda.');
-  await page.locator('[data-test=monster-form-save]').click();
-  await page.waitForURL(/\/npcs\/[0-9a-f-]{36}$/, { timeout: 15000 });
-  await page.locator('[data-test=npc-sheet-name]').waitFor({ timeout: 15000 });
-  npcUi.sheet = {
-    name: (await page.locator('[data-test=npc-sheet-name]').innerText()).trim(),
-    role: (await page.locator('[data-test=npc-sheet-role]').innerText()).trim(),
-    archetype: (await page.locator('[data-test=npc-sheet-archetype]').innerText()).trim(),
-    attitude: (await page.locator('[data-test=npc-sheet-attitude]').innerText()).trim(),
-    location: (await page.locator('[data-test=npc-sheet-location]').innerText()).trim(),
-    personality: /boccale/.test(await page.locator('[data-test=npc-personality]').innerText()),
-    secrets: /cripta/.test(await page.locator('[data-test=npc-secrets]').innerText()),
-    faction: (await page.locator('[data-test=npc-sheet-faction]').innerText()).trim(),
-    social: (await page.locator('[data-test=npc-social]').innerText()).replace(/\s+/g, ' ').trim(),
-    basedOn: (await page.locator('[data-test=npc-sheet-variant-of]').innerText()).replace(/\s+/g, ' ').trim()
-  };
-  await shot(page, 'npc-sheet', 'main');
-  // The combat view: the veteran's weapons with their rolls, hit points counted for the table, the tactics
-  await page.locator('[data-test=npc-tab-combat]').click();
-  await page.locator('[data-test=npc-hp-tracker]').waitFor({ timeout: 10000 });
-  await page.locator('[data-test=npc-hp-damage]').click();
-  npcUi.sheet.weapons = await page.locator('[data-test=npc-weapon]').count();
-  npcUi.sheet.hp = (await page.locator('[data-test=npc-hp]').innerText()).trim();
-  npcUi.sheet.tactics = /spadone/.test(await page.locator('[data-test=npc-tactics]').innerText());
-  await shot(page, 'npc-combat', 'main');
-  await page.locator('[data-test=npc-back]').click();
-  await page.locator('[data-test=npc-card]').first().waitFor({ timeout: 30000 });
-  npcUi.after = await npcCount(1);
-  npcUi.firstCard = (await page.locator('[data-test=npc-card]').first().innerText()).replace(/\s+/g, ' ').trim();
-  npcUi.emptyAfter = await page.locator('[data-test=npc-empty-state]').count();
-  npcUi.mine = (await page.locator('[data-test=npc-library-mine]').innerText()).replace(/\s+/g, ' ').trim();
-  await pickOption('npc-cr', 'Alto (GS 5+)');
-  npcUi.high = await npcCount(0);
-  await pickOption('npc-cr', 'Medio (GS 2 – 4)');
-  npcUi.medium = await npcCount(1);
-  await pickOption('npc-cr', 'Qualsiasi GS');
-  await page.locator('[data-test=npc-fn-4]').click();
-  npcUi.threats = await npcCount(0);
-  await page.locator('[data-test=npc-fn-1]').click();
-  npcUi.allies = await npcCount(1);
-  await page.locator('[data-test=npc-fn-all]').click();
-  await page.locator('[data-test=npc-search]').fill('cervo');
-  npcUi.byPlace = await npcCount(1);
-  await page.locator('[data-test=npc-search]').fill('');
-  await shot(page, 'npcs', 'main');
-  await page.locator('[data-test=npc-card]').first().locator('[data-test=npc-delete]').click();
-  await page.locator('[data-test=npc-delete-yes]').click();
-  npcUi.deleted = await npcCount(0);
-  // From the monsters: "Crea PNG" on the Goblin opens the NPC editor with its statblock
-  await page.goto(`${base}/monsters`);
-  await page.locator('[data-test=monster-group]').first().waitFor({ timeout: 60000 });
-  await page.locator('[data-test=monster-search]').fill('goblin');
-  await page.locator('[data-test=monster-card]').filter({ has: page.locator('.rf-card-title', { hasText: /^Goblin$/ }) }).click();
-  await page.locator('[data-test=monster-make-npc]').click();
-  await page.locator('[data-test=npc-form-head]').waitFor({ timeout: 15000 });
-  npcUi.fromMonster = await page.locator('[data-test=monster-form-name]').inputValue();
-  await page.locator('[data-test=monster-form]').getByRole('button', { name: 'Annulla' }).click();
-  results.push(`INFO npcs: ${JSON.stringify(npcUi)}`);
-  if (!/^registro dei png$/i.test(npcUi.title) || npcUi.count !== 0 || npcUi.cards !== 0 || npcUi.starters !== 3
-    || !npcUi.randomName || !npcUi.randomRole || !/^brannoc$/i.test(npcUi.sheet.name) || npcUi.sheet.role !== 'Locandiere'
-    || !/alleati/i.test(npcUi.sheet.archetype) || !/amichevole/i.test(npcUi.sheet.attitude) || !/Locanda del Cervo/.test(npcUi.sheet.location)
-    || !npcUi.sheet.personality || !npcUi.sheet.secrets || npcUi.sheet.faction !== 'Rete del Cervo' || !/CD base: 15/i.test(npcUi.sheet.social)
-    || !/gilda/.test(npcUi.sheet.social) || !/Veterano/.test(npcUi.sheet.basedOn)
-    || npcUi.sheet.weapons < 1 || npcUi.sheet.hp !== '57' || !npcUi.sheet.tactics
-    || npcUi.after !== 1 || !/Brannoc .*Mio PNG/i.test(npcUi.firstCard) || !/Locanda del Cervo/.test(npcUi.firstCard) || npcUi.emptyAfter !== 0
-    || !/1$/.test(npcUi.mine) || npcUi.high !== 0 || npcUi.medium !== 1 || npcUi.threats !== 0 || npcUi.allies !== 1 || npcUi.byPlace !== 1
-    || npcUi.deleted !== 0 || npcUi.fromMonster !== 'Goblin') {
-    throw new Error(`unexpected NPC page: ${JSON.stringify(npcUi)}`);
-  }
-  ok('NPC registry: no base statblock, empty cast with 3 statblocks, improvised NPC, the veteran made into Brannoc (sheet with dossier, social checks, secrets; combat view with weapons, table hit points, tactics), card with place and filters, deleted, "Crea PNG" from a monster');
-  // Homebrew magic item: a new wondrous item with a rule the sheet applies (+1 AC), its detail, then deleted
-  await page.goto(`${base}/magic-items`);
-  await page.locator('[data-test=magic-group]').first().waitFor({ timeout: 60000 });
-  await page.locator('[data-test=magic-new]').click();
-  await page.locator('[data-test=magic-form]').waitFor({ timeout: 15000 });
-  await page.locator('[data-test=magic-form-name]').fill('Amuleto di prova');
-  await page.locator('[data-test=magic-form-subtitle]').fill('Oggetto meraviglioso, non comune');
-  await page.locator('[data-test=magic-form-description]').fill('Un amuleto che **protegge** chi lo indossa.');
-  await page.locator('[data-test=magic-add-effect]').click();
-  await shot(page, 'magic-form', '[data-test=magic-form]');
-  await page.locator('[data-test=magic-form-save]').click();
-  await page.locator('[data-test=magic-detail-name]', { hasText: 'Amuleto di prova' }).waitFor({ timeout: 15000 });
-  const magicUi = {
-    onSheet: (await page.locator('[data-test=magic-on-sheet]').innerText()).trim(),
-    text: (await page.locator('[data-test=magic-description]').innerText()).trim(),
-    edit: await page.locator('[data-test=magic-edit]').count()
-  };
-  await shot(page, 'magic-homebrew', '[data-test=magic-detail]');
-  await page.locator('[data-test=magic-delete]').click();
-  await page.locator('[data-test=magic-delete-yes]').click();
-  await page.locator('[data-test=magic-detail]').waitFor({ state: 'detached', timeout: 15000 });
-  results.push(`INFO magic homebrew: ${JSON.stringify(magicUi)}`);
-  if (!/\+1/.test(magicUi.onSheet) || !/protegge/.test(magicUi.text) || magicUi.edit !== 1) throw new Error(`unexpected Homebrew magic item: ${JSON.stringify(magicUi)}`);
-  ok('magic items: a Homebrew wondrous item with +1 AC applied by the sheet, its detail, then deleted');
-  }
-
-  // ===== Part "play" again: the campaign of the character, the virtual tabletop and the rest =====
-  if (part('play')) {
   // Campaigns: a new campaign makes its creator the master, with the invite link; the character joins the table
   await page.goto(`${base}/campaigns`);
   await page.locator('[data-test=campaign-new]').click();
