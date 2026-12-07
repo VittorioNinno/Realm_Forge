@@ -13,18 +13,11 @@
 
 @* The account's Homebrew in one place: what it wrote, by kind, the languages each entry is written in, and the JSON
    files to keep it or to take it to another RealmForge (and to bring it back) *@
-<div class="rf-hb @(selecting ? "is-selecting" : null)" data-test="homebrew-page">
+<div class="rf-hb container-fluid px-0 py-4 @(selecting ? "is-selecting" : null)" data-test="homebrew-page">
     <header class="rf-hb-top">
-        <div class="rf-hb-brand">
-            <div class="rf-hb-title-row">
-                <Icon Name="magic" Class="rf-hb-head-ico" />
-                <h1 class="rf-hb-title">@UiText.MyHomebrewTitle(Lang)</h1>
-                @if (entries is { Count: > 0 })
-                {
-                    <span class="rf-hb-total" data-test="homebrew-total">@UiText.HomebrewCount(entries.Count, Lang)</span>
-                }
-            </div>
-            <p class="rf-hb-sub">@UiText.MyHomebrewSubtitle(Lang)</p>
+        <div>
+            <h1 class="h3 fw-bold mb-2 rf-page-title">@UiText.MyHomebrewTitle(Lang)</h1>
+            <p class="mb-0 small" style="color: var(--rf-text-muted); letter-spacing: 1px; text-transform: uppercase;">@UiText.MyHomebrewSubtitle(Lang)</p>
         </div>
         <AuthorizeView>
             <Authorized>

@@ -56,6 +56,7 @@ public static class IssueCodes
 	public const string Module = "module";
 	public const string Tools = "tools";
 	public const string ToolsMissing = "tools-missing";
+	public const string ToolsRepeated = "tools-repeated";
 	public const string Invocations = "invocations";
 	public const string InvocationsMissing = "invocations-missing";
 }
@@ -1680,6 +1681,12 @@ public static class CharacterCalculator
 		}
 
 		Check(IssueAreas.Background, background?.Tools, build.BackgroundTools);
+
+		//	The same tool cannot be picked for the background and for the class
+		if (build.Classes.FirstOrDefault() is { } starting && starting.Tools.Intersect(build.BackgroundTools).Any())
+		{
+			result.ErrorIn(IssueAreas.Background, IssueCodes.ToolsRepeated);
+		}
 
 		//	Only the starting class gives its tools (multiclassing does not)
 		foreach (var info in result.Classes)
