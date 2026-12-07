@@ -17,7 +17,8 @@ public sealed record CharacterContextDto(
 	List<ContextFeat> Feats,
 	List<ContextSpell> Spells,
 	List<ContextItem> Items,
-	List<ContextModule>? Modules = null);
+	List<ContextModule>? Modules = null,
+	Dictionary<Guid, Guid>? Replacements = null);
 
 public sealed record ContextClass(
 	Guid Id,

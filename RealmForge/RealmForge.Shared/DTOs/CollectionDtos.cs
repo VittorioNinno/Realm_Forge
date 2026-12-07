@@ -21,7 +21,9 @@ namespace RealmForge.Shared.DTOs
 	public record ContentCollectionEntryDto(Guid Id, string Kind, string Name, string Link, RulesetVersion Ruleset);
 
 	//	A collection switched on in a campaign: how many entries, who did it, whether the reader can switch it off
-	public record CampaignCollectionDto(Guid Id, string Name, int Count, string EnabledBy, bool CanRemove);
+	public record CampaignCollectionDto(Guid Id, string Name, int Count, string EnabledBy, bool CanRemove, bool ReplacesBase = false, bool CanReplace = false);
+
+	public record CollectionReplaceDto(bool ReplacesBase);
 
 	public class EnableCollectionDto
 	{

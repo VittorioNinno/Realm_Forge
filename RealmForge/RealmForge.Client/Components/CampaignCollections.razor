@@ -27,6 +27,17 @@
                 <strong>@collection.Name</strong>
                 <span class="small" style="color: var(--rf-text-muted);">@UiText.CampaignCollectionBy(collection.EnabledBy, collection.Count, Lang)</span>
             </div>
+            @if (collection.CanReplace)
+            {
+                <label class="rf-ov-check small mb-0" title="@UiText.CollectionReplacesBaseHint(Lang)">
+                    <input type="checkbox" checked="@collection.ReplacesBase" disabled="@busy" @onchange="e => ReplaceAsync(collection, e.Value is true)" data-test="campaign-collection-replace" />
+                    @UiText.CollectionReplacesBase(Lang)
+                </label>
+            }
+            else if (collection.ReplacesBase)
+            {
+                <span class="small" style="color: var(--rf-text-muted);" title="@UiText.CollectionReplacesBaseHint(Lang)">@UiText.CollectionReplacesBase(Lang)</span>
+            }
             @if (collection.CanRemove)
             {
                 <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="() => DisableAsync(collection)" data-test="campaign-collection-off">@UiText.CampaignCollectionOff(Lang)</button>
@@ -68,6 +79,14 @@
         {
             message = UiText.CollectionFailed(result.Title, Lang);
         }
+    }
+
+    private async Task ReplaceAsync(CampaignCollectionDto c, bool replace)
+    {
+        busy = true;
+        await Transfer.ReplaceBaseAsync(CampaignId, c.Id, replace);
+        busy = false;
+        await LoadAsync();
     }
 
     private async Task DisableAsync(CampaignCollectionDto c)

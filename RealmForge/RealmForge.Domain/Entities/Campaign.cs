@@ -612,6 +612,10 @@ namespace RealmForge.Domain.Entities
 
 		//	Switched on with a collection of Homebrew (switched off with it as a block)
 		public Guid? CollectionId { get; set; }
+
+		//	Chosen by a master for a collection: in the characters of the campaign this entry takes the place of the Base
+		//	entry of the same kind, edition and name (in the choices of the wizard and in the links)
+		public bool ReplacesBase { get; set; }
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 }

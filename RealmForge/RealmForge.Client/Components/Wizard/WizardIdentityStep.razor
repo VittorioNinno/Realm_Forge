@@ -16,6 +16,17 @@
 </div>
 <div class="rf-wizard-text">@UiText.EditionIntro(Ruleset, Lang)</div>
 
+@if (W.Mode == WizardMode.Create && W.MyCampaigns.Count > 0)
+{
+    <div class="rf-wizard-row">
+        <div class="rf-wizard-label">@UiText.LabelWizardCampaign(Lang)</div>
+        <div class="rf-wizard-field">
+            <ForgeSelector TValue="Guid?" Value="W.CampaignId" ValueChanged="W.SetCampaignAsync" Options="CampaignOptions" DataTest="wizard-campaign" />
+        </div>
+    </div>
+    <div class="rf-wizard-text">@UiText.HintWizardCampaign(Lang)</div>
+}
+
 @if (W.Mode == WizardMode.Create && heroes is { Count: > 0 })
 {
     <section class="rf-ready-heroes" data-test="wizard-heroes">
@@ -131,6 +142,11 @@
 }
 
 @code {
+    private List<ForgeSelector<Guid?>.Option> CampaignOptions =>
+        new[] { new ForgeSelector<Guid?>.Option(null, UiText.WizardNoCampaign(Lang)) }
+            .Concat(W.MyCampaigns.Select(c => new ForgeSelector<Guid?>.Option(c.Id, c.Ruleset is { } r ? $"{c.Name} · {UiText.FormatRuleset(r, Lang)}" : c.Name)))
+            .ToList();
+
     private List<HeroDto>? heroes;
     private (RulesetVersion, LanguageCode)? loadedFor;
     private readonly Dictionary<string, string> what = new();

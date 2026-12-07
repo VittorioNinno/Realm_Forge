@@ -20,7 +20,7 @@ namespace RealmForge.Client.Services
 		private readonly ILogger<CharacterDataService> _logger;
 		private readonly IJSRuntime _js;
 		private static readonly JsonSerializerOptions PendingJson = new(JsonSerializerDefaults.Web);
-		private readonly Dictionary<(RulesetVersion, LanguageCode), (DateTime Loaded, Task<CharacterContextDto?> Load)> _contexts = new();
+		private readonly Dictionary<(RulesetVersion, LanguageCode, Guid?), (DateTime Loaded, Task<CharacterContextDto?> Load)> _contexts = new();
 
 		public CharacterDataService(HttpClient http, ILogger<CharacterDataService> logger, IJSRuntime js)
 		{
@@ -71,25 +71,27 @@ namespace RealmForge.Client.Services
 		//	Something changed what the user can use (an entry shared or collected): the next context is loaded again
 		public void InvalidateContexts() => _contexts.Clear();
 
-		public Task<CharacterContextDto?> GetContextAsync(RulesetVersion ruleset, LanguageCode language, bool refresh = false)
+		//	campaign: a new character made for one of my campaigns (its Homebrew may take the place of Base entries)
+		public Task<CharacterContextDto?> GetContextAsync(RulesetVersion ruleset, LanguageCode language, bool refresh = false, Guid? campaign = null)
 		{
-			var key = (ruleset, language);
+			var key = (ruleset, language, campaign);
 			if (!refresh && _contexts.TryGetValue(key, out var cached) && DateTime.UtcNow - cached.Loaded < ContextLifetime
 				&& (!cached.Load.IsCompleted || cached.Load.Result is not null))
 			{
 				return cached.Load;
 			}
 
-			var load = FetchContextAsync(ruleset, language);
+			var load = FetchContextAsync(ruleset, language, campaign);
 			_contexts[key] = (DateTime.UtcNow, load);
 			return load;
 		}
 
-		private async Task<CharacterContextDto?> FetchContextAsync(RulesetVersion ruleset, LanguageCode language)
+		private async Task<CharacterContextDto?> FetchContextAsync(RulesetVersion ruleset, LanguageCode language, Guid? campaign)
 		{
 			try
 			{
-				return await _http.GetFromJsonAsync<CharacterContextDto>($"api/characters/context?ruleset={(int)ruleset}&lang={(int)language}");
+				return await _http.GetFromJsonAsync<CharacterContextDto>($"api/characters/context?ruleset={(int)ruleset}&lang={(int)language}"
+					+ (campaign is { } c ? $"&campaign={c}" : string.Empty));
 			}
 			catch (Exception ex)
 			{
