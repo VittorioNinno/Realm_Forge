@@ -1360,6 +1360,10 @@ try {
   await shot(page, 'wizard-hero', 'main');
   if (heroCount !== 6 || !heroReady) throw new Error(`unexpected ready-made heroes: ${JSON.stringify({ heroCount, heroName, heroReady })}`);
   ok(`ready-made heroes: 6 to pick from, "${heroName}" fills every step and can be saved at once`);
+  }
+
+  // ===== Part "account" again: monsters, NPCs and a magic item (they need an account, not the characters) =====
+  if (part('account')) {
   // Monsters: 441 statblocks of 2014 (the base NPCs too) grouped by type, type filter, the Goblin's statblock, a Homebrew variant made from it (then deleted)
   await page.goto(`${base}/monsters`);
   await page.locator('[data-test=monster-group]').first().waitFor({ timeout: 60000 });
@@ -1523,6 +1527,10 @@ try {
   results.push(`INFO magic homebrew: ${JSON.stringify(magicUi)}`);
   if (!/\+1/.test(magicUi.onSheet) || !/protegge/.test(magicUi.text) || magicUi.edit !== 1) throw new Error(`unexpected Homebrew magic item: ${JSON.stringify(magicUi)}`);
   ok('magic items: a Homebrew wondrous item with +1 AC applied by the sheet, its detail, then deleted');
+  }
+
+  // ===== Part "play" again: the campaign of the character, the virtual tabletop and the rest =====
+  if (part('play')) {
   // Campaigns: a new campaign makes its creator the master, with the invite link; the character joins the table
   await page.goto(`${base}/campaigns`);
   await page.locator('[data-test=campaign-new]').click();
@@ -2024,7 +2032,7 @@ try {
     const tour = async (path, name, ready = 'main') => {
       await mobile.goto(`${base}${path}`);
       await mobile.locator(ready).first().waitFor({ timeout: 60000 }).catch(() => {});
-      await mobile.waitForTimeout(2000);
+      await mobile.waitForTimeout(800);
       await shot(mobile, `phone-${name}`, null);
       const wide = await overflowOf(mobile, path);
       if (wide) phoneWide.push(wide);
@@ -2037,7 +2045,7 @@ try {
     const tabs = mobile.locator('[data-test=campaign-tabs] button, [data-test=campaign-tabs] a');
     for (let i = 0; i < await tabs.count(); i++) {
       await tabs.nth(i).click().catch(() => {});
-      await mobile.waitForTimeout(1200);
+      await mobile.waitForTimeout(700);
       await shot(mobile, `phone-campaign-tab-${i}`, null);
       const wide = await overflowOf(mobile, `${campaignPath} tab ${i}`);
       if (wide) phoneWide.push(wide);
