@@ -14,4 +14,12 @@ public class ClassProgressionTableTests
 		Assert.Empty(ClassProgressionTable.FeaturesAt(Table, 5));
 		Assert.Empty(ClassProgressionTable.FeaturesAt(null, 1));
 	}
+
+	[Theory]
+	[InlineData("| Livello | Bonus di competenza | Privilegi di classe | Trucchetti |\n|---|---|---|---|\n| 1 | +2 | Incantesimi, Stregoneria Innata | 4 |")]
+	[InlineData("| Level | Proficiency Bonus | Class Features | Cantrips |\n|---|---|---|---|\n| 1 | +2 | Incantesimi, Stregoneria Innata | 4 |")]
+	public void The_class_features_column_is_found_by_its_full_name(string table)
+	{
+		Assert.Equal(new[] { "Incantesimi", "Stregoneria Innata" }, ClassProgressionTable.FeaturesAt(table, 1));
+	}
 }

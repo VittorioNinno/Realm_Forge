@@ -46,7 +46,8 @@ public static partial class ClassProgressionTable
 	private static List<string> Cells(string line) =>
 		line.Trim('|').Split('|').Select(c => c.Trim()).ToList();
 
-	[GeneratedRegex(@"^(features?|privilegi|capacit[àa]|caratteristiche di classe)$", RegexOptions.IgnoreCase)]
+	//	"Features", "Class Features", "Privilegi", "Privilegi di classe"…
+	[GeneratedRegex(@"^((class\s+)?features?|privilegi(\s+di\s+classe)?|capacit[àa](\s+di\s+classe)?|caratteristiche di classe)$", RegexOptions.IgnoreCase)]
 	private static partial Regex FeatureHeader();
 
 	[GeneratedRegex(@"^\d+")]

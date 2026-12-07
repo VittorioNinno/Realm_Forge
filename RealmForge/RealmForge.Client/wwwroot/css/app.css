@@ -2943,6 +2943,10 @@ button.rf-wizard-feature {
     cursor: pointer;
 }
 
+    .rf-lu-card-head.static {
+        cursor: default;
+    }
+
     .rf-lu-card-head .rf-lu-hp {
         cursor: default;
     }
