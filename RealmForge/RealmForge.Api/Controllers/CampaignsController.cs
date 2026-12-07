@@ -619,7 +619,7 @@ namespace RealmForge.Api.Controllers
 			var mine = await _homebrew.ByAuthorAsync(UserId, lang);
 			return Ok(mine
 				.Where(e => !shared.Contains(e.Id) && (campaign.Ruleset is null || e.Ruleset == campaign.Ruleset))
-				.Select(e => new ShareableEntryDto(e.Id, e.Kind, e.Name, e.Ruleset))
+				.Select(e => new ShareableEntryDto(e.Id, CampaignKinds.Shown(e.Kind, e.Link), e.Name, e.Ruleset))
 				.ToList());
 		}
 
@@ -993,7 +993,7 @@ namespace RealmForge.Api.Controllers
 					{
 						var entry = entries[c.EntityId];
 						var sharerRole = roles.TryGetValue(c.SharedById, out var role) ? role : (CampaignRole?)null;
-						return new CampaignContentDto(entry.Id, entry.Kind, entry.Name, entry.Link, c.Status, c.SharedById,
+						return new CampaignContentDto(entry.Id, CampaignKinds.Shown(entry.Kind, entry.Link), entry.Name, entry.Link, c.Status, c.SharedById,
 							emails.GetValueOrDefault(c.SharedById, string.Empty), sharerRole, c.CreatedAt,
 							CampaignRules.CanRemoveContent(me.Role, c.SharedById == UserId, sharerRole),
 							c.Status == CampaignContentStatus.Pending && CampaignRules.CanReview(me.Role));
