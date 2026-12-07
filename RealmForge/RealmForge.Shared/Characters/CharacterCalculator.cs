@@ -1185,17 +1185,17 @@ public static class CharacterCalculator
 		//	2014 high elf: one wizard cantrip (Intelligence); a Homebrew species: the cantrips of its traits
 		var homebrewCantrips = HomebrewChoices.Cantrips(result.Species, subspecies, input.Build.SpeciesSpellAbility);
 		var speciesCantrips = homebrewCantrips?.Count ?? CharacterRules.SpeciesCantrips(ruleset, subspecies);
-		var cantripList = homebrewCantrips?.List ?? SpellcastingClass.Wizard;
-		var cantripAbility = homebrewCantrips?.Ability ?? AbilityScore.Intelligence;
+		var speciesCantripList = homebrewCantrips?.List ?? SpellcastingClass.Wizard;
+		var speciesCantripAbility = homebrewCantrips?.Ability ?? AbilityScore.Intelligence;
 		var chosenSpecies = input.Build.SpeciesCantrips;
 		if (speciesCantrips > 0 || chosenSpecies.Count > 0)
 		{
-			CheckSpellList("species", chosenSpecies, new List<Guid>(), speciesCantrips, 0, 0, cantripList, result, spells);
+			CheckSpellList("species", chosenSpecies, new List<Guid>(), speciesCantrips, 0, 0, speciesCantripList, result, spells);
 			if (speciesCantrips > 0)
 			{
-				var mod = result.Modifier(cantripAbility);
-				result.Spellcasting.Add(new SpellcastingInfo("species", null, cantripAbility, 8 + result.ProficiencyBonus + mod + spellDc,
-					result.ProficiencyBonus + mod + spellAttack, cantripList, speciesCantrips, 0, 0, chosenSpecies, new List<Guid>()));
+				var mod = result.Modifier(speciesCantripAbility);
+				result.Spellcasting.Add(new SpellcastingInfo("species", null, speciesCantripAbility, 8 + result.ProficiencyBonus + mod + spellDc,
+					result.ProficiencyBonus + mod + spellAttack, speciesCantripList, speciesCantrips, 0, 0, chosenSpecies, new List<Guid>()));
 			}
 		}
 
