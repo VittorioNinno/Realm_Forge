@@ -13,6 +13,19 @@ namespace RealmForge.Client.Localization
 			$"Quello che elimini resta qui per {TrashRules.RetentionDays} giorni: puoi ripristinarlo o eliminarlo subito per sempre",
 			$"What you delete stays here for {TrashRules.RetentionDays} days: restore it, or delete it for good right away");
 		public static string TrashEmpty(LanguageCode lang) => T(lang, "Il cestino è vuoto.", "The bin is empty.");
+		public static string TrashCount(int count, LanguageCode lang) => T(lang, count == 1 ? "1 elemento nel cestino" : $"{count} elementi nel cestino", count == 1 ? "1 entry in the bin" : $"{count} entries in the bin");
+		public static string TrashEmptyAll(LanguageCode lang) => T(lang, "Svuota cestino", "Empty bin");
+		public static string TrashEmptyConfirm(int count, LanguageCode lang) => T(lang, $"Conferma: elimina per sempre {count}", $"Confirm: delete {count} for good");
+		public static string TrashEmptied(LanguageCode lang) => T(lang, "Cestino svuotato.", "Bin emptied.");
+		public static string TrashSelectAll(LanguageCode lang) => T(lang, "Seleziona tutti", "Select all");
+		public static string TrashRestoreSelected(int count, LanguageCode lang) => T(lang, $"Ripristina {count}", $"Restore {count}");
+		public static string TrashPurgeSelectedConfirm(int count, LanguageCode lang) => T(lang, $"Conferma: elimina per sempre {count}", $"Confirm: delete {count} for good");
+		public static string TrashRestoredMany(int done, int total, LanguageCode lang) => done == total
+			? T(lang, done == 1 ? "1 elemento ripristinato." : $"{done} elementi ripristinati.", done == 1 ? "1 entry restored." : $"{done} entries restored.")
+			: T(lang, $"{done} elementi su {total} ripristinati: gli altri dipendono da contenuti che non ci sono più.", $"{done} of {total} entries restored: the others depend on content that is gone.");
+		public static string TrashPurgedMany(int done, int total, LanguageCode lang) => done == total
+			? T(lang, done == 1 ? "1 elemento eliminato per sempre." : $"{done} elementi eliminati per sempre.", done == 1 ? "1 entry deleted for good." : $"{done} entries deleted for good.")
+			: T(lang, $"{done} elementi su {total} eliminati.", $"{done} of {total} entries deleted.");
 		public static string TrashLoading(LanguageCode lang) => T(lang, "Caricamento del cestino...", "Loading the bin...");
 		public static string BtnRestore(LanguageCode lang) => T(lang, "Ripristina", "Restore");
 		public static string BtnDeleteForever(LanguageCode lang) => T(lang, "Elimina per sempre", "Delete for good");

@@ -82,6 +82,20 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		//	The whole bin, gone for good
+		public async Task<bool> EmptyAsync()
+		{
+			try
+			{
+				return (await _http.DeleteAsync("api/trash")).IsSuccessStatusCode;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Failed to empty the bin");
+				return false;
+			}
+		}
+
 		private sealed class ProblemBody
 		{
 			public string? Detail { get; set; }

@@ -41,34 +41,83 @@
             }
             else
             {
+                <div class="rf-hb-toolbar mb-3">
+                    <span class="small" style="color: var(--rf-text-muted);">@UiText.TrashCount(entries.Count, Lang)</span>
+                    <div class="rf-hb-tools">
+                        @if (confirmEmpty)
+                        {
+                            <button type="button" class="rf-hb-btn danger small" disabled="@(busy is not null)" @onclick="EmptyAsync" data-test="trash-empty-confirm"><Icon Name="trash" /> <span>@UiText.TrashEmptyConfirm(entries.Count, Lang)</span></button>
+                            <button type="button" class="rf-hb-link" @onclick="() => confirmEmpty = false">@UiText.BtnCancel(Lang)</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="rf-hb-tool" disabled="@(busy is not null)" @onclick="() => { confirmEmpty = true; confirmSelected = false; }" data-test="trash-empty-all"><Icon Name="trash" /> @UiText.TrashEmptyAll(Lang)</button>
+                        }
+                        <button type="button" class="rf-hb-tool @(selecting ? "active" : null)" aria-pressed="@(selecting ? "true" : "false")" @onclick="ToggleSelecting" data-test="trash-select-mode">
+                            <Icon Name="check" /> @(selecting ? UiText.HomebrewSelectDone(Lang) : UiText.HomebrewSelect(Lang))
+                        </button>
+                    </div>
+                </div>
+
+                @if (selecting && selected.Count > 0)
+                {
+                    <div class="rf-hb-bulk mb-3" data-test="trash-bulk">
+                        <div class="rf-hb-bulk-left">
+                            <span class="rf-hb-bulk-count">@UiText.HomebrewSelected(selected.Count, Lang)</span>
+                            <button type="button" class="rf-hb-link" @onclick="() => selected.UnionWith(entries.Select(x => x.Id))" data-test="trash-select-all">@UiText.TrashSelectAll(Lang)</button>
+                            <button type="button" class="rf-hb-link" @onclick="() => { selected.Clear(); confirmSelected = false; }">@UiText.ClearSelection(Lang)</button>
+                        </div>
+                        <div class="rf-hb-bulk-actions">
+                            <button type="button" class="rf-hb-btn primary small" disabled="@(busy is not null)" @onclick="RestoreSelectedAsync" data-test="trash-restore-selected"><Icon Name="refresh" /> <span>@UiText.TrashRestoreSelected(selected.Count, Lang)</span></button>
+                            @if (confirmSelected)
+                            {
+                                <button type="button" class="rf-hb-btn danger small" disabled="@(busy is not null)" @onclick="PurgeSelectedAsync" data-test="trash-purge-selected-confirm"><Icon Name="trash" /> <span>@UiText.TrashPurgeSelectedConfirm(selected.Count, Lang)</span></button>
+                                <button type="button" class="rf-hb-link" @onclick="() => confirmSelected = false">@UiText.BtnCancel(Lang)</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="rf-hb-btn danger small" disabled="@(busy is not null)" @onclick="() => confirmSelected = true" data-test="trash-purge-selected"><Icon Name="trash" /> <span>@UiText.BtnDeleteForever(Lang)</span></button>
+                            }
+                        </div>
+                    </div>
+                }
+
                 <ul class="rf-trash-list" data-test="trash-list">
                     @foreach (var entry in entries)
                     {
                         var e = entry;
-                        <li class="rf-trash-row" data-test="trash-entry">
+                        var on = selected.Contains(e.Id);
+                        <li class="rf-trash-row @(on ? "selected" : null) @(selecting ? "selecting" : null)" data-test="trash-entry" @onclick="() => Toggle(e)">
+                            @if (selecting)
+                            {
+                                <input type="checkbox" class="rf-checkbox" checked="@on" aria-label="@e.Name" tabindex="-1" @onclick:preventDefault="true" data-test="trash-select" />
+                            }
                             <div class="rf-trash-info">
                                 <span class="rf-trash-kind">@UiText.TrashKind(e.Kind, Lang)</span>
                                 <span class="rf-trash-name" data-test="trash-name">@e.Name</span>
                                 <span class="rf-trash-when">@UiText.TrashDeletedOn(e.DeletedAt, Lang) · @UiText.TrashExpiresIn(e.ExpiresAt, Lang)</span>
                             </div>
-                            <div class="rf-trash-actions">
-                                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy is not null)" @onclick="() => RestoreAsync(e)" data-test="trash-restore">
-                                    <Icon Name="refresh" /> @UiText.BtnRestore(Lang)
-                                </button>
-                                @if (confirming == e.Id)
-                                {
-                                    <button type="button" class="btn btn-sm btn-rf-outline rf-trash-danger" disabled="@(busy is not null)" @onclick="() => PurgeAsync(e)" data-test="trash-purge-confirm">
-                                        <Icon Name="trash" /> @UiText.BtnDeleteForever(Lang)
+                            @if (!selecting)
+                            {
+                                <div class="rf-trash-actions">
+                                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy is not null)" @onclick="() => RestoreAsync(e)" data-test="trash-restore">
+                                        <Icon Name="refresh" /> @UiText.BtnRestore(Lang)
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => confirming = null">@UiText.BtnCancel(Lang)</button>
-                                }
-                                else
-                                {
-                                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(busy is not null)" title="@UiText.BtnDeleteForever(Lang)" aria-label="@UiText.BtnDeleteForever(Lang)" @onclick="() => confirming = e.Id" data-test="trash-purge">
-                                        <Icon Name="trash" />
-                                    </button>
-                                }
-                            </div>
+                                    @if (confirming == e.Id)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-rf-outline rf-trash-danger" disabled="@(busy is not null)" @onclick="() => PurgeAsync(e)" data-test="trash-purge-confirm">
+                                            <Icon Name="trash" /> @UiText.BtnDeleteForever(Lang)
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => confirming = null">@UiText.BtnCancel(Lang)</button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(busy is not null)" title="@UiText.BtnDeleteForever(Lang)" aria-label="@UiText.BtnDeleteForever(Lang)" @onclick="() => confirming = e.Id" data-test="trash-purge">
+                                            <Icon Name="trash" />
+                                        </button>
+                                    }
+                                </div>
+                            }
                         </li>
                     }
                 </ul>
@@ -88,6 +137,11 @@
     private List<TrashEntryDto>? entries;
     private Guid? busy;
     private Guid? confirming;
+    private readonly HashSet<Guid> selected = new();
+    private bool selecting;
+    private bool confirmSelected;
+    private bool confirmEmpty;
+    private static readonly Guid Many = Guid.NewGuid();
     private string? message;
     private bool messageOk;
     private string? messageLink;
@@ -147,6 +201,100 @@
         }
         messageOk = false;
         message = UiText.TrashActionFailed(Lang);
+    }
+
+    private void ToggleSelecting()
+    {
+        selecting = !selecting;
+        selected.Clear();
+        confirmSelected = false;
+        confirming = null;
+    }
+
+    private void Toggle(TrashEntryDto entry)
+    {
+        if (!selecting)
+        {
+            return;
+        }
+        confirmSelected = false;
+        if (!selected.Remove(entry.Id))
+        {
+            selected.Add(entry.Id);
+        }
+    }
+
+    //	The entries selected back where they were; one that needs another still in the bin (a subspecies and its
+    //	species) is tried again after the others
+    private async Task RestoreSelectedAsync()
+    {
+        if (entries is null)
+        {
+            return;
+        }
+        busy = Many;
+        message = null;
+        messageLink = null;
+        var pending = entries.Where(e => selected.Contains(e.Id)).ToList();
+        var restored = 0;
+        for (var round = 0; round < 3 && pending.Count > 0; round++)
+        {
+            var again = new List<TrashEntryDto>();
+            foreach (var entry in pending)
+            {
+                var result = await Bin.RestoreAsync(entry.Id, Lang);
+                if (result.Restored is not null)
+                {
+                    restored++;
+                    selected.Remove(entry.Id);
+                }
+                else if (result.Status == System.Net.HttpStatusCode.Conflict)
+                {
+                    again.Add(entry);
+                }
+            }
+            pending = again;
+        }
+        busy = null;
+        var total = restored + selected.Count;
+        (message, messageOk) = (UiText.TrashRestoredMany(restored, total, Lang), restored == total);
+        await LoadAsync();
+    }
+
+    private async Task PurgeSelectedAsync()
+    {
+        if (entries is null)
+        {
+            return;
+        }
+        busy = Many;
+        message = null;
+        var chosen = entries.Where(e => selected.Contains(e.Id)).ToList();
+        var done = 0;
+        foreach (var entry in chosen)
+        {
+            if (await Bin.PurgeAsync(entry.Id))
+            {
+                done++;
+                selected.Remove(entry.Id);
+            }
+        }
+        busy = null;
+        confirmSelected = false;
+        (message, messageOk) = (UiText.TrashPurgedMany(done, chosen.Count, Lang), done == chosen.Count);
+        await LoadAsync();
+    }
+
+    private async Task EmptyAsync()
+    {
+        busy = Many;
+        message = null;
+        var ok = await Bin.EmptyAsync();
+        busy = null;
+        confirmEmpty = false;
+        selected.Clear();
+        (message, messageOk) = ok ? (UiText.TrashEmptied(Lang), true) : (UiText.TrashActionFailed(Lang), false);
+        await LoadAsync();
     }
 
     private void OnLanguageChanged() => _ = InvokeAsync(async () =>

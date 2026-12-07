@@ -22430,7 +22430,57 @@ a.rf-hb-name:hover {
         color: var(--rf-text-muted);
     }
 
+/* Trash rows while selecting: the whole row picks the entry */
+.rf-trash-row.selecting {
+    cursor: pointer;
+}
+
+.rf-trash-row.selected {
+    border-color: rgba(255, 140, 0, .55);
+    background: rgba(255, 140, 0, .08);
+    box-shadow: inset 3px 0 0 var(--rf-orange-primary);
+}
+
+.rf-collection-new {
+    letter-spacing: .5px;
+    white-space: normal;
+    text-align: left;
+}
+
 @media (max-width: 720px) {
+    /* Phone: the actions share the width, the filters scroll on one line, the tools fill the row */
+    .rf-hb-actions,
+    .rf-hb-tools,
+    .rf-hb-bulk-actions {
+        width: 100%;
+    }
+
+        .rf-hb-actions .rf-hb-btn,
+        .rf-hb-tools .rf-hb-tool,
+        .rf-hb-bulk-actions .rf-hb-btn {
+            flex: 1 1 0;
+            justify-content: center;
+        }
+
+    .rf-hb-filters {
+        flex-wrap: nowrap;
+        width: 100%;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+        .rf-hb-pill {
+            flex: 0 0 auto;
+        }
+
+    .rf-hb-select {
+        flex: 1 1 100%;
+    }
+
+    .rf-hb-toolbar {
+        gap: 8px;
+    }
+
     .rf-hb-search {
         flex: 1 1 140px;
     }
