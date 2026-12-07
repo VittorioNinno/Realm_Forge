@@ -2724,7 +2724,7 @@ try {
   await page.locator('[data-test=account-trash-open]').click();
   const binRow = page.locator('[data-test=trash-entry]', { hasText: 'Tavola di prova' });
   await binRow.waitFor({ timeout: 30000 });
-  campaignUi.binKind = (await binRow.locator('.rf-trash-kind').innerText()).trim();
+  campaignUi.binKind = (await page.locator('[data-test=trash-kind]', { has: binRow }).locator('.rf-hb-kicker').innerText()).trim();
   await shot(page, 'trash', 'main');
   await binRow.locator('[data-test=trash-restore]').click();
   await page.locator('[data-test=trash-message]', { hasText: 'ripristinato' }).waitFor({ timeout: 15000 });
@@ -2743,7 +2743,7 @@ try {
   results.push(`INFO campaign: ${JSON.stringify(campaignUi)}`);
   if (campaignUi.role !== 'Master' || !campaignUi.link || campaignUi.share !== 1 || campaignUi.notes !== 1 || campaignUi.shopCost !== '25 mo' || !/Rubino.*50 mo/.test(campaignUi.treasure ?? '') || campaignUi.mentions !== 1 || campaignUi.secrets !== 1 || campaignUi.progress?.clock !== '2 / 6' || campaignUi.progress?.standing !== 'Cordiale' || campaignUi.clock !== 'Giorno 1 · 09:00'
     || campaignUi.combatants !== 4 || campaignUi.goblins !== 3 || !campaignUi.hero || campaignUi.sheetLink !== 1 || !/^(Facile|Medio|Difficile|Mortale)$/.test(campaignUi.rating) || campaignUi.current !== 1 || campaignUi.calendar !== 'scheduler/index.html' || campaignUi.scheduler !== 'D&D Scheduler'
-    || campaignUi.binKind !== 'CAMPAGNA' || !campaignUi.restored || !campaignUi.purged
+    || campaignUi.binKind !== 'CAMPAGNE' || !campaignUi.restored || !campaignUi.purged
     || campaignUi.cardButtons !== 0 || !campaignUi.cardOpens || campaignUi.listActions !== 2 || !campaignUi.toggled || campaignUi.noteKinds !== 'Diario di viaggio,Personali,Per i master' || campaignUi.leftFromSheet !== 1
     || !/Prossima sessione/i.test(campaignUi.session) || !/tra 3 giorni/.test(campaignUi.session) || !/Il lich/.test(campaignUi.session)
     || !/Sessione 1/i.test(campaignUi.nextSession) || !/21:00/.test(campaignUi.nextSession) || campaignUi.sheetShared !== 1
