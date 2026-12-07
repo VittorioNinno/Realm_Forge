@@ -1,4 +1,5 @@
 ﻿@page "/species"
+@page "/subspecies"
 @using RealmForge.Client.Components
 @using RealmForge.Client.Localization
 @using RealmForge.Client.Services
@@ -7,6 +8,7 @@
 @using RealmForge.Shared.Text
 @implements IDisposable
 @inject SpeciesDataService SpeciesService
+@inject SubspeciesDataService SubspeciesService
 @inject LanguageStateService LanguageState
 @inject GlossaryService Glossary
 @inject ApiErrorState ApiErrors
@@ -514,6 +516,14 @@
     [SupplyParameterFromQuery(Name = "speciesId")]
     public Guid? DeepLinkSpeciesId { get; set; }
 
+    //	species?id=… (search, Homebrew, bin, campaign links); species?id=…&subspecies=… opens the lineage too;
+    //	subspecies?id=… (older links) finds its species first
+    [SupplyParameterFromQuery(Name = "id")]
+    public Guid? DeepLinkId { get; set; }
+
+    [SupplyParameterFromQuery(Name = "subspecies")]
+    public Guid? DeepLinkSubspeciesId { get; set; }
+
     [SupplyParameterFromQuery(Name = "highlightTrait")]
     public string? DeepLinkTraitName { get; set; }
 
@@ -630,9 +640,25 @@
         _ = LoadGlossaryAsync();
         await LoadData();
 
-        if (DeepLinkSpeciesId.HasValue)
+        var lineage = DeepLinkSubspeciesId;
+        var speciesId = DeepLinkSpeciesId ?? DeepLinkId;
+        if (new Uri(NavManager.Uri).AbsolutePath.TrimEnd('/').EndsWith("/subspecies", StringComparison.OrdinalIgnoreCase) && DeepLinkId is { } subId)
         {
-            await OpenDetailModal(DeepLinkSpeciesId.Value);
+            lineage = subId;
+            speciesId = (await SubspeciesService.GetByIdAsync(subId, LanguageState.CurrentLanguage))?.SpeciesId;
+            if (speciesId is null)
+            {
+                ApiErrors.Report(ApiErrorKind.NotAvailable);
+                return;
+            }
+        }
+        if (speciesId.HasValue)
+        {
+            await OpenDetailModal(speciesId.Value);
+            if (lineage is { } sub && selectedDetail?.Subspecies.Any(s => s.Id == sub) == true)
+            {
+                selectedSubspeciesId = sub;
+            }
 
             //	Shared link to a private or deleted entry
             if (selectedDetail == null)

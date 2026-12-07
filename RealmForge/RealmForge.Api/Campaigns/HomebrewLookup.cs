@@ -94,7 +94,7 @@ namespace RealmForge.Api.Campaigns
 			}
 			foreach (var e in await _context.Subspecies.AsNoTracking().Include(x => x.Translations).Where(Cast<RealmForge.Domain.Entities.Subspecies>(filter)).ToListAsync())
 			{
-				yield return Entry(e, "subspecies", e.Translations.Localize(lang)?.Name, $"subspecies?id={e.Id}", e.SpeciesId, texts: e.Translations);
+				yield return Entry(e, "subspecies", e.Translations.Localize(lang)?.Name, $"species?id={e.SpeciesId}&subspecies={e.Id}", e.SpeciesId, texts: e.Translations);
 			}
 			foreach (var e in await _context.Classes.AsNoTracking().Include(x => x.Translations).Where(Cast<RealmForge.Domain.Entities.CharacterClass>(filter)).ToListAsync())
 			{

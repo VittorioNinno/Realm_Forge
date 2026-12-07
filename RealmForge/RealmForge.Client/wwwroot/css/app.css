@@ -2287,12 +2287,44 @@ a.rf-term {
     font-weight: 600;
 }
 
-/* A tool to choose and its "i" for the card */
-.rf-tool-pick {
+/* A tool to choose with its "i" for the card inside the same chip */
+.rf-wizard-pill.rf-tool-pick {
     display: inline-flex;
     align-items: center;
     gap: 8px;
+    padding: 0 8px 0 0;
 }
+
+    .rf-wizard-pill.rf-tool-pick.selected {
+        background: var(--rf-orange-dark);
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-hover);
+    }
+
+    .rf-wizard-pill.rf-tool-pick.full {
+        opacity: 0.45;
+    }
+
+.rf-tool-pick-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    align-self: stretch;
+    padding: 8px 0 8px 16px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+    span.rf-tool-pick-main {
+        cursor: help;
+    }
+
+    .rf-tool-pick-main:disabled {
+        cursor: not-allowed;
+    }
 
 button.rf-wizard-pill {
     cursor: pointer;
@@ -2388,44 +2420,41 @@ button.rf-wizard-feature {
     border: 1px solid #222;
 }
 
-/* The primary ability of the starting class: an orange edge and a badge on top, so the highest score goes there */
+/* The primary ability of the starting class: a hint, not a rule. A thin orange edge and a small label on top */
 .rf-stat-card.primary {
     position: relative;
-    border-color: var(--rf-orange-primary);
-    box-shadow: 0 0 0 1px rgba(255, 140, 0, .35), 0 0 16px rgba(255, 140, 0, .15);
+    border-color: rgba(255, 140, 0, .45);
 }
 
 .rf-stat-card-primary {
     position: absolute;
-    top: -12px;
+    top: -9px;
     left: 50%;
     transform: translateX(-50%);
+    height: 18px;
+    padding: 0 8px;
+    border: 1px solid rgba(255, 140, 0, .45);
+    border-radius: 999px;
+    background: #121212;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: var(--rf-orange-primary);
-    color: #0a0a0a;
-    font-size: .65rem;
-    font-weight: 900;
+    color: var(--rf-orange-primary);
+    font-size: .6rem;
+    font-weight: 700;
     letter-spacing: .5px;
     text-transform: uppercase;
-    white-space: nowrap;
+    opacity: .85;
 }
 
 .rf-stat-primary-hint {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 24px;
-    padding: 8px 16px;
-    border: 1px solid rgba(255, 140, 0, .35);
-    border-radius: 8px;
-    background: rgba(255, 140, 0, .08);
-    color: var(--rf-text-secondary);
-    font-size: .85rem;
+    margin-bottom: 16px;
+    color: var(--rf-text-muted);
+    font-size: .8rem;
 }
 
     .rf-stat-primary-hint .rf-icon {
@@ -2913,6 +2942,10 @@ button.rf-wizard-feature {
 .rf-lu-card-head {
     cursor: pointer;
 }
+
+    .rf-lu-card-head.static {
+        cursor: default;
+    }
 
     .rf-lu-card-head .rf-lu-hp {
         cursor: default;
