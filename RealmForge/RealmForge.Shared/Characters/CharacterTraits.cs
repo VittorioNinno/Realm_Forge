@@ -66,8 +66,9 @@ public static class CharacterTraits
 	};
 
 	//	2024 elf lineage, gnome lineage and fiendish legacy: Intelligence, Wisdom or Charisma for their spells
-	public static bool SpeciesSpellAbilityChoice(RulesetVersion ruleset, ContextSpecies? species) =>
-		ruleset == RulesetVersion.Dnd5e_2024 && species?.Key is "elf" or "gnome" or "tiefling";
+	public static bool SpeciesSpellAbilityChoice(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies = null) =>
+		(ruleset == RulesetVersion.Dnd5e_2024 && species?.Key is "elf" or "gnome" or "tiefling")
+		|| HomebrewChoices.ChoosesSpellAbility(species, subspecies);
 
 	public static readonly IReadOnlyList<AbilityScore> SpellAbilities = new[] { AbilityScore.Intelligence, AbilityScore.Wisdom, AbilityScore.Charisma };
 
@@ -152,7 +153,10 @@ public static class CharacterTraits
 	///	Spells of the species traits (2014 drow, forest gnome and tiefling; 2024 aasimar, lineages and legacies).
 	///	The 2014 high elf's wizard cantrip is a choice, see <see cref="CharacterRules.SpeciesCantrips"/>.
 	///	</summary>
-	public static IReadOnlyList<InnateSpell> SpeciesSpells(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies, AbilityScore? chosen)
+	public static IReadOnlyList<InnateSpell> SpeciesSpells(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies, AbilityScore? chosen) =>
+		BaseSpeciesSpells(ruleset, species, subspecies, chosen).Concat(HomebrewChoices.Spells(species, subspecies, chosen)).ToList();
+
+	private static IReadOnlyList<InnateSpell> BaseSpeciesSpells(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies, AbilityScore? chosen)
 	{
 		const string source = "species";
 		InnateSpell S(string key, int level, AbilityScore? ability) => new(source, key, level, ability);

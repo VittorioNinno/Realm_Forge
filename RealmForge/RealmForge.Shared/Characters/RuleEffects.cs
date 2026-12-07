@@ -38,6 +38,9 @@ public enum RuleEffectKind
 	Immunity = 31,
 	Darkvision = 32,
 
+	//	Another way to move: Text "climb", "swim" or "fly", Value in feet (0: as the walking Speed)
+	SpeedMode = 33,
+
 	//	Building blocks of a module
 	ExtraAbility = 40,
 	Resource = 41,
@@ -45,7 +48,16 @@ public enum RuleEffectKind
 	//	Automations: a feature used at the table (its part of the turn, its dice, what the roll does, the resource it
 	//	spends) and extra damage on the hits of an attack (asked before rolling, or always added)
 	Ability = 50,
-	OnHitDamage = 51
+	OnHitDamage = 51,
+
+	//	Choices of a species or lineage made in the wizard, and the spells of its traits: skills to choose (Value, from
+	//	Text: skill names joined by ",", any when empty), a feat (Text "origin" for an Origin feat), a spell always
+	//	known (Text: its id or Base key, from the character level Level; Ability, or AbilityKey "choice" for
+	//	Intelligence, Wisdom or Charisma chosen with the species), cantrips to choose (Value, of the list in Text)
+	SkillChoice = 60,
+	FeatChoice = 61,
+	InnateSpell = 62,
+	CantripChoice = 63
 }
 
 ///	<summary>Which attacks extra damage on the hits joins.</summary>
@@ -402,6 +414,12 @@ public static class RuleEffectRules
 				RuleEffectKind.ToolProficiency or RuleEffectKind.Language when string.IsNullOrWhiteSpace(e.Text) => "Text",
 				RuleEffectKind.Resistance or RuleEffectKind.Immunity when e.DamageType is null => "DamageType",
 				RuleEffectKind.Darkvision when e.Value is <= 0 or > 300 => "Value",
+				RuleEffectKind.SpeedMode when !HomebrewChoices.SpeedModes.Contains(e.Text) || e.Value is < 0 or > 300 => "Text",
+				RuleEffectKind.SkillChoice when e.Value is < 1 or > 6 || !HomebrewChoices.SkillsOf(e.Text).Valid => "Value",
+				RuleEffectKind.FeatChoice when e.Text is not (null or "" or "origin") => "Text",
+				RuleEffectKind.InnateSpell when string.IsNullOrWhiteSpace(e.Text) => "Text",
+				RuleEffectKind.InnateSpell when e.Ability is null && e.AbilityKey is not (null or HomebrewChoices.ChosenAbility) => "Ability",
+				RuleEffectKind.CantripChoice when e.Value is < 1 or > 4 || HomebrewChoices.ListOf(e.Text) is null => "Value",
 				RuleEffectKind.ExtraAbility when string.IsNullOrWhiteSpace(e.NameIt) && string.IsNullOrWhiteSpace(e.NameEn) => "Name",
 				RuleEffectKind.ExtraAbility when e.Value is < 3 or > 18 && e.Value != 0 => "Value",
 				RuleEffectKind.Resource when string.IsNullOrWhiteSpace(e.NameIt) && string.IsNullOrWhiteSpace(e.NameEn) => "Name",

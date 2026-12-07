@@ -86,13 +86,31 @@ namespace RealmForge.Client.Localization
 		public static string EffectResetLabel(LanguageCode lang) => T(lang, "Si ricarica", "Comes back");
 		public static string EffectSpeedUnit(LanguageCode lang) => T(lang, "metri", "feet");
 		public static string EffectRemove(LanguageCode lang) => T(lang, "Rimuovi", "Remove");
+		public static string EffectSpeedModeLabel(LanguageCode lang) => T(lang, "Movimento", "Movement");
+		public static string EffectSpeedModeName(string mode, LanguageCode lang) => mode switch
+		{
+			"climb" => T(lang, "Scalata", "Climb"),
+			"swim" => T(lang, "Nuoto", "Swim"),
+			"fly" => T(lang, "Volo", "Fly"),
+			_ => mode
+		};
+		public static string EffectSpeedModeHint(LanguageCode lang) => T(lang, "0: pari alla velocità sul terreno.", "0: equal to the walking Speed.");
+		public static string EffectSkillChoiceLabel(LanguageCode lang) => T(lang, "Tra quali abilità", "Among which skills");
+		public static string EffectSkillChoiceHint(LanguageCode lang) => T(lang, "Nessuna selezionata: qualsiasi abilità.", "None selected: any skill.");
+		public static string EffectFeatChoiceLabel(LanguageCode lang) => T(lang, "Quale talento", "Which feat");
+		public static string EffectFeatOrigin(LanguageCode lang) => T(lang, "Un talento delle origini", "An Origin feat");
+		public static string EffectFeatAny(LanguageCode lang) => T(lang, "Qualsiasi talento", "Any feat");
+		public static string EffectSpellLabel(LanguageCode lang) => T(lang, "Incantesimo", "Spell");
+		public static string EffectSpellListLabel(LanguageCode lang) => T(lang, "Lista", "List");
+		public static string EffectAbilityChosen(LanguageCode lang) => T(lang, "A scelta (Int, Sag o Car)", "Chosen (Int, Wis or Cha)");
 
 		public static string EffectGroup(int group, LanguageCode lang) => group switch
 		{
 			1 => T(lang, "Bonus +N", "+N bonus"),
 			2 => T(lang, "Competenze", "Training"),
-			3 => T(lang, "Difese e sensi", "Defences and senses"),
+			3 => T(lang, "Difese, sensi e movimento", "Defences, senses and movement"),
 			5 => T(lang, "Automazioni", "Automations"),
+			6 => T(lang, "Scelte e incantesimi della specie", "Species choices and spells"),
 			_ => T(lang, "Caratteristiche e risorse", "Abilities and resources")
 		};
 
@@ -102,7 +120,8 @@ namespace RealmForge.Client.Localization
 			< 30 => 2,
 			< 40 => 3,
 			< 50 => 4,
-			_ => 5
+			< 60 => 5,
+			_ => 6
 		};
 
 		public static string EffectKindName(RuleEffectKind kind, LanguageCode lang) => kind switch
@@ -133,6 +152,11 @@ namespace RealmForge.Client.Localization
 			RuleEffectKind.Resource => T(lang, "Una risorsa con usi che si ricaricano", "A resource with uses that come back"),
 			RuleEffectKind.Ability => T(lang, "Capacità da usare al tavolo (dadi, cura, risorsa)", "A feature to use at the table (dice, healing, resource)"),
 			RuleEffectKind.OnHitDamage => T(lang, "Danni in più sui colpi", "Extra damage on a hit"),
+			RuleEffectKind.SpeedMode => T(lang, "Velocità di scalata, nuoto o volo", "Climb, swim or fly Speed"),
+			RuleEffectKind.SkillChoice => T(lang, "Abilità a scelta", "Skills to choose"),
+			RuleEffectKind.FeatChoice => T(lang, "Un talento a scelta", "A feat to choose"),
+			RuleEffectKind.InnateSpell => T(lang, "Incantesimo innato", "Innate spell"),
+			RuleEffectKind.CantripChoice => T(lang, "Trucchetti a scelta", "Cantrips to choose"),
 			_ => kind.ToString()
 		};
 
@@ -222,8 +246,21 @@ namespace RealmForge.Client.Localization
 					+ (e.OncePerTurn ? T(lang, ", una volta per turno", ", once per turn") : string.Empty)
 					+ (e.Automatic && e.Resource is null ? T(lang, ", sempre", ", always") : T(lang, ", a scelta", ", when chosen"))
 					+ (e.Resource is { } paid ? T(lang, $", spende un uso di {paid}", $", spends one use of {paid}") : string.Empty),
+				RuleEffectKind.SpeedMode => T(lang, $"Velocità di {EffectSpeedModeName(e.Text ?? "?", lang).ToLowerInvariant()} {(e.Value > 0 ? Distance(e.Value, lang) : "pari alla velocità")}",
+					$"{EffectSpeedModeName(e.Text ?? "?", lang)} Speed {(e.Value > 0 ? Distance(e.Value, lang) : "equal to your Speed")}"),
+				RuleEffectKind.SkillChoice => HomebrewChoices.SkillsOf(e.Text).Skills is { Count: > 0 } skills
+					? T(lang, $"Competenza in {e.Value} abilità a scelta tra {string.Join(", ", skills.Select(x => GameTerms.SkillName(x, lang)))}",
+						$"Proficiency in {e.Value} skill(s) of your choice among {string.Join(", ", skills.Select(x => GameTerms.SkillName(x, lang)))}")
+					: T(lang, $"Competenza in {e.Value} abilità a scelta", $"Proficiency in {e.Value} skill(s) of your choice"),
+				RuleEffectKind.FeatChoice => e.Text == "origin" ? T(lang, "Un talento delle origini a scelta", "An Origin feat of your choice") : T(lang, "Un talento a scelta", "A feat of your choice"),
+				RuleEffectKind.InnateSpell => T(lang, $"Incantesimo: {SpellName()}, con {SpellAbility()}", $"Spell: {SpellName()}, with {SpellAbility()}"),
+				RuleEffectKind.CantripChoice => T(lang, $"{e.Value} trucchetti a scelta dalla lista {ListName()}, con {SpellAbility()}",
+					$"{e.Value} cantrip(s) of your choice from the {ListName()} list, with {SpellAbility()}"),
 				_ => e.Kind.ToString()
 			};
+			string SpellName() => string.IsNullOrWhiteSpace(e.NameIt ?? e.NameEn) ? e.Text ?? "?" : e.Name(lang);
+			string SpellAbility() => e.AbilityKey == HomebrewChoices.ChosenAbility ? EffectAbilityChosen(lang).ToLowerInvariant() : Ability();
+			string ListName() => HomebrewChoices.ListOf(e.Text) is { } list ? GameTerms.ClassName(list, lang) : "?";
 			return e.Level > 1 ? text + T(lang, $" (dal {e.Level}° livello)", $" (from level {e.Level})") : text;
 		}
 

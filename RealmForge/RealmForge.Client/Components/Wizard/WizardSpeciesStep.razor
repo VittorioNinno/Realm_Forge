@@ -48,7 +48,7 @@
         </div>
     </div>
 }
-@if (CharacterTraits.SpeciesSpellAbilityChoice(Ruleset, species))
+@if (CharacterTraits.SpeciesSpellAbilityChoice(Ruleset, species, subspecies))
 {
     <div class="rf-wizard-row">
         <div class="rf-wizard-label">@UiText.LabelSpeciesSpellAbility(Lang)</div>
@@ -169,7 +169,8 @@
     {
         get
         {
-            var feats = Context.Feats.Where(f => !Is2024 || f.Category == FeatCategory.Origin);
+            var originOnly = CharacterRules.SpeciesFeatOriginOnly(Ruleset, W.Species, W.Subspecies);
+            var feats = Context.Feats.Where(f => !originOnly || f.Category == FeatCategory.Origin);
             var options = feats.Select(f => new ForgeSelector<Guid?>.Option(f.Id, f.Name)).ToList();
             return options;
         }
