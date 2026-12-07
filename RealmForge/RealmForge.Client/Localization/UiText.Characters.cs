@@ -504,6 +504,11 @@ namespace RealmForge.Client.Localization
 
 		// Details
 		public static string LabelAppearance(LanguageCode lang) => T(lang, "Aspetto", "Appearance");
+		public static string LabelWizardCampaign(LanguageCode lang) => T(lang, "Campagna", "Campaign");
+		public static string WizardNoCampaign(LanguageCode lang) => T(lang, "Nessuna", "None");
+		public static string HintWizardCampaign(LanguageCode lang) => T(lang,
+			"Se crei il personaggio per una campagna, le scelte seguono i suoi contenuti Homebrew (anche quelli che sostituiscono i contenuti base) e al salvataggio il personaggio entra nella campagna.",
+			"Made for a campaign, the choices follow its Homebrew (including the entries that replace Base content) and the character joins it when saved.");
 		public static string LabelBackstory(LanguageCode lang) => T(lang, "Storia", "Backstory");
 		public static string LabelTrinket(LanguageCode lang) => T(lang, "Monile", "Trinket");
 		public static string HintTrinket(LanguageCode lang) => T(lang,

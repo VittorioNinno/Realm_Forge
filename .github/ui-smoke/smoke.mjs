@@ -32,8 +32,18 @@ mkdirSync('shots', { recursive: true });
 const shot = async (page, name, selector) => {
   try {
     const target = selector ? page.locator(selector).first() : page;
-    await target.screenshot({ path: `shots/${name}.png`, ...(selector ? {} : { fullPage: false }) });
+    // A short wait: a screenshot of something not on the page is skipped, not waited for (30 s each)
+    await target.screenshot({ path: `shots/${name}.png`, timeout: 3000, ...(selector ? {} : { fullPage: false }) });
   } catch { /* a missing screenshot never fails the test */ }
+};
+
+//	A campaign page opened afresh: if the app does not come up (a boot left halfway by the browser), one reload
+const openCampaign = async (p, url) => {
+  await p.goto(url);
+  const title = p.locator('[data-test=campaign-title]');
+  if (await title.waitFor({ timeout: 20000 }).then(() => true, () => false)) return;
+  await p.reload();
+  await title.waitFor({ timeout: 30000 });
 };
 
 const base = 'http://localhost:5227';
@@ -54,7 +64,16 @@ const overflowOf = async (target, label) => target.evaluate((label) => {
   const page = document.documentElement.scrollWidth > width + 1 ? `page ${document.documentElement.scrollWidth}px` : '';
   return page || out.length ? [label, page, ...[...new Set(out)].slice(0, 6)].filter(Boolean).join(' ') : null;
 }, label);
-const ok = (name) => { results.push(`OK ${name}`); };
+//	How long each check took (from the previous one): the slowest are listed at the end, to see where the time goes
+const started = Date.now();
+let lastOkAt = started;
+const durations = [];
+const ok = (name) => {
+  results.push(`OK ${name}`);
+  const now = Date.now();
+  durations.push([now - lastOkAt, name]);
+  lastOkAt = now;
+};
 const characterAudits = [];
 const phoneWide = [];
 
@@ -1495,8 +1514,7 @@ try {
   campaignUi.listActions = await page.locator('[data-test=character-card]', { hasText: 'Eroe di prova' }).locator('[data-test=character-edit], [data-test=character-delete]').count();
   await shot(page, 'characters-list', '[data-test=characters-grid]');
   // Deactivated, the character stays at the table marked as inactive; activated again for the encounter
-  await page.goto(campaignUrl);
-  await page.locator('[data-test=campaign-title]').waitFor({ timeout: 30000 });
+  await openCampaign(page, campaignUrl);
   await page.locator('[data-test=campaign-tab-characters]').click();
   await page.locator('[data-test=campaign-character-active]').click();
   await page.locator('[data-test=campaign-character-inactive]').waitFor({ timeout: 15000 });
@@ -1770,8 +1788,7 @@ try {
   await page.locator('[data-test=sheet-initiative]').click();
   campaignUi.sheetShared = await page.locator('[data-test=dice-shared]').count();
   await page.waitForTimeout(1500);
-  await page.goto(campaignUrl);
-  await page.locator('[data-test=campaign-title]').waitFor({ timeout: 30000 });
+  await openCampaign(page, campaignUrl);
   campaignUi.nextSession = (await page.locator('[data-test=campaign-next-session]').innerText()).replace(/\s+/g, ' ').trim();
   await shot(page, 'campaign-next-session', '[data-test=campaign-next-session]');
   await page.goto(`${base}/dice?campaign=${campaignUrl.split('/').pop()}`);
@@ -1802,8 +1819,7 @@ try {
   results.push(`INFO images: ${JSON.stringify(imagesUi)}`);
   if (!imagesUi.loaded || imagesUi.nav !== 0) throw new Error(`unexpected images: ${JSON.stringify(imagesUi)}`);
   ok('images: a picture uploaded from the goblin\'s card and chosen as its portrait; no images page in the menu');
-  await page.goto(campaignUrl);
-  await page.locator('[data-test=campaign-title]').waitFor({ timeout: 30000 });
+  await openCampaign(page, campaignUrl);
   // The virtual tabletop: a map from a picture, the character and a goblin on it, the character dragged two cells right,
   // the map shown to the players
   await page.locator('[data-test=campaign-tab-map]').click();
@@ -2578,8 +2594,7 @@ try {
   await page.locator('[data-test=sheet-campaign-leave]').click();
   await page.locator('[data-test=sheet-campaign-note]', { hasText: 'ha lasciato' }).waitFor({ timeout: 15000 });
   campaignUi.leftFromSheet = await page.locator('[data-test=sheet-campaign-bring]').count();
-  await page.goto(campaignUrl);
-  await page.locator('[data-test=campaign-title]').waitFor({ timeout: 30000 });
+  await openCampaign(page, campaignUrl);
   await page.locator('[data-test=campaign-tab-characters]').click();
   await page.locator('[data-test=campaign-characters-empty]').waitFor({ timeout: 15000 });
   await page.locator('[data-test=campaign-tab-overview]').click();
@@ -2938,6 +2953,8 @@ try {
 } finally {
   // GitHub shows at most 10 annotations per step: one line per result in the log, one summary annotation
   for (const r of results) console.log(r);
+  const slowest = [...durations].sort((a, b) => b[0] - a[0]).slice(0, 15).map(([ms, name]) => `${(ms / 1000).toFixed(1)}s ${name.slice(0, 70)}`);
+  console.log(`::notice title=ui-timing::total ${((Date.now() - started) / 1000).toFixed(0)}s — slowest: ${slowest.join(' | ')}`);
   console.log(`::notice title=ui::${results.filter((r) => r.startsWith('OK')).length} checks passed — ${results.join(' · ')}`);
   for (const r of results.filter((r) => r.startsWith('INFO phone'))) console.log(`::notice title=phone::${r.slice(0, 4000)}`);
   for (const r of results.filter((r) => r.startsWith('INFO character'))) console.log(`::notice title=character::${r.slice(0, 2000)}`);

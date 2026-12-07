@@ -148,15 +148,15 @@ namespace RealmForge.Api.Controllers
 				return NotFound();
 			}
 			var rows = (await _context.CampaignContents.AsNoTracking().Where(c => c.CampaignId == campaignId && c.CollectionId != null)
-					.Select(c => new { Id = c.CollectionId!.Value, c.SharedById }).ToListAsync())
+					.Select(c => new { Id = c.CollectionId!.Value, c.SharedById, c.ReplacesBase }).ToListAsync())
 				.GroupBy(c => c.Id)
-				.Select(g => new { Id = g.Key, Count = g.Count(), By = g.First().SharedById })
+				.Select(g => new { Id = g.Key, Count = g.Count(), By = g.First().SharedById, Replaces = g.Any(c => c.ReplacesBase) })
 				.ToList();
 			var ids = rows.Select(r => r.Id).ToList();
 			var names = await _context.ContentCollections.AsNoTracking().Where(c => ids.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name);
 			var people = await PublicNames.LoadAsync(_context, rows.Select(r => r.By));
 			return Ok(rows.Where(r => names.ContainsKey(r.Id)).Select(r => new CampaignCollectionDto(r.Id, names[r.Id], r.Count,
-					people.GetValueOrDefault(r.By) ?? "?", CampaignRules.RunsTheTable(role) || r.By == UserId))
+					people.GetValueOrDefault(r.By) ?? "?", CampaignRules.RunsTheTable(role) || r.By == UserId, r.Replaces, CampaignRules.RunsTheTable(role)))
 				.OrderBy(r => r.Name).ToList());
 		}
 
@@ -206,6 +206,33 @@ namespace RealmForge.Api.Controllers
 			campaign.UpdatedAt = DateTimeOffset.UtcNow;
 			await _context.SaveChangesAsync();
 			return Ok(new CampaignCollectionAddedDto(collection.Id, collection.Name, added, skipped, status));
+		}
+
+		//	PUT: api/campaigns/{campaignId}/collections/{collectionId}/replace — its entries take the place of the Base ones
+		//	with the same name in the characters of the campaign (or no longer); masters and co-masters only
+		[HttpPut("api/campaigns/{campaignId:guid}/collections/{collectionId:guid}/replace")]
+		public async Task<IActionResult> Replace(Guid campaignId, Guid collectionId, [FromBody] CollectionReplaceDto dto)
+		{
+			if (await RoleAsync(campaignId) is not { } role)
+			{
+				return NotFound();
+			}
+			if (!CampaignRules.RunsTheTable(role))
+			{
+				return Forbid();
+			}
+			var contents = await _context.CampaignContents.Where(c => c.CampaignId == campaignId && c.CollectionId == collectionId).ToListAsync();
+			if (contents.Count == 0)
+			{
+				return NotFound();
+			}
+			foreach (var content in contents)
+			{
+				content.ReplacesBase = dto.ReplacesBase;
+			}
+			(await _context.Campaigns.FirstAsync(c => c.Id == campaignId)).UpdatedAt = DateTimeOffset.UtcNow;
+			await _context.SaveChangesAsync();
+			return NoContent();
 		}
 
 		//	DELETE: api/campaigns/{campaignId}/collections/{collectionId} — switched off as a block (its masters, or who

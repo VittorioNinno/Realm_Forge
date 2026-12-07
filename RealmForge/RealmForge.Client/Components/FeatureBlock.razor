@@ -23,7 +23,7 @@
     </button>
     @if (open && !string.IsNullOrWhiteSpace(Text))
     {
-        <div @key="Text" class="rf-wizard-feature-desc rf-markdown-container mt-2">@((MarkupString)MarkdownText.ToHtml(Text, Glossary.Linker(LanguageState.CurrentLanguage, Ruleset)))</div>
+        <div @key="Text" class="rf-wizard-feature-desc rf-markdown-container rf-md-inset mt-2">@((MarkupString)MarkdownText.ToHtml(Text, Glossary.Linker(LanguageState.CurrentLanguage, Ruleset)?.WithRedirects(Redirects)))</div>
     }
     @if (open)
     {
@@ -33,6 +33,9 @@
 
 @code {
     [Parameter] public string Title { get; set; } = string.Empty;
+
+    //	A campaign's Homebrew in place of Base entries (the wizard and the sheet of its characters): links lead to it
+    [CascadingParameter(Name = "ContentRedirects")] public Dictionary<Guid, Guid>? Redirects { get; set; }
     [Parameter] public string? Text { get; set; }
     [Parameter] public int? Level { get; set; }
     [Parameter] public string? Badge { get; set; }

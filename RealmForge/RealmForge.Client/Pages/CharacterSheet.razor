@@ -10,6 +10,7 @@
 
 <PageTitle>RealmForge - @(character?.Name ?? UiText.NavCharacters(Lang))</PageTitle>
 
+<CascadingValue Name="ContentRedirects" Value="context?.Replacements">
 <div class="py-4">
     <a href="@(Back ?? "characters")" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);" data-test="sheet-back"><Icon Name="left" /> @(Back is null ? UiText.BtnBackToCharacters(Lang) : UiText.BtnBackToCampaign(Lang))</a>
 
@@ -106,7 +107,7 @@
                                 <div class="rf-hero-origin">
                                     @(c.Subspecies is { } sub ? $"{sub.Name} ({c.Species?.Name})" : c.Species?.Name)
                                     <span class="rf-hero-sep">•</span>
-                                    <a href="@($"backgrounds?id={character.BackgroundId}")" class="text-reset">@c.Background?.Name</a>
+                                    <a href="@($"backgrounds?id={Linked(character.BackgroundId)}")" class="text-reset">@c.Background?.Name</a>
                                 </div>
                             </div>
                             <div class="rf-hero-actions">
@@ -175,7 +176,7 @@
                         @if (SpeciesTraits.FirstOrDefault(t => t.Name == openTrait) is { } shown)
                         {
                             @* Keyed by the trait: a new box for each trait, so that nothing of the previous text (its linked terms) stays *@
-                            <div @key="shown.Name" class="rf-chip-detail rf-markdown-container">@((MarkupString)MarkdownText.ToHtml(shown.Description, Glossary.Linker(Lang, Ruleset)))</div>
+                            <div @key="shown.Name" class="rf-chip-detail rf-markdown-container rf-md-inset">@((MarkupString)MarkdownText.ToHtml(shown.Description, Glossary.Linker(Lang, Ruleset)?.WithRedirects(context?.Replacements)))</div>
                         }
                     </div>
                 }
@@ -483,6 +484,7 @@
         </div>
     }
 </div>
+</CascadingValue>
 
 <SpellDetailModal SpellId="spellDetailId" OnClose="CloseSpell" Actions="CastPanel()" />
 
@@ -934,7 +936,7 @@
                             @foreach (var spell in group.OrderBy(s => s.Name))
                             {
                                 var sp = spell;
-                                <a href="@($"spells?id={sp.Id}")" class="rf-casting-card @(Sheet.Concentration == sp.Id ? "concentrating" : null)" @onclick="() => OpenSpell(sp, source)" @onclick:preventDefault="true">
+                                <a href="@($"spells?id={Linked(sp.Id)}")" class="rf-casting-card @(Sheet.Concentration == sp.Id ? "concentrating" : null)" @onclick="() => OpenSpell(sp, source)" @onclick:preventDefault="true">
                                     <span class="rf-casting-card-name">@sp.Name</span>
                                     @if (source.Always.Contains(sp.Id))
                                     {
@@ -1310,7 +1312,7 @@
                 <div class="rf-chip-list">
                     @foreach (var feat in c.Feats)
                     {
-                        <a href="@($"feats?id={feat.Feat.Id}")" target="_blank" rel="noopener" class="rf-chip text-decoration-none">@feat.Feat.Name</a>
+                        <a href="@($"feats?id={Linked(feat.Feat.Id)}")" target="_blank" rel="noopener" class="rf-chip text-decoration-none">@feat.Feat.Name</a>
                     }
                 </div>
             </section>

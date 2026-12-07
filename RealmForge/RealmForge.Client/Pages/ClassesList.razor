@@ -621,7 +621,7 @@
                     </div>
                     @if (!string.IsNullOrWhiteSpace(feature.Description))
                     {
-                        <div class="rf-markdown-container rf-class-feature-body">@((MarkupString)MarkdownText.ToHtml(feature.Description, Terms(SelectedClass?.Ruleset)))</div>
+                        <div class="rf-markdown-container rf-md-inset rf-class-feature-body">@((MarkupString)MarkdownText.ToHtml(feature.Description, Terms(SelectedClass?.Ruleset)))</div>
                     }
                     <EffectList Effects="feature.Effects" />
                 </section>

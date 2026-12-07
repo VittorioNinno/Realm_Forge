@@ -439,6 +439,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<Guid>("EntityId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("ReplacesBase")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("ReviewedById")
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
