@@ -1,10 +1,16 @@
 ﻿name: build
 
 on:
+  # Branches with a pull request are checked by the pull request alone (one run per commit, not two)
   push:
-    branches: [ develop, release, 'fix/**', 'feat/**', 'refactor/**', 'chore/**' ]
+    branches: [ develop, release ]
   pull_request:
     branches: [ develop ]
+
+# A new commit on a pull request stops the checks of the previous one
+concurrency:
+  group: build-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Runners pinned to Ubuntu 24.04: ubuntu-latest moves to Ubuntu 26 from 19 October 2026 (actions/runner-images#14748);
 # move to the new image deliberately, in its own PR, once the jobs pass on it.
@@ -2374,11 +2380,24 @@ jobs:
           tail -n 15 client.log | sed 's/^/::error title=client-log::/'
           exit 1
 
-      - name: Run UI smoke test
+      - name: Install Playwright
+        id: playwright
         working-directory: .github/ui-smoke
         run: |
           npm init -y >/dev/null
           npm install playwright@1 >/dev/null
+          echo "version=$(node -p "require('playwright/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      # The browser of that Playwright version downloaded once and kept between runs
+      - name: Cache the Playwright browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Run UI smoke test
+        working-directory: .github/ui-smoke
+        run: |
           npx playwright install --with-deps chromium >/dev/null
           node smoke.mjs
 
