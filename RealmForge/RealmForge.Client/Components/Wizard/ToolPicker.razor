@@ -1,4 +1,5 @@
-@* Tools to choose for a tool proficiency ("One kind of Gaming Set of your choice"): pills grouped by kind *@
+@* Tools to choose for a tool proficiency ("One kind of Gaming Set of your choice"): pills grouped by kind, each
+   with "i" for its card *@
 @if (Tools is { Count: > 0 } tools)
 {
     <div class="rf-wizard-block-title">@UiText.LabelToolChoice(tools.Count, Lang)</div>
@@ -20,19 +21,27 @@
                 var tool = item;
                 var selected = Chosen.Contains(tool.Id);
                 var known = selected ? null : KnownFrom(tool.Id);
-                if (known is not null)
-                {
-                    <span class="rf-wizard-pill known" title="@UiText.SkillAlreadyKnown(known, Lang)" data-test="@($"{DataTest}-known")"><Icon Name="check" /> @tool.Name <small>· @known</small></span>
-                    continue;
-                }
-                <button type="button" class="rf-wizard-pill @(selected ? "selected" : null)" disabled="@(!selected && Chosen.Count >= tools.Count)"
-                        aria-pressed="@(selected ? "true" : "false")" @onclick="() => W.Toggle(Chosen, tool.Id, tools.Count)" data-test="@($"{DataTest}-option")">@tool.Name</button>
+                <span class="rf-tool-pick">
+                    @if (known is not null)
+                    {
+                        <span class="rf-wizard-pill known" title="@UiText.SkillAlreadyKnown(known, Lang)" data-test="@($"{DataTest}-known")"><Icon Name="check" /> @tool.Name <small>· @known</small></span>
+                    }
+                    else
+                    {
+                        <button type="button" class="rf-wizard-pill @(selected ? "selected" : null)" disabled="@(!selected && Chosen.Count >= tools.Count)"
+                                aria-pressed="@(selected ? "true" : "false")" @onclick="() => W.Toggle(Chosen, tool.Id, tools.Count)" data-test="@($"{DataTest}-option")">@tool.Name</button>
+                    }
+                    <button type="button" class="rf-info-i" title="@UiText.ToolDetails(Lang)" aria-label="@UiText.ToolDetails(Lang)" @onclick="() => detailId = tool.Id" data-test="tool-info">i</button>
+                </span>
             }
         </div>
     }
+    <ToolDetailModal ToolId="detailId" OnClose="() => detailId = null" />
 }
 
 @code {
+    private Guid? detailId;
+
     [Parameter, EditorRequired] public ContextTools? Tools { get; set; }
     [Parameter, EditorRequired] public List<Guid> Chosen { get; set; } = new();
     [Parameter] public string DataTest { get; set; } = "wizard-tool";

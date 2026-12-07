@@ -333,6 +333,8 @@ namespace RealmForge.Client.Localization
 		public static string MasteryPick(string name, LanguageCode lang) => T(lang, $"+ Scegli {name}", $"+ Choose {name}");
 		public static string MasteryPicked(string name, LanguageCode lang) => T(lang, $"✓ {name} scelta", $"✓ {name} chosen");
 		public static string MasteryTag(LanguageCode lang) => T(lang, "Maestria", "Mastery");
+		public static string ToolFootNote(LanguageCode lang) => T(lang, "Dettaglio dello strumento", "Tool details");
+		public static string ToolDetails(LanguageCode lang) => T(lang, "Dettagli dello strumento", "Tool details");
 		public static string MasteryFootNote(LanguageCode lang) => T(lang, "Dettaglio dell'arma", "Weapon details");
 		public static string MasteryOpenCard(LanguageCode lang) => T(lang, "Apri la scheda dell'arma", "Open the weapon's page");
 		public static string LabelWeaponMastery(int count, LanguageCode lang) => T(lang, $"Maestria nelle armi (scegline {count})", $"Weapon Mastery (choose {count})");

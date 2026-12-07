@@ -2275,6 +2275,13 @@ a.rf-term {
     font-weight: 600;
 }
 
+/* A tool to choose and its "i" for the card */
+.rf-tool-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
 button.rf-wizard-pill {
     cursor: pointer;
 }
