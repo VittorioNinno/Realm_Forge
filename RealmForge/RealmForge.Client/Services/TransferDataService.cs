@@ -70,6 +70,30 @@ namespace RealmForge.Client.Services
 		public Task<TransferResult<bool>> ReplaceBaseAsync(Guid campaignId, Guid collectionId, bool replace) =>
 			SendAsync<bool>(() => _http.PutAsJsonAsync($"api/campaigns/{campaignId}/collections/{collectionId}/replace", new CollectionReplaceDto(replace)), "collection replaces base");
 
+		//	One of my Homebrew entries to the bin (through the endpoint of its kind)
+		public async Task<bool> DeleteHomebrewAsync(string kind, Guid id)
+		{
+			var route = kind switch
+			{
+				"species" => "species", "subspecies" => "subspecies", "class" => "classes", "subclass" => "subclasses",
+				"background" => "backgrounds", "feat" => "feats", "spell" => "spells", "equipment" => "equipment",
+				"monster" => "monsters", "magic-item" => "magic-items", "module" => "modules",
+				_ => null
+			};
+			if (route is null)
+			{
+				return false;
+			}
+			try
+			{
+				return (await _http.DeleteAsync($"api/{route}/{id}")).IsSuccessStatusCode;
+			}
+			catch (Exception)
+			{
+				return false;
+			}
+		}
+
 		//	The entry of the other edition (none: no answer)
 		public async Task<ContentEquivalentDto?> EquivalentAsync(string kind, Guid id, LanguageCode lang)
 		{
