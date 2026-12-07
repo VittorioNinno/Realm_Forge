@@ -414,6 +414,20 @@
                     </div>
                 }
             </div>
+            @* Advantages on saving throws of the species and feats: when they apply *@
+            @{
+                var saveAdvantages = c.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.SaveAdvantage).ToList();
+            }
+            @if (saveAdvantages.Count > 0)
+            {
+                <div class="rf-save-advantages" data-test="sheet-save-advantages">
+                    <span class="rf-mini-label">@UiText.SheetSaveAdvantages(Lang)</span>
+                    @foreach (var (advantage, source) in saveAdvantages)
+                    {
+                        <span class="rf-save-advantage" title="@source">@UiText.EffectText(advantage, null, Lang)</span>
+                    }
+                </div>
+            }
 
             @* ===== Conditions and exhaustion ===== *@
             <section class="rf-card2" data-test="sheet-conditions">
@@ -1526,10 +1540,16 @@
         </div>
     </div>;
 
-    private RenderFragment UnarmedRow(ComputedCharacter c)
+    //	The Unarmed Strike and those of the natural weapons of the species
+    private RenderFragment UnarmedRow(ComputedCharacter c) => @<text>
+        @foreach (var strike in TurnActions.UnarmedStrikes(c, Lang))
+        {
+            @UnarmedLine(strike.Name, strike.Bonus, strike.Damage, strike.Type)
+        }
+    </text>;
+
+    private RenderFragment UnarmedLine(string name, int bonus, string damage, DamageType type)
     {
-        var (bonus, damage) = UnarmedStrike(c);
-        var name = UiText.UnarmedStrike(Lang);
         return @<div class="rf-attack unarmed">
             <div class="rf-attack-name">
                 <span>@name</span>
@@ -1540,7 +1560,7 @@
                     <span class="rf-attack-btn-label">@UiText.LabelToHit(Lang)</span><span class="rf-attack-btn-value">@CharacterMath.FormatModifier(bonus)</span>
                 </button>
                 <button type="button" class="rf-attack-btn damage" @onclick="() => AttackDamage(name, bonus, damage, null)">
-                    <span class="rf-attack-btn-label">@UiText.LabelDamage(Lang)</span><span class="rf-attack-btn-value">@damage @EquipmentTerms.DamageTypeName(DamageType.Bludgeoning, Lang)</span>
+                    <span class="rf-attack-btn-label">@UiText.LabelDamage(Lang)</span><span class="rf-attack-btn-value">@damage @EquipmentTerms.DamageTypeName(type, Lang)</span>
                 </button>
             </div>
         </div>;
@@ -1581,8 +1601,7 @@
         var bonusSpells = SpellsFor(TurnSlot.BonusAction).Where(x => CanCastNow(x.Spell, x.Source)).ToList();
         var reactionSpells = SpellsFor(TurnSlot.Reaction).Where(x => CanCastNow(x.Spell, x.Source)).ToList();
         var offHand = OffHandAttacks(c);
-        var (unarmedBonus, unarmedDamage) = UnarmedStrike(c);
-        var unarmedName = UiText.UnarmedStrike(Lang);
+        var unarmed = TurnActions.UnarmedStrikes(c, Lang);
         return @<section class="rf-card2 rf-turn" data-test="sheet-turn">
             <div class="rf-turn-header">
                 <h2 class="rf-turn-title">@UiText.TurnTitle(Lang)</h2>
@@ -1609,7 +1628,10 @@
                             var at = attack;
                             @TurnAttack(at.Item.Name, at.AttackBonus, at.Damage, at.Item)
                         }
-                        @TurnAttack(unarmedName, unarmedBonus, unarmedDamage, null)
+                        @foreach (var strike in unarmed)
+                        {
+                            @TurnAttack(strike.Name, strike.Bonus, strike.Damage, null)
+                        }
                     </div>
                 </div>
                 @if (c.AllSpellSources().Any())

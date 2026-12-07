@@ -333,6 +333,10 @@ namespace RealmForge.Client.Localization
 		public static string MasteryPick(string name, LanguageCode lang) => T(lang, $"+ Scegli {name}", $"+ Choose {name}");
 		public static string MasteryPicked(string name, LanguageCode lang) => T(lang, $"✓ {name} scelta", $"✓ {name} chosen");
 		public static string MasteryTag(LanguageCode lang) => T(lang, "Maestria", "Mastery");
+		public static string FeatFootNote(LanguageCode lang) => T(lang, "Dettaglio del talento", "Feat details");
+		public static string FeatDetails(LanguageCode lang) => T(lang, "Dettagli del talento", "Feat details");
+		public static string ToolFootNote(LanguageCode lang) => T(lang, "Dettaglio dello strumento", "Tool details");
+		public static string ToolDetails(LanguageCode lang) => T(lang, "Dettagli dello strumento", "Tool details");
 		public static string MasteryFootNote(LanguageCode lang) => T(lang, "Dettaglio dell'arma", "Weapon details");
 		public static string MasteryOpenCard(LanguageCode lang) => T(lang, "Apri la scheda dell'arma", "Open the weapon's page");
 		public static string LabelWeaponMastery(int count, LanguageCode lang) => T(lang, $"Maestria nelle armi (scegline {count})", $"Weapon Mastery (choose {count})");
@@ -500,6 +504,7 @@ namespace RealmForge.Client.Localization
 		public static string SpellsNoLongerAvailable(LanguageCode lang) => T(lang, "Scelti prima ma non più disponibili (livello o lista cambiati): toglili per continuare", "Chosen before but no longer available (level or list changed): remove them to continue");
 		public static string NoSpellsForClass(LanguageCode lang) => T(lang, "Nessun trucchetto o incantesimo da scegliere a questo livello.", "No cantrips or spells to choose at this level.");
 		public static string PlaceholderSearchSpell(LanguageCode lang) => T(lang, "Cerca un incantesimo", "Search a spell");
+		public static string SpellRecommended(LanguageCode lang) => T(lang, "Consigliato", "Recommended");
 		public static string SpellSourceSpecies(RulesetVersion ruleset, LanguageCode lang) => Is2014(ruleset) ? T(lang, "Razza", "Race") : T(lang, "Specie", "Species");
 
 		// Details
@@ -724,6 +729,10 @@ namespace RealmForge.Client.Localization
 		public static string HintScoreBreakdown(RulesetVersion ruleset, LanguageCode lang) => Is2014(ruleset)
 			? T(lang, "Punteggio base + incrementi razziali e dei livelli = punteggio finale.", "Base score + racial and level increases = final score.")
 			: T(lang, "Punteggio base + incrementi del background e dei talenti = punteggio finale.", "Base score + background and feat increases = final score.");
+		public static string AbilityPrimaryBadge(LanguageCode lang) => T(lang, "Principale", "Primary");
+		public static string AbilityPrimaryHint(string className, string abilities, LanguageCode lang) => T(lang,
+			$"Caratteristica principale ({className}): {abilities}. Mettici il punteggio più alto.",
+			$"Primary ability ({className}): {abilities}. Put your highest score there.");
 		public static string WordOr(LanguageCode lang) => T(lang, " o ", " or ");
 		public static string WordAnd(LanguageCode lang) => T(lang, " e ", " and ");
 		public static string LabelOption(LanguageCode lang) => T(lang, "Opzione", "Option");
@@ -866,6 +875,7 @@ namespace RealmForge.Client.Localization
 			$"PF al 1° livello: {die} + mod. Cos · poi {die / 2 + 1} + mod. Cos per livello",
 			$"HP at level 1: {die} + Con mod · then {die / 2 + 1} + Con mod per level");
 		public static string SpellListOf(string className, LanguageCode lang) => T(lang, $"lista del {className}", $"{className} list");
+		public static string LabelSpeciesDescription(string name, LanguageCode lang) => T(lang, $"Descrizione: {name}", $"About: {name}");
 		public static string LabelClassDescription(LanguageCode lang) => T(lang, "Descrizione", "Description");
 		public static string LabelFinalShort(LanguageCode lang) => T(lang, "Finale", "Final");
 		public static string LabelModifierShort(LanguageCode lang) => T(lang, "mod.", "mod");

@@ -4,9 +4,10 @@
 @inject GlossaryService Glossary
 @inject LanguageStateService LanguageState
 
-@* A feature, trait or feat: title, optional level and the description, collapsed until opened *@
-<div class="rf-wizard-feature">
-    <button type="button" class="rf-feature-toggle" @onclick="() => open = !open" aria-expanded="@open">
+@* A feature, trait or feat: title, optional level and the description, collapsed until opened; the whole card
+   opens and closes it, the text inside apart (its links) *@
+<div class="rf-wizard-feature @(CanOpen ? "rf-feature-clickable" : null)" @onclick="() => open = CanOpen && !open">
+    <button type="button" class="rf-feature-toggle" aria-expanded="@open">
         <span class="rf-wizard-feature-title">@Title</span>
         @if (Level is { } level)
         {
@@ -16,18 +17,18 @@
         {
             <span class="rf-wizard-feature-level">@Badge</span>
         }
-        @if (!string.IsNullOrWhiteSpace(Text) || Effects is { Count: > 0 })
+        @if (CanOpen)
         {
             <span class="rf-feature-chevron @(open ? "open" : null)">›</span>
         }
     </button>
     @if (open && !string.IsNullOrWhiteSpace(Text))
     {
-        <div @key="Text" class="rf-wizard-feature-desc rf-markdown-container rf-md-inset mt-2">@((MarkupString)MarkdownText.ToHtml(Text, Glossary.Linker(LanguageState.CurrentLanguage, Ruleset)?.WithRedirects(Redirects)))</div>
+        <div @key="Text" class="rf-wizard-feature-desc rf-markdown-container rf-md-inset mt-2" @onclick:stopPropagation="true">@((MarkupString)MarkdownText.ToHtml(Text, Glossary.Linker(LanguageState.CurrentLanguage, Ruleset)?.WithRedirects(Redirects)))</div>
     }
     @if (open)
     {
-        <EffectList Effects="Effects" />
+        <div @onclick:stopPropagation="true"><EffectList Effects="Effects" /></div>
     }
 </div>
 
@@ -44,6 +45,8 @@
     [Parameter] public List<RealmForge.Shared.Characters.RuleEffect>? Effects { get; set; }
 
     private bool open;
+
+    private bool CanOpen => !string.IsNullOrWhiteSpace(Text) || Effects is { Count: > 0 };
 
     protected override void OnInitialized() => open = Open;
 }

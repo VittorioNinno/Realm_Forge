@@ -10,7 +10,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public enum RuleEffectKind
 {
-	//	+N to a value
+	//	+N to a value (Initiative with Text "pb": the Proficiency Bonus instead of a number)
 	ArmorClass = 1,
 	SavingThrows = 2,
 	AbilityChecks = 3,
@@ -38,6 +38,17 @@ public enum RuleEffectKind
 	Immunity = 31,
 	Darkvision = 32,
 
+	//	Another way to move: Text "climb", "swim" or "fly", Value in feet (0: as the walking Speed)
+	SpeedMode = 33,
+
+	//	A base Armor Class of the body (scales, a shell): Value, plus Dexterity with Text "dex"; used when better than
+	//	what the armor worn gives, shields add as usual
+	NaturalArmor = 34,
+
+	//	Advantage on saving throws: of an ability (Ability, all when null) against something (Text: spells or a
+	//	condition, always when empty)
+	SaveAdvantage = 35,
+
 	//	Building blocks of a module
 	ExtraAbility = 40,
 	Resource = 41,
@@ -45,7 +56,22 @@ public enum RuleEffectKind
 	//	Automations: a feature used at the table (its part of the turn, its dice, what the roll does, the resource it
 	//	spends) and extra damage on the hits of an attack (asked before rolling, or always added)
 	Ability = 50,
-	OnHitDamage = 51
+	OnHitDamage = 51,
+
+	//	A natural weapon for Unarmed Strikes (claws, horns, a bite): its name, Roll + Strength of DamageType
+	UnarmedStrike = 52,
+
+	//	Choices of a species or lineage made in the wizard, and the spells of its traits: skills to choose (Value, from
+	//	Text: skill names joined by ",", any when empty), a feat (Text "origin" for an Origin feat), a spell always
+	//	known (Text: its id or Base key, from the character level Level; Ability, or AbilityKey "choice" for
+	//	Intelligence, Wisdom or Charisma chosen with the species), cantrips to choose (Value, of the list in Text)
+	SkillChoice = 60,
+	FeatChoice = 61,
+	InnateSpell = 62,
+	CantripChoice = 63,
+
+	//	Tools to choose (Value, of the kinds in Text: tool categories joined by ",", any tool when empty)
+	ToolChoice = 64
 }
 
 ///	<summary>Which attacks extra damage on the hits joins.</summary>
@@ -402,6 +428,19 @@ public static class RuleEffectRules
 				RuleEffectKind.ToolProficiency or RuleEffectKind.Language when string.IsNullOrWhiteSpace(e.Text) => "Text",
 				RuleEffectKind.Resistance or RuleEffectKind.Immunity when e.DamageType is null => "DamageType",
 				RuleEffectKind.Darkvision when e.Value is <= 0 or > 300 => "Value",
+				RuleEffectKind.Initiative when e.Text is not (null or "" or HomebrewChoices.ProficiencyBonus) => "Text",
+				RuleEffectKind.NaturalArmor when e.Value is < 10 or > 25 => "Value",
+				RuleEffectKind.NaturalArmor when e.Text is not (null or "" or "dex") => "Text",
+				RuleEffectKind.SaveAdvantage when !string.IsNullOrEmpty(e.Text) && !HomebrewChoices.SaveAgainst.Contains(e.Text) => "Text",
+				RuleEffectKind.UnarmedStrike when string.IsNullOrWhiteSpace(e.NameIt ?? e.NameEn) => "Name",
+				RuleEffectKind.UnarmedStrike when !System.Text.RegularExpressions.Regex.IsMatch(e.Roll ?? string.Empty, @"^\d{1,2}d(4|6|8|10|12)$") || e.DamageType is null => "Roll",
+				RuleEffectKind.ToolChoice when e.Value is < 1 or > 3 || HomebrewChoices.ToolCategoriesOf(e.Text) is null => "Value",
+				RuleEffectKind.SpeedMode when !HomebrewChoices.SpeedModes.Contains(e.Text) || e.Value is < 0 or > 300 => "Text",
+				RuleEffectKind.SkillChoice when e.Value is < 1 or > 6 || !HomebrewChoices.SkillsOf(e.Text).Valid => "Value",
+				RuleEffectKind.FeatChoice when e.Text is not (null or "" or "origin") => "Text",
+				RuleEffectKind.InnateSpell when string.IsNullOrWhiteSpace(e.Text) => "Text",
+				RuleEffectKind.InnateSpell when e.Ability is null && e.AbilityKey is not (null or HomebrewChoices.ChosenAbility) => "Ability",
+				RuleEffectKind.CantripChoice when e.Value is < 1 or > 4 || HomebrewChoices.ListOf(e.Text) is null => "Value",
 				RuleEffectKind.ExtraAbility when string.IsNullOrWhiteSpace(e.NameIt) && string.IsNullOrWhiteSpace(e.NameEn) => "Name",
 				RuleEffectKind.ExtraAbility when e.Value is < 3 or > 18 && e.Value != 0 => "Value",
 				RuleEffectKind.Resource when string.IsNullOrWhiteSpace(e.NameIt) && string.IsNullOrWhiteSpace(e.NameEn) => "Name",

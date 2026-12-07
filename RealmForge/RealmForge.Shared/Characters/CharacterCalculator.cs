@@ -150,7 +150,7 @@ public static class CharacterCalculator
 			{
 				result.Todo(IssueCodes.SpeciesFeatMissing);
 			}
-			else if (is2024 && speciesFeat.Category != FeatCategory.Origin)
+			else if (CharacterRules.SpeciesFeatOriginOnly(ruleset, species, subspecies) && speciesFeat.Category != FeatCategory.Origin)
 			{
 				result.ErrorIn(IssueAreas.Species, IssueCodes.FeatPrerequisite, speciesFeat.Name);
 			}
@@ -302,7 +302,7 @@ public static class CharacterCalculator
 			result.ErrorIn(IssueAreas.Species, IssueCodes.SpeciesOption);
 		}
 
-		if (CharacterTraits.SpeciesSpellAbilityChoice(ruleset, species))
+		if (CharacterTraits.SpeciesSpellAbilityChoice(ruleset, species, result.Subspecies))
 		{
 			if (build.SpeciesSpellAbility is null)
 			{
@@ -1182,17 +1182,20 @@ public static class CharacterCalculator
 				list, 2, 1, 1, choice.Cantrips, choice.Spells));
 		}
 
-		//	2014 high elf: one wizard cantrip (Intelligence)
-		var speciesCantrips = CharacterRules.SpeciesCantrips(ruleset, subspecies);
+		//	2014 high elf: one wizard cantrip (Intelligence); a Homebrew species: the cantrips of its traits
+		var homebrewCantrips = HomebrewChoices.Cantrips(result.Species, subspecies, input.Build.SpeciesSpellAbility);
+		var speciesCantrips = homebrewCantrips?.Count ?? CharacterRules.SpeciesCantrips(ruleset, subspecies);
+		var speciesCantripList = homebrewCantrips?.List ?? SpellcastingClass.Wizard;
+		var speciesCantripAbility = homebrewCantrips?.Ability ?? AbilityScore.Intelligence;
 		var chosenSpecies = input.Build.SpeciesCantrips;
 		if (speciesCantrips > 0 || chosenSpecies.Count > 0)
 		{
-			CheckSpellList("species", chosenSpecies, new List<Guid>(), speciesCantrips, 0, 0, SpellcastingClass.Wizard, result, spells);
+			CheckSpellList("species", chosenSpecies, new List<Guid>(), speciesCantrips, 0, 0, speciesCantripList, result, spells);
 			if (speciesCantrips > 0)
 			{
-				var mod = result.Modifier(AbilityScore.Intelligence);
-				result.Spellcasting.Add(new SpellcastingInfo("species", null, AbilityScore.Intelligence, 8 + result.ProficiencyBonus + mod + spellDc,
-					result.ProficiencyBonus + mod + spellAttack, SpellcastingClass.Wizard, speciesCantrips, 0, 0, chosenSpecies, new List<Guid>()));
+				var mod = result.Modifier(speciesCantripAbility);
+				result.Spellcasting.Add(new SpellcastingInfo("species", null, speciesCantripAbility, 8 + result.ProficiencyBonus + mod + spellDc,
+					result.ProficiencyBonus + mod + spellAttack, speciesCantripList, speciesCantrips, 0, 0, chosenSpecies, new List<Guid>()));
 			}
 		}
 
@@ -1243,7 +1246,9 @@ public static class CharacterCalculator
 
 		void AddInnate(InnateSpell innate, AbilityScore ability)
 		{
-			if (innate.MinLevel <= result.Level && byKey.TryGetValue(innate.SpellKey, out var spell))
+			//	By Base key, or by id (the spells a Homebrew trait names)
+			if (innate.MinLevel <= result.Level && (byKey.TryGetValue(innate.SpellKey, out var spell)
+				|| (Guid.TryParse(innate.SpellKey, out var spellId) && spells.TryGetValue(spellId, out spell))))
 			{
 				AddInnateSpell(innate.Source, spell, ability);
 			}
@@ -1485,6 +1490,12 @@ public static class CharacterCalculator
 			}
 		}
 
+		//	Natural armor of the species (scales, a shell): when better than what is worn
+		foreach (var (natural, _) in result.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.NaturalArmor))
+		{
+			ac = Math.Max(ac, natural.Value + (natural.Text == "dex" ? dex : 0));
+		}
+
 		ac += shield?.ArmorClass ?? 0;
 
 		//	Magic items: +N armor and shields, rings and cloaks; Bracers of Defense only without armor and shield
@@ -1553,6 +1564,24 @@ public static class CharacterCalculator
 			result.FlySpeed = result.Speed;
 		}
 
+		//	Climb, Swim and Fly Speeds of Homebrew traits (0: as the walking Speed)
+		foreach (var (mode, _) in result.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.SpeedMode))
+		{
+			var value = mode.Value > 0 ? mode.Value : result.Speed;
+			if (mode.Text == "climb")
+			{
+				result.ClimbSpeed = Math.Max(result.ClimbSpeed, value);
+			}
+			else if (mode.Text == "swim")
+			{
+				result.SwimSpeed = Math.Max(result.SwimSpeed, value);
+			}
+			else if (mode.Text == "fly")
+			{
+				result.FlySpeed = Math.Max(result.FlySpeed, value);
+			}
+		}
+
 		//	Initiative: a Dexterity check (Jack of All Trades, Remarkable Athlete), Alert (2014 +5, 2024 Proficiency
 		//	Bonus), 2024 Gloom Stalker (Wisdom)
 		var initiative = result.AbilityCheck(AbilityScore.Dexterity) - result.CheckBonusAll;
@@ -1567,7 +1596,10 @@ public static class CharacterCalculator
 		{
 			initiative += ruleset == RulesetVersion.Dnd5e_2024 ? result.ProficiencyBonus : 5;
 		}
-		result.Initiative = initiative + result.CheckBonusAll + MagicItemRules.Sum(input.Sheet, MagicEffectKind.Initiative) + result.ModuleSum(RuleEffectKind.Initiative)
+		//	+N, or the Proficiency Bonus for the effects that say so
+		var moduleInitiative = result.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.Initiative)
+			.Sum(e => e.Effect.Text == HomebrewChoices.ProficiencyBonus ? result.ProficiencyBonus : e.Effect.Value);
+		result.Initiative = initiative + result.CheckBonusAll + MagicItemRules.Sum(input.Sheet, MagicEffectKind.Initiative) + moduleInitiative
 			+ input.Sheet.InitiativeAdjustment;
 
 		var observant = ruleset == RulesetVersion.Dnd5e_2014 && result.Feats.Any(f => f.Feat.Key == "observant") ? 5 : 0;
@@ -1681,6 +1713,7 @@ public static class CharacterCalculator
 		}
 
 		Check(IssueAreas.Background, background?.Tools, build.BackgroundTools);
+		Check(IssueAreas.Species, HomebrewChoices.Tools(result.Species, result.Subspecies), build.SpeciesTools);
 
 		//	The same tool cannot be picked for the background and for the class
 		if (build.Classes.FirstOrDefault() is { } starting && starting.Tools.Intersect(build.BackgroundTools).Any())

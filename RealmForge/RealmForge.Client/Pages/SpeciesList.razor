@@ -472,7 +472,7 @@
                 <details class="rf-effects-details mb-3" data-test="species-effects">
                     <summary>@UiText.EffectsOnSheet(newEffects.Count, LanguageState.CurrentLanguage)</summary>
                     <div class="small my-2" style="color: var(--rf-text-muted);">@UiText.EffectsOnSheetHint(LanguageState.CurrentLanguage)</div>
-                    <RuleEffectsEditor Effects="newEffects" OnChanged="StateHasChanged" />
+                    <RuleEffectsEditor Effects="newEffects" Ruleset="newRuleset" OnChanged="StateHasChanged" />
                 </details>
 
                 <div class="d-flex justify-content-end gap-2 pt-2" style="border-top: 1px solid var(--rf-border-light);">

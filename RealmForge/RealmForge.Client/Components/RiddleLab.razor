@@ -53,7 +53,7 @@
 
     <span class="rf-mini-label">@UiText.RiddleCatalog(Lang)</span>
     <select class="rf-form-control" @bind="riddleId" aria-label="@UiText.RiddleCatalog(Lang)" data-test="riddle-pick">
-        <option value="">—</option>
+        <option value="" disabled hidden>@UiText.SelectorPlaceholder(Lang)</option>
         @foreach (var riddleOption in RiddleCatalog.All)
         {
             <option value="@riddleOption.Id">@(Lang == LanguageCode.En ? riddleOption.PlaceEn : riddleOption.PlaceIt)</option>

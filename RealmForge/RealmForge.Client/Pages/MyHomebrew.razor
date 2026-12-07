@@ -24,7 +24,11 @@
                 <div class="rf-hb-actions">
                     <label class="rf-hb-btn @(busy ? "disabled" : null)" title="@UiText.ImportHomebrewHint(Lang)" data-test="homebrew-import">
                         <Icon Name="upload" /> <span>@UiText.BtnImport(Lang)</span>
-                        <InputFile OnChange="ImportAsync" accept=".json,application/json" class="d-none" data-test="homebrew-import-file" />
+                        <InputFile OnChange="e => ImportAsync(e, false)" accept=".json,application/json" class="d-none" data-test="homebrew-import-file" />
+                    </label>
+                    <label class="rf-hb-btn @(busy ? "disabled" : null)" title="@UiText.ImportUpdateHint(Lang)" data-test="homebrew-import-update">
+                        <Icon Name="refresh" /> <span>@UiText.BtnImportUpdate(Lang)</span>
+                        <InputFile OnChange="e => ImportAsync(e, true)" accept=".json,application/json" class="d-none" data-test="homebrew-import-update-file" />
                     </label>
                     <button type="button" class="rf-hb-btn primary" disabled="@(busy || entries is not { Count: > 0 })" @onclick="() => ExportAsync(false)" data-test="homebrew-export">
                         <Icon Name="download" /> <span>@UiText.ExportAll(Lang)</span>
@@ -52,6 +56,10 @@
                             @if (i.Link is { } link)
                             {
                                 <a href="@link">@UiText.TrashKind(i.Kind, Lang) · @i.Name</a>
+                                @if (i.Updated)
+                                {
+                                    <span class="small ms-2" style="color: var(--rf-text-muted);">@UiText.ImportUpdatedTag(Lang)</span>
+                                }
                             }
                             else
                             {
@@ -404,7 +412,7 @@
         await LoadAsync();
     }
 
-    private async Task ImportAsync(InputFileChangeEventArgs e)
+    private async Task ImportAsync(InputFileChangeEventArgs e, bool update)
     {
         busy = true;
         message = null;
@@ -413,12 +421,13 @@
         {
             await using var stream = e.File.OpenReadStream(8_000_000);
             var file = await JsonSerializer.DeserializeAsync<HomebrewExportDto>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            var result = file is null ? null : await Transfer.ImportHomebrewAsync(file, Lang);
+            var result = file is null ? null : await Transfer.ImportHomebrewAsync(file, Lang, update);
             if (result?.Value is { } list)
             {
                 imported = list;
                 var done = list.Count(i => i.Id is not null);
-                (message, messageOk) = (UiText.Imported(done, list.Count, Lang), done > 0);
+                var updated = list.Count(i => i.Updated);
+                (message, messageOk) = (update ? UiText.ImportedUpdated(updated, done - updated, list.Count, Lang) : UiText.Imported(done, list.Count, Lang), done > 0);
                 await LoadAsync();
             }
             else

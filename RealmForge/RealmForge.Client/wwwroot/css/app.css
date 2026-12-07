@@ -2011,6 +2011,18 @@ a.rf-term {
         }
 
 /* Information panels and blocks */
+/* The choices of a feat with the "i" for its card in the top right corner */
+.rf-wizard-panel.rf-feat-panel {
+    position: relative;
+    padding-right: 48px;
+}
+
+.rf-feat-panel-info {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+}
+
 .rf-wizard-panel {
     margin-top: 16px;
     padding: 16px;
@@ -2275,6 +2287,13 @@ a.rf-term {
     font-weight: 600;
 }
 
+/* A tool to choose and its "i" for the card */
+.rf-tool-pick {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+}
+
 button.rf-wizard-pill {
     cursor: pointer;
 }
@@ -2368,6 +2387,51 @@ button.rf-wizard-feature {
     background: var(--rf-bg-surface);
     border: 1px solid #222;
 }
+
+/* The primary ability of the starting class: an orange edge and a badge on top, so the highest score goes there */
+.rf-stat-card.primary {
+    position: relative;
+    border-color: var(--rf-orange-primary);
+    box-shadow: 0 0 0 1px rgba(255, 140, 0, .35), 0 0 16px rgba(255, 140, 0, .15);
+}
+
+.rf-stat-card-primary {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: var(--rf-orange-primary);
+    color: #0a0a0a;
+    font-size: .65rem;
+    font-weight: 900;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.rf-stat-primary-hint {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 24px;
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 140, 0, .35);
+    border-radius: 8px;
+    background: rgba(255, 140, 0, .08);
+    color: var(--rf-text-secondary);
+    font-size: .85rem;
+}
+
+    .rf-stat-primary-hint .rf-icon {
+        flex-shrink: 0;
+        color: var(--rf-orange-primary);
+    }
 
 .rf-stat-card-label {
     margin-bottom: 8px;
@@ -2838,6 +2902,20 @@ button.rf-wizard-feature {
 
     .rf-feature-toggle .rf-wizard-feature-title {
         margin-bottom: 0;
+    }
+
+/* A feature card opens from anywhere on it */
+.rf-feature-clickable {
+    cursor: pointer;
+}
+
+/* A level card of the wizard opens from anywhere on its header */
+.rf-lu-card-head {
+    cursor: pointer;
+}
+
+    .rf-lu-card-head .rf-lu-hp {
+        cursor: default;
     }
 
 .rf-feature-chevron {
@@ -3462,6 +3540,36 @@ button.rf-stat-card {
 /* Spell cards: the card selects the spell, the "i" button opens its details */
 .rf-spell-card-wrap {
     position: relative;
+}
+
+/* A spell the class recommends */
+/* Advantages on saving throws under the ability scores of the sheet */
+.rf-save-advantages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 8px 0 16px;
+}
+
+.rf-save-advantage {
+    padding: 4px 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 999px;
+    font-size: .75rem;
+    color: var(--rf-text-secondary);
+}
+
+.rf-spell-recommended {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--rf-orange-primary);
 }
 
 .rf-spell-info {

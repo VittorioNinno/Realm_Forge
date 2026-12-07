@@ -451,7 +451,7 @@ public static class CharacterRules
 				("half-orc", _) => (new[] { Skill.Intimidation }, 0, null),
 				("half-elf", _) => (Array.Empty<Skill>(), 2, null),
 				(_, "variant-human") => (Array.Empty<Skill>(), 1, null),
-				_ => (Array.Empty<Skill>(), 0, null)
+				_ => HomebrewSkills(species, subspecies)
 			};
 		}
 
@@ -459,13 +459,25 @@ public static class CharacterRules
 		{
 			"human" => (Array.Empty<Skill>(), 1, null),
 			"elf" => (Array.Empty<Skill>(), 1, new[] { Skill.Insight, Skill.Perception, Skill.Survival }),
-			_ => (Array.Empty<Skill>(), 0, null)
+			_ => HomebrewSkills(species, subspecies)
 		};
+	}
+
+	//	A Homebrew species declares its skill choices with its effects
+	private static (IReadOnlyList<Skill> Fixed, int Choices, IReadOnlyList<Skill>? Options) HomebrewSkills(ContextSpecies? species, ContextSubspecies? subspecies)
+	{
+		var (choices, options) = HomebrewChoices.Skills(species, subspecies);
+		return (Array.Empty<Skill>(), choices, options);
 	}
 
 	//	2014 variant human and 2024 human (Versatile): a feat (2024: an Origin feat)
 	public static bool SpeciesGrantsFeat(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies) =>
-		ruleset == RulesetVersion.Dnd5e_2024 ? species?.Key == "human" : subspecies?.Key == "variant-human";
+		(ruleset == RulesetVersion.Dnd5e_2024 ? species?.Key == "human" : subspecies?.Key == "variant-human")
+		|| HomebrewChoices.GrantsFeat(species, subspecies);
+
+	//	The 2024 human and the Homebrew species that say so take an Origin feat
+	public static bool SpeciesFeatOriginOnly(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies) =>
+		HomebrewChoices.GrantsFeat(species, subspecies) ? HomebrewChoices.OriginFeatOnly(species, subspecies) : ruleset == RulesetVersion.Dnd5e_2024;
 
 	//	2014 high elf: one cantrip of the wizard list
 	public static int SpeciesCantrips(RulesetVersion ruleset, ContextSubspecies? subspecies) =>

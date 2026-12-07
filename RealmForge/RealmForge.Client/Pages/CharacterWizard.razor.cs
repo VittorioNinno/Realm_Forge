@@ -573,6 +573,7 @@ namespace RealmForge.Client.Pages
 			Input.SpeciesId = id;
 			Input.SubspeciesId = null;
 			Build.SpeciesSkills.Clear();
+			Build.SpeciesTools.Clear();
 			Build.SpeciesFeatId = null;
 			Build.SpeciesFeat = new FeatChoice();
 			Build.SpeciesCantrips.Clear();
@@ -590,6 +591,22 @@ namespace RealmForge.Client.Pages
 		{
 			Input.SubspeciesId = id;
 			Build.SpeciesCantrips.Clear();
+
+			//	A Homebrew lineage brings its own choices: those of the previous one go
+			if (Species?.Key is null)
+			{
+				Build.SpeciesSkills.Clear();
+				Build.SpeciesTools.Clear();
+				if (!CharacterRules.SpeciesGrantsFeat(Ruleset, Species, Subspecies))
+				{
+					Build.SpeciesFeatId = null;
+					Build.SpeciesFeat = new FeatChoice();
+				}
+				if (!CharacterTraits.SpeciesSpellAbilityChoice(Ruleset, Species, Subspecies))
+				{
+					Build.SpeciesSpellAbility = null;
+				}
+			}
 			if (!Is2024)
 			{
 				Build.BonusChoices.Clear();

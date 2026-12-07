@@ -38,6 +38,9 @@ public sealed class CharacterBuild
 	//	Tools picked for the background's tool proficiency ("One kind of Gaming Set of your choice"), compendium ids
 	public List<Guid> BackgroundTools { get; set; } = new();
 
+	//	Tools chosen with a Homebrew species (a musical instrument of your choice)
+	public List<Guid> SpeciesTools { get; set; } = new();
+
 	//	First entry: the starting class. Levels[0] is character level 1
 	public List<CharacterClassBuild> Classes { get; set; } = new();
 	public List<CharacterLevelBuild> Levels { get; set; } = new();

@@ -719,6 +719,8 @@ namespace RealmForge.Client.Localization
 		public static string LabelSpeedFeet(LanguageCode lang) => lang == LanguageCode.It ? "Velocità (m)" : "Speed (ft.)";
 		public static string LabelCapacityUnit(LanguageCode lang) => lang == LanguageCode.It ? "Capacità di trasporto (kg)" : "Carrying capacity (lb.)";
 		public static string LabelShipSpeed(LanguageCode lang) => lang == LanguageCode.It ? "Velocità (km/h)" : "Speed (mph)";
+		public static string OptionNone(LanguageCode lang) => lang == LanguageCode.It ? "Nessuno" : "None";
+		public static string OptionAny(LanguageCode lang) => lang == LanguageCode.It ? "Qualsiasi" : "Any";
 		public static string LabelNone(LanguageCode lang) => lang == LanguageCode.It ? "Nessuna" : "None";
 		public static string ErrEquipmentStats(LanguageCode lang) => lang == LanguageCode.It
 			? "Controlla le statistiche: un'arma ha bisogno di dadi di danno (es. 1d8) e tipo di danno, le armi a distanza o da lancio di una gittata, un'armatura della sua CA."

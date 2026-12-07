@@ -323,7 +323,7 @@
                             <div class="d-flex flex-wrap gap-2">
                                 <div class="flex-grow-1" data-test="campaign-bring-select">
                                     <RfSelect TValue="Guid?" @bind-Value="bringId"
-                                              Options="BringOptions" />
+                                              Options="BringOptions" Placeholder="@UiText.SelectorPlaceholder(Lang)" />
                                 </div>
                                 <button type="button" class="btn btn-rf-orange" disabled="@(bringId is null)" @onclick="BringAsync" data-test="campaign-bring-add">@UiText.BtnBring(Lang)</button>
                             </div>
@@ -408,7 +408,7 @@
                             <div class="d-flex flex-wrap gap-2">
                                 <div class="flex-grow-1" data-test="campaign-share-select">
                                     <RfSelect TValue="Guid?" @bind-Value="shareId"
-                                              Options="ShareOptions" />
+                                              Options="ShareOptions" Placeholder="@UiText.SelectorPlaceholder(Lang)" />
                                 </div>
                                 <button type="button" class="btn btn-rf-orange" disabled="@(shareId is null)" @onclick="ShareAsync" data-test="campaign-share-add">@UiText.BtnShareWithTable(Lang)</button>
                             </div>
@@ -705,13 +705,11 @@
         Enum.GetValues<CampaignRole>().Where(allowed).Select(r => new RfSelect<CampaignRole>.OptionItem(r, UiText.CampaignRoleName(r, Lang))).ToList();
 
     private List<RfSelect<Guid?>.OptionItem> BringOptions =>
-        new List<RfSelect<Guid?>.OptionItem> { new(null, "—") }
-            .Concat(Bringable.Select(c => new RfSelect<Guid?>.OptionItem(c.Id, $"{c.Name} ({c.ClassLine})")))
+        Bringable.Select(c => new RfSelect<Guid?>.OptionItem(c.Id, $"{c.Name} ({c.ClassLine})"))
             .ToList();
 
     private List<RfSelect<Guid?>.OptionItem> ShareOptions =>
-        new List<RfSelect<Guid?>.OptionItem> { new(null, "—") }
-            .Concat((shareable ?? new()).Select(e => new RfSelect<Guid?>.OptionItem(e.EntityId, $"{UiText.CampaignKindName(e.Kind, Lang)} · {e.Name}")))
+        (shareable ?? new()).Select(e => new RfSelect<Guid?>.OptionItem(e.EntityId, $"{UiText.CampaignKindName(e.Kind, Lang)} · {e.Name}"))
             .ToList();
 
     private List<RfSelect<RulesetVersion?>.OptionItem> EditionOptions => new()

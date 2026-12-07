@@ -5912,15 +5912,14 @@ else
             attacks.Add(new SheetLine(attack.Item.Name, $"{Bonus(attack.AttackBonus)} · {attack.Damage}", hit, hurt, attack.AttackBonus, hurt is null ? null : damage,
                 attack.DamageType is { } type ? EquipmentTerms.DamageTypeName(type, Lang).ToLowerInvariant() : null, reach, attack.InventoryId));
         }
+        //	The Unarmed Strike, always there (a fixed damage is not a roll), and those of the natural weapons
+        foreach (var (name, unarmedBonus, unarmedDamage, unarmedType) in TurnActions.UnarmedStrikes(computed, Lang))
         {
-            //	The Unarmed Strike, always there (a fixed damage is not a roll)
-            var (unarmedBonus, unarmedDamage) = TurnActions.UnarmedStrike(computed);
-            var name = UiText.UnarmedStrike(Lang);
             var hit = new TokenRoll(UiText.RollAttack(name, Lang), Bonus(unarmedBonus), D20(unarmedBonus), false);
             var hurt = System.Text.RegularExpressions.Regex.IsMatch(unarmedDamage, @"^\d*d\d+([+-]\d+)?$") ? new TokenRoll(UiText.RollDamage(name, Lang), unarmedDamage, unarmedDamage, false) : null;
             rolls.Add(hit);
             attacks.Add(new SheetLine(name, $"{Bonus(unarmedBonus)} · {unarmedDamage}", hit, hurt, unarmedBonus, hurt is null ? null : unarmedDamage,
-                EquipmentTerms.DamageTypeName(DamageType.Bludgeoning, Lang).ToLowerInvariant(), RealmForge.Shared.Campaigns.TableCombat.OfWeapon(false, false, false, null, null), null));
+                EquipmentTerms.DamageTypeName(unarmedType, Lang).ToLowerInvariant(), RealmForge.Shared.Campaigns.TableCombat.OfWeapon(false, false, false, null, null), null));
         }
         var abilities = new List<SheetAbility>();
         var saves = new List<SheetSave>();

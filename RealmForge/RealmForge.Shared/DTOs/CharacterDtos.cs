@@ -226,5 +226,6 @@ namespace RealmForge.Shared.DTOs
 	public record MyHomebrewDto(string Kind, Guid Id, string Name, string Link, RulesetVersion Ruleset, ContentVisibility Visibility, List<LanguageCode> Languages);
 
 	//	An entry imported (its link to open it), or one that could not be (what it needs and is missing here)
-	public record HomebrewImportedDto(string Kind, string Name, Guid? Id, string? Link, string? Missing);
+	//	Updated: an entry the account had, updated in place from the file (import with update)
+	public record HomebrewImportedDto(string Kind, string Name, Guid? Id, string? Link, string? Missing, bool Updated = false);
 }

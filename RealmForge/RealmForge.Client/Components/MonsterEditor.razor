@@ -349,12 +349,12 @@
     private string? portraitError;
 
     private List<RfSelect<NpcArchetype?>.OptionItem> ArchetypeOptions =>
-        new List<RfSelect<NpcArchetype?>.OptionItem> { new(null, "—") }
+        new List<RfSelect<NpcArchetype?>.OptionItem> { new(null, UiText.OptionNone(Lang)) }
             .Concat(Enum.GetValues<NpcArchetype>().Select(a => new RfSelect<NpcArchetype?>.OptionItem(a, UiText.FormatNpcArchetype(a, Lang))))
             .ToList();
 
     private List<RfSelect<NpcAttitude?>.OptionItem> AttitudeOptions =>
-        new List<RfSelect<NpcAttitude?>.OptionItem> { new(null, "—") }
+        new List<RfSelect<NpcAttitude?>.OptionItem> { new(null, UiText.OptionNone(Lang)) }
             .Concat(Enum.GetValues<NpcAttitude>().Select(a => new RfSelect<NpcAttitude?>.OptionItem(a, UiText.FormatNpcAttitude(a, Lang))))
             .ToList();
 
