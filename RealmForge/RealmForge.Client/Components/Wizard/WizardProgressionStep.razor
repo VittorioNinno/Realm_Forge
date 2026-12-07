@@ -81,8 +81,9 @@
         var open = IsOpen(index, plan);
         var features = plan is null ? new List<string>() : ClassProgressionTable.FeaturesAt(plan.Class.ProgressionTable, plan.ClassLevel);
         <article class="rf-lu-card @(pending is not null ? "pending" : "done") @(open ? null : "folded")" data-test="wizard-level-row" data-level="@(index + 1)">
-            <header class="rf-lu-card-head">
-                <button type="button" class="rf-lu-card-title" aria-expanded="@(open ? "true" : "false")" @onclick="() => Toggle(index, plan)" data-test="wizard-level-toggle">
+            @* The whole header opens and closes the level (the hit points choice apart) *@
+            <header class="rf-lu-card-head" @onclick="() => Toggle(index, plan)">
+                <button type="button" class="rf-lu-card-title" aria-expanded="@(open ? "true" : "false")" data-test="wizard-level-toggle">
                     <span class="rf-lu-badge">@UiText.LabelLevelRow(index + 1, Lang)</span>
                     <strong class="rf-lu-class">@(plan is not null ? $"{plan.Class.Name} {plan.ClassLevel}" : cls?.Name)</strong>
                     @if (pending is not null)
@@ -96,12 +97,12 @@
                 </button>
                 @if (cls is not null)
                 {
-                    <div class="rf-lu-hp">
+                    <div class="rf-lu-hp" @onclick:stopPropagation="true">
                         @HitPoints(index, cls)
                         <span class="rf-lu-gain" data-test="wizard-hp-gain">@UiText.HitPointsGainShort(Gain(index, cls), Lang)</span>
                     </div>
                 }
-                <button type="button" class="rf-lu-fold" aria-label="@UiText.LevelUpToggle(Lang)" @onclick="() => Toggle(index, plan)"><Icon Name="caret-down" /></button>
+                <button type="button" class="rf-lu-fold" aria-label="@UiText.LevelUpToggle(Lang)" tabindex="-1"><Icon Name="caret-down" /></button>
             </header>
             @if (open)
             {

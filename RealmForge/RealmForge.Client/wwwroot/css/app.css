@@ -2840,6 +2840,20 @@ button.rf-wizard-feature {
         margin-bottom: 0;
     }
 
+/* A feature card opens from anywhere on it */
+.rf-feature-clickable {
+    cursor: pointer;
+}
+
+/* A level card of the wizard opens from anywhere on its header */
+.rf-lu-card-head {
+    cursor: pointer;
+}
+
+    .rf-lu-card-head .rf-lu-hp {
+        cursor: default;
+    }
+
 .rf-feature-chevron {
     margin-left: auto;
     color: var(--rf-orange-primary);
