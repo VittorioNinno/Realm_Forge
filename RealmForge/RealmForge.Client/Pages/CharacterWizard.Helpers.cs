@@ -16,7 +16,7 @@ namespace RealmForge.Client.Pages
 		public List<InventoryItem> PreviewInventory { get; private set; } = new();
 		public CoinPurse? PreviewCoins { get; private set; }
 
-		public GlossaryLinker? Terms => Glossary.Linker(Lang, Ruleset);
+		public GlossaryLinker? Terms => Glossary.Linker(Lang, Ruleset)?.WithRedirects(Context?.Replacements);
 
 		///	<summary>
 		///	Adds or removes a value of a choice list, up to a maximum, and recomputes.

@@ -2,6 +2,7 @@
 using Microsoft.EntityFrameworkCore;
 using RealmForge.Api.Localization;
 using RealmForge.Api.Security;
+using RealmForge.Domain.Common;
 using RealmForge.Infrastructure.Persistence;
 using RealmForge.Infrastructure.Persistence.Seeding;
 using RealmForge.Shared.Campaigns;
@@ -31,7 +32,10 @@ namespace RealmForge.Api.Characters
 
 		///	<param name="campaignModules">Rule modules active in the campaigns of the character: read even when the user does
 		///	not list them (a master's module shared with the table)</param>
-		public async Task<CharacterContextDto> BuildAsync(RulesetVersion ruleset, LanguageCode lang, ClaimsPrincipal user, IReadOnlyCollection<Guid>? campaignModules = null)
+		///	<param name="replace">Homebrew of the campaign that takes the place of the Base entries with its name (those the
+		///	character already uses stay)</param>
+		public async Task<CharacterContextDto> BuildAsync(RulesetVersion ruleset, LanguageCode lang, ClaimsPrincipal user, IReadOnlyCollection<Guid>? campaignModules = null,
+			ContextReplace? replace = null)
 		{
 			var shared = await _shares.SharedWithAsync(user);
 			var equipment = await ContentAccess.ListedFor(_context.Equipment.AsNoTracking().Include(e => e.Translations), user, shared)
@@ -58,6 +62,41 @@ namespace RealmForge.Api.Characters
 
 			var spells = await ContentAccess.ListedFor(_context.Spells.AsNoTracking().Include(s => s.Translations), user, shared)
 				.Where(s => s.Ruleset == ruleset).ToListAsync();
+
+			//	A campaign's Homebrew in place of the Base entries of the same kind and name: the Base one leaves the choices
+			//	(unless the character uses it) and its links lead to the Homebrew
+			var replacements = new Dictionary<Guid, Guid>();
+			if (replace is { Homebrew.Count: > 0 })
+			{
+				static HashSet<string> Names(IEnumerable<ITranslation> translations) =>
+					translations.Select(t => t.Name.Trim().ToLowerInvariant()).Where(n => n.Length > 0).ToHashSet();
+				List<T> Apply<T>(List<T> list, Func<T, IEnumerable<ITranslation>> translations) where T : GameEntity
+				{
+					var drop = new HashSet<Guid>();
+					foreach (var homebrew in list.Where(e => !e.IsOfficialSRD && replace.Homebrew.Contains(e.Id)))
+					{
+						var names = Names(translations(homebrew));
+						foreach (var baseEntry in list.Where(b => b.IsOfficialSRD && Names(translations(b)).Overlaps(names)))
+						{
+							replacements.TryAdd(baseEntry.Id, homebrew.Id);
+							if (!replace.Keep.Contains(baseEntry.Id))
+							{
+								drop.Add(baseEntry.Id);
+							}
+						}
+					}
+					return drop.Count == 0 ? list : list.Where(e => !drop.Contains(e.Id)).ToList();
+				}
+				species = Apply(species, s => s.Translations);
+				classes = Apply(classes, c => c.Translations);
+				foreach (var c in classes)
+				{
+					c.Subclasses = Apply(c.Subclasses.ToList(), s => s.Translations);
+				}
+				backgrounds = Apply(backgrounds, b => b.Translations);
+				feats = Apply(feats, f => f.Translations);
+				spells = Apply(spells, s => s.Translations);
+			}
 
 			//	Modules hold for both editions
 			var extra = campaignModules ?? Array.Empty<Guid>();
@@ -153,7 +192,14 @@ namespace RealmForge.Api.Characters
 					e.StrengthRequirement, e.StealthDisadvantage, e.ToolCategory, e.WeightInPounds, e.CostInCopper))
 				.OrderBy(e => e.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
-			return new CharacterContextDto(ruleset, contextClasses, contextSpecies, contextBackgrounds, contextFeats, contextSpells, contextItems, contextModules);
+			return new CharacterContextDto(ruleset, contextClasses, contextSpecies, contextBackgrounds, contextFeats, contextSpells, contextItems, contextModules,
+				replacements.Count > 0 ? replacements : null);
 		}
 	}
+
+	///	<summary>
+	///	Homebrew a campaign puts in place of the Base entries with its name, and the Base entries the character already
+	///	uses (they stay among its choices).
+	///	</summary>
+	public sealed record ContextReplace(IReadOnlyCollection<Guid> Homebrew, IReadOnlyCollection<Guid> Keep);
 }

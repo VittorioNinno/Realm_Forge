@@ -41,6 +41,14 @@ namespace RealmForge.Client.Pages
 		[Inject] public BackgroundDataService BackgroundService { get; set; } = default!;
 		[Inject] public ClassDataService ClassService { get; set; } = default!;
 		[Inject] public GlossaryService Glossary { get; set; } = default!;
+		[Inject] public CampaignDataService CampaignData { get; set; } = default!;
+
+		//	A new character made for one of my campaigns: its Homebrew may take the place of Base entries in the choices,
+		//	and the character joins it when saved
+		[SupplyParameterFromQuery(Name = "campaign")]
+		public Guid? CampaignQuery { get; set; }
+		public Guid? CampaignId { get; private set; }
+		public List<CampaignSummaryDto> MyCampaigns { get; private set; } = new();
 		[Inject] private NavigationManager Navigation { get; set; } = default!;
 
 		public LanguageCode Lang => LanguageState.CurrentLanguage;
@@ -113,7 +121,40 @@ namespace RealmForge.Client.Pages
 
 		private Task<CharacterContextDto?> ContextAsync(RulesetVersion ruleset) => ownerContextOf is { } characterId
 			? Characters.GetCharacterContextAsync(characterId, ruleset, Lang)
-			: Characters.GetContextAsync(ruleset, Lang);
+			: Characters.GetContextAsync(ruleset, Lang, campaign: CampaignId);
+
+		//	The campaign the new character is made for: the choices are read again with its Homebrew; what is no longer
+		//	among them goes back to the first option
+		public async Task SetCampaignAsync(Guid? id)
+		{
+			if (Mode != WizardMode.Create || id == CampaignId)
+			{
+				return;
+			}
+			CampaignId = id;
+			if (id is { } c && MyCampaigns.FirstOrDefault(x => x.Id == c)?.Ruleset is { } ruleset && ruleset != Ruleset)
+			{
+				await ChangeRulesetAsync(ruleset);
+				return;
+			}
+			loading = true;
+			StateHasChanged();
+			var context = await ContextAsync(Ruleset);
+			if (context is not null)
+			{
+				Context = context;
+				var missing = context.Species.All(s => s.Id != Input.SpeciesId) || context.Backgrounds.All(b => b.Id != Input.BackgroundId)
+					|| Build.Classes.Any(e => context.Classes.All(c => c.Id != e.ClassId));
+				if (missing)
+				{
+					ApplyDefaults();
+				}
+				Update();
+				await LoadDetailsAsync();
+			}
+			loading = false;
+			StateHasChanged();
+		}
 
 		private async Task LoadAsync(bool useDraft = true)
 		{
@@ -145,7 +186,21 @@ namespace RealmForge.Client.Pages
 				};
 				Abilities.LoadFrom(Build);
 				SavedLevels = Build.Levels.Count;
-				ownerContextOf = character.IsOwner ? null : character.Id;
+				//	Its rules: the compendium its owner sees, with the Homebrew of its campaigns
+				ownerContextOf = character.Id;
+			}
+
+			else
+			{
+				MyCampaigns = (await CampaignData.GetCampaignsAsync() ?? new()).OrderBy(c => c.Name).ToList();
+				if (CampaignQuery is { } wanted && MyCampaigns.Any(c => c.Id == wanted))
+				{
+					CampaignId = wanted;
+					if (MyCampaigns.First(c => c.Id == wanted).Ruleset is { } campaignRuleset)
+					{
+						Input.Ruleset = campaignRuleset;
+					}
+				}
 			}
 
 			Context = await ContextAsync(Ruleset);
@@ -225,7 +280,7 @@ namespace RealmForge.Client.Pages
 			Abilities.Reset();
 			loading = true;
 			StateHasChanged();
-			Context = await Characters.GetContextAsync(ruleset, Lang);
+			Context = await ContextAsync(ruleset);
 			if (Context is null)
 			{
 				loadFailed = true;
@@ -829,6 +884,11 @@ namespace RealmForge.Client.Pages
 			saving = false;
 			if (saved is not null)
 			{
+				//	Made for a campaign: it joins it (a reason it cannot is shown in the campaign, where it can be brought later)
+				if (Mode == WizardMode.Create && CampaignId is { } campaignId)
+				{
+					await CampaignData.AddCharacterAsync(campaignId, saved.Id, Lang);
+				}
 				await ClearDraftAsync();
 				Navigation.NavigateTo(ReturnTo ?? $"characters/{saved.Id}");
 				return;

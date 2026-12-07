@@ -83,6 +83,25 @@ namespace RealmForge.Api.Controllers
 			.Distinct()
 			.ToListAsync();
 
+		//	Homebrew approved in the campaigns given that takes the place of the Base entries with its name
+		private Task<List<Guid>> ReplacingAsync(IQueryable<Guid> campaigns) => _context.CampaignContents.AsNoTracking()
+			.Where(c => c.Status == CampaignContentStatus.Approved && c.ReplacesBase && campaigns.Contains(c.CampaignId))
+			.Select(c => c.EntityId)
+			.Distinct()
+			.ToListAsync();
+
+		//	The compendium entries a character uses: they stay among its choices even when Homebrew takes their place
+		private static List<Guid> UsedBy(Guid? speciesId, Guid? subspeciesId, Guid? backgroundId, CharacterBuild build) =>
+			new[] { speciesId, subspeciesId, backgroundId, build.SpeciesFeatId }.OfType<Guid>()
+				.Concat(build.Classes.SelectMany(c => new[] { c.ClassId }.Concat(c.SubclassId is { } s ? new[] { s } : Array.Empty<Guid>())
+					.Concat(c.Cantrips).Concat(c.Spells).Concat(c.Spellbook).Concat(c.StyleCantrips).Concat(c.SubclassCantrips)
+					.Concat(c.FightingStyleFeatId is { } f ? new[] { f } : Array.Empty<Guid>())))
+				.Concat(build.Levels.Select(l => l.FeatId).OfType<Guid>())
+				.Concat(build.Levels.SelectMany(l => l.Feat.Cantrips.Concat(l.Feat.Spells)))
+				.Concat(build.OriginFeat.Cantrips).Concat(build.OriginFeat.Spells).Concat(build.SpeciesFeat.Cantrips).Concat(build.SpeciesFeat.Spells)
+				.Concat(build.SpeciesCantrips)
+				.Distinct().ToList();
+
 		//	The owner of a character as a principal: its rules are checked with the compendium they see
 		private static ClaimsPrincipal Owner(string ownerId) =>
 			new(new ClaimsIdentity(new[] { new Claim(ClaimTypes.NameIdentifier, ownerId) }, "character-owner"));
@@ -91,7 +110,7 @@ namespace RealmForge.Api.Controllers
 		[HttpGet("context")]
 		[AllowAnonymous]
 		public async Task<ActionResult<CharacterContextDto>> GetContext([FromQuery] RulesetVersion ruleset = RulesetVersion.Dnd5e_2024, [FromQuery] LanguageCode lang = LanguageCode.It,
-			[FromQuery] Guid? character = null)
+			[FromQuery] Guid? character = null, [FromQuery] Guid? campaign = null)
 		{
 			if (!Enum.IsDefined(ruleset))
 			{
@@ -101,16 +120,26 @@ namespace RealmForge.Api.Controllers
 			//	A shared character is read with the compendium its owner sees (their Homebrew included)
 			if (character is { } characterId)
 			{
-				var owner = await _context.Characters.AsNoTracking()
+				var found = await _context.Characters.AsNoTracking()
 					.Where(c => c.Id == characterId && (c.OwnerId == UserId || _context.CharacterShares.Any(s => s.CharacterId == c.Id && s.UserId == UserId)
 						|| RunByMe.Contains(c.Id) || GivenToMe.Contains(c.Id) || AtMyTable.Contains(c.Id)))
-					.Select(c => c.OwnerId)
+					.Select(c => new { c.OwnerId, c.SpeciesId, c.SubspeciesId, c.BackgroundId, c.Build })
 					.FirstOrDefaultAsync();
-				if (owner is null || UserId.Length == 0)
+				if (found is null || UserId.Length == 0)
 				{
 					return NotFound();
 				}
-				return Ok(await _builder.BuildAsync(ruleset, lang, Owner(owner), await CampaignModulesAsync(characterId)));
+				var homebrew = await ReplacingAsync(_context.CampaignCharacters.Where(cc => cc.CharacterId == characterId).Select(cc => cc.CampaignId));
+				var replace = homebrew.Count == 0 ? null : new ContextReplace(homebrew, UsedBy(found.SpeciesId, found.SubspeciesId, found.BackgroundId, ReadBuild(found.Build)));
+				return Ok(await _builder.BuildAsync(ruleset, lang, Owner(found.OwnerId), await CampaignModulesAsync(characterId), replace));
+			}
+
+			//	A new character made for a campaign of mine: the choices follow its Homebrew
+			if (campaign is { } campaignId && UserId.Length > 0
+				&& await _context.CampaignMembers.AnyAsync(m => m.CampaignId == campaignId && m.UserId == UserId))
+			{
+				var homebrew = await ReplacingAsync(_context.Campaigns.Where(c => c.Id == campaignId).Select(c => c.Id));
+				return Ok(await _builder.BuildAsync(ruleset, lang, User, null, homebrew.Count == 0 ? null : new ContextReplace(homebrew, Array.Empty<Guid>())));
 			}
 
 			return Ok(await _builder.BuildAsync(ruleset, lang, User));

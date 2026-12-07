@@ -55,6 +55,9 @@ namespace RealmForge.Client.Pages
 
 		private CharacterDto? character;
 		private CharacterContextDto? context;
+
+		//	The entry a link opens: the campaign's Homebrew in place of a Base entry, else the entry itself
+		private Guid Linked(Guid id) => context?.Replacements?.GetValueOrDefault(id) is { } to && to != Guid.Empty ? to : id;
 		private ComputedCharacter? computed;
 		private List<RuleEntryResponseDto> conditions = new();
 		private readonly Dictionary<Guid, ClassDetailResponseDto> classDetails = new();
@@ -129,9 +132,8 @@ namespace RealmForge.Client.Pages
 			var lang = Lang;
 			await Glossary.EnsureLoadedAsync(lang);
 			//	Someone else's character (shared with me, or of a campaign I run): the compendium its owner sees
-			context = ReadOnly || !character!.IsOwner
-				? await Characters.GetCharacterContextAsync(character!.Id, character.Ruleset, lang)
-				: await Characters.GetContextAsync(character!.Ruleset, lang);
+			//	Mine too: with the Homebrew its campaigns put in place of Base entries (the links lead to it)
+			context = await Characters.GetCharacterContextAsync(character!.Id, character.Ruleset, lang);
 			var entries = await Glossary.GetEntriesAsync(lang);
 			conditions = entries
 				.Where(e => e.Ruleset == character.Ruleset && e.Category == RuleCategory.Condition && e.Key != "exhaustion")

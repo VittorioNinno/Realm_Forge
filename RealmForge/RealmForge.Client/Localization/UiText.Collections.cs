@@ -32,6 +32,10 @@ namespace RealmForge.Client.Localization
 			"Paste the link of a Homebrew collection to switch all its entries on together; switching it off removes them as a block.");
 		public static string CampaignCollectionCode(LanguageCode lang) => T(lang, "Link o codice della raccolta", "Collection link or code");
 		public static string CampaignCollectionBy(string who, int count, LanguageCode lang) => T(lang, $"{CollectionEntries(count, lang)} · attivata da {who}", $"{CollectionEntries(count, lang)} · switched on by {who}");
+		public static string CollectionReplacesBase(LanguageCode lang) => T(lang, "Sostituisce i contenuti base", "Replaces Base content");
+		public static string CollectionReplacesBaseHint(LanguageCode lang) => T(lang,
+			"Nella creazione e modifica dei personaggi della campagna (e nei loro collegamenti) i contenuti di questa raccolta prendono il posto dei contenuti base con lo stesso nome: specie, classi, sottoclassi, background, talenti e incantesimi. Chi usa già la versione base la mantiene.",
+			"When the campaign's characters are made or edited (and in their links) the entries of this collection take the place of the Base entries with the same name: species, classes, subclasses, backgrounds, feats and spells. Characters already using the Base one keep it.");
 		public static string CampaignCollectionOff(LanguageCode lang) => T(lang, "Disattiva", "Switch off");
 		public static string CollectionFailed(string? reason, LanguageCode lang) => T(lang, $"Non è stato possibile{(reason is null ? "." : $": {reason}")}", $"That did not work{(reason is null ? "." : $": {reason}")}");
 	}

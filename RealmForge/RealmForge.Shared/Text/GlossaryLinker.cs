@@ -66,6 +66,21 @@ namespace RealmForge.Shared.Text
 			_groupNumbers = Enumerable.Range(0, forms.Count).Select(i => _terms.GroupNumberFromName($"t{i}")).ToArray();
 		}
 
+		//	The same linker with the spells that a campaign's Homebrew replaces leading to the Homebrew (base id → its id)
+		private GlossaryLinker(GlossaryLinker source, IReadOnlyDictionary<Guid, Guid> redirects)
+		{
+			_terms = source._terms;
+			_termOfGroup = source._termOfGroup;
+			_groupNumbers = source._groupNumbers;
+			foreach (var (key, id) in source._spells)
+			{
+				_spells[key] = redirects.TryGetValue(id, out var to) ? to : id;
+			}
+		}
+
+		public GlossaryLinker WithRedirects(IReadOnlyDictionary<Guid, Guid>? redirects) =>
+			redirects is { Count: > 0 } ? new GlossaryLinker(this, redirects) : this;
+
 		public bool HasTerms => _terms is not null || _spells.Count > 0;
 
 		public const string SpellCssClass = "rf-spell-link";

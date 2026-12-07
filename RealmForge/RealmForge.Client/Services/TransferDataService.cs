@@ -67,6 +67,9 @@ namespace RealmForge.Client.Services
 		public Task<TransferResult<bool>> DisableCollectionAsync(Guid campaignId, Guid collectionId) =>
 			SendAsync<bool>(() => _http.DeleteAsync($"api/campaigns/{campaignId}/collections/{collectionId}"), "disable collection");
 
+		public Task<TransferResult<bool>> ReplaceBaseAsync(Guid campaignId, Guid collectionId, bool replace) =>
+			SendAsync<bool>(() => _http.PutAsJsonAsync($"api/campaigns/{campaignId}/collections/{collectionId}/replace", new CollectionReplaceDto(replace)), "collection replaces base");
+
 		//	The entry of the other edition (none: no answer)
 		public async Task<ContentEquivalentDto?> EquivalentAsync(string kind, Guid id, LanguageCode lang)
 		{
