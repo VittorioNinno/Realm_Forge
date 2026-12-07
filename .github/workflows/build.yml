@@ -6,6 +6,8 @@ on:
     branches: [ develop, release ]
   pull_request:
     branches: [ develop ]
+  # By hand from the Actions tab (a run that GitHub failed to start, e.g. startup_failure)
+  workflow_dispatch:
 
 # A new commit on a pull request stops the checks of the previous one
 concurrency:
