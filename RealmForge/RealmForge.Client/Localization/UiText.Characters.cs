@@ -729,10 +729,10 @@ namespace RealmForge.Client.Localization
 		public static string HintScoreBreakdown(RulesetVersion ruleset, LanguageCode lang) => Is2014(ruleset)
 			? T(lang, "Punteggio base + incrementi razziali e dei livelli = punteggio finale.", "Base score + racial and level increases = final score.")
 			: T(lang, "Punteggio base + incrementi del background e dei talenti = punteggio finale.", "Base score + background and feat increases = final score.");
-		public static string AbilityPrimaryBadge(LanguageCode lang) => T(lang, "Principale", "Primary");
+		public static string AbilityPrimaryBadge(LanguageCode lang) => T(lang, "Consigliata", "Suggested");
 		public static string AbilityPrimaryHint(string className, string abilities, LanguageCode lang) => T(lang,
-			$"Caratteristica principale ({className}): {abilities}. Mettici il punteggio più alto.",
-			$"Primary ability ({className}): {abilities}. Put your highest score there.");
+			$"Consiglio ({className}): di solito conviene mettere il punteggio più alto in {abilities}.",
+			$"Tip ({className}): it is usually worth putting your highest score in {abilities}.");
 		public static string WordOr(LanguageCode lang) => T(lang, " o ", " or ");
 		public static string WordAnd(LanguageCode lang) => T(lang, " e ", " and ");
 		public static string LabelOption(LanguageCode lang) => T(lang, "Opzione", "Option");

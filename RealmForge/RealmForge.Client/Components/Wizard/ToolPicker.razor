@@ -21,14 +21,16 @@
                 var tool = item;
                 var selected = Chosen.Contains(tool.Id);
                 var known = selected ? null : KnownFrom(tool.Id);
-                <span class="rf-tool-pick">
+                var full = known is null && !selected && Chosen.Count >= tools.Count;
+                @* One chip: the name picks the tool, the "i" inside opens its card (like the weapon masteries) *@
+                <span class="rf-wizard-pill rf-tool-pick @(selected ? "selected" : null) @(known is not null ? "known" : null) @(full ? "full" : null)">
                     @if (known is not null)
                     {
-                        <span class="rf-wizard-pill known" title="@UiText.SkillAlreadyKnown(known, Lang)" data-test="@($"{DataTest}-known")"><Icon Name="check" /> @tool.Name <small>· @known</small></span>
+                        <span class="rf-tool-pick-main" title="@UiText.SkillAlreadyKnown(known, Lang)" data-test="@($"{DataTest}-known")"><Icon Name="check" /> @tool.Name <small>· @known</small></span>
                     }
                     else
                     {
-                        <button type="button" class="rf-wizard-pill @(selected ? "selected" : null)" disabled="@(!selected && Chosen.Count >= tools.Count)"
+                        <button type="button" class="rf-tool-pick-main" disabled="@full"
                                 aria-pressed="@(selected ? "true" : "false")" @onclick="() => W.Toggle(Chosen, tool.Id, tools.Count)" data-test="@($"{DataTest}-option")">@tool.Name</button>
                     }
                     <button type="button" class="rf-info-i" title="@UiText.ToolDetails(Lang)" aria-label="@UiText.ToolDetails(Lang)" @onclick="() => detailId = tool.Id" data-test="tool-info">i</button>
