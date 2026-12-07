@@ -21987,68 +21987,28 @@ button.rf-qs-spell {
    selecting, with a bar of what to do with the selection) and the kinds as folding cards */
 .rf-hb {
     max-width: 1120px;
-    margin: 0 auto;
-    padding: 24px 0;
     display: flex;
     flex-direction: column;
     gap: 16px;
 }
 
+/* The same heading as the other pages (title, subtitle, orange rule), the actions on its right */
 .rf-hb-top {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: flex-end;
     gap: 16px;
+    margin-bottom: 8px;
     padding-bottom: 16px;
-    border-bottom: 1px solid var(--rf-border-subtle);
+    border-bottom: 2px solid var(--rf-orange-primary);
 }
 
-.rf-hb-brand {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
 
-.rf-hb-title-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
 
-.rf-hb-head-ico {
-    color: var(--rf-orange-primary);
-}
 
-.rf-hb-title {
-    margin: 0;
-    font-family: var(--rf-font-display);
-    font-size: 1.25rem;
-    font-weight: 700;
-    letter-spacing: 1px;
-    text-transform: uppercase;
-    color: var(--rf-orange-primary);
-}
 
-.rf-hb-total {
-    display: inline-flex;
-    align-items: center;
-    height: 24px;
-    padding: 0 8px;
-    border: 1px solid var(--rf-border-light);
-    border-radius: 8px;
-    background: var(--rf-bg-card);
-    font-size: .75rem;
-    font-weight: 700;
-    color: var(--rf-text-secondary);
-}
 
-.rf-hb-sub {
-    margin: 0;
-    font-size: .8rem;
-    color: var(--rf-text-muted);
-}
 
 .rf-hb-actions {
     display: flex;
@@ -22212,6 +22172,11 @@ button.rf-qs-spell {
     gap: 8px;
 }
 
+    .rf-hb-bulk-actions .rf-hb-link {
+        padding: 0 8px;
+        line-height: 32px;
+    }
+
 .rf-hb-bulk-count {
     font-size: .8rem;
     font-weight: 800;
@@ -22267,6 +22232,11 @@ button.rf-qs-spell {
     align-items: center;
     gap: 8px;
 }
+
+    .rf-hb-cat-left .rf-checkbox,
+    .rf-hb-row-left .rf-checkbox {
+        margin: 0 8px 0 0;
+    }
 
 .rf-hb-chev {
     color: var(--rf-text-muted);
@@ -22461,10 +22431,6 @@ a.rf-hb-name:hover {
     }
 
 @media (max-width: 720px) {
-    .rf-hb {
-        padding: 16px 0;
-    }
-
     .rf-hb-search {
         flex: 1 1 140px;
     }

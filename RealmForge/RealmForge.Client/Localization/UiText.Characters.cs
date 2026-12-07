@@ -560,6 +560,7 @@ namespace RealmForge.Client.Localization
 				IssueCodes.ExpertiseMissing => T(lang, $"Scegli ancora {A(1)} abilità per la Maestria di {A(0)}.", $"Choose {A(1)} more skills for the {A(0)} Expertise."),
 				IssueCodes.Languages => Is2014(ruleset) ? T(lang, "Linguaggi non validi o troppi.", "Invalid or too many languages.") : T(lang, "Lingue non valide o troppe.", "Invalid or too many languages."),
 				IssueCodes.Tools => T(lang, "Gli strumenti scelti non sono validi.", "The chosen tools are not valid."),
+				IssueCodes.ToolsRepeated => T(lang, "Lo stesso strumento è scelto sia per il background sia per la classe: scegline un altro.", "The same tool is picked for both the background and the class: choose another."),
 				IssueCodes.ToolsMissing => A(0) == "1" ? T(lang, "Scegli lo strumento della competenza.", "Choose the tool of the proficiency.") : T(lang, $"Scegli ancora {A(0)} strumenti.", $"Choose {A(0)} more tools."),
 				IssueCodes.LanguagesMissing => Is2014(ruleset) ? T(lang, $"Scegli ancora {A(0)} linguaggi.", $"Choose {A(0)} more languages.") : T(lang, $"Scegli ancora {A(0)} lingue.", $"Choose {A(0)} more languages."),
 				IssueCodes.Spells => T(lang, $"Incantesimi non validi ({A(0)}).", $"Invalid spells ({A(0)})."),

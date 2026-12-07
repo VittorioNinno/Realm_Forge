@@ -19,6 +19,12 @@
             {
                 var tool = item;
                 var selected = Chosen.Contains(tool.Id);
+                var known = selected ? null : KnownFrom(tool.Id);
+                if (known is not null)
+                {
+                    <span class="rf-wizard-pill known" title="@UiText.SkillAlreadyKnown(known, Lang)" data-test="@($"{DataTest}-known")"><Icon Name="check" /> @tool.Name <small>· @known</small></span>
+                    continue;
+                }
                 <button type="button" class="rf-wizard-pill @(selected ? "selected" : null)" disabled="@(!selected && Chosen.Count >= tools.Count)"
                         aria-pressed="@(selected ? "true" : "false")" @onclick="() => W.Toggle(Chosen, tool.Id, tools.Count)" data-test="@($"{DataTest}-option")">@tool.Name</button>
             }
@@ -30,4 +36,18 @@
     [Parameter, EditorRequired] public ContextTools? Tools { get; set; }
     [Parameter, EditorRequired] public List<Guid> Chosen { get; set; } = new();
     [Parameter] public string DataTest { get; set; } = "wizard-tool";
+
+    //	A tool already picked for the other proficiency (background or starting class) cannot be picked twice
+    private string? KnownFrom(Guid id)
+    {
+        if (!ReferenceEquals(Chosen, Build.BackgroundTools) && Build.BackgroundTools.Contains(id))
+        {
+            return W.Background?.Name;
+        }
+        if (W.StartingClassBuild is { } entry && !ReferenceEquals(Chosen, entry.Tools) && entry.Tools.Contains(id))
+        {
+            return W.StartingClass?.Name;
+        }
+        return null;
+    }
 }
