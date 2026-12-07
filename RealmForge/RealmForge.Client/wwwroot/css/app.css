@@ -23589,16 +23589,9 @@ button.rf-vtt-clock.on {
         height: 100% !important;
     }
 
-    /* The dice over their marks on the felt (dust where they land, the rings of a natural 20 or 1) */
-    .rf-dice3d-layer canvas:not(.rf-dice3d-marks) {
+    .rf-dice3d-layer canvas {
         position: relative;
         z-index: 1;
-    }
-
-    .rf-dice3d-layer canvas.rf-dice3d-marks {
-        position: absolute;
-        inset: 0;
-        z-index: 0;
     }
 
 

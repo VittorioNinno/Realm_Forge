@@ -535,7 +535,7 @@ window.rfDice3d = (() => {
         return layer;
     }
 
-    // ----- The throw: physics, faces, sounds, marks -----
+    // ----- The throw: physics, faces, sounds -----
 
     // Randomness of the motion only (where and how hard the dice fly): the faces shown are decided by the app
     const rand = () => {
@@ -650,7 +650,7 @@ window.rfDice3d = (() => {
         };
 
         // The sound of a hit follows how hard it was (the speed along the contact, not the speed of the die), with the
-        // voice of the material and a slightly different pitch each time; a hard landing marks the felt
+        // voice of the material and a slightly different pitch each time
         b.eventCollide = function (event) {
             // The listener is on the die (target); body is what it hit: another die, or the felt and the walls (no mass)
             const self = event.target, other = event.body;
@@ -659,12 +659,6 @@ window.rfDice3d = (() => {
             try { impact = Math.abs(event.contact.getImpactVelocityAlongNormal()); } catch { impact = self.velocity.length(); }
             const now = Date.now();
             const table = !(other.mass > 0);
-            let felt = false;
-            try { felt = table && Math.abs(event.contact.ni.z) > 0.7; } catch { }
-            if (felt && impact > 900) {
-                const die = (this.diceList || []).find(d => d && d.body === self);
-                if (die) mark(this, die, impact);
-            }
             if (!this.sounds || this.volume <= 0 || impact < 140) return;
             if (this.lastSoundStep === self.world.stepnumber || this.lastSound > now) return;
             const set = table
@@ -750,76 +744,6 @@ window.rfDice3d = (() => {
             rim.castShadow = false;
             b.scene.add(rim);
         } catch { }
-    }
-
-    // ----- Marks on the felt: a puff of dust where a die lands hard, and the ring of a natural 20 or 1 -----
-
-    let marks = null, markList = [], markRun = false;
-
-    function markLayer() {
-        if (marks && layer && layer.contains(marks)) return marks;
-        marks = document.createElement('canvas');
-        marks.className = 'rf-dice3d-marks';
-        layer.insertBefore(marks, layer.firstChild);
-        return marks;
-    }
-
-    function mark(b, die, impact) {
-        if (!layer) return;
-        const { P, px } = space(b, die);
-        const o = P(0, 0, 0);
-        markList.push({ x: o.x, y: o.y, r: px * (0.9 + Math.min(1.2, impact / 4000)), born: performance.now(), life: 650, kind: 'dust' });
-        drawMarks();
-    }
-
-    function ring(b, die, high) {
-        if (!layer) return;
-        const { P, px } = space(b, die);
-        const o = P(0, 0, 0);
-        const now = performance.now();
-        for (let i = 0; i < 3; i++) markList.push({ x: o.x, y: o.y, r: px * 3.2, born: now + i * 220, life: 1300, kind: high ? 'high' : 'low' });
-        drawMarks();
-    }
-
-    function drawMarks() {
-        if (markRun) return;
-        markRun = true;
-        const c = markLayer(), g = c.getContext('2d');
-        const frame = () => {
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
-            if (c.width !== Math.round(innerWidth * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); }
-            g.setTransform(dpr, 0, 0, dpr, 0, 0);
-            g.clearRect(0, 0, innerWidth, innerHeight);
-            const now = performance.now();
-            markList = markList.filter(m => now - m.born < m.life);
-            for (const m of markList) {
-                const t = Math.max(0, (now - m.born) / m.life);
-                if (now < m.born) continue;
-                if (m.kind === 'dust') {
-                    const r = m.r * (0.6 + ease(t) * 0.9);
-                    const grad = g.createRadialGradient(m.x, m.y, r * 0.2, m.x, m.y, r);
-                    grad.addColorStop(0, `rgba(0,0,0,${(0.22 * (1 - t)).toFixed(3)})`);
-                    grad.addColorStop(0.7, `rgba(255,236,200,${(0.12 * (1 - t)).toFixed(3)})`);
-                    grad.addColorStop(1, 'rgba(255,236,200,0)');
-                    g.fillStyle = grad;
-                    g.beginPath(); g.ellipse(m.x, m.y, r, r * 0.55, 0, 0, Math.PI * 2); g.fill();
-                } else {
-                    const color = m.kind === 'high' ? [255, 196, 64] : [220, 38, 38];
-                    const r = m.r * (0.3 + ease(t) * 1.1);
-                    g.save();
-                    g.globalCompositeOperation = 'lighter';
-                    g.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},${(0.75 * (1 - t)).toFixed(3)})`;
-                    g.lineWidth = 4 * (1 - t) + 1;
-                    g.shadowColor = `rgb(${color[0]},${color[1]},${color[2]})`;
-                    g.shadowBlur = 18;
-                    g.beginPath(); g.ellipse(m.x, m.y, r, r * 0.55, 0, 0, Math.PI * 2); g.stroke();
-                    g.restore();
-                }
-            }
-            if (markList.length > 0) requestAnimationFrame(frame);
-            else { g.clearRect(0, 0, innerWidth, innerHeight); markRun = false; }
-        };
-        requestAnimationFrame(frame);
     }
 
     async function ensureBox(sound) {
@@ -2696,13 +2620,8 @@ window.rfDice3d = (() => {
         await Promise.race([rolled, new Promise(r => setTimeout(r, 10000))]);
         // A natural 20 or 1 of a d20 that counts (not the one set aside by advantage or disadvantage)
         const natural = d20s(b, thrown).filter(x => !x.face.dropped && (x.face.value === 20 || x.face.value === 1));
-        // Every die: rings on the felt around a natural 20 (gold) or 1 (red)
-        for (const x of natural) if (x.die) ring(b, x.die, x.face.value === 20);
+        // Only a special die has an effect of its own; the classic dice show the result like any other throw
         const crits = special ? natural : [];
-        if (!special && natural.length > 0) {
-            hideLater(2200);
-            return true;
-        }
         if (crits.length > 0) {
             const shown = crits.find(x => x.face.value === 20) || crits[0];
             hideLater(3300);
