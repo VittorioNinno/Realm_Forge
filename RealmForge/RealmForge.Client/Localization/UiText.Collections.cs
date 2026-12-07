@@ -11,7 +11,7 @@ namespace RealmForge.Client.Localization
 			"Gather several entries under one link: whoever opens it can add them all to their collection or switch them on as a block in a campaign.");
 		public static string CollectionsEmpty(LanguageCode lang) => T(lang, "Nessuna raccolta ancora.", "No collections yet.");
 		public static string CollectionNewFromSelection(int count, LanguageCode lang) => T(lang, $"Nuova raccolta con la selezione ({count})", $"New collection from the selection ({count})");
-		public static string CollectionSelectFirst(LanguageCode lang) => T(lang, "Seleziona i contenuti da riunire, poi crea la raccolta.", "Select the entries to gather, then create the collection.");
+		public static string CollectionSelectFirst(LanguageCode lang) => T(lang, "Premi «Seleziona» in alto, scegli i contenuti da riunire e crea qui la raccolta.", "Press \"Select\" above, pick the entries to gather and create the collection here.");
 		public static string CollectionName(LanguageCode lang) => T(lang, "Nome della raccolta", "Collection name");
 		public static string CollectionDescription(LanguageCode lang) => T(lang, "Descrizione", "Description");
 		public static string CollectionEntries(int count, LanguageCode lang) => T(lang, $"{count} {(count == 1 ? "contenuto" : "contenuti")}", $"{count} {(count == 1 ? "entry" : "entries")}");
