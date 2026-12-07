@@ -141,7 +141,17 @@
         <div class="rf-wizard-meta">
             <div><strong>@UiText.SheetSpeed(Lang)</strong>@UiText.FormatSpeed(subspecies?.Speed ?? species!.Speed, Lang)</div>
             <div><strong>@UiText.LabelSize(Lang)</strong>@UiText.FormatSizeSingle(Build.Size, Lang)</div>
+            <div data-test="wizard-species-type"><strong>@UiText.LabelCreatureType(Lang)</strong>@UiText.FormatCreatureType(detail.CreatureType, Lang)</div>
         </div>
+        @* What the species is, and its lineage, before the traits *@
+        @if (!string.IsNullOrWhiteSpace(detail.Description))
+        {
+            <FeatureBlock @key="detail.Id" Title="@UiText.LabelSpeciesDescription(detail.Name, Lang)" Text="@detail.Description" Ruleset="Ruleset" Open="true" />
+        }
+        @if (detail.Subspecies.FirstOrDefault(s => s.Id == subspecies?.Id) is { Description: { Length: > 0 } lineageText } lineage && !string.IsNullOrWhiteSpace(lineageText))
+        {
+            <FeatureBlock @key="lineage.Id" Title="@UiText.LabelSpeciesDescription(lineage.Name, Lang)" Text="@lineageText" Ruleset="Ruleset" />
+        }
         <div class="rf-wizard-block-title">@UiText.LabelSpeciesTraits(Ruleset, Lang)</div>
         @foreach (var trait in detail.BaseTraits.Concat(detail.Subspecies.FirstOrDefault(s => s.Id == subspecies?.Id)?.Traits ?? new List<TraitResponseDto>()))
         {
