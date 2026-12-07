@@ -176,7 +176,7 @@
                         @if (SpeciesTraits.FirstOrDefault(t => t.Name == openTrait) is { } shown)
                         {
                             @* Keyed by the trait: a new box for each trait, so that nothing of the previous text (its linked terms) stays *@
-                            <div @key="shown.Name" class="rf-chip-detail rf-markdown-container">@((MarkupString)MarkdownText.ToHtml(shown.Description, Glossary.Linker(Lang, Ruleset)?.WithRedirects(context?.Replacements)))</div>
+                            <div @key="shown.Name" class="rf-chip-detail rf-markdown-container rf-md-inset">@((MarkupString)MarkdownText.ToHtml(shown.Description, Glossary.Linker(Lang, Ruleset)?.WithRedirects(context?.Replacements)))</div>
                         }
                     </div>
                 }
