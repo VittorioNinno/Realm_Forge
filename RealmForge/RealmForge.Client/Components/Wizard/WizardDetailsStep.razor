@@ -38,6 +38,21 @@
 @DetailField(UiText.LabelAppearance(Lang), sheet.Appearance, v => sheet.Appearance = v, null, "appearance", StoryField.Appearance)
 @DetailField(UiText.LabelBackstory(Lang), sheet.Backstory, v => sheet.Backstory = v, null, "backstory", StoryField.Backstory)
 
+@if (W.Mode == WizardMode.Create)
+{
+    <div class="rf-wizard-row" data-test="wizard-trinket-row">
+        <div class="rf-wizard-label">@UiText.LabelTrinket(Lang)</div>
+        <div class="rf-wizard-field">
+            <input type="text" class="rf-wizard-input" maxlength="200" value="@sheet.Trinket"
+                   @onchange="e => { sheet.Trinket = e.Value?.ToString(); W.Update(); }" data-test="wizard-trinket" />
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                <button type="button" class="rf-stat-card-btn" style="width: auto; padding: 8px 16px;" @onclick="RollTrinket" data-test="wizard-roll-trinket"><Icon Name="dice-5" /> @UiText.BtnRollTable(Lang)</button>
+                <span class="small" style="color: var(--rf-text-muted);">@UiText.HintTrinket(Lang)</span>
+            </div>
+        </div>
+    </div>
+}
+
 @code {
     private List<ForgeSelector<Alignment>.Option> AlignmentOptions =>
         Enum.GetValues<Alignment>().Select(a => new ForgeSelector<Alignment>.Option(a, UiText.AlignmentName(a, Lang))).ToList();
@@ -54,6 +69,12 @@
     private void Suggest(StoryField field, Action<string?> set)
     {
         set(CharacterStoryGenerator.Suggest(field, Seed));
+        W.Update();
+    }
+
+    private void RollTrinket()
+    {
+        W.Input.Sheet.Trinket = Trinkets.Roll(Lang);
         W.Update();
     }
 

@@ -35,6 +35,12 @@ namespace RealmForge.Client.Pages
 	{
 		[Parameter] public Guid Id { get; set; }
 
+		//	Opened from a campaign (?back=campaigns/…): the way back and the editing go back there
+		[SupplyParameterFromQuery(Name = "back")]
+		public string? BackQuery { get; set; }
+
+		private string? Back => ReturnPath.Safe(BackQuery);
+
 		[Inject] private CharacterDataService Characters { get; set; } = default!;
 		[Inject] private LanguageStateService LanguageState { get; set; } = default!;
 		[Inject] private GlossaryService Glossary { get; set; } = default!;
@@ -613,14 +619,17 @@ namespace RealmForge.Client.Pages
 			deleteOpen = false;
 		}
 
-		private async Task DownloadPdfAsync()
+		private Task DownloadPdfAsync() => DownloadPdfAsync(false);
+
+		//	Rested: hit points, slots, hit dice and resources full (a sheet for the table, its uses ticked by hand)
+		private async Task DownloadPdfAsync(bool rested)
 		{
 			if (character is null || computed is null || context is null)
 			{
 				return;
 			}
 
-			var data = CharacterPdfBuilder.Build(character, computed, context, conditions, classDetails, Lang);
+			var data = CharacterPdfBuilder.Build(character, computed, context, conditions, classDetails, Lang, backgroundDetail, rested);
 			var bytes = Shared.Pdf.CharacterPdf.Create(data);
 			var file = string.Concat(character.Name.Select(ch => char.IsLetterOrDigit(ch) ? ch : '_')).Trim('_');
 			await JS.InvokeVoidAsync("rfDownloadFile", $"{(file.Length == 0 ? "character" : file)}.pdf", "application/pdf", Convert.ToBase64String(bytes));

@@ -4,12 +4,28 @@
     var target = Math.Min(Max, available.Count(s => !Excluded(s.Id)));
     var counted = Chosen.Count(id => !Excluded(id));
     var shown = available.Where(s => string.IsNullOrWhiteSpace(Search) || s.Name.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+    //	Chosen before but no longer on offer (the level went down, the subclass or the list changed): still counted and
+    //	refused by the rules, so they are shown to be taken away
+    var orphans = Chosen.Where(id => !Excluded(id) && available.All(s => s.Id != id)).ToList();
 }
-@if (Max > 0 && available.Count > 0)
+@if ((Max > 0 && available.Count > 0) || orphans.Count > 0)
 {
     <div data-test="spell-picker">
     <div class="rf-wizard-block-title">@Title</div>
-    <div class="rf-wizard-counter @(counted >= target ? "done" : null)" data-test="@($"{DataTest}-count")">@UiText.SpellsSelected(counted, target, Lang)</div>
+    <div class="rf-wizard-counter @(counted >= target && orphans.Count == 0 ? "done" : null)" data-test="@($"{DataTest}-count")">@UiText.SpellsSelected(counted, target, Lang)</div>
+    @if (orphans.Count > 0)
+    {
+        <div class="rf-spell-orphans" role="alert" data-test="@($"{DataTest}-orphans")">
+            <span class="rf-spell-orphans-text"><Icon Name="warning" /> @UiText.SpellsNoLongerAvailable(Lang)</span>
+            @foreach (var id in orphans)
+            {
+                var orphan = id;
+                <button type="button" class="rf-chip-btn" @onclick="() => W.Toggle(Chosen, orphan, 0)" data-test="@($"{DataTest}-orphan")">
+                    @(Context.Spells.FirstOrDefault(s => s.Id == orphan)?.Name ?? "?") <Icon Name="close" />
+                </button>
+            }
+        </div>
+    }
     @foreach (var group in shown.GroupBy(s => s.Level).OrderBy(g => g.Key))
     {
         @if (MaxLevel > MinLevel)

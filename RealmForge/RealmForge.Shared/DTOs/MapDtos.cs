@@ -77,7 +77,10 @@ namespace RealmForge.Shared.DTOs
 
 		//	Stairs or a portal: where it leads (to the masters: the token, its map and its name)
 		Guid? LinkTo = null,
-		string? LinkLabel = null);
+		string? LinkLabel = null,
+
+		//	When its sheet or statblock last changed (Unix milliseconds): a table that sees it change reads the sheet again
+		long? SheetStamp = null);
 
 	//	The stairs and portals of the campaign, for the masters to link them
 	public record MapLinkDto(Guid TokenId, Guid MapId, string MapName, string Label, PropType Type);

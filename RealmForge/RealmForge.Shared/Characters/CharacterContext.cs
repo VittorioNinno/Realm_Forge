@@ -35,7 +35,15 @@ public sealed record ContextClass(
 	string? ProgressionTable,
 	List<ContextSubclass> Subclasses,
 	ContextLoadout Equipment,
-	List<RuleEffect>? Effects = null);
+	List<RuleEffect>? Effects = null,
+	ContextTools? Tools = null,
+	List<ContextOption>? Invocations = null);
+
+///	<summary>
+///	An option of a class feature the player picks by name, such as an Eldritch Invocation: a key from the English name,
+///	the name and text in the reader's language, the class level it needs and whether it may be taken more than once.
+///	</summary>
+public sealed record ContextOption(string Key, string Name, int Level, bool Repeatable, string Text);
 
 public sealed record ContextSubclass(Guid Id, string Name, string? Key, CasterProgression CasterProgression, AbilityScore? SpellcastingAbility, List<RuleEffect>? Effects = null);
 
@@ -51,7 +59,15 @@ public sealed record ContextBackground(
 	List<Skill> Skills,
 	Guid? OriginFeatId,
 	int LanguageChoices,
-	ContextLoadout Equipment);
+	ContextLoadout Equipment,
+	ContextTools? Tools = null);
+
+///	<summary>
+///	Tool proficiencies of a background or class: the fixed ones (in the reader's language) and how many tools of which
+///	kinds the player picks ("One kind of Gaming Set of your choice": 1 of <see cref="ToolCategory.GamingSet"/>), with
+///	the wording of that choice shown until the tools are picked.
+///	</summary>
+public sealed record ContextTools(List<string> Fixed, int Count, List<ToolCategory> Categories, string? Choice = null);
 
 ///	<summary>
 ///	A feat with its prerequisites and the abilities its "Ability Score Increase" lets you raise (read from the
@@ -123,7 +139,12 @@ public enum LoadoutPickKind
 {
 	SimpleWeapon = 1,
 	MartialWeapon = 2,
-	MusicalInstrument = 3
+	MusicalInstrument = 3,
+	GamingSet = 4,
+	ArtisansTools = 5,
+
+	//	The tool chosen as a proficiency of the same background or class ("Gaming Set (the one chosen above)")
+	ChosenTool = 6
 }
 
 public sealed record LoadoutPick(LoadoutPickKind Kind, bool MeleeOnly, int Count);

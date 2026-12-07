@@ -152,6 +152,13 @@ public sealed class ComputedCharacter
 	public Dictionary<Skill, int> SkillBonusExtra { get; } = new();
 	public HashSet<string> ExtraTools { get; } = new(StringComparer.OrdinalIgnoreCase);
 
+	//	Tool proficiencies of the background and the starting class (fixed ones and the tools picked), by name, and the
+	//	compendium ids of the tools picked
+	public List<string> Tools { get; } = new();
+	public List<Guid> ChosenTools { get; } = new();
+	//	Eldritch Invocations known, in the reader's language
+	public List<ContextOption> Invocations { get; } = new();
+
 	//	Base scores, origin and level increases of the added abilities while the calculator runs (by key)
 	internal Dictionary<string, int> ExtraRunning { get; } = new(StringComparer.OrdinalIgnoreCase);
 	internal Dictionary<string, int> ExtraLevelBonus { get; } = new(StringComparer.OrdinalIgnoreCase);

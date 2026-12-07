@@ -83,11 +83,22 @@ namespace RealmForge.Api.Characters
 
 			string? Key(Guid id, bool isBase) => isBase ? BaseContentKeys.Of(id) : null;
 
+			//	Eldritch Invocations: the options listed in the text of the warlock's feature
+			var invocationIds = new[] { RulesetVersion.Dnd5e_2014, RulesetVersion.Dnd5e_2024 }
+				.Select(r => DeterministicGuid.ForSrd(r, "class-feature", "warlock/eldritch-invocations")).ToList();
+			var invocations = (await _context.ClassFeatures.AsNoTracking().Include(f => f.Translations)
+					.Where(f => invocationIds.Contains(f.Id) && f.CharacterClassId != null)
+					.ToListAsync())
+				.GroupBy(f => f.CharacterClassId!.Value)
+				.ToDictionary(g => g.Key, g => CharacterTextRules.FeatureOptions(
+					g.First().Translations.Localize(LanguageCode.En)?.Description, g.First().Translations.Localize(lang)?.Description));
+
 			var contextClasses = classes.Select(c =>
 			{
 				var en = c.Translations.Localize(LanguageCode.En);
 				var local = c.Translations.Localize(lang);
 				var key = c.IsOfficialSRD ? BaseClassKeys.Of(c.Id, ruleset) : null;
+				var tools = CharacterTextRules.Tools(en?.ToolProficiencies, local?.ToolProficiencies);
 				return new ContextClass(
 					c.Id, local?.Name ?? string.Empty, key, c.HitDie, c.PrimaryAbilities, c.SavingThrows, c.SkillChoiceCount, c.SkillOptions,
 					c.CasterProgression, c.SpellcastingAbility, BaseClassKeys.SpellList(key), c.SubclassLevel, en?.ProgressionTable,
@@ -95,8 +106,10 @@ namespace RealmForge.Api.Characters
 						.Select(s => new ContextSubclass(s.Id, s.Translations.Localize(lang)?.Name ?? string.Empty, Key(s.Id, s.IsOfficialSRD), s.CasterProgression, s.SpellcastingAbility, FeatureEffects(s.Id)))
 						.OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
 						.ToList(),
-					CharacterTextRules.Loadout(en?.StartingEquipment, local?.StartingEquipment, false, null, lang, matcher.Find),
-					FeatureEffects(c.Id));
+					CharacterTextRules.LinkTools(CharacterTextRules.Loadout(en?.StartingEquipment, local?.StartingEquipment, false, null, lang, matcher.Find), tools),
+					FeatureEffects(c.Id),
+					tools,
+					invocations.GetValueOrDefault(c.Id) is { Count: > 0 } options ? options : null);
 			}).OrderBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
 			var contextSpecies = species.Select(s => new ContextSpecies(
@@ -112,10 +125,12 @@ namespace RealmForge.Api.Characters
 			{
 				var en = b.Translations.Localize(LanguageCode.En);
 				var local = b.Translations.Localize(lang);
+				var tools = CharacterTextRules.Tools(en?.ToolProficiencies, local?.ToolProficiencies);
 				return new ContextBackground(
 					b.Id, local?.Name ?? string.Empty, Key(b.Id, b.IsOfficialSRD), b.AbilityOptions, b.SkillProficiencies, b.OriginFeatId,
 					CharacterTextRules.LanguageChoices(en?.Languages),
-					CharacterTextRules.Loadout(en?.Equipment, local?.Equipment, true, b.EquipmentGoldAlternative, lang, matcher.Find));
+					CharacterTextRules.LinkTools(CharacterTextRules.Loadout(en?.Equipment, local?.Equipment, true, b.EquipmentGoldAlternative, lang, matcher.Find), tools),
+					tools);
 			}).OrderBy(b => b.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
 
 			var contextFeats = feats.Select(f =>

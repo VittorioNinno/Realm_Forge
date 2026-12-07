@@ -35,6 +35,9 @@ public sealed class CharacterBuild
 
 	public List<string> Languages { get; set; } = new();
 
+	//	Tools picked for the background's tool proficiency ("One kind of Gaming Set of your choice"), compendium ids
+	public List<Guid> BackgroundTools { get; set; } = new();
+
 	//	First entry: the starting class. Levels[0] is character level 1
 	public List<CharacterClassBuild> Classes { get; set; } = new();
 	public List<CharacterLevelBuild> Levels { get; set; } = new();
@@ -90,6 +93,11 @@ public sealed class CharacterClassBuild
 	public string? SubclassOption { get; set; }
 
 	public List<Guid> WeaponMasteries { get; set; } = new();
+
+	//	Starting class: tools picked for its tool proficiency ("Three Musical Instruments of your choice")
+	public List<Guid> Tools { get; set; } = new();
+	//	Warlock: the Eldritch Invocations known (keys of ContextClass.Invocations; a repeatable one may appear twice)
+	public List<string> Invocations { get; set; } = new();
 }
 
 ///	<summary>
@@ -218,6 +226,9 @@ public sealed class CharacterSheetState
 	public string? Flaws { get; set; }
 	public string? Appearance { get; set; }
 	public string? Backstory { get; set; }
+
+	//	The trinket chosen or rolled on creation (it is also in the inventory)
+	public string? Trinket { get; set; }
 	public string? Allies { get; set; }
 	public string? Notes { get; set; }
 

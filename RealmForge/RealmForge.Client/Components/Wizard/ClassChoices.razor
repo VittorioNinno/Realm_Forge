@@ -15,9 +15,10 @@
     var subSkills = CharacterTraits.SubclassSkills(Ruleset, cls, subKey, Info.Level);
     var lands = SubclassSpells.Options(Ruleset, subKey);
     var subCantrips = CharacterTraits.SubclassCantrips(Ruleset, subKey);
+    var invocations = cls.Invocations is { Count: > 0 } ? CharacterMath.TableValue(cls.ProgressionTable, Info.Level, h => h.Contains("invocation") || h.Contains("suppliche")) : 0;
 }
 
-@if (multiSkills > 0 || expertise > 0 || hasStyle || orders.Count > 0 || masteries > 0 || subSkills is not null || lands.Count > 0 || subCantrips is not null)
+@if (multiSkills > 0 || expertise > 0 || hasStyle || orders.Count > 0 || masteries > 0 || subSkills is not null || lands.Count > 0 || subCantrips is not null || invocations > 0)
 {
     <div class="rf-wizard-panel mt-3" data-test="wizard-class-choices">
         <div class="rf-wizard-block-title">@UiText.LabelClassChoices(cls.Name, Info.Level, Lang)</div>
@@ -85,6 +86,11 @@
                                    DataTest="wizard-order" />
                 </div>
             </div>
+        }
+
+        @if (invocations > 0)
+        {
+            <InvocationPicker W="W" Options="cls.Invocations!" Chosen="entry.Invocations" Max="invocations" ClassLevel="Info.Level" />
         }
 
         @if (masteries > 0)

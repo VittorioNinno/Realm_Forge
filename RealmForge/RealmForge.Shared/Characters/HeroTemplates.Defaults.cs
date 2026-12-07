@@ -13,7 +13,7 @@ public static partial class HeroTemplates
 		// ===== 2014 =====
 		new("hero-2014-fighter", RulesetVersion.Dnd5e_2014, 1, """
 			{"speciesId":"species:human","subspeciesId":"subspecies:standard-human","backgroundId":"background:soldier",
-			 "build":{"alignment":"LawfulGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[15,13,14,8,12,10],
+			 "build":{"backgroundTools":["item:Dice Set"],"alignment":"LawfulGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[15,13,14,8,12,10],
 			  "languages":["dwarvish"],
 			  "classes":[{"classId":"class:fighter","skills":["Perception","Survival"],"fightingStyle":"defense"}],
 			  "levels":[{"classId":"class:fighter"}],
@@ -78,7 +78,7 @@ public static partial class HeroTemplates
 
 		new("hero-2014-rogue", RulesetVersion.Dnd5e_2014, 3, """
 			{"speciesId":"species:halfling","subspeciesId":"subspecies:lightfoot","backgroundId":"background:criminal",
-			 "build":{"alignment":"ChaoticGood","size":"Small","abilityMethod":"StandardArray","baseScores":[8,15,13,12,10,14],
+			 "build":{"backgroundTools":["item:Playing Card Set"],"alignment":"ChaoticGood","size":"Small","abilityMethod":"StandardArray","baseScores":[8,15,13,12,10,14],
 			  "classes":[{"classId":"class:rogue","skills":["Acrobatics","Perception","SleightOfHand","Investigation"],"expertise":["Stealth","Perception"]}],
 			  "levels":[{"classId":"class:rogue"}],
 			  "classEquipment":["a","a","a",""]}}
@@ -143,7 +143,7 @@ public static partial class HeroTemplates
 
 		new("hero-2014-ranger", RulesetVersion.Dnd5e_2014, 5, """
 			{"speciesId":"species:elf","subspeciesId":"subspecies:wood-elf","backgroundId":"background:outlander",
-			 "build":{"alignment":"ChaoticGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[12,15,13,8,14,10],
+			 "build":{"backgroundTools":["item:Flute"],"alignment":"ChaoticGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[12,15,13,8,14,10],
 			  "languages":["sylvan","goblin"],
 			  "classes":[{"classId":"class:ranger","skills":["Stealth","Nature","AnimalHandling"]}],
 			  "levels":[{"classId":"class:ranger"}],
@@ -174,11 +174,11 @@ public static partial class HeroTemplates
 
 		new("hero-2014-bard", RulesetVersion.Dnd5e_2014, 6, """
 			{"speciesId":"species:half-elf","backgroundId":"background:entertainer",
-			 "build":{"alignment":"ChaoticGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[8,14,13,12,10,15],
+			 "build":{"backgroundTools":["item:Drum"],"alignment":"ChaoticGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[8,14,13,12,10,15],
 			  "bonusChoices":["Dexterity","Constitution"],
 			  "speciesSkills":["Persuasion","Insight"],
 			  "languages":["halfling"],
-			  "classes":[{"classId":"class:bard","skills":["Deception","History","Investigation"],
+			  "classes":[{"classId":"class:bard","tools":["item:Lute","item:Lyre","item:Flute"],"skills":["Deception","History","Investigation"],
 			    "cantrips":["spell:vicious-mockery","spell:minor-illusion"],
 			    "spells":["spell:healing-word","spell:dissonant-whispers","spell:thunderwave","spell:charm-person"]}],
 			  "levels":[{"classId":"class:bard"}],
@@ -211,7 +211,7 @@ public static partial class HeroTemplates
 		// ===== 2024 =====
 		new("hero-2024-fighter", RulesetVersion.Dnd5e_2024, 1, """
 			{"speciesId":"species:human","backgroundId":"background:soldier",
-			 "build":{"alignment":"LawfulNeutral","size":"Medium","abilityMethod":"StandardArray","baseScores":[15,13,14,8,12,10],
+			 "build":{"backgroundTools":["item:Dice"],"alignment":"LawfulNeutral","size":"Medium","abilityMethod":"StandardArray","baseScores":[15,13,14,8,12,10],
 			  "bonusMode":"TwoAndOne","bonusChoices":["Strength","Constitution"],
 			  "speciesSkills":["Insight"],"speciesFeatId":"feat:tough",
 			  "languages":["dwarvish","orc"],
@@ -386,11 +386,11 @@ public static partial class HeroTemplates
 
 		new("hero-2024-bard", RulesetVersion.Dnd5e_2024, 6, """
 			{"speciesId":"species:tiefling","subspeciesId":"subspecies:infernal","backgroundId":"background:entertainer",
-			 "build":{"alignment":"ChaoticGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[8,14,13,12,10,15],
+			 "build":{"backgroundTools":["item:Lute"],"alignment":"ChaoticGood","size":"Medium","abilityMethod":"StandardArray","baseScores":[8,14,13,12,10,15],
 			  "bonusMode":"TwoAndOne","bonusChoices":["Charisma","Dexterity"],
 			  "speciesSpellAbility":"Charisma",
 			  "languages":["elvish","halfling"],
-			  "classes":[{"classId":"class:bard","skills":["Persuasion","Deception","Insight"],
+			  "classes":[{"classId":"class:bard","tools":["item:Flute","item:Lyre","item:Drum"],"skills":["Persuasion","Deception","Insight"],
 			    "cantrips":["spell:vicious-mockery","spell:minor-illusion"],
 			    "spells":["spell:healing-word","spell:dissonant-whispers","spell:faerie-fire","spell:charm-person"]}],
 			  "levels":[{"classId":"class:bard"}],

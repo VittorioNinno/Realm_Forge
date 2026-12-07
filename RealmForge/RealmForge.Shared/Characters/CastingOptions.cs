@@ -91,7 +91,8 @@ public sealed record CastingOptions(
 		var evoker = wizard?.Subclass?.Key is "school-of-evocation" or "evoker" ? wizard.Level : 0;
 		var intelligence = Math.Max(0, c.Modifier(AbilityScore.Intelligence));
 		var charisma = c.Modifier(AbilityScore.Charisma);
-		var agonizing = c.ClassLevel("warlock") > 0 && (notes.Contains("agonizing") || notes.Contains("agonizzante")) ? Math.Max(0, charisma) : 0;
+		var agonizing = c.ClassLevel("warlock") > 0 && (c.Invocations.Any(i => i.Key == "agonizing-blast") || notes.Contains("agonizing") || notes.Contains("agonizzante"))
+			? Math.Max(0, charisma) : 0;
 		return new CastingOptions(
 			metamagic.Count > 0 ? "sorcerer-points" : null,
 			metamagic,

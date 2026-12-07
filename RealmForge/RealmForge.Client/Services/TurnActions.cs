@@ -36,6 +36,36 @@ namespace RealmForge.Client.Services
 			return attacks;
 		}
 
+		//	Unarmed Strike: Strength (Monk: the better of Strength and Dexterity with the Martial Arts die), always proficient
+		public static (int Bonus, string Damage) UnarmedStrike(ComputedCharacter c)
+		{
+			var str = c.Modifier(AbilityScore.Strength);
+			var monk = c.ClassLevel("monk");
+			if (monk > 0)
+			{
+				var mod = Math.Max(str, c.Modifier(AbilityScore.Dexterity));
+				var die = c.Ruleset == RulesetVersion.Dnd5e_2024
+					? (monk >= 17 ? 12 : monk >= 11 ? 10 : monk >= 5 ? 8 : 6)
+					: (monk >= 17 ? 10 : monk >= 11 ? 8 : monk >= 5 ? 6 : 4);
+				return (mod + c.ProficiencyBonus, $"1d{die}{(mod == 0 ? string.Empty : RealmForge.Shared.Rules.CharacterMath.FormatModifier(mod))}");
+			}
+			return (str + c.ProficiencyBonus, $"{Math.Max(0, 1 + str)}");
+		}
+
+		//	Two light weapons in hand: one more attack as a bonus action, without the positive ability modifier to damage
+		public static List<AttackInfo> OffHandAttacks(ComputedCharacter c)
+		{
+			var light = c.Attacks.Where(a => a.InHand && a.Item.WeaponProperties.Contains(WeaponProperty.Light) && a.Item.WeaponRange != WeaponRange.Ranged).ToList();
+			return light.Count >= 2 ? light : new List<AttackInfo>();
+		}
+
+		public static string OffHandDamage(AttackInfo attack)
+		{
+			var dice = attack.Item.DamageDice ?? attack.Damage;
+			var mod = attack.Damage.Length > dice.Length ? attack.Damage[dice.Length..] : string.Empty;
+			return mod.StartsWith('−') || mod.StartsWith('-') ? dice + mod : dice;
+		}
+
 		public static List<TurnFeature> Features(ComputedCharacter c, LanguageCode lang)
 		{
 			var it = lang == LanguageCode.It;

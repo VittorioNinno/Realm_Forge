@@ -535,7 +535,7 @@ window.rfDice3d = (() => {
         return layer;
     }
 
-    // ----- The throw: physics, faces, sounds, marks -----
+    // ----- The throw: physics, faces, sounds -----
 
     // Randomness of the motion only (where and how hard the dice fly): the faces shown are decided by the app
     const rand = () => {
@@ -650,7 +650,7 @@ window.rfDice3d = (() => {
         };
 
         // The sound of a hit follows how hard it was (the speed along the contact, not the speed of the die), with the
-        // voice of the material and a slightly different pitch each time; a hard landing marks the felt
+        // voice of the material and a slightly different pitch each time
         b.eventCollide = function (event) {
             // The listener is on the die (target); body is what it hit: another die, or the felt and the walls (no mass)
             const self = event.target, other = event.body;
@@ -659,12 +659,6 @@ window.rfDice3d = (() => {
             try { impact = Math.abs(event.contact.getImpactVelocityAlongNormal()); } catch { impact = self.velocity.length(); }
             const now = Date.now();
             const table = !(other.mass > 0);
-            let felt = false;
-            try { felt = table && Math.abs(event.contact.ni.z) > 0.7; } catch { }
-            if (felt && impact > 900) {
-                const die = (this.diceList || []).find(d => d && d.body === self);
-                if (die) mark(this, die, impact);
-            }
             if (!this.sounds || this.volume <= 0 || impact < 140) return;
             if (this.lastSoundStep === self.world.stepnumber || this.lastSound > now) return;
             const set = table
@@ -733,12 +727,15 @@ window.rfDice3d = (() => {
         try {
             const light = b.light;
             if (!light) return;
-            light.shadow.mapSize.width = 2048;
-            light.shadow.mapSize.height = 2048;
+            // Lighter on a slow device or with reduced effects: smaller shadows, no second light
+            const lite = document.documentElement.classList.contains('rf-fx-reduced') || document.documentElement.classList.contains('rf-fx-off');
+            light.shadow.mapSize.width = lite ? 1024 : 2048;
+            light.shadow.mapSize.height = lite ? 1024 : 2048;
             light.shadow.bias = -0.0004;
             if (light.shadow.map) { light.shadow.map.dispose(); light.shadow.map = null; }
             const t = Math.max(b.display.containerWidth, b.display.containerHeight);
-            if (rim) b.scene.remove(rim);
+            if (rim) { b.scene.remove(rim); rim = null; }
+            if (lite) return;
             rim = new light.constructor(0xfff4e0, (b.light_intensity || 1) * 0.35);
             rim.position.set(t / 2, -t / 2, t * 2.5);
             rim.target.position.set(0, 0, 0);
@@ -747,76 +744,6 @@ window.rfDice3d = (() => {
             rim.castShadow = false;
             b.scene.add(rim);
         } catch { }
-    }
-
-    // ----- Marks on the felt: a puff of dust where a die lands hard, and the ring of a natural 20 or 1 -----
-
-    let marks = null, markList = [], markRun = false;
-
-    function markLayer() {
-        if (marks && layer && layer.contains(marks)) return marks;
-        marks = document.createElement('canvas');
-        marks.className = 'rf-dice3d-marks';
-        layer.insertBefore(marks, layer.firstChild);
-        return marks;
-    }
-
-    function mark(b, die, impact) {
-        if (!layer) return;
-        const { P, px } = space(b, die);
-        const o = P(0, 0, 0);
-        markList.push({ x: o.x, y: o.y, r: px * (0.9 + Math.min(1.2, impact / 4000)), born: performance.now(), life: 650, kind: 'dust' });
-        drawMarks();
-    }
-
-    function ring(b, die, high) {
-        if (!layer) return;
-        const { P, px } = space(b, die);
-        const o = P(0, 0, 0);
-        const now = performance.now();
-        for (let i = 0; i < 3; i++) markList.push({ x: o.x, y: o.y, r: px * 3.2, born: now + i * 220, life: 1300, kind: high ? 'high' : 'low' });
-        drawMarks();
-    }
-
-    function drawMarks() {
-        if (markRun) return;
-        markRun = true;
-        const c = markLayer(), g = c.getContext('2d');
-        const frame = () => {
-            const dpr = Math.min(2, window.devicePixelRatio || 1);
-            if (c.width !== Math.round(innerWidth * dpr)) { c.width = Math.round(innerWidth * dpr); c.height = Math.round(innerHeight * dpr); }
-            g.setTransform(dpr, 0, 0, dpr, 0, 0);
-            g.clearRect(0, 0, innerWidth, innerHeight);
-            const now = performance.now();
-            markList = markList.filter(m => now - m.born < m.life);
-            for (const m of markList) {
-                const t = Math.max(0, (now - m.born) / m.life);
-                if (now < m.born) continue;
-                if (m.kind === 'dust') {
-                    const r = m.r * (0.6 + ease(t) * 0.9);
-                    const grad = g.createRadialGradient(m.x, m.y, r * 0.2, m.x, m.y, r);
-                    grad.addColorStop(0, `rgba(0,0,0,${(0.22 * (1 - t)).toFixed(3)})`);
-                    grad.addColorStop(0.7, `rgba(255,236,200,${(0.12 * (1 - t)).toFixed(3)})`);
-                    grad.addColorStop(1, 'rgba(255,236,200,0)');
-                    g.fillStyle = grad;
-                    g.beginPath(); g.ellipse(m.x, m.y, r, r * 0.55, 0, 0, Math.PI * 2); g.fill();
-                } else {
-                    const color = m.kind === 'high' ? [255, 196, 64] : [220, 38, 38];
-                    const r = m.r * (0.3 + ease(t) * 1.1);
-                    g.save();
-                    g.globalCompositeOperation = 'lighter';
-                    g.strokeStyle = `rgba(${color[0]},${color[1]},${color[2]},${(0.75 * (1 - t)).toFixed(3)})`;
-                    g.lineWidth = 4 * (1 - t) + 1;
-                    g.shadowColor = `rgb(${color[0]},${color[1]},${color[2]})`;
-                    g.shadowBlur = 18;
-                    g.beginPath(); g.ellipse(m.x, m.y, r, r * 0.55, 0, 0, Math.PI * 2); g.stroke();
-                    g.restore();
-                }
-            }
-            if (markList.length > 0) requestAnimationFrame(frame);
-            else { g.clearRect(0, 0, innerWidth, innerHeight); markRun = false; }
-        };
-        requestAnimationFrame(frame);
     }
 
     async function ensureBox(sound) {
@@ -2592,6 +2519,123 @@ window.rfDice3d = (() => {
         }
     };
 
+    // ----- The voice of the critical moment of a special die: made here with the Web Audio API (no sound files) -----
+    // A natural 20 rises and shines, a natural 1 falls and dies out. It follows the sound switch and the volume of the
+    // dice, and lasts about as long as the effect.
+    let critAudio = null;
+
+    function critSound(skin, high, b) {
+        // Without a throw (the preview in the settings) the volume of the dice box, or its default
+        const volume = b ? b.volume : box ? box.volume : 60;
+        if (!read().sound || (b && !b.sounds) || !(volume > 0)) return;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        try {
+            critAudio = critAudio || new Ctx();
+            if (critAudio.state === 'suspended') critAudio.resume();
+            const a = critAudio, t0 = a.currentTime + 0.02;
+            const out = a.createGain();
+            out.gain.value = 0.55 * Math.min(1, volume / 100);
+            out.connect(a.destination);
+            (critVoices[skin] || critVoices.ember)(voice(a, out, t0), high);
+        } catch { }
+    }
+
+    // The pieces the voices are made of: a tone that glides, a filtered noise, a short run of notes
+    function voice(a, out, t0) {
+        let noiseBuffer = null;
+        const env = (g, at, dur, peak, attack = 0.01) => {
+            g.gain.setValueAtTime(0.0001, t0 + at);
+            g.gain.exponentialRampToValueAtTime(peak, t0 + at + attack);
+            g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + dur);
+        };
+        const tone = (freq, at, dur, { to = freq, type = 'sine', peak = 0.3, attack = 0.01 } = {}) => {
+            const o = a.createOscillator(), g = a.createGain();
+            o.type = type;
+            o.frequency.setValueAtTime(freq, t0 + at);
+            o.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + at + dur);
+            env(g, at, dur, peak, attack);
+            o.connect(g).connect(out);
+            o.start(t0 + at);
+            o.stop(t0 + at + dur + 0.05);
+        };
+        const noise = (at, dur, { from = 2000, to = from, filter = 'bandpass', q = 1, peak = 0.25, attack = 0.01 } = {}) => {
+            if (!noiseBuffer) {
+                noiseBuffer = a.createBuffer(1, a.sampleRate * 2, a.sampleRate);
+                const d = noiseBuffer.getChannelData(0);
+                for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+            }
+            const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+            s.buffer = noiseBuffer;
+            f.type = filter;
+            f.Q.value = q;
+            f.frequency.setValueAtTime(from, t0 + at);
+            f.frequency.exponentialRampToValueAtTime(Math.max(20, to), t0 + at + dur);
+            env(g, at, dur, peak, attack);
+            s.connect(f).connect(g).connect(out);
+            s.start(t0 + at);
+            s.stop(t0 + at + dur + 0.05);
+        };
+        const notes = (list, step, dur, opts) => list.forEach((freq, i) => tone(freq, i * step, dur, opts));
+        const crackle = (at, dur, count, peak = 0.2) => {
+            for (let i = 0; i < count; i++) noise(at + Math.random() * dur, 0.03, { from: 1500 + Math.random() * 3000, q: 4, peak, attack: 0.002 });
+        };
+        return { tone, noise, notes, crackle };
+    }
+
+    const critVoices = {
+        ember: (v, high) => high
+            ? (v.noise(0, 0.9, { from: 300, to: 2400, filter: 'lowpass', peak: 0.35, attack: 0.08 }), v.crackle(0.1, 1.4, 18), v.tone(110, 0, 1.2, { to: 220, type: 'sawtooth', peak: 0.06 }))
+            : (v.noise(0, 1.2, { from: 1800, to: 200, filter: 'lowpass', peak: 0.3 }), v.crackle(0.2, 0.8, 7, 0.12), v.noise(0.9, 0.5, { from: 4000, to: 6000, filter: 'highpass', peak: 0.08 })),
+        stardust: (v, high) => high
+            ? v.notes([1047, 1319, 1568, 2093, 2637], 0.09, 0.9, { type: 'triangle', peak: 0.16 })
+            : v.notes([1568, 1319, 1047, 784, 523], 0.14, 0.8, { type: 'triangle', peak: 0.12 }),
+        frost: (v, high) => high
+            ? (v.notes([2349, 3136, 2637, 3520], 0.07, 0.6, { type: 'sine', peak: 0.12 }), v.noise(0, 0.4, { from: 6000, filter: 'highpass', peak: 0.08 }))
+            : (v.noise(0, 0.08, { from: 3000, q: 2, peak: 0.35, attack: 0.002 }), v.noise(0.12, 0.25, { from: 2200, to: 800, q: 2, peak: 0.2, attack: 0.002 }), v.tone(600, 0.1, 0.8, { to: 300, type: 'triangle', peak: 0.06 })),
+        storm: (v, high) => high
+            ? (v.noise(0, 0.12, { from: 5000, filter: 'highpass', peak: 0.5, attack: 0.002 }), v.noise(0.1, 1.8, { from: 400, to: 60, filter: 'lowpass', peak: 0.45, attack: 0.05 }))
+            : v.noise(0.15, 1.8, { from: 180, to: 50, filter: 'lowpass', peak: 0.35, attack: 0.4 }),
+        bone: (v, high) => high
+            ? (v.tone(330, 0, 1.6, { to: 660, type: 'sine', peak: 0.12, attack: 0.3 }), v.noise(0, 1.4, { from: 800, to: 2400, q: 6, peak: 0.12, attack: 0.3 }))
+            : (v.tone(220, 0, 1.8, { to: 110, type: 'sine', peak: 0.14, attack: 0.3 }), v.tone(233, 0, 1.8, { to: 104, type: 'sine', peak: 0.08, attack: 0.3 })),
+        hoard: (v, high) => high
+            ? Array.from({ length: 14 }, (_, i) => v.tone(2600 + Math.random() * 1600, 0.05 + i * 0.07 + Math.random() * 0.04, 0.25, { type: 'triangle', peak: 0.1, attack: 0.002 }))
+            : [0, 0.25, 0.45, 0.6, 0.7].forEach((at, i) => v.tone(3200 - i * 300, at, 0.2, { type: 'triangle', peak: 0.12 - i * 0.015, attack: 0.002 })),
+        abyss: (v, high) => high
+            ? (v.tone(40, 0, 1.8, { to: 90, type: 'sine', peak: 0.4, attack: 0.2 }), v.noise(0, 1.5, { from: 2000, to: 150, filter: 'lowpass', peak: 0.2, attack: 0.3 }))
+            : (v.tone(70, 0, 2, { to: 30, type: 'sine', peak: 0.45, attack: 0.05 }), v.noise(0, 1.6, { from: 300, to: 40, filter: 'lowpass', peak: 0.25 })),
+        fey: (v, high) => high
+            ? (v.notes([1760, 2217, 2637, 3520, 2637, 3520], 0.06, 0.4, { type: 'sine', peak: 0.1 }), v.noise(0, 0.6, { from: 7000, filter: 'highpass', peak: 0.05 }))
+            : v.notes([1760, 1661, 1480, 1245], 0.15, 0.5, { type: 'sine', peak: 0.09 }),
+        acid: (v, high) => high
+            ? (Array.from({ length: 12 }, (_, i) => v.tone(400 + Math.random() * 300, i * 0.08, 0.08, { to: 900 + Math.random() * 400, type: 'sine', peak: 0.12, attack: 0.005 })), v.noise(0.1, 1.1, { from: 5000, filter: 'highpass', peak: 0.07 }))
+            : Array.from({ length: 8 }, (_, i) => v.tone(220 + Math.random() * 80, i * 0.16, 0.14, { to: 120, type: 'sine', peak: 0.16, attack: 0.01 })),
+        arcane: (v, high) => high
+            ? [523, 659, 784, 1047].forEach(freq => v.tone(freq, 0, 1.8, { type: 'sine', peak: 0.08, attack: 0.15 }))
+            : [494, 523, 740].forEach(freq => v.tone(freq, 0, 1.2, { to: freq * 0.85, type: 'sawtooth', peak: 0.04, attack: 0.05 })),
+        dawn: (v, high) => high
+            ? [392, 494, 587, 784].forEach((freq, i) => v.tone(freq, i * 0.12, 1.8 - i * 0.12, { type: 'triangle', peak: 0.08, attack: 0.25 }))
+            : v.tone(587, 0, 1.8, { to: 294, type: 'triangle', peak: 0.12, attack: 0.1 }),
+        blood: (v, high) => {
+            const beats = high ? [0, 0.42, 0.74, 0.98, 1.16, 1.3] : [0, 0.4, 0.85, 1.4];
+            beats.forEach((at, i) => {
+                const k = high ? 1 : 1 - i * 0.22;
+                v.tone(70, at, 0.18, { to: 45, type: 'sine', peak: 0.5 * k, attack: 0.005 });
+                v.tone(60, at + 0.14, 0.16, { to: 40, type: 'sine', peak: 0.3 * k, attack: 0.005 });
+            });
+        },
+        gear: (v, high) => high
+            ? (Array.from({ length: 8 }, (_, i) => v.noise(i * 0.09, 0.03, { from: 2500, q: 6, peak: 0.3, attack: 0.002 })), v.tone(90, 0.3, 1.1, { to: 140, type: 'square', peak: 0.04, attack: 0.1 }))
+            : (Array.from({ length: 5 }, (_, i) => v.noise(i * (0.12 + i * 0.05), 0.04, { from: 1800, q: 6, peak: 0.3, attack: 0.002 })), v.noise(0.95, 0.15, { from: 400, q: 2, peak: 0.35, attack: 0.002 })),
+        sands: (v, high) => high
+            ? (v.noise(0, 1.3, { from: 2500, to: 5000, q: 0.7, peak: 0.12, attack: 0.3 }), v.tone(1568, 0.6, 1, { type: 'sine', peak: 0.1 }))
+            : v.noise(0, 1.8, { from: 3500, to: 600, q: 0.7, peak: 0.14, attack: 0.05 }),
+        tide: (v, high) => high
+            ? (v.noise(0, 1.1, { from: 300, to: 3000, filter: 'lowpass', peak: 0.3, attack: 0.6 }), v.noise(1.0, 0.8, { from: 3000, to: 500, filter: 'lowpass', peak: 0.35, attack: 0.02 }))
+            : v.noise(0, 2, { from: 1500, to: 200, filter: 'lowpass', peak: 0.25, attack: 0.1 })
+    };
+
     // A natural 20 (high) or 1 of a special die; with the box and the die it is played where the die rests
     function critical(fx, high, b, die, skin) {
         const c = fxLayer(), g = c.getContext('2d');
@@ -2693,16 +2737,12 @@ window.rfDice3d = (() => {
         await Promise.race([rolled, new Promise(r => setTimeout(r, 10000))]);
         // A natural 20 or 1 of a d20 that counts (not the one set aside by advantage or disadvantage)
         const natural = d20s(b, thrown).filter(x => !x.face.dropped && (x.face.value === 20 || x.face.value === 1));
-        // Every die: rings on the felt around a natural 20 (gold) or 1 (red)
-        for (const x of natural) if (x.die) ring(b, x.die, x.face.value === 20);
+        // Only a special die has an effect of its own; the classic dice show the result like any other throw
         const crits = special ? natural : [];
-        if (!special && natural.length > 0) {
-            hideLater(2200);
-            return true;
-        }
         if (crits.length > 0) {
             const shown = crits.find(x => x.face.value === 20) || crits[0];
             hideLater(3300);
+            critSound(skin, shown.face.value === 20, b);
             await critical(special.fx, shown.face.value === 20, b, shown.die, skin);
             return true;
         }
@@ -2763,6 +2803,7 @@ window.rfDice3d = (() => {
         critical(skin, high) {
             const special = specials[skin];
             if (!special || !available()) return Promise.resolve(false);
+            critSound(skin, high !== false, null);
             return critical(special.fx, high !== false, null, null, skin).then(() => true);
         },
         // The special dice the account has unlocked (from the server)

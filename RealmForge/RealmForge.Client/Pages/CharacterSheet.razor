@@ -11,7 +11,7 @@
 <PageTitle>RealmForge - @(character?.Name ?? UiText.NavCharacters(Lang))</PageTitle>
 
 <div class="py-4">
-    <a href="characters" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.BtnBackToCharacters(Lang)</a>
+    <a href="@(Back ?? "characters")" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);" data-test="sheet-back"><Icon Name="left" /> @(Back is null ? UiText.BtnBackToCharacters(Lang) : UiText.BtnBackToCampaign(Lang))</a>
 
     @if (loading)
     {
@@ -66,8 +66,9 @@
                     {
                         <button type="button" class="rf-tool-btn" @onclick="ReloadAsync" data-test="sheet-reload"><Icon Name="refresh" /> @UiText.BtnRefresh(Lang)</button>
                     }
-                    <a class="rf-tool-btn" href="@($"characters/{character.Id}/edit")" title="@UiText.BtnEditCharacter(Lang)" data-test="sheet-edit"><Icon Name="edit" /><span>@UiText.BtnEditShort(Lang)</span></a>
+                    <a class="rf-tool-btn" href="@ReturnPath.With($"characters/{character.Id}/edit", Back)" title="@UiText.BtnEditCharacter(Lang)" data-test="sheet-edit"><Icon Name="edit" /><span>@UiText.BtnEditShort(Lang)</span></a>
                     <button type="button" class="rf-tool-btn" @onclick="DownloadPdfAsync" title="@UiText.BtnDownloadPdf(Lang)" data-test="sheet-pdf"><Icon Name="download" /><span>PDF</span></button>
+                    <button type="button" class="rf-tool-btn" @onclick="() => DownloadPdfAsync(true)" title="@UiText.BtnDownloadPdfRested(Lang)" aria-label="@UiText.BtnDownloadPdfRested(Lang)" data-test="sheet-pdf-rested"><Icon Name="moon-stars" /><span>PDF</span></button>
                     <button type="button" class="rf-tool-btn" @onclick="DownloadJsonAsync" title="@UiText.BtnDownloadJson(Lang)" data-test="sheet-json"><Icon Name="download" /><span>JSON</span></button>
                     @if (transferError is not null)
                     {
@@ -116,7 +117,7 @@
                                 </button>
                                 @if (c.Level < 20 && !ReadOnly)
                                 {
-                                    <a class="rf-hero-pill @(ReadyToLevelUp ? "ready rf-pulse" : null)" href="@($"characters/{character.Id}/edit?levelup=true")" data-test="sheet-levelup">
+                                    <a class="rf-hero-pill @(ReadyToLevelUp ? "ready rf-pulse" : null)" href="@ReturnPath.With($"characters/{character.Id}/edit?levelup=true", Back)" data-test="sheet-levelup">
                                         <Icon Name="up" /><span>@UiText.BtnLevelUp(Lang)</span>
                                     </a>
                                 }
@@ -202,9 +203,9 @@
                     {
                         <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.SheetWeaponTraining(Lang)</span>@string.Join(", ", c.ExtraWeapons.Select(w => context?.Items.FirstOrDefault(i => string.Equals(i.EnglishName, w, StringComparison.OrdinalIgnoreCase))?.Name ?? w))</div>
                     }
-                    @if (!string.IsNullOrWhiteSpace(backgroundDetail?.ToolProficiencies) || c.ExtraTools.Count > 0)
+                    @if (c.Tools.Count > 0 || c.ExtraTools.Count > 0)
                     {
-                        <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.LabelTools(Lang)</span>@string.Join(", ", new[] { backgroundDetail?.ToolProficiencies }.Concat(c.ExtraTools).Where(t => !string.IsNullOrWhiteSpace(t)))</div>
+                        <div class="rf-hero-prof" data-test="sheet-tools"><span class="rf-mini-label">@UiText.LabelTools(Lang)</span>@string.Join(", ", c.Tools.Concat(c.ExtraTools).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase))</div>
                     }
                     @if (c.Modules.Count > 0)
                     {
@@ -218,7 +219,7 @@
                 <div class="rf-sheet-todo" data-test="sheet-todo">
                     <span class="fw-bold">@UiText.SheetTodoBanner(Lang)</span>
                     @string.Join(" · ", c.Issues.Select(i => UiText.Issue(i, Ruleset, Lang)).Distinct().Take(6))
-                    <a href="@($"characters/{character.Id}/edit")" class="ms-2">@UiText.BtnEditCharacter(Lang)</a>
+                    <a href="@ReturnPath.With($"characters/{character.Id}/edit", Back)" class="ms-2">@UiText.BtnEditCharacter(Lang)</a>
                 </div>
             }
 
@@ -1336,6 +1337,17 @@
             }
         }
 
+        @if (c.Invocations.Count > 0)
+        {
+            <section class="rf-card2" data-test="sheet-invocations">
+                <div class="rf-card2-head"><span>@UiText.SheetInvocations(Lang)</span></div>
+                @foreach (var invocation in c.Invocations)
+                {
+                    <FeatureBlock Title="@invocation.Name" Text="@invocation.Text" Ruleset="Ruleset" />
+                }
+            </section>
+        }
+
         @if (backgroundDetail is not null && !string.IsNullOrWhiteSpace(backgroundDetail.FeatureName))
         {
             <section class="rf-card2">
@@ -1361,6 +1373,7 @@
             @TextRow(UiText.LabelHeight(Lang), Sheet.Height, v => Sheet.Height = v, "height")
             @TextRow(UiText.SheetWeight(Lang), Sheet.Weight, v => Sheet.Weight = v, "weight")
             @NoteField(UiText.LabelBackstory(Lang), Sheet.Backstory, v => Sheet.Backstory = v, 5)
+            @TextRow(UiText.LabelTrinket(Lang), Sheet.Trinket, v => Sheet.Trinket = v, "trinket")
             @NoteField(UiText.LabelAllies(Lang), Sheet.Allies, v => Sheet.Allies = v, 2)
             @NoteField(UiText.LabelNotes(Lang), Sheet.Notes, v => Sheet.Notes = v, 6)
         </section>

@@ -1,0 +1,33 @@
+@* Tools to choose for a tool proficiency ("One kind of Gaming Set of your choice"): pills grouped by kind *@
+@if (Tools is { Count: > 0 } tools)
+{
+    <div class="rf-wizard-block-title">@UiText.LabelToolChoice(tools.Count, Lang)</div>
+    <div class="rf-wizard-counter">@Chosen.Count / @tools.Count</div>
+    @foreach (var category in tools.Categories)
+    {
+        var options = Context.Items.Where(i => i.Category == EquipmentCategory.Tool && i.ToolCategory == category).OrderBy(i => i.Name).ToList();
+        if (options.Count == 0)
+        {
+            continue;
+        }
+        @if (tools.Categories.Count > 1)
+        {
+            <div class="rf-mini-label mt-2 mb-1">@EquipmentTerms.ToolCategoryName(category, Lang)</div>
+        }
+        <div class="rf-wizard-pills mb-2" data-test="@DataTest">
+            @foreach (var item in options)
+            {
+                var tool = item;
+                var selected = Chosen.Contains(tool.Id);
+                <button type="button" class="rf-wizard-pill @(selected ? "selected" : null)" disabled="@(!selected && Chosen.Count >= tools.Count)"
+                        aria-pressed="@(selected ? "true" : "false")" @onclick="() => W.Toggle(Chosen, tool.Id, tools.Count)" data-test="@($"{DataTest}-option")">@tool.Name</button>
+            }
+        </div>
+    }
+}
+
+@code {
+    [Parameter, EditorRequired] public ContextTools? Tools { get; set; }
+    [Parameter, EditorRequired] public List<Guid> Chosen { get; set; } = new();
+    [Parameter] public string DataTest { get; set; } = "wizard-tool";
+}

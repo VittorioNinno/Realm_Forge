@@ -47,6 +47,7 @@ namespace RealmForge.Client.Localization
 			$"Vuoi eliminare il personaggio \"{name}\"? Potrai recuperarlo dal cestino per 3 giorni.",
 			$"Do you want to delete the character \"{name}\"? You can restore it from the bin for 3 days.");
 		public static string BtnBackToCharacters(LanguageCode lang) => T(lang, "Tutti i personaggi", "All characters");
+		public static string BtnBackToCampaign(LanguageCode lang) => T(lang, "Torna alla campagna", "Back to the campaign");
 		public static string BtnBackToSheet(LanguageCode lang) => T(lang, "Torna alla scheda", "Back to the sheet");
 		public static string CharacterNotFound(LanguageCode lang) => T(lang,
 			"Personaggio non trovato: forse è stato eliminato, oppure appartiene a un altro account.",
@@ -480,8 +481,13 @@ namespace RealmForge.Client.Localization
 			(LoadoutPickKind.SimpleWeapon, false) => T(lang, "Arma semplice", "Simple weapon"),
 			(LoadoutPickKind.MartialWeapon, true) => T(lang, "Arma da guerra da mischia", "Martial melee weapon"),
 			(LoadoutPickKind.MartialWeapon, false) => T(lang, "Arma da guerra", "Martial weapon"),
+			(LoadoutPickKind.GamingSet, _) => T(lang, "Set da gioco", "Gaming set"),
+			(LoadoutPickKind.ArtisansTools, _) => T(lang, "Strumenti da artigiano", "Artisan's tools"),
 			_ => T(lang, "Strumento musicale", "Musical instrument")
 		};
+		public static string LabelToolChoice(int count, LanguageCode lang) => count == 1
+			? T(lang, "Competenza negli strumenti: scegli lo strumento", "Tool proficiency: choose the tool")
+			: T(lang, $"Competenza negli strumenti: scegli {count} strumenti", $"Tool proficiency: choose {count} tools");
 		public static string LabelCoins(LanguageCode lang) => T(lang, "Monete", "Coins");
 		public static string HintEquipmentLater(LanguageCode lang) => T(lang,
 			"L'equipaggiamento iniziale è diventato l'inventario: gestiscilo dalla scheda.",
@@ -491,6 +497,7 @@ namespace RealmForge.Client.Localization
 		public static string LabelCantrips(LanguageCode lang) => T(lang, "Trucchetti", "Cantrips");
 		public static string LabelLeveledSpells(int maxLevel, LanguageCode lang) => T(lang, $"Incantesimi (fino al {maxLevel}° livello)", $"Spells (up to level {maxLevel})");
 		public static string SpellsSelected(int count, int max, LanguageCode lang) => T(lang, $"Selezionati: {count} / {max}", $"Selected: {count} / {max}");
+		public static string SpellsNoLongerAvailable(LanguageCode lang) => T(lang, "Scelti prima ma non più disponibili (livello o lista cambiati): toglili per continuare", "Chosen before but no longer available (level or list changed): remove them to continue");
 		public static string NoSpellsForClass(LanguageCode lang) => T(lang, "Nessun trucchetto o incantesimo da scegliere a questo livello.", "No cantrips or spells to choose at this level.");
 		public static string PlaceholderSearchSpell(LanguageCode lang) => T(lang, "Cerca un incantesimo", "Search a spell");
 		public static string SpellSourceSpecies(RulesetVersion ruleset, LanguageCode lang) => Is2014(ruleset) ? T(lang, "Razza", "Race") : T(lang, "Specie", "Species");
@@ -498,6 +505,10 @@ namespace RealmForge.Client.Localization
 		// Details
 		public static string LabelAppearance(LanguageCode lang) => T(lang, "Aspetto", "Appearance");
 		public static string LabelBackstory(LanguageCode lang) => T(lang, "Storia", "Backstory");
+		public static string LabelTrinket(LanguageCode lang) => T(lang, "Monile", "Trinket");
+		public static string HintTrinket(LanguageCode lang) => T(lang,
+			"Un piccolo oggetto curioso che il personaggio porta con sé: scrivilo o tira (1d20). Finisce nell'inventario.",
+			"A small curious object the character carries: write it or roll (1d20). It goes into the inventory.");
 		public static string LabelAllies(LanguageCode lang) => T(lang, "Alleati e organizzazioni", "Allies and organizations");
 		public static string LabelNotes(LanguageCode lang) => T(lang, "Note", "Notes");
 		public static string BtnRollTable(LanguageCode lang) => T(lang, "Tira", "Roll");
@@ -543,6 +554,8 @@ namespace RealmForge.Client.Localization
 				IssueCodes.Expertise => T(lang, $"Maestria non valida ({A(0)}).", $"Invalid Expertise ({A(0)})."),
 				IssueCodes.ExpertiseMissing => T(lang, $"Scegli ancora {A(1)} abilità per la Maestria di {A(0)}.", $"Choose {A(1)} more skills for the {A(0)} Expertise."),
 				IssueCodes.Languages => Is2014(ruleset) ? T(lang, "Linguaggi non validi o troppi.", "Invalid or too many languages.") : T(lang, "Lingue non valide o troppe.", "Invalid or too many languages."),
+				IssueCodes.Tools => T(lang, "Gli strumenti scelti non sono validi.", "The chosen tools are not valid."),
+				IssueCodes.ToolsMissing => A(0) == "1" ? T(lang, "Scegli lo strumento della competenza.", "Choose the tool of the proficiency.") : T(lang, $"Scegli ancora {A(0)} strumenti.", $"Choose {A(0)} more tools."),
 				IssueCodes.LanguagesMissing => Is2014(ruleset) ? T(lang, $"Scegli ancora {A(0)} linguaggi.", $"Choose {A(0)} more languages.") : T(lang, $"Scegli ancora {A(0)} lingue.", $"Choose {A(0)} more languages."),
 				IssueCodes.Spells => T(lang, $"Incantesimi non validi ({A(0)}).", $"Invalid spells ({A(0)})."),
 				IssueCodes.CantripsMissing => T(lang, $"Scegli ancora {A(1)} trucchetti ({A(0)}).", $"Choose {A(1)} more cantrips ({A(0)})."),
@@ -557,6 +570,8 @@ namespace RealmForge.Client.Localization
 				IssueCodes.SubclassOption => T(lang, $"La terra scelta per {A(0)} non è valida.", $"The land chosen for {A(0)} is not valid."),
 				IssueCodes.SubclassOptionMissing => T(lang, $"Scegli la terra di {A(0)}.", $"Choose the land of {A(0)}."),
 				IssueCodes.WeaponMastery => T(lang, $"Maestria nelle armi non valida ({A(0)}).", $"Invalid Weapon Mastery ({A(0)})."),
+				IssueCodes.Invocations => T(lang, $"Suppliche occulte non valide per {A(0)}.", $"Invalid Eldritch Invocations for {A(0)}."),
+				IssueCodes.InvocationsMissing => T(lang, $"Scegli ancora {A(1)} suppliche occulte ({A(0)}).", $"Choose {A(1)} more Eldritch Invocations ({A(0)})."),
 				IssueCodes.WeaponMasteryMissing => T(lang, $"Scegli ancora {A(1)} armi per la Maestria di {A(0)}.", $"Choose {A(1)} more weapons for the {A(0)} Weapon Mastery."),
 				IssueCodes.Equipment => T(lang, "Completa le scelte dell'equipaggiamento.", "Complete the equipment choices."),
 				_ => issue.ToString()
@@ -675,6 +690,9 @@ namespace RealmForge.Client.Localization
 		public static string LabelExtraExpertise(LanguageCode lang) => T(lang, "Altre maestrie", "Other Expertise");
 		public static string LabelExtraSaves(LanguageCode lang) => T(lang, "Altri tiri salvezza", "Other saving throws");
 		public static string LabelOtherProficiencies(LanguageCode lang) => T(lang, "Strumenti e altre competenze", "Tools and other proficiencies");
+		public static string LabelInvocations(int count, LanguageCode lang) => T(lang, $"Suppliche occulte ({count})", $"Eldritch Invocations ({count})");
+		public static string SheetInvocations(LanguageCode lang) => T(lang, "Suppliche occulte", "Eldritch Invocations");
+		public static string InvocationLevel(int level, LanguageCode lang) => T(lang, $"Liv. {level}+", $"Level {level}+");
 		public static string LabelFeatureNotes(LanguageCode lang) => T(lang, "Opzioni dei privilegi (suppliche, metamagia, manovre...)", "Feature options (invocations, metamagic, maneuvers...)");
 		public static string SheetFeaturesOf(string name, int level, LanguageCode lang) => T(lang, $"{name} · {level}° livello", $"{name} · level {level}");
 		public static string PdfPassives(LanguageCode lang) => T(lang, "Sensi passivi", "Passive senses");
@@ -1221,6 +1239,13 @@ namespace RealmForge.Client.Localization
 		public static string BookFreeCorrection(LanguageCode lang) => T(lang, "Correzione libera (d'accordo col master)", "Free correction (with the game master)");
 		public static string BookPrepared(LanguageCode lang) => T(lang, "Preparati", "Prepared");
 		public static string BookSpellbook(LanguageCode lang) => T(lang, "Libro", "Spellbook");
+		public static string PdfSpellbook(LanguageCode lang) => T(lang, "Libro degli incantesimi", "Spellbook");
+		public static string PdfSpellbookLegend(LanguageCode lang) => T(lang, "* = preparato", "* = prepared");
+		public static string PdfWeaponMasteries(LanguageCode lang) => T(lang, "Padronanze nelle armi", "Weapon Mastery");
+		public static string PdfFreeCast(LanguageCode lang) => T(lang, "senza slot, riposo lungo", "no slot, long rest");
+		public static string BtnDownloadPdfRested(LanguageCode lang) => T(lang, "PDF a riposo completo: PF, slot, dadi vita e risorse pieni, da spuntare a mano", "PDF after a long rest: hit points, slots, hit dice and resources full, to tick by hand");
+		public static string PdfSkillProficient(LanguageCode lang) => T(lang, "Competenza", "Proficient");
+		public static string PdfSkillExpertise(LanguageCode lang) => T(lang, "Maestria", "Expertise");
 		public static string BookFreeLeft(int count, LanguageCode lang) => T(lang, $"Incantesimi gratis da scrivere: {count}", $"Free spells to write: {count}");
 		public static string BookCopyCost(int gold, LanguageCode lang) => T(lang, $"copie: {gold} mo", $"copies: {gold} gp");
 		public static string BookLearned(LanguageCode lang) => T(lang, "nel libro", "in the book");

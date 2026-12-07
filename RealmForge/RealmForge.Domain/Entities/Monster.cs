@@ -13,6 +13,9 @@ namespace RealmForge.Domain.Entities
 		//	A 256 px JPEG is about 40 KB as a data URL
 		public const int MaxPortraitLength = 200000;
 
+		//	The last change of the statblock: the tables with its tokens read it again
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
 		public CreatureSize Size { get; set; } = CreatureSize.Medium;
 		public CreatureType Type { get; set; } = CreatureType.Humanoid;
 

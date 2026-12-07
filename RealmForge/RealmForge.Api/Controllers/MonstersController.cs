@@ -251,6 +251,15 @@ namespace RealmForge.Api.Controllers
 				}
 			}
 
+			//	The tables with a token of this creature read its statblock again
+			var now = DateTimeOffset.UtcNow;
+			monster.UpdatedAt = now;
+			var mapIds = await _context.CampaignTokens.Where(t => t.MonsterId == monster.Id).Select(t => t.MapId).Distinct().ToListAsync();
+			foreach (var map in await _context.CampaignMaps.Where(m => mapIds.Contains(m.Id)).ToListAsync())
+			{
+				map.UpdatedAt = now;
+			}
+
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}

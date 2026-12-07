@@ -1484,7 +1484,10 @@ try {
   // The whole card opens the sheet (no "open" button), taking out is a small action on it
   campaignUi.cardButtons = await page.locator('[data-test=campaign-character] .btn').count();
   await page.locator('[data-test=campaign-character]').click({ position: { x: 24, y: 64 } });
-  await page.waitForURL(/\/characters\/[0-9a-f-]+$/, { timeout: 15000 });
+  // Opened from the campaign: the way back to its characters goes with it
+  await page.waitForURL(/\/characters\/[0-9a-f-]+\?back=campaigns/, { timeout: 15000 });
+  campaignUi.backToCampaign = (await page.locator('[data-test=sheet-back]').getAttribute('href')) || '';
+  if (!/^campaigns\/[0-9a-f-]+\?tab=characters$/.test(campaignUi.backToCampaign)) throw new Error(`unexpected way back: ${campaignUi.backToCampaign}`);
   campaignUi.cardOpens = true;
   // The list of characters shows the campaign on the card, with edit and delete
   await page.goto(`${base}/characters`);
@@ -1664,6 +1667,10 @@ try {
   campaignUi.current = await page.locator('.rf-combatant.current').count();
   // Sessions: the master plans the next one (date, plan, notes behind the screen); the overview shows it
   await page.locator('[data-test=campaign-tab-sessions]').click();
+  // The section stays in the address: a reload opens it again
+  await page.waitForURL(/[?&]tab=sessions/, { timeout: 10000 });
+  await page.reload();
+  await page.locator('[data-test=campaign-tab-sessions].active').waitFor({ timeout: 30000 });
   campaignUi.calendar = await page.locator('[data-test=session-calendar]').getAttribute('href');
   {
     // The scheduler is served with the app as a page of its own (not the Blazor index)

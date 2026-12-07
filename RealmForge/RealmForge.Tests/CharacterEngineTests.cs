@@ -71,6 +71,89 @@ public class CharacterEngineTests
 		Assert.Contains(loadout.Kits[0].Items, i => i.CoinAmount is > 0 && i.CoinType == CoinType.Gp);
 	}
 
+	// ===== Tool proficiencies to choose =====
+
+	[Theory]
+	[InlineData("One kind of Gaming Set of your choice", 1, 0)]
+	[InlineData("Three musical instruments of your choice", 3, 0)]
+	[InlineData("Choose 3 Musical Instruments", 3, 0)]
+	[InlineData("One type of gaming set, thieves' tools", 1, 1)]
+	[InlineData("Disguise kit, one type of musical instrument", 1, 1)]
+	[InlineData("Choose one type of artisan's tools or one musical instrument", 1, 0)]
+	[InlineData("Thieves' Tools", 0, 1)]
+	public void Tool_proficiencies_split_into_fixed_tools_and_choices(string text, int count, int fixedParts)
+	{
+		var tools = CharacterTextRules.Tools(text, null)!;
+		Assert.Equal(count, tools.Count);
+		Assert.Equal(fixedParts, tools.Fixed.Count);
+		Assert.Null(CharacterTextRules.Tools("None", "Nessuno"));
+	}
+
+	[Fact]
+	public void Every_background_and_class_tool_choice_offers_a_kind_of_tool()
+	{
+		var texts = Backgrounds.Select(b => b.Translations.Single(t => t.Language == LanguageCode.En).ToolProficiencies)
+			.Concat(Classes.Select(c => c.Translations.Single(t => t.Language == LanguageCode.En).ToolProficiencies));
+		foreach (var text in texts)
+		{
+			if (CharacterTextRules.Tools(text, null) is { Count: > 0 } tools)
+			{
+				Assert.NotEmpty(tools.Categories);
+			}
+		}
+	}
+
+	[Fact]
+	public void The_gaming_set_chosen_above_is_the_tool_of_the_proficiency()
+	{
+		var soldier = Backgrounds.Single(b => b.Ruleset == RulesetVersion.Dnd5e_2024 && BaseContentKeys.Of(b.Id) == "soldier");
+		var en = soldier.Translations.Single(t => t.Language == LanguageCode.En);
+		var it = soldier.Translations.Single(t => t.Language == LanguageCode.It);
+		var tools = CharacterTextRules.Tools(en.ToolProficiencies, it.ToolProficiencies);
+		var loadout = CharacterTextRules.LinkTools(CharacterTextRules.Loadout(en.Equipment, it.Equipment, true, soldier.EquipmentGoldAlternative, LanguageCode.It, _ => null), tools);
+
+		Assert.Equal(new[] { ToolCategory.GamingSet }, tools!.Categories);
+		Assert.Contains(loadout.Kits[0].Items, i => i.Pick?.Kind == LoadoutPickKind.ChosenTool);
+
+		var dice = Guid.NewGuid();
+		var context = new CharacterContextDto(RulesetVersion.Dnd5e_2024, new(), new(),
+			new() { new ContextBackground(soldier.Id, "Soldato", "soldier", new(), new(), null, 0, loadout, tools) }, new(), new(),
+			new() { new ContextItem(dice, "Set di dadi", "Dice Set", EquipmentCategory.Tool, null, null, new(), null, null, null, null, null, null, null, null, false, null, null, false, ToolCategory.GamingSet, null, null) });
+		var build = new CharacterBuild { BackgroundEquipment = "A", BackgroundTools = new() { dice } };
+		var (items, _) = StartingEquipment.Build(build, context, soldier.Id);
+
+		Assert.Contains(items, i => i.EquipmentId == dice);
+		Assert.DoesNotContain(items, i => i.Name?.Contains("scelto sopra", StringComparison.OrdinalIgnoreCase) == true);
+
+		var inventory = new List<InventoryItem> { new() { Name = "Set da gioco (lo stesso scelto sopra)" } };
+		Assert.True(StartingEquipment.ReplaceChosenToolLines(inventory, build, context.Items.ToDictionary(i => i.Id)));
+		Assert.Equal(dice, inventory.Single().EquipmentId);
+	}
+
+	// ===== Eldritch Invocations =====
+
+	[Theory]
+	[InlineData(RulesetVersion.Dnd5e_2014, 32, 9, "Deflagrazione Agonizzante", 2, 2)]
+	[InlineData(RulesetVersion.Dnd5e_2024, 28, 5, "Deflagrazione agonizzante", 1, 1)]
+	public void Invocations_come_from_the_warlock_feature_in_both_languages(RulesetVersion ruleset, int count, int ascendantLevel, string italianName, int level, int known)
+	{
+		var warlock = Classes.Single(c => c.Ruleset == ruleset && BaseClassKeys.Of(c.Id, c.Ruleset) == "warlock");
+		var feature = warlock.Features.Single(f => f.Translations.Any(t => t.Language == LanguageCode.En && t.Name == "Eldritch Invocations"));
+		var options = CharacterTextRules.FeatureOptions(
+			feature.Translations.Single(t => t.Language == LanguageCode.En).Description,
+			feature.Translations.Single(t => t.Language == LanguageCode.It).Description);
+
+		Assert.Equal(count, options.Count);
+		Assert.Equal(options.Count, options.Select(o => o.Key).Distinct().Count());
+		Assert.Equal(italianName, options.Single(o => o.Key == "agonizing-blast").Name);
+		Assert.Equal(ascendantLevel, options.Single(o => o.Key == "ascendant-step").Level);
+		Assert.All(options, o => Assert.False(string.IsNullOrWhiteSpace(o.Text)));
+
+		var table = warlock.Translations.Single(t => t.Language == LanguageCode.En).ProgressionTable;
+		Assert.Equal(known, RealmForge.Shared.Rules.CharacterMath.TableValue(table, level, h => h.Contains("invocation")));
+		Assert.True(RealmForge.Shared.Rules.CharacterMath.TableValue(table, 20, h => h.Contains("invocation")) >= 8);
+	}
+
 	// ===== Keys of the Base content =====
 
 	[Theory]

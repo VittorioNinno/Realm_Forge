@@ -54,6 +54,10 @@ public static class IssueCodes
 	public const string SubclassOption = "subclass-option";
 	public const string SubclassOptionMissing = "subclass-option-missing";
 	public const string Module = "module";
+	public const string Tools = "tools";
+	public const string ToolsMissing = "tools-missing";
+	public const string Invocations = "invocations";
+	public const string InvocationsMissing = "invocations-missing";
 }
 
 ///	<summary>
@@ -260,8 +264,10 @@ public static class CharacterCalculator
 		ComputeProficiencies(input, result, context, species, subspecies, background);
 		ComputeHitPoints(input, result, species, subspecies);
 		ComputeLanguages(input, result, species, subspecies, background);
+		ComputeTools(build, result, context, background);
 		ComputeSpells(input, result, context, subspecies);
 		ComputeClassOptions(input, result, context);
+		ComputeInvocations(result);
 		ComputeDefenses(input, result, context, species);
 
 		if (checkEquipment)
@@ -1632,6 +1638,101 @@ public static class CharacterCalculator
 		return false;
 	}
 
+	// ===== Tool proficiencies =====
+
+	///	<summary>
+	///	The tools picked for the proficiencies of the background and of the starting class, checked against the kinds
+	///	and how many the text allows; the names of all the tool proficiencies for the sheet and the PDF.
+	///	</summary>
+	private static void ComputeTools(CharacterBuild build, ComputedCharacter result, CharacterContextDto context, ContextBackground? background)
+	{
+		var items = context.Items.ToDictionary(i => i.Id);
+
+		void Check(string area, ContextTools? tools, List<Guid> chosen)
+		{
+			foreach (var name in tools?.Fixed ?? new List<string>())
+			{
+				result.Tools.Add(name);
+			}
+
+			var count = tools?.Count ?? 0;
+			var valid = chosen.Count <= count && chosen.Distinct().Count() == chosen.Count
+				&& chosen.All(id => items.TryGetValue(id, out var it) && it.ToolCategory is { } c && tools!.Categories.Contains(c));
+			if (!valid)
+			{
+				result.ErrorIn(area, IssueCodes.Tools);
+				return;
+			}
+
+			foreach (var id in chosen)
+			{
+				result.Tools.Add(items[id].Name);
+				result.ChosenTools.Add(id);
+			}
+			if (chosen.Count == 0 && tools?.Choice is { } choice)
+			{
+				result.Tools.Add(choice);
+			}
+			if (chosen.Count < count)
+			{
+				result.TodoIn(area, IssueCodes.ToolsMissing, count - chosen.Count);
+			}
+		}
+
+		Check(IssueAreas.Background, background?.Tools, build.BackgroundTools);
+
+		//	Only the starting class gives its tools (multiclassing does not)
+		foreach (var info in result.Classes)
+		{
+			if (info.Starting)
+			{
+				Check(IssueAreas.Class, info.Class.Tools, info.Build.Tools);
+			}
+			else if (info.Build.Tools.Count > 0)
+			{
+				result.ErrorIn(IssueAreas.Class, IssueCodes.Tools);
+			}
+		}
+	}
+
+	// ===== Eldritch Invocations =====
+
+	///	<summary>
+	///	The invocations of each class that has them: as many as the Invocations column of its table allows at its level,
+	///	each known in the class and of a level reached, the same one twice only when it is repeatable.
+	///	</summary>
+	private static void ComputeInvocations(ComputedCharacter result)
+	{
+		foreach (var info in result.Classes)
+		{
+			var options = info.Class.Invocations ?? new List<ContextOption>();
+			var chosen = info.Build.Invocations;
+			if (options.Count == 0)
+			{
+				if (chosen.Count > 0)
+				{
+					result.Error(IssueCodes.Invocations, info.Class.Name);
+				}
+				continue;
+			}
+
+			var allowed = CharacterMath.TableValue(info.Class.ProgressionTable, info.Level, h => h.Contains("invocation") || h.Contains("suppliche"));
+			var picked = chosen.Select(k => options.FirstOrDefault(o => o.Key == k)).ToList();
+			if (chosen.Count > allowed || picked.Any(o => o is null || o.Level > info.Level)
+				|| picked.OfType<ContextOption>().GroupBy(o => o.Key).Any(g => g.Count() > 1 && !g.First().Repeatable))
+			{
+				result.Error(IssueCodes.Invocations, info.Class.Name);
+				continue;
+			}
+
+			result.Invocations.AddRange(picked.OfType<ContextOption>());
+			if (chosen.Count < allowed)
+			{
+				result.Todo(IssueCodes.InvocationsMissing, info.Class.Name, allowed - chosen.Count);
+			}
+		}
+	}
+
 	// ===== Starting equipment =====
 
 	private static void CheckEquipment(CharacterBuild build, ComputedCharacter result, CharacterContextDto context, ContextBackground? background, ContextClass? cls)
@@ -1688,6 +1789,16 @@ public static class CharacterCalculator
 			return;
 		}
 
+		//	The tool of the proficiency: nothing to pick (a pick saved before it was linked is kept)
+		if (pick.Kind == LoadoutPickKind.ChosenTool)
+		{
+			if (picks.ContainsKey(slot))
+			{
+				used.Add(slot);
+			}
+			return;
+		}
+
 		if (!picks.TryGetValue(slot, out var chosen))
 		{
 			result.Todo(IssueCodes.Equipment, slot);
@@ -1713,6 +1824,8 @@ public static class CharacterCalculator
 		LoadoutPickKind.SimpleWeapon => item.Category == EquipmentCategory.Weapon && item.WeaponCategory == WeaponCategory.Simple && (!pick.MeleeOnly || item.WeaponRange == WeaponRange.Melee),
 		LoadoutPickKind.MartialWeapon => item.Category == EquipmentCategory.Weapon && item.WeaponCategory == WeaponCategory.Martial && (!pick.MeleeOnly || item.WeaponRange == WeaponRange.Melee),
 		LoadoutPickKind.MusicalInstrument => item.Category == EquipmentCategory.Tool && item.ToolCategory == ToolCategory.MusicalInstrument,
+		LoadoutPickKind.GamingSet => item.Category == EquipmentCategory.Tool && item.ToolCategory == ToolCategory.GamingSet,
+		LoadoutPickKind.ArtisansTools => item.Category == EquipmentCategory.Tool && item.ToolCategory == ToolCategory.ArtisansTools,
 		_ => false
 	};
 
