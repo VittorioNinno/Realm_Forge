@@ -45,6 +45,10 @@
                             disabled="@((!selected && counted >= Max) || takenBy is not null)"
                             @onclick="() => W.Toggle(Chosen, spell.Id, Max + Chosen.Count - counted)" data-test="@DataTest">
                         <div class="rf-wizard-feature-title pe-4">@spell.Name</div>
+                        @if (Recommended?.Contains(spell.Id) == true)
+                        {
+                            <span class="rf-spell-recommended" data-test="spell-recommended"><Icon Name="star-fill" /> @UiText.SpellRecommended(Lang)</span>
+                        }
                         <div class="rf-wizard-feature-desc">@GameTerms.SpellSubtitle(spell.Level, spell.School, spell.Ritual, Lang, Ruleset)@(spell.Concentration ? $" · {UiText.ConcentrationShort(Lang)}" : null)</div>
                         @if (takenBy is not null)
                         {
@@ -79,6 +83,9 @@
 
     private bool Excluded(Guid id) => Exclude?.Contains(id) ?? false;
 
+    //	The spells the class recommends: marked, and listed first in their level
+    [Parameter] public IReadOnlyCollection<Guid>? Recommended { get; set; }
+
     //	Spells chosen by the other sources, with their name: shown but not selectable
     [Parameter] public IReadOnlyDictionary<Guid, string>? TakenBy { get; set; }
 
@@ -94,6 +101,7 @@
 
     private List<ContextSpell> Available => Context.Spells
         .Where(s => s.Level >= MinLevel && s.Level <= MaxLevel && OnList(s) && (Schools is null || Schools.Contains(s.School)))
-        .OrderBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+        .OrderByDescending(s => Recommended?.Contains(s.Id) == true)
+        .ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
         .ToList();
 }

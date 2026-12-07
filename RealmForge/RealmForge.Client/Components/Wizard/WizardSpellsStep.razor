@@ -47,9 +47,9 @@
             </div>
         }
         <SpellPicker W="W" Title="@UiText.LabelCantrips(Lang)" Chosen="lists.Value.Cantrips" List="info.SpellList" Max="info.Cantrips" MinLevel="0" MaxLevel="0" Search="@search" TakenBy="TakenElsewhere(lists.Value.Cantrips, lists.Value.Spells)"
-                     ExtraIds="extraIds" OtherLists="otherLists" AnyList="anyList" Exclude="info.Always" DataTest="wizard-cantrip" />
+                     ExtraIds="extraIds" OtherLists="otherLists" AnyList="anyList" Exclude="info.Always" Recommended="Recommended(info)" DataTest="wizard-cantrip" />
         <SpellPicker W="W" Title="@UiText.LabelLeveledSpells(info.MaxSpellLevel, Lang)" Chosen="lists.Value.Spells" List="info.SpellList" Max="info.Spells" MinLevel="1" MaxLevel="info.MaxSpellLevel" Search="@search" TakenBy="TakenElsewhere(lists.Value.Cantrips, lists.Value.Spells)"
-                     ExtraIds="extraIds" OtherLists="otherLists" AnyList="anyList" Exclude="info.Always" DataTest="wizard-spell" />
+                     ExtraIds="extraIds" OtherLists="otherLists" AnyList="anyList" Exclude="info.Always" Recommended="Recommended(info)" DataTest="wizard-spell" />
     </div>
 }
 
@@ -73,7 +73,8 @@
     any = true;
     <div class="rf-wizard-panel mb-3">
         <div class="rf-wizard-block-title">@info.Class.Name · @UiText.LabelStyleCantrips(Lang)</div>
-        <SpellPicker W="W" Title="@UiText.LabelCantrips(Lang)" Chosen="info.Build.StyleCantrips" List="CharacterRules.StyleAlternativeList(info.Build.FightingStyle)" Max="2" MinLevel="0" MaxLevel="0" Search="@search" TakenBy="TakenElsewhere(info.Build.StyleCantrips, null)" DataTest="wizard-style-cantrip" />
+        <SpellPicker W="W" Title="@UiText.LabelCantrips(Lang)" Chosen="info.Build.StyleCantrips" List="CharacterRules.StyleAlternativeList(info.Build.FightingStyle)" Max="2" MinLevel="0" MaxLevel="0" Search="@search" TakenBy="TakenElsewhere(info.Build.StyleCantrips, null)"
+                     Recommended="Keys(SpellRecommendations.For(Ruleset, info.Build.FightingStyle))" DataTest="wizard-style-cantrip" />
     </div>
 }
 
@@ -85,8 +86,8 @@
 @code {
     private string? search;
 
-    //	A spell chosen before the subclass prepared it for good is given back: it no longer counts, and a free pick
-    //	is left in its place
+    //	A spell chosen before the subclass prepared it for good, or that the species gives, is given back: it no longer
+    //	counts, and a free pick is left in its place
     protected override void OnParametersSet()
     {
         var changed = false;
@@ -96,6 +97,20 @@
             {
                 changed |= lists.Spells.RemoveAll(info.Always.Contains) > 0;
                 changed |= lists.Cantrips.RemoveAll(info.Always.Contains) > 0;
+            }
+        }
+
+        //	The same for a spell the species already gives (a lineage chosen after the class spells)
+        var innate = Computed.InnateSpells.Where(s => s.Source == "species").Select(s => s.Spell.Id).ToHashSet();
+        if (innate.Count > 0)
+        {
+            foreach (var info in Computed.Spellcasting)
+            {
+                if (Lists(info) is { } lists)
+                {
+                    changed |= lists.Spells.RemoveAll(innate.Contains) > 0;
+                    changed |= lists.Cantrips.RemoveAll(innate.Contains) > 0;
+                }
             }
         }
         if (changed)
@@ -152,6 +167,12 @@
         {
             taken.TryAdd(innate.Spell.Id, InnateSource(innate));
         }
+
+        //	The spells the species gives at a later level are not worth a pick either
+        foreach (var id in SpeciesSpellIds)
+        {
+            taken.TryAdd(id, UiText.SpellSourceSpecies(Ruleset, Lang));
+        }
         foreach (var info in Computed.Classes.Where(c => c.Build.SubclassCantrips.Count > 0 && !ReferenceEquals(c.Build.SubclassCantrips, mine)))
         {
             Add(info.Build.SubclassCantrips, info.Subclass?.Name ?? info.Class.Name);
@@ -175,6 +196,18 @@
         var (_, offList, lists) = CharacterTraits.ExtraSpellLists(Ruleset, cls.Class, cls.Subclass?.Key, cls.Level);
         return offList <= 0 ? (ids, null, false) : lists is null ? (ids, null, true) : (ids, lists, false);
     }
+
+    //	Every spell of the species traits, whatever the level it comes at
+    private IEnumerable<Guid> SpeciesSpellIds => CharacterTraits.SpeciesSpells(Ruleset, W.Species, W.Subspecies, Build.SpeciesSpellAbility)
+        .Select(s => Context.Spells.FirstOrDefault(x => x.Key == s.SpellKey || x.Id.ToString() == s.SpellKey)?.Id)
+        .OfType<Guid>();
+
+    private HashSet<Guid> Keys(IEnumerable<string> keys) => Context.Spells.Where(s => s.Key is not null && keys.Contains(s.Key)).Select(s => s.Id).ToHashSet();
+
+    //	What the class (or the subclass that casts) recommends
+    private HashSet<Guid>? Recommended(SpellcastingInfo info) => info.Class is { } cls
+        ? Keys(SpellRecommendations.For(Ruleset, cls.Subclass?.Key, cls.Class.Key))
+        : null;
 
     private string InnateSource(InnateSpellInfo innate) =>
         innate.Source == "species" ? UiText.SpellSourceSpecies(Ruleset, Lang) : innate.Source == "subclass" ? UiText.SpellSourceSubclass(Lang) : innate.Source;

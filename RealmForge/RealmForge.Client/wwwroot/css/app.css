@@ -3464,6 +3464,19 @@ button.rf-stat-card {
     position: relative;
 }
 
+/* A spell the class recommends */
+.rf-spell-recommended {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--rf-orange-primary);
+}
+
 .rf-spell-info {
     position: absolute;
     top: 8px;
