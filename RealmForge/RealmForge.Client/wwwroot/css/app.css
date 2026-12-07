@@ -6716,64 +6716,133 @@ textarea.rf-form-control {
     min-height: 80px;
 }
 
-/* ===== Bin: one row per deleted entry, kind and name on the left, restore and delete for good on the right ===== */
-.rf-trash-list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.rf-trash-row {
+/* ===== Bin: entries grouped by kind like the Homebrew page; each row has name, when it was deleted, an expiry pill
+   and two quick icon actions (restore, delete for good) that step aside while selecting ===== */
+.rf-trash-heading {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: 16px;
-    padding: 16px;
-    border-radius: 8px;
-    border: 1px solid var(--rf-border-subtle);
-    background-color: var(--rf-bg-surface);
-}
-
-.rf-trash-info {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
     gap: 8px;
 }
 
-.rf-trash-kind {
-    font-size: .7rem;
-    font-weight: 700;
-    letter-spacing: .08em;
-    text-transform: uppercase;
-    color: var(--rf-orange-primary);
+.rf-trash-search {
+    flex: 1;
+    max-width: 400px;
 }
 
-.rf-trash-name {
-    font-weight: 600;
-    color: var(--rf-text-primary);
-    overflow-wrap: anywhere;
+.rf-hb-row.rf-trash-item {
+    min-height: 64px;
 }
 
-.rf-trash-when {
-    font-size: .8rem;
+.rf-trash-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+}
+
+    .rf-trash-text .rf-hb-name {
+        overflow-wrap: anywhere;
+    }
+
+.rf-trash-meta {
+    font-size: .75rem;
     color: var(--rf-text-muted);
 }
 
-.rf-trash-actions {
+.rf-trash-exp {
+    display: inline-flex;
+    align-items: center;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--rf-text-muted);
+}
+
+    .rf-trash-exp.warn {
+        border-color: rgba(255, 140, 0, .45);
+        background: rgba(255, 140, 0, .1);
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-trash-exp.urgent {
+        border-color: rgba(239, 68, 68, .45);
+        background: rgba(239, 68, 68, .12);
+        color: #fca5a5;
+    }
+
+.rf-trash-quick {
     display: flex;
-    flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
 }
 
-    .rf-trash-actions .rf-trash-danger {
-        color: #e5594d !important;
-        border-color: rgba(229, 89, 77, .5) !important;
+.rf-trash-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--rf-text-secondary);
+    cursor: pointer;
+}
+
+    .rf-trash-icon.restore:hover:not(:disabled) {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
     }
+
+    .rf-trash-icon.delete:hover:not(:disabled) {
+        border-color: rgba(239, 68, 68, .6);
+        color: #fca5a5;
+    }
+
+    .rf-trash-icon:disabled {
+        opacity: .5;
+        cursor: not-allowed;
+    }
+
+.rf-hb-top .rf-hb-btn.danger-ghost {
+    border-color: rgba(239, 68, 68, .45);
+    background: transparent;
+    color: #fca5a5;
+}
+
+    .rf-hb-top .rf-hb-btn.danger-ghost:hover:not(:disabled) {
+        background: rgba(239, 68, 68, .12);
+        color: #fca5a5;
+    }
+
+@media (max-width: 720px) {
+    .rf-trash-search {
+        max-width: none;
+    }
+
+    .rf-hb-row.rf-trash-item {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        gap: 8px;
+        padding-top: 8px;
+        padding-bottom: 8px;
+    }
+
+        .rf-hb-row.rf-trash-item .rf-hb-row-right {
+            width: 100%;
+            justify-content: space-between;
+        }
+
+    .rf-trash-quick .rf-hb-btn {
+        flex: 1;
+        justify-content: center;
+    }
+}
 
 .rf-trash-message {
     display: flex;
@@ -22429,17 +22498,6 @@ a.rf-hb-name:hover {
         font-size: .8rem;
         color: var(--rf-text-muted);
     }
-
-/* Trash rows while selecting: the whole row picks the entry */
-.rf-trash-row.selecting {
-    cursor: pointer;
-}
-
-.rf-trash-row.selected {
-    border-color: rgba(255, 140, 0, .55);
-    background: rgba(255, 140, 0, .08);
-    box-shadow: inset 3px 0 0 var(--rf-orange-primary);
-}
 
 .rf-collection-new {
     letter-spacing: .5px;

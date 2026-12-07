@@ -63,6 +63,8 @@ namespace RealmForge.Client.Localization
 		public static string HomebrewInCollection(string name, LanguageCode lang) => T(lang, $"Fa parte della raccolta «{name}»", $"Part of the collection \"{name}\"");
 		public static string HomebrewKindPlural(string kind, LanguageCode lang) => (kind, lang == LanguageCode.It) switch
 		{
+			("character", true) => "Personaggi", ("character", false) => "Characters",
+			("campaign", true) => "Campagne", ("campaign", false) => "Campaigns",
 			("species", true) => "Specie", ("species", false) => "Species",
 			("subspecies", true) => "Sottospecie", ("subspecies", false) => "Subspecies",
 			("class", true) => "Classi", ("class", false) => "Classes",

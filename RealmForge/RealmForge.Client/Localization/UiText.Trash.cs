@@ -26,6 +26,22 @@ namespace RealmForge.Client.Localization
 		public static string TrashPurgedMany(int done, int total, LanguageCode lang) => done == total
 			? T(lang, done == 1 ? "1 elemento eliminato per sempre." : $"{done} elementi eliminati per sempre.", done == 1 ? "1 entry deleted for good." : $"{done} entries deleted for good.")
 			: T(lang, $"{done} elementi su {total} eliminati.", $"{done} of {total} entries deleted.");
+		public static string TrashSearch(LanguageCode lang) => T(lang, "Cerca nel cestino...", "Search the bin...");
+		public static string TrashEmptyHint(LanguageCode lang) => T(lang, "Quello che elimini comparirà qui.", "What you delete will show up here.");
+		public static string TrashNoneFoundHint(LanguageCode lang) => T(lang, "Prova a cambiare o svuotare la ricerca.", "Try another search or clear it.");
+		public static string TrashNoneFound(LanguageCode lang) => T(lang, "Nessun risultato trovato.", "No results found.");
+
+		//	Short label for the expiry pill: today, tomorrow, in N days
+		public static string TrashExpiryShort(DateTimeOffset expires, LanguageCode lang)
+		{
+			var left = expires - DateTimeOffset.UtcNow;
+			if (left.TotalHours < 24)
+			{
+				return T(lang, "Scade oggi", "Expires today");
+			}
+			var days = (int)Math.Ceiling(left.TotalDays) - 1;
+			return days <= 1 ? T(lang, "Tra 1 giorno", "In 1 day") : T(lang, $"Tra {days} giorni", $"In {days} days");
+		}
 		public static string TrashLoading(LanguageCode lang) => T(lang, "Caricamento del cestino...", "Loading the bin...");
 		public static string BtnRestore(LanguageCode lang) => T(lang, "Ripristina", "Restore");
 		public static string BtnDeleteForever(LanguageCode lang) => T(lang, "Elimina per sempre", "Delete for good");
@@ -35,8 +51,8 @@ namespace RealmForge.Client.Localization
 			$"Personaggi, campagne e contenuti Homebrew eliminati restano recuperabili per {TrashRules.RetentionDays} giorni.",
 			$"Deleted characters, campaigns and Homebrew content can be restored for {TrashRules.RetentionDays} days.");
 		public static string TrashDeletedOn(DateTimeOffset when, LanguageCode lang) => T(lang,
-			$"Eliminato il {when.ToLocalTime():dd/MM/yyyy} alle {when.ToLocalTime():HH:mm}",
-			$"Deleted on {when.ToLocalTime():yyyy-MM-dd} at {when.ToLocalTime():HH:mm}");
+			$"Eliminato il {when.ToLocalTime():dd/MM/yyyy} · {when.ToLocalTime():HH:mm}",
+			$"Deleted on {when.ToLocalTime():yyyy-MM-dd} · {when.ToLocalTime():HH:mm}");
 
 		//	Time left before the entry is gone: hours under a day, days above
 		public static string TrashExpiresIn(DateTimeOffset expires, LanguageCode lang)
