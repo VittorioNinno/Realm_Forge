@@ -83,7 +83,7 @@ namespace RealmForge.Api.Controllers
 
 		//	DELETE: api/trash — the whole bin emptied, gone for good
 		[HttpDelete]
-		public async Task<IActionResult> Empty()
+		public async Task<IActionResult> EmptyBin()
 		{
 			var entries = await _context.TrashEntries.Where(t => t.UserId == UserId).ToListAsync();
 			_context.TrashEntries.RemoveRange(entries);
