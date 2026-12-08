@@ -80,7 +80,11 @@ namespace RealmForge.Shared.DTOs
 		string? LinkLabel = null,
 
 		//	When its sheet or statblock last changed (Unix milliseconds): a table that sees it change reads the sheet again
-		long? SheetStamp = null);
+		long? SheetStamp = null,
+
+		//	Its height in feet and how it moves (flying, climbing, swimming, burrowing)
+		int Elevation = 0,
+		TokenMovement Movement = TokenMovement.Walk);
 
 	//	The stairs and portals of the campaign, for the masters to link them
 	public record MapLinkDto(Guid TokenId, Guid MapId, string MapName, string Label, PropType Type);
@@ -409,7 +413,10 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record MapTableDto(bool FogEnabled, List<double> Fog, MapPingDto? Ping, MapFocusDto? Focus, bool PlayersLocked = false, MapStrikeDto? Strike = null,
 		List<MapSaveCallDto>? Saves = null, MapLighting Lighting = MapLighting.Bright, bool DynamicVision = false, MapVisionDto? Vision = null,
-		int Undo = 0, HandoutShownDto? Handout = null, Guid? Scene = null, long? Clock = null, MapSoundDto? Sound = null);
+		int Undo = 0, HandoutShownDto? Handout = null, Guid? Scene = null, long? Clock = null, MapSoundDto? Sound = null,
+
+		//	The optional rule of the high ground is on for this map
+		bool HighGround = false);
 
 	//	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
 	public record MapSaveCallDto(Guid Id, Guid CasterTokenId, string Caster, string Spell, int Ability, int Dc, int? Damage, string? DamageType, bool Half,
@@ -539,5 +546,18 @@ namespace RealmForge.Shared.DTOs
 	{
 		public int X { get; set; }
 		public int Y { get; set; }
+	}
+
+	//	A token's height and way of moving; Hard: it lacks the speed for it (climbing or swimming at half speed)
+	public class TokenHeightDto
+	{
+		public int Elevation { get; set; }
+		public TokenMovement Movement { get; set; } = TokenMovement.Walk;
+		public bool Hard { get; set; }
+	}
+
+	public class HighGroundDto
+	{
+		public bool On { get; set; }
 	}
 }

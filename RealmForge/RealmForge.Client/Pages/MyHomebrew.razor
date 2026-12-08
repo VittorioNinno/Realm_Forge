@@ -47,6 +47,39 @@
                     <span>@message</span>
                 </div>
             }
+            @if (preview is { } planned)
+            {
+                @* Updating from a file: what each entry would become, applied only on confirmation *@
+                <section class="rf-hb-preview" data-test="homebrew-preview">
+                    <div class="rf-hb-preview-head">
+                        <h2 class="rf-hb-preview-title">@UiText.ImportPreviewTitle(Lang)</h2>
+                        <p class="rf-hb-preview-hint">@UiText.ImportPreviewHint(Lang)</p>
+                    </div>
+                    @foreach (var (group, items) in PreviewGroups(planned))
+                    {
+                        <div class="rf-hb-preview-group @group" data-test="homebrew-preview-@group">
+                            <div class="rf-hb-preview-group-head">
+                                <span class="rf-hb-kicker">@UiText.ImportPreviewGroup(group, Lang)</span>
+                                <span class="rf-hb-count">@items.Count</span>
+                            </div>
+                            <ul>
+                                @foreach (var i in items)
+                                {
+                                    <li>@UiText.TrashKind(i.Kind, Lang) · @i.Name@(i.Missing is not null ? $" — {UiText.ImportMissing(i.Missing, Lang)}" : null)</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    <div class="rf-hb-preview-actions">
+                        <button type="button" class="rf-hb-btn" disabled="@busy" @onclick="CancelPreview" data-test="homebrew-preview-cancel">
+                            <Icon Name="close" /> <span>@UiText.BtnCancel(Lang)</span>
+                        </button>
+                        <button type="button" class="rf-hb-btn primary" disabled="@(busy || planned.All(i => i.Missing is not null || i.Unchanged))" @onclick="ApplyPreviewAsync" data-test="homebrew-preview-apply">
+                            <Icon Name="check" /> <span>@UiText.ImportPreviewApply(Lang)</span>
+                        </button>
+                    </div>
+                </section>
+            }
             @if (imported is { Count: > 0 })
             {
                 <ul class="rf-homebrew-imported" data-test="homebrew-imported">
@@ -231,6 +264,10 @@
     private List<ContentCollectionSummaryDto> collections = new();
     private Guid? collectionFilter;
     private List<HomebrewImportedDto>? imported;
+
+    //	Updating from a file: the file waiting for confirmation and what it would do
+    private HomebrewExportDto? pendingFile;
+    private List<HomebrewImportedDto>? preview;
     private LanguageCode? filter;
     private string search = string.Empty;
     private bool selecting;
@@ -412,28 +449,32 @@
         await LoadAsync();
     }
 
+    //	Updating, the file is first checked without saving anything: what it would do is shown to confirm
     private async Task ImportAsync(InputFileChangeEventArgs e, bool update)
     {
         busy = true;
         message = null;
         imported = null;
+        preview = null;
+        pendingFile = null;
         try
         {
             await using var stream = e.File.OpenReadStream(8_000_000);
             var file = await JsonSerializer.DeserializeAsync<HomebrewExportDto>(stream, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-            var result = file is null ? null : await Transfer.ImportHomebrewAsync(file, Lang, update);
-            if (result?.Value is { } list)
+            if (update && file is not null)
             {
-                imported = list;
-                var done = list.Count(i => i.Id is not null);
-                var updated = list.Count(i => i.Updated);
-                (message, messageOk) = (update ? UiText.ImportedUpdated(updated, done - updated, list.Count, Lang) : UiText.Imported(done, list.Count, Lang), done > 0);
-                await LoadAsync();
+                var planned = await Transfer.ImportHomebrewAsync(file, Lang, update: true, preview: true);
+                if (planned.Value is { } list)
+                {
+                    (pendingFile, preview) = (file, list);
+                }
+                else
+                {
+                    (message, messageOk) = (UiText.ImportFailed(planned.Detail ?? "format", planned.Title, Lang), false);
+                }
+                return;
             }
-            else
-            {
-                (message, messageOk) = (UiText.ImportFailed(result?.Detail ?? "format", result?.Title, Lang), false);
-            }
+            await RunImportAsync(file, update);
         }
         catch (Exception)
         {
@@ -442,6 +483,50 @@
         finally
         {
             busy = false;
+        }
+    }
+
+    private async Task ApplyPreviewAsync()
+    {
+        var file = pendingFile;
+        (pendingFile, preview) = (null, null);
+        busy = true;
+        try
+        {
+            await RunImportAsync(file, true);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private void CancelPreview() => (pendingFile, preview) = (null, null);
+
+    //	New, updated, unchanged, with a problem: only the groups that have entries
+    private static IEnumerable<(string Group, List<HomebrewImportedDto> Items)> PreviewGroups(List<HomebrewImportedDto> planned) =>
+        new (string Group, Func<HomebrewImportedDto, bool> Is)[]
+        {
+            ("new", i => i.Missing is null && !i.Updated),
+            ("updated", i => i.Missing is null && i.Updated && !i.Unchanged),
+            ("unchanged", i => i.Missing is null && i.Unchanged),
+            ("problem", i => i.Missing is not null)
+        }.Select(g => (g.Group, planned.Where(g.Is).ToList())).Where(g => g.Item2.Count > 0);
+
+    private async Task RunImportAsync(HomebrewExportDto? file, bool update)
+    {
+        var result = file is null ? null : await Transfer.ImportHomebrewAsync(file, Lang, update);
+        if (result?.Value is { } list)
+        {
+            imported = list;
+            var done = list.Count(i => i.Id is not null);
+            var updated = list.Count(i => i.Updated);
+            (message, messageOk) = (update ? UiText.ImportedUpdated(updated, done - updated, list.Count, Lang) : UiText.Imported(done, list.Count, Lang), done > 0);
+            await LoadAsync();
+        }
+        else
+        {
+            (message, messageOk) = (UiText.ImportFailed(result?.Detail ?? "format", result?.Title, Lang), false);
         }
     }
 

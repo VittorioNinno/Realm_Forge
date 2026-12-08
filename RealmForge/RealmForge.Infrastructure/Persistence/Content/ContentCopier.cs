@@ -40,7 +40,8 @@ namespace RealmForge.Infrastructure.Persistence.Content
 			["equipment"] = typeof(Equipment),
 			["monster"] = typeof(Monster),
 			["magic-item"] = typeof(MagicItem),
-			["module"] = typeof(RuleModule)
+			["module"] = typeof(RuleModule),
+			["table"] = typeof(RandomTable)
 		};
 
 		//	At most this many rows in one copy (a class with all its features and subclasses fits many times)

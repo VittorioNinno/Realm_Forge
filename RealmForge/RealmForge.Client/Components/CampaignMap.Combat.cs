@@ -48,7 +48,8 @@ namespace RealmForge.Client.Components
 
 		private static bool IsTarget(MapTokenDto t) => t.Kind is TokenKind.Character or TokenKind.Npc or TokenKind.Monster or TokenKind.Marker && !t.Hidden;
 
-		private int GapOf(MapTokenDto a, MapTokenDto b) => TableCombat.Gap(gridType, a.X, a.Y, a.Size, b.X, b.Y, b.Size);
+		//	The distance in cells, the height between them included
+		private int GapOf(MapTokenDto a, MapTokenDto b) => MapHeight.Gap(TableCombat.Gap(gridType, a.X, a.Y, a.Size, b.X, b.Y, b.Size), a.Elevation, b.Elevation);
 
 		//	A target can be aimed at: by a master always, by a player in a fight
 		private bool CanAim(MapTokenDto t) => Table && map is not null && tokens.Any(k => k.Id == t.Id) && CanRoll(t) && (RunsTheTable || combat is not null) && !KnockedOut(t);

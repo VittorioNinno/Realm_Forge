@@ -62,6 +62,9 @@ namespace RealmForge.Client
 			builder.Services.AddScoped<ImageDataService>();
 			builder.Services.AddScoped<RuleModuleDataService>();
 			builder.Services.AddScoped<WrappedDataService>();
+			builder.Services.AddScoped<TutorialDataService>();
+			builder.Services.AddScoped<BondDataService>();
+			builder.Services.AddScoped<RandomTableDataService>();
 			builder.Services.AddScoped<EncounterDataService>();
 			builder.Services.AddScoped<CampaignDataService>();
 			builder.Services.AddScoped<TransferDataService>();
