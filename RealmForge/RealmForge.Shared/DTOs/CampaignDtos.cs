@@ -16,7 +16,10 @@ namespace RealmForge.Shared.DTOs
 		int Characters,
 		int PendingContents,
 		DateTimeOffset UpdatedAt,
-		DateTimeOffset? TableOpenedAt = null);
+		DateTimeOffset? TableOpenedAt = null,
+
+		//	The account's tutorial campaign
+		bool IsTutorial = false);
 
 	///	<summary>
 	///	A campaign whose virtual tabletop is open now: who opened it and when. Mine: I opened it.
@@ -112,7 +115,10 @@ namespace RealmForge.Shared.DTOs
 		List<CampaignContentDto> Contents,
 		DateTimeOffset CreatedAt,
 		DateTimeOffset UpdatedAt,
-		CampaignLiveTableDto? Table = null);
+		CampaignLiveTableDto? Table = null,
+
+		//	The account's tutorial campaign: nobody else joins (no invites, no link)
+		bool IsTutorial = false);
 
 	public class SaveCampaignDto
 	{
@@ -185,4 +191,15 @@ namespace RealmForge.Shared.DTOs
 	///	A Homebrew entry of the current user that could be shared with a campaign.
 	///	</summary>
 	public record ShareableEntryDto(Guid EntityId, string Kind, string Name, RulesetVersion Ruleset);
+}
+
+namespace RealmForge.Shared.DTOs
+{
+	///	<summary>The account's tutorial campaign (null: not made yet) and whether it is hidden from the list.</summary>
+	public record TutorialStateDto(Guid? CampaignId, bool Hidden);
+
+	public class TutorialHiddenDto
+	{
+		public bool Hidden { get; set; }
+	}
 }

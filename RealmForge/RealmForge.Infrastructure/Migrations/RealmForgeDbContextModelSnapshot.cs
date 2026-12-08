@@ -339,6 +339,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)");
 
+                    b.Property<bool>("IsTutorial")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -376,6 +379,9 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<string>("TreasureCoins")
                         .HasColumnType("text");
+
+                    b.Property<bool>("TutorialHidden")
+                        .HasColumnType("boolean");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");

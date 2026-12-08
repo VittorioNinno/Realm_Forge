@@ -49,6 +49,11 @@ namespace RealmForge.Domain.Entities
 		public string? SoundLayers { get; set; }
 		public Guid? SoundSceneId { get; set; }
 
+		//	The tutorial campaign of an account: made for it alone from the same model as everyone's (nobody else joins),
+		//	hidden from its list once the account is done with it
+		public bool IsTutorial { get; set; }
+		public bool TutorialHidden { get; set; }
+
 		public ICollection<CampaignMember> Members { get; set; } = new List<CampaignMember>();
 		public ICollection<CampaignInvite> Invites { get; set; } = new List<CampaignInvite>();
 		public ICollection<CampaignCharacter> Characters { get; set; } = new List<CampaignCharacter>();
