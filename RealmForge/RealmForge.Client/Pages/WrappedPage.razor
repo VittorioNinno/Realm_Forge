@@ -6,6 +6,7 @@
 @implements IDisposable
 @inject WrappedDataService Wrapped
 @inject LanguageStateService LanguageState
+@inject NavigationManager Nav
 
 @* The Wrapped: the year of the account told card by card, like stories (tap or arrows to go on), each card in its own
    colours; the last one sums it up with a title. *@
@@ -80,8 +81,17 @@
     private WrappedDto? data;
     private int index;
 
+    //	While the Wrapped is hidden (ClientFeatures) only ?preview=true opens it
+    [SupplyParameterFromQuery(Name = "preview")]
+    public bool Preview { get; set; }
+
     protected override async Task OnInitializedAsync()
     {
+        if (!ClientFeatures.Wrapped && !Preview)
+        {
+            Nav.NavigateTo("", replace: true);
+            return;
+        }
         LanguageState.OnLanguageChanged += StateHasChanged;
         await LoadAsync(null);
     }

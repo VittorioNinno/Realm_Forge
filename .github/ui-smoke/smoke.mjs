@@ -2953,7 +2953,9 @@ try {
   }
   ok('rule modules: Fortuna written in the effects editor (ability + resource), picked in the wizard, joins the array as a seventh value and shows next to the six on the sheet');
   // The Wrapped: the year of the account, the rolls of this run counted; card by card to the persona
-  await page.goto(`${base}/wrapped`);
+  // Hidden on the site for now (no links): its page opens only as a preview
+  if (await page.locator('[data-test=home-wrapped], [data-test=account-wrapped]').count() !== 0) throw new Error('wrapped: a link is shown while it is hidden');
+  await page.goto(`${base}/wrapped?preview=true`);
   await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
   await page.locator('[data-test=wrapped-next]').click();
   await page.locator('[data-test=wrapped-stage][data-card=dice]').waitFor({ timeout: 15000 });
