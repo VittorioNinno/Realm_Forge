@@ -587,6 +587,23 @@ select.rf-form-control {
     cursor: pointer;
 }
 
+/* Every check box and radio button of the site is orange, never the browser's or Bootstrap's blue */
+input[type=checkbox],
+input[type=radio] {
+    accent-color: var(--rf-orange-primary);
+}
+
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
+    border-color: var(--rf-orange-primary);
+    background-color: var(--rf-orange-primary);
+}
+
+.form-check-input:focus {
+    border-color: var(--rf-orange-primary);
+    box-shadow: 0 0 0 4px rgba(255, 140, 0, .25);
+}
+
 /* --- Interactive Sheet Selector Pills --- */
 .rf-pill-group {
     display: flex;
