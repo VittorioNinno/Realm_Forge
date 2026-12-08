@@ -1,0 +1,295 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject BondDataService Bonds
+@inject LanguageStateService LanguageState
+
+@* The map of the party's relationships: the characters in the middle, factions and NPCs around them, a line for each
+   bond in the colour of its kind (dashed: secret, for the masters). A person clicked shows their bonds only. *@
+<section class="rf-bonds" data-test="campaign-bonds">
+    <div class="rf-bonds-head">
+        <div>
+            <span class="rf-ov-kicker">@UiText.BondsTitle(Lang)</span>
+            <p class="rf-ses-hint mb-0">@UiText.BondsHint(Lang)</p>
+        </div>
+        @if (data is not null && CanAdd)
+        {
+            <button type="button" class="btn btn-rf-orange" @onclick="New" data-test="bond-new"><Icon Name="plus" /> @UiText.BondsAdd(Lang)</button>
+        }
+    </div>
+
+    @if (data is null)
+    {
+        <div class="text-center my-4"><div class="spinner-border" style="color: var(--rf-orange-primary);" role="status"></div></div>
+    }
+    else
+    {
+        @if (editing)
+        {
+            <div class="rf-bonds-form" data-test="bond-form">
+                <div class="rf-bonds-form-row">
+                    <label class="rf-ses-field">
+                        <span class="rf-ses-label">@UiText.BondsFrom(Lang)</span>
+                        <RfSelect TValue="string" @bind-Value="fromKey" Options="FromOptions" Placeholder="@UiText.BondsPick(Lang)" />
+                    </label>
+                    <label class="rf-ses-field">
+                        <span class="rf-ses-label">@UiText.BondsKindLabel(Lang)</span>
+                        <RfSelect TValue="BondKind" @bind-Value="kind" Options="@(Enum.GetValues<BondKind>().Select(k => new RfSelect<BondKind>.OptionItem(k, UiText.BondKindName(k, Lang))).ToList())" />
+                    </label>
+                    <label class="rf-ses-field">
+                        <span class="rf-ses-label">@UiText.BondsTo(Lang)</span>
+                        <RfSelect TValue="string" @bind-Value="toKey" Options="ToOptions" Placeholder="@UiText.BondsPick(Lang)" />
+                    </label>
+                </div>
+                @if (toKey == NewNpc)
+                {
+                    <label class="rf-ses-field">
+                        <span class="rf-ses-label">@UiText.BondsNpcName(Lang)</span>
+                        <input class="rf-form-control" maxlength="80" @bind="npcName" placeholder="@UiText.BondsNpcPlaceholder(Lang)" data-test="bond-npc" />
+                    </label>
+                }
+                <label class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.BondsNote(Lang)</span>
+                    <input class="rf-form-control" maxlength="300" @bind="note" placeholder="@UiText.BondsNotePlaceholder(Lang)" data-test="bond-note" />
+                </label>
+                @if (data.RunsTheTable)
+                {
+                    <label class="rf-check-line">
+                        <input type="checkbox" @bind="secret" data-test="bond-secret" /> <Icon Name="eye-slash" /> @UiText.BondsSecret(Lang)
+                    </label>
+                }
+                @if (error is not null)
+                {
+                    <div class="small text-warning">@error</div>
+                }
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-rf-outline" @onclick="() => editing = false">@UiText.BtnCancel(Lang)</button>
+                    <button type="button" class="btn btn-rf-orange" disabled="@saving" @onclick="SaveAsync" data-test="bond-save">@UiText.BtnConfirm(Lang)</button>
+                </div>
+            </div>
+        }
+
+        @if (data.Bonds.Count == 0)
+        {
+            <div class="rf-ses-empty" data-test="bonds-empty">@UiText.BondsEmpty(Lang)</div>
+        }
+        else
+        {
+            <div class="rf-bonds-map">
+                <svg viewBox="0 0 @W @H" role="img" aria-label="@UiText.BondsTitle(Lang)" data-test="bonds-map">
+                    @foreach (var bond in data.Bonds)
+                    {
+                        if (Position(Key(bond.From)) is not { } a || Position(Key(bond.To)) is not { } b)
+                        {
+                            continue;
+                        }
+                        var lit = focus is null || Key(bond.From) == focus || Key(bond.To) == focus;
+                        <line x1="@a.X" y1="@a.Y" x2="@b.X" y2="@b.Y" class="rf-bond-line @bond.Kind.ToString().ToLowerInvariant() @(bond.Secret ? "secret" : null) @(lit ? null : "dim")">
+                            <title>@($"{bond.From.Name} → {bond.To.Name}: {UiText.BondKindName(bond.Kind, Lang)}{(bond.Note.Length > 0 ? $" · {bond.Note}" : null)}")</title>
+                        </line>
+                    }
+                    @foreach (var node in Nodes)
+                    {
+                        var n = node;
+                        var (x, y) = Position(n.Key)!.Value;
+                        <g class="rf-bond-node @n.End.Kind @(focus == n.Key ? "focus" : null) @(focus is not null && focus != n.Key && !Linked(n.Key) ? "dim" : null)"
+                           transform="translate(@x @y)" @onclick="() => focus = focus == n.Key ? null : n.Key" data-test="bond-node">
+                            <circle r="@(n.End.Kind == "character" ? 22 : 16)" />
+                            <text y="@(n.End.Kind == "character" ? 38 : 30)" text-anchor="middle">@Short(n.End.Name)</text>
+                            <title>@n.End.Name</title>
+                        </g>
+                    }
+                </svg>
+                <div class="rf-bonds-legend">
+                    @foreach (var k in data.Bonds.Select(b => b.Kind).Distinct().OrderBy(k => k))
+                    {
+                        <span class="rf-bond-chip @k.ToString().ToLowerInvariant()">@UiText.BondKindName(k, Lang)</span>
+                    }
+                    @if (data.Bonds.Any(b => b.Secret))
+                    {
+                        <span class="rf-bond-chip secret"><Icon Name="eye-slash" /> @UiText.BondsSecretShort(Lang)</span>
+                    }
+                </div>
+            </div>
+
+            <ul class="rf-bonds-list" data-test="bonds-list">
+                @foreach (var bond in data.Bonds.Where(b => focus is null || Key(b.From) == focus || Key(b.To) == focus))
+                {
+                    var current = bond;
+                    <li class="@(bond.Secret ? "secret" : null)" data-test="bond">
+                        <span class="rf-bond-chip @bond.Kind.ToString().ToLowerInvariant()">@UiText.BondKindName(bond.Kind, Lang)</span>
+                        <span class="rf-bonds-who"><strong>@bond.From.Name</strong> <Icon Name="arrow-left-right" /> <strong>@bond.To.Name</strong></span>
+                        @if (bond.Note.Length > 0)
+                        {
+                            <span class="rf-bonds-note">@bond.Note</span>
+                        }
+                        @if (bond.Secret)
+                        {
+                            <span class="rf-ses-tag private"><Icon Name="eye-slash" /> @UiText.BondsSecretShort(Lang)</span>
+                        }
+                        @if (bond.CanEdit)
+                        {
+                            <span class="rf-bonds-actions">
+                                <button type="button" class="rf-ses-icon" title="@UiText.Edit(Lang)" aria-label="@UiText.Edit(Lang)" @onclick="() => Edit(current)"><Icon Name="pencil" /></button>
+                                <button type="button" class="rf-ses-icon danger" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => DeleteAsync(current)" data-test="bond-delete"><Icon Name="close" /></button>
+                            </span>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    private const int W = 640;
+    private const int H = 460;
+    private const string NewNpc = "npc:";
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private CampaignBondsDto? data;
+    private string? focus;
+
+    private bool editing;
+    private bool saving;
+    private Guid? editId;
+    private string? error;
+    private string? fromKey;
+    private string? toKey;
+    private string npcName = string.Empty;
+    private BondKind kind = BondKind.Ally;
+    private string note = string.Empty;
+    private bool secret;
+
+    private bool CanAdd => data is { } d && (d.RunsTheTable || d.MyCharacters.Count > 0);
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync() => data = await Bonds.GetAsync(CampaignId) ?? new CampaignBondsDto(new(), new(), new(), false);
+
+    private static string Key(BondEndDto end) => end.Id is { } id ? $"{end.Kind}:{id}" : $"npc:{end.Name.Trim().ToLowerInvariant()}";
+
+    private sealed record Node(string Key, BondEndDto End);
+
+    //	Everyone in a bond, and every character even without bonds: characters first
+    private List<Node> Nodes => data is null ? new() : data.People
+        .Concat(data.Bonds.SelectMany(b => new[] { b.From, b.To }))
+        .Where(e => e.Kind == "character" || data.Bonds.Any(b => Key(b.From) == Key(e) || Key(b.To) == Key(e)))
+        .GroupBy(Key).Select(g => new Node(g.Key, g.First()))
+        .OrderBy(n => n.End.Kind == "character" ? 0 : 1).ThenBy(n => n.End.Name)
+        .ToList();
+
+    //	The characters on an inner ring, the others on an outer one
+    private (double X, double Y)? Position(string key)
+    {
+        var nodes = Nodes;
+        var inner = nodes.Where(n => n.End.Kind == "character").ToList();
+        var outer = nodes.Where(n => n.End.Kind != "character").ToList();
+        (double, double) On(List<Node> ring, int index, double radius, double offset)
+        {
+            var angle = offset + 2 * Math.PI * index / Math.Max(1, ring.Count) - Math.PI / 2;
+            return (Math.Round(W / 2.0 + radius * Math.Cos(angle), 1), Math.Round(H / 2.0 + radius * 0.82 * Math.Sin(angle), 1));
+        }
+        var i = inner.FindIndex(n => n.Key == key);
+        if (i >= 0)
+        {
+            return inner.Count == 1 && outer.Count > 0 ? (W / 2.0, H / 2.0) : On(inner, i, outer.Count == 0 ? 170 : 105, 0);
+        }
+        var o = outer.FindIndex(n => n.Key == key);
+        return o >= 0 ? On(outer, o, 215, Math.PI / Math.Max(2, outer.Count)) : null;
+    }
+
+    private bool Linked(string key) => data!.Bonds.Any(b => (Key(b.From) == focus && Key(b.To) == key) || (Key(b.To) == focus && Key(b.From) == key));
+
+    private static string Short(string name) => name.Length > 16 ? name[..15] + "…" : name;
+
+    //	Who a bond starts from: a player's own characters; for the masters every character and faction
+    private List<RfSelect<string>.OptionItem> FromOptions => data is null ? new() : data.People
+        .Where(p => data.RunsTheTable || (p.Kind == "character" && p.Id is { } id && data.MyCharacters.Contains(id)))
+        .Select(p => new RfSelect<string>.OptionItem(Key(p), Label(p))).ToList();
+
+    //	Who it goes to: anyone of the campaign, an NPC already on the map, or a new NPC by name
+    private List<RfSelect<string>.OptionItem> ToOptions => data is null ? new() : data.People
+        .Concat(data.Bonds.SelectMany(b => new[] { b.From, b.To }).Where(e => e.Kind == "npc"))
+        .GroupBy(Key).Select(g => g.First())
+        .Select(p => new RfSelect<string>.OptionItem(Key(p), Label(p)))
+        .Append(new RfSelect<string>.OptionItem(NewNpc, UiText.BondsNewNpc(Lang))).ToList();
+
+    private string Label(BondEndDto end) => end.Kind switch
+    {
+        "faction" => $"{end.Name} · {UiText.BondsFaction(Lang)}",
+        "npc" => $"{end.Name} · {UiText.BondsNpc(Lang)}",
+        _ => end.Name
+    };
+
+    private BondEndDto? EndOf(string? key)
+    {
+        if (key is null || data is null)
+        {
+            return null;
+        }
+        if (key == NewNpc)
+        {
+            return new BondEndDto("npc", null, npcName.Trim());
+        }
+        return data.People.Concat(data.Bonds.SelectMany(b => new[] { b.From, b.To })).FirstOrDefault(e => Key(e) == key);
+    }
+
+    private void New()
+    {
+        editId = null;
+        error = null;
+        fromKey = FromOptions.FirstOrDefault()?.Value;
+        toKey = null;
+        npcName = note = string.Empty;
+        kind = BondKind.Ally;
+        secret = false;
+        editing = true;
+    }
+
+    private void Edit(BondDto bond)
+    {
+        editId = bond.Id;
+        error = null;
+        fromKey = Key(bond.From);
+        toKey = Key(bond.To);
+        npcName = string.Empty;
+        kind = bond.Kind;
+        note = bond.Note;
+        secret = bond.Secret;
+        editing = true;
+    }
+
+    private async Task SaveAsync()
+    {
+        var from = EndOf(fromKey);
+        var to = EndOf(toKey);
+        if (from is null || to is null || to.Name.Length == 0 || Key(from) == Key(to))
+        {
+            error = UiText.BondsInvalid(Lang);
+            return;
+        }
+        saving = true;
+        var ok = await Bonds.SaveAsync(CampaignId, editId, new SaveBondDto { From = from, To = to, Kind = kind, Note = note.Trim(), Secret = secret });
+        saving = false;
+        if (!ok)
+        {
+            error = UiText.BondsInvalid(Lang);
+            return;
+        }
+        editing = false;
+        await LoadAsync();
+    }
+
+    private async Task DeleteAsync(BondDto bond)
+    {
+        if (await Bonds.DeleteAsync(CampaignId, bond.Id))
+        {
+            await LoadAsync();
+        }
+    }
+}
