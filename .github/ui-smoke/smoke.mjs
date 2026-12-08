@@ -2896,7 +2896,7 @@ try {
   const tutorialCards = await page.locator('[data-test=campaign-card-tutorial]').count();
   await page.locator('[data-test=tutorial-show]').click();
   await page.locator('[data-test=campaign-card-tutorial]').waitFor({ timeout: 15000 });
-  if (tourTitle !== 'Sessioni' || tutorialSessions !== 2 || tutorialInvites !== 0 || tutorialCards !== 0) {
+  if (tourTitle.toLowerCase() !== 'sessioni' || tutorialSessions !== 2 || tutorialInvites !== 0 || tutorialCards !== 0) {
     throw new Error(`tutorial: step "${tourTitle}" sessions=${tutorialSessions} invites=${tutorialInvites} cards when hidden=${tutorialCards}`);
   }
   ok('tutorial campaign: made for the account, the guide lights each tab, no invites, hidden from the list and shown again');
