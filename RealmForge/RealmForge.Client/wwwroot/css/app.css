@@ -30338,3 +30338,169 @@ html.rf-hidden *::after {
     gap: 8px;
     margin-top: 16px;
 }
+
+/* The Wrapped: the year told card by card like stories, each card in its own colours */
+.rf-wrapped-page {
+    max-width: 520px;
+    margin: 0 auto;
+    padding-block: 24px;
+}
+
+.rf-wrapped-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.rf-wrapped-years {
+    display: flex;
+    gap: 8px;
+}
+
+.rf-wrapped-stage {
+    --rf-w1: #2b1055;
+    --rf-w2: #ff8c00;
+    position: relative;
+    aspect-ratio: 9 / 14;
+    max-height: 78vh;
+    overflow: hidden;
+    border-radius: 16px;
+    background: radial-gradient(circle at 20% 15%, var(--rf-w2), transparent 55%), linear-gradient(160deg, var(--rf-w1), #0b0b12 80%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+    outline: none;
+    user-select: none;
+}
+
+    .rf-wrapped-stage.dusk { --rf-w1: #2b1055; --rf-w2: #ff8c00; }
+    .rf-wrapped-stage.ember { --rf-w1: #5a0f0f; --rf-w2: #ff5e3a; }
+    .rf-wrapped-stage.violet { --rf-w1: #1d0f4a; --rf-w2: #9b5cff; }
+    .rf-wrapped-stage.gold { --rf-w1: #3b2a00; --rf-w2: #ffd166; }
+    .rf-wrapped-stage.night { --rf-w1: #04122e; --rf-w2: #3f7cff; }
+    .rf-wrapped-stage.forest { --rf-w1: #0c2b17; --rf-w2: #3fd08b; }
+    .rf-wrapped-stage.sea { --rf-w1: #032a33; --rf-w2: #22c1c3; }
+
+.rf-wrapped-bars {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+}
+
+    .rf-wrapped-bars span {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, .25);
+    }
+
+        .rf-wrapped-bars span.done, .rf-wrapped-bars span.now {
+            background: #fff;
+        }
+
+.rf-wrapped-card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 48px 32px;
+    color: #fff;
+}
+
+    .rf-wrapped-card > * {
+        animation: rf-wrapped-in .6s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+        .rf-wrapped-card > *:nth-child(2) { animation-delay: .08s; }
+        .rf-wrapped-card > *:nth-child(3) { animation-delay: .18s; }
+        .rf-wrapped-card > *:nth-child(4) { animation-delay: .32s; }
+        .rf-wrapped-card > *:nth-child(5) { animation-delay: .46s; }
+
+.rf-wrapped-icon {
+    font-size: 2.2rem;
+    color: var(--rf-w2);
+}
+
+.rf-wrapped-kicker {
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: .85;
+}
+
+.rf-wrapped-big {
+    font-family: var(--rf-font-display);
+    font-size: clamp(2.6rem, 12vw, 4.6rem);
+    line-height: 1;
+    overflow-wrap: anywhere;
+    text-shadow: 0 6px 30px rgba(0, 0, 0, .45);
+}
+
+.rf-wrapped-line {
+    font-size: 1.05rem;
+    line-height: 1.5;
+    opacity: .9;
+}
+
+.rf-wrapped-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, .3);
+    list-style: none;
+}
+
+    .rf-wrapped-extra li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+.rf-wrapped-prev, .rf-wrapped-next {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.rf-wrapped-prev {
+    left: 0;
+    width: 35%;
+}
+
+.rf-wrapped-next {
+    right: 0;
+    width: 65%;
+}
+
+.rf-wrapped-hint {
+    margin-top: 16px;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--rf-text-muted);
+}
+
+@keyframes rf-wrapped-in {
+    from { transform: translateY(24px) scale(.96); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-wrapped-card > * {
+        animation: none;
+    }
+}

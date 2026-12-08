@@ -3571,6 +3571,78 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("UserImages");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.UserYearStats", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("BestLabel")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<int>("BestTotal")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Campaigns")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("CampaignsJoined")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Characters")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("CharactersCreated")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Days")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Dice")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("HomebrewCreated")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("HomebrewKinds")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<string>("Hours")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("LevelsGained")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaturalOnes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaturalTwenties")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rolls")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SessionsPlayed")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "Year");
+
+                    b.ToTable("UserYearStats");
+                });
+
             modelBuilder.Entity("RealmForge.Infrastructure.Identity.ApplicationUser", b =>
                 {
                     b.Property<string>("Id")
