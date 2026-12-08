@@ -11535,8 +11535,13 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
 }
 
 .rf-vtt-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     min-height: 32px;
     padding: 0 8px;
+    line-height: 1.2;
     border-radius: 8px;
     border: 1px solid var(--rf-border-light);
     background-color: var(--rf-bg-card);
@@ -21699,6 +21704,14 @@ button.rf-qs-spell {
     .rf-vtt-confirm-row.end {
         justify-content: flex-end;
     }
+
+        .rf-vtt-confirm-row.end .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 32px;
+        }
 
 .rf-vtt-confirm-target {
     display: inline-flex;
