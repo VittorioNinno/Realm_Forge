@@ -105,7 +105,7 @@
                             <div class="rf-hero-titles">
                                 <div class="rf-sheet-name" data-test="sheet-name">@character.Name</div>
                                 <div class="rf-hero-origin">
-                                    @(c.Subspecies is { } sub ? $"{sub.Name} ({c.Species?.Name})" : c.Species?.Name)
+                                    @SpeciesLabel.Of(c.Species?.Name, c.Subspecies?.Name)
                                     <span class="rf-hero-sep">•</span>
                                     <a href="@($"backgrounds?id={Linked(character.BackgroundId)}")" class="text-reset">@c.Background?.Name</a>
                                 </div>

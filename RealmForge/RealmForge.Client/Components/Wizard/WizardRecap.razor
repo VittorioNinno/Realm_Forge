@@ -107,7 +107,7 @@
             var parts = new List<string>();
             if (Reached(WizardStep.Species) && W.Species is { } species)
             {
-                parts.Add(W.Subspecies?.Name ?? species.Name);
+                parts.Add(SpeciesLabel.Of(species.Name, W.Subspecies?.Name));
             }
             if (Reached(WizardStep.Class) && Computed.Classes.Count > 0)
             {
@@ -135,7 +135,7 @@
             WizardStep.Background when W.Background is { } background =>
                 string.Join(" · ", new[] { background.Name, background.OriginFeatId is { } featId ? W.Feat(featId)?.Name : null }.Where(x => x is not null)),
             WizardStep.Species when W.Species is { } species =>
-                string.Join(" · ", new[] { W.Subspecies?.Name ?? species.Name, UiText.FormatSpeed(Computed.Speed, Lang),
+                string.Join(" · ", new[] { SpeciesLabel.Of(species.Name, W.Subspecies?.Name), UiText.FormatSpeed(Computed.Speed, Lang),
                     Computed.Darkvision > 0 ? UiText.RecapDarkvision(Lang) : null }.Where(x => x is not null)),
             WizardStep.Abilities => string.Join(" · ", CharacterMath.Abilities.Select(a => $"{UiText.AbilityShort(a, Lang)} {Computed.Score(a)}")),
             WizardStep.Progression => string.Join(" · ", new[] { Classes }.Concat(Computed.Classes.Where(c => c.Subclass is not null).Select(c => c.Subclass!.Name))),

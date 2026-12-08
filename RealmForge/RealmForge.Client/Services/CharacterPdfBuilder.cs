@@ -34,7 +34,7 @@ namespace RealmForge.Client.Services
 			{
 				Name = character.Name,
 				LevelBadge = UiText.CharacterLevel(c.Level, lang),
-				Origin = c.Subspecies?.Name ?? c.Species?.Name ?? string.Empty,
+				Origin = SpeciesLabel.Of(c.Species?.Name, c.Subspecies?.Name),
 				Classes = string.Join(" / ", c.Classes.Select(i => i.Subclass is null ? $"{i.Class.Name} {i.Level}" : $"{i.Class.Name} {i.Level} ({i.Subclass.Name})")),
 				Footer = $"{UiText.PdfFooter(lang)} · {UiText.FormatRuleset(ruleset, lang)} · {DateTime.Now:yyyy-MM-dd}",
 				PageFormat = UiText.PdfPage(lang)

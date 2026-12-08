@@ -174,7 +174,7 @@
         Build.Alignment,
         W.StartingClass?.Key,
         W.StartingClass?.Name ?? string.Empty,
-        W.Subspecies?.Name ?? W.Species?.Name ?? string.Empty,
+        SpeciesLabel.Of(W.Species?.Name, W.Subspecies?.Name),
         W.Background?.Name ?? string.Empty,
         Lang);
 
