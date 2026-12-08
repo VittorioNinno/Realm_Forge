@@ -2877,6 +2877,17 @@ try {
     throw new Error('unexpected rule module flow');
   }
   ok('rule modules: Fortuna written in the effects editor (ability + resource), picked in the wizard, joins the array as a seventh value and shows next to the six on the sheet');
+  // The Wrapped: the year of the account, the rolls of this run counted; card by card to the persona
+  await page.goto(`${base}/wrapped`);
+  await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
+  await page.locator('[data-test=wrapped-next]').click();
+  await page.locator('[data-test=wrapped-stage][data-card=dice]').waitFor({ timeout: 15000 });
+  const wrappedRolls = Number((await page.locator('[data-test=wrapped-big]').innerText()).replace(/\D/g, ''));
+  for (let i = 0; i < 12 && (await page.locator('[data-test=wrapped-stage][data-card=persona]').count()) === 0; i++) await page.locator('[data-test=wrapped-next]').click();
+  const persona = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
+  if (!(wrappedRolls > 0) || persona.length < 4) throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}"`);
+  ok(`wrapped: ${wrappedRolls} rolls counted this year, cards up to the persona ("${persona}")`);
+
   await page.goto(`${base}/backgrounds`);
   await page.getByText('Accolito').first().waitFor({ timeout: 30000 });
 

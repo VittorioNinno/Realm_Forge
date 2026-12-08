@@ -1,0 +1,87 @@
+﻿using System.Text.Json;
+
+namespace RealmForge.Shared.Wrapped;
+
+///	<summary>
+///	The arithmetic of the Wrapped: counters kept as JSON objects (key → count), the most frequent key, and the persona of
+///	a year (the title on its last card), from what the person did most.
+///	</summary>
+public static class WrappedRules
+{
+	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+	public static Dictionary<string, int> Read(string? json)
+	{
+		if (string.IsNullOrWhiteSpace(json))
+		{
+			return new();
+		}
+		try
+		{
+			return JsonSerializer.Deserialize<Dictionary<string, int>>(json, Json) ?? new();
+		}
+		catch (JsonException)
+		{
+			return new();
+		}
+	}
+
+	public static string Write(Dictionary<string, int> counts) => JsonSerializer.Serialize(counts, Json);
+
+	///	<summary>The counter one (or more) up.</summary>
+	public static string Bump(string? json, string key, int by = 1)
+	{
+		var counts = Read(json);
+		counts[key] = counts.GetValueOrDefault(key) + by;
+		return Write(counts);
+	}
+
+	///	<summary>The most frequent key (on a tie the first in order) and its count.</summary>
+	public static (string? Key, int Count) Top(string? json)
+	{
+		var counts = Read(json);
+		if (counts.Count == 0)
+		{
+			return (null, 0);
+		}
+		var best = counts.OrderByDescending(c => c.Value).ThenBy(c => c.Key, StringComparer.Ordinal).First();
+		return (best.Key, best.Value);
+	}
+
+	///	<summary>
+	///	What the person was this year, in order: favoured by the dice, haunted by them, a maker of worlds, a teller of
+	///	stories, a collector of heroes, a veteran, a tireless roller; else an adventurer.
+	///	</summary>
+	public static string Persona(int rolls, int twenties, int ones, int homebrew, int sessions, int characters, int levels)
+	{
+		if (rolls >= 20 && twenties * 20 >= rolls * 1.3)
+		{
+			return "lucky";
+		}
+		if (rolls >= 20 && ones > twenties * 1.5 && ones * 20 >= rolls * 1.3)
+		{
+			return "cursed";
+		}
+		if (homebrew >= 5)
+		{
+			return "worldbuilder";
+		}
+		if (sessions >= 10)
+		{
+			return "storyteller";
+		}
+		if (characters >= 4)
+		{
+			return "collector";
+		}
+		if (levels >= 10)
+		{
+			return "veteran";
+		}
+		if (rolls >= 500)
+		{
+			return "roller";
+		}
+		return "adventurer";
+	}
+}

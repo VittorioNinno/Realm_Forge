@@ -79,6 +79,7 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<UserDiceSkin> UserDiceSkins => Set<UserDiceSkin>();
 		public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
 		public DbSet<UserDiceStats> UserDiceStats => Set<UserDiceStats>();
+		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
 		public DbSet<CampaignSoundScene> CampaignSoundScenes => Set<CampaignSoundScene>();
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
@@ -696,6 +697,20 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(a => a.Key).IsRequired().HasMaxLength(30);
 				entity.Property(a => a.GrantedById).HasMaxLength(450);
 				entity.Property(a => a.RevokedById).HasMaxLength(450);
+			});
+
+			//	A person's year, for the Wrapped
+			modelBuilder.Entity<UserYearStats>(entity =>
+			{
+				entity.HasKey(s => new { s.UserId, s.Year });
+				entity.Property(s => s.UserId).HasMaxLength(450);
+				entity.Property(s => s.BestLabel).HasMaxLength(120);
+				entity.Property(s => s.Dice).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Hours).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Characters).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Campaigns).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Days).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.HomebrewKinds).IsRequired().HasColumnType("jsonb");
 			});
 
 			modelBuilder.Entity<UserDiceStats>(entity =>

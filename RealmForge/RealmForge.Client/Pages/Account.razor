@@ -42,6 +42,7 @@
                     {
                         <a class="btn btn-sm btn-rf-orange mb-3" href="admin" data-test="account-admin">@UiText.BtnAdmin(LanguageState.CurrentLanguage)</a>
                     }
+                    <a class="btn btn-sm btn-rf-outline mb-3 ms-2" href="wrapped" data-test="account-wrapped"><Icon Name="stars" /> @UiText.WrappedOpen(LanguageState.CurrentLanguage)</a>
                     <dl class="rf-account-facts mb-0">
                         <dt>@UiText.LabelMemberSince(LanguageState.CurrentLanguage)</dt>
                         <dd>@(summary.RegisteredAt is DateTimeOffset at ? UiText.FormatDate(at.ToLocalTime(), LanguageState.CurrentLanguage) : UiText.LabelNotAvailable(LanguageState.CurrentLanguage))</dd>
