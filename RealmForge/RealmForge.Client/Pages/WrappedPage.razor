@@ -1,0 +1,179 @@
+@page "/wrapped"
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject WrappedDataService Wrapped
+@inject LanguageStateService LanguageState
+
+@* The Wrapped: the year of the account told card by card, like stories (tap or arrows to go on), each card in its own
+   colours; the last one sums it up with a title. *@
+<PageTitle>RealmForge - @UiText.WrappedTitle(Lang)</PageTitle>
+
+<div class="rf-wrapped-page" data-test="wrapped-page">
+    <AuthorizeView>
+        <NotAuthorized>
+            <div class="rf-account-card text-center">
+                <p class="mb-3">@UiText.WrappedSignIn(Lang)</p>
+                <a href="account" class="btn btn-rf-orange">@UiText.NavAccount(Lang)</a>
+            </div>
+        </NotAuthorized>
+        <Authorized>
+            @if (data is null)
+            {
+                <div class="text-center my-5"><div class="spinner-border" style="color: var(--rf-orange-primary);" role="status"></div></div>
+            }
+            else
+            {
+                var cards = Cards;
+                var card = cards[Math.Clamp(index, 0, cards.Count - 1)];
+                <div class="rf-wrapped-top">
+                    <span class="rf-ov-kicker">RealmForge Wrapped</span>
+                    @if (data.Years.Count > 1)
+                    {
+                        <div class="rf-wrapped-years" role="tablist">
+                            @foreach (var y in data.Years)
+                            {
+                                var year = y;
+                                <button type="button" class="rf-pill-btn @(year == data.Year ? "active" : null)" @onclick="() => LoadAsync(year)">@year</button>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="rf-wrapped-stage @card.Theme" tabindex="0" @onkeydown="OnKey" data-test="wrapped-stage" data-card="@card.Key">
+                    <div class="rf-wrapped-bars">
+                        @for (var i = 0; i < cards.Count; i++)
+                        {
+                            <span class="@(i < index ? "done" : i == index ? "now" : null)"></span>
+                        }
+                    </div>
+                    @* The key changes with the card: the animation starts again *@
+                    <div class="rf-wrapped-card" @key="card.Key" data-test="wrapped-card">
+                        <span class="rf-wrapped-icon"><Icon Name="@card.Icon" /></span>
+                        <span class="rf-wrapped-kicker">@card.Kicker</span>
+                        <strong class="rf-wrapped-big" data-test="wrapped-big">@card.Big</strong>
+                        <span class="rf-wrapped-line">@card.Line</span>
+                        @if (card.Extra is { Count: > 0 } extra)
+                        {
+                            <ul class="rf-wrapped-extra">
+                                @foreach (var (label, value) in extra)
+                                {
+                                    <li><span>@label</span><strong>@value</strong></li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                    <button type="button" class="rf-wrapped-prev" aria-label="@UiText.WrappedPrev(Lang)" disabled="@(index == 0)" @onclick="() => Go(index - 1)" data-test="wrapped-prev"></button>
+                    <button type="button" class="rf-wrapped-next" aria-label="@UiText.WrappedNext(Lang)" @onclick="() => Go(index + 1)" data-test="wrapped-next"></button>
+                </div>
+                <p class="rf-wrapped-hint">@UiText.WrappedHint(Lang)</p>
+            }
+        </Authorized>
+    </AuthorizeView>
+</div>
+
+@code {
+    private sealed record Card(string Key, string Theme, string Icon, string Kicker, string Big, string Line, List<(string Label, string Value)>? Extra = null);
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private WrappedDto? data;
+    private int index;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += StateHasChanged;
+        await LoadAsync(null);
+    }
+
+    private async Task LoadAsync(int? year)
+    {
+        data = await Wrapped.GetAsync(year);
+        index = 0;
+    }
+
+    private void Go(int to)
+    {
+        if (data is not null)
+        {
+            index = Math.Clamp(to, 0, Cards.Count - 1);
+        }
+    }
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key is "ArrowRight" or " " or "Enter")
+        {
+            Go(index + 1);
+        }
+        else if (e.Key == "ArrowLeft")
+        {
+            Go(index - 1);
+        }
+    }
+
+    private static string N(int value) => value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("it-IT"));
+
+    //	The cards of the year: only those with something to tell, the intro and the summary always
+    private List<Card> Cards
+    {
+        get
+        {
+            var d = data!;
+            var cards = new List<Card>
+            {
+                new("intro", "dusk", "stars", UiText.WrappedIntroKicker(Lang), d.Year.ToString(), UiText.WrappedIntroLine(Lang))
+            };
+            if (d.Rolls > 0)
+            {
+                cards.Add(new("dice", "ember", "dice", UiText.WrappedDiceKicker(Lang), N(d.Rolls), UiText.WrappedDiceLine(d.NaturalTwenties, d.NaturalOnes, Lang)));
+            }
+            if (d.FavoriteDie is { } die)
+            {
+                cards.Add(new("die", "violet", "dice-5", UiText.WrappedDieKicker(Lang), $"d{die}", UiText.WrappedDieLine(d.FavoriteDieRolls, Lang)));
+            }
+            if (d.BestTotal > 0)
+            {
+                cards.Add(new("best", "gold", "lightning", UiText.WrappedBestKicker(Lang), N(d.BestTotal), d.BestLabel ?? string.Empty));
+            }
+            if (d.FavoriteHour is { } hour)
+            {
+                cards.Add(new("time", "night", hour is >= 20 or < 6 ? "moon-stars" : "sun", UiText.WrappedTimeKicker(Lang), $"{hour:00}:00",
+                    UiText.WrappedTimeLine(hour, d.ActiveDays, Lang)));
+            }
+            if (d.TopCharacter is not null || d.CharactersCreated > 0 || d.LevelsGained > 0)
+            {
+                cards.Add(new("heroes", "forest", "characters", UiText.WrappedHeroKicker(Lang), d.TopCharacter ?? N(d.CharactersCreated),
+                    d.TopCharacter is null ? UiText.WrappedHeroesMade(Lang) : UiText.WrappedHeroLine(d.TopCharacterRolls, Lang),
+                    new() { (UiText.WrappedCharactersMade(Lang), N(d.CharactersCreated)), (UiText.WrappedLevels(Lang), N(d.LevelsGained)) }));
+            }
+            if (d.TopCampaign is not null || d.SessionsPlayed > 0 || d.CampaignsJoined > 0)
+            {
+                cards.Add(new("campaigns", "sea", "campaigns", UiText.WrappedCampaignKicker(Lang), d.TopCampaign ?? N(d.SessionsPlayed),
+                    d.TopCampaign is null ? UiText.WrappedSessionsLine(Lang) : UiText.WrappedCampaignLine(d.TopCampaignRolls, Lang),
+                    new() { (UiText.WrappedSessions(Lang), N(d.SessionsPlayed)), (UiText.WrappedCampaignsJoined(Lang), N(d.CampaignsJoined)) }));
+            }
+            if (d.HomebrewCreated > 0)
+            {
+                cards.Add(new("homebrew", "ember", "hammer", UiText.WrappedHomebrewKicker(Lang), N(d.HomebrewCreated),
+                    UiText.WrappedHomebrewLine(d.TopHomebrewKind is { } kind ? UiText.HomebrewKindPlural(kind, Lang) : null, Lang)));
+            }
+            if (d.Achievements > 0)
+            {
+                cards.Add(new("achievements", "gold", "trophy-fill", UiText.WrappedAchievementsKicker(Lang), N(d.Achievements), UiText.WrappedAchievementsLine(Lang)));
+            }
+            cards.Add(new("persona", "dusk", "star-fill", UiText.WrappedPersonaKicker(d.Year, Lang), UiText.WrappedPersona(d.Persona, Lang), UiText.WrappedPersonaLine(d.Persona, Lang),
+                new()
+                {
+                    (UiText.WrappedDiceKicker(Lang), N(d.Rolls)),
+                    (UiText.WrappedTwenties(Lang), N(d.NaturalTwenties)),
+                    (UiText.WrappedSessions(Lang), N(d.SessionsPlayed)),
+                    (UiText.WrappedCharactersMade(Lang), N(d.CharactersCreated)),
+                    (UiText.WrappedHomebrewKicker(Lang), N(d.HomebrewCreated))
+                }));
+            return cards;
+        }
+    }
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
+}

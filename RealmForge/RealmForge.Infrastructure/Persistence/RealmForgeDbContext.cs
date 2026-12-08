@@ -79,10 +79,12 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<UserDiceSkin> UserDiceSkins => Set<UserDiceSkin>();
 		public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
 		public DbSet<UserDiceStats> UserDiceStats => Set<UserDiceStats>();
+		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
 		public DbSet<CampaignSoundScene> CampaignSoundScenes => Set<CampaignSoundScene>();
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
+		public DbSet<CampaignBond> CampaignBonds => Set<CampaignBond>();
 		public DbSet<ContentCollection> ContentCollections => Set<ContentCollection>();
 		public DbSet<CampaignShopItem> CampaignShopItems => Set<CampaignShopItem>();
 		public DbSet<CampaignEncounter> CampaignEncounters => Set<CampaignEncounter>();
@@ -103,6 +105,8 @@ namespace RealmForge.Infrastructure.Persistence
 		//	Rules glossary
 		public DbSet<RuleModule> RuleModules => Set<RuleModule>();
 		public DbSet<RuleModuleTranslation> RuleModuleTranslations => Set<RuleModuleTranslation>();
+		public DbSet<RandomTable> RandomTables => Set<RandomTable>();
+		public DbSet<RandomTableTranslation> RandomTableTranslations => Set<RandomTableTranslation>();
 		public DbSet<RuleEntry> RuleEntries => Set<RuleEntry>();
 		public DbSet<RuleEntryTranslation> RuleEntryTranslations => Set<RuleEntryTranslation>();
 
@@ -243,6 +247,27 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(t => t.Name).IsRequired().HasMaxLength(100);
 				entity.Property(t => t.Description).IsRequired().HasMaxLength(8000);
 				entity.HasIndex(t => new { t.RuleModuleId, t.Language }).IsUnique();
+			});
+
+			//	Random tables: the results as JSON, a translation per language
+			modelBuilder.Entity<RandomTable>(entity =>
+			{
+				entity.HasKey(t => t.Id);
+				entity.Property(t => t.Dice).IsRequired().HasMaxLength(80);
+				entity.Property(t => t.Rows).IsRequired().HasColumnType("jsonb");
+				entity.HasIndex(t => t.AuthorId);
+				entity.HasMany(t => t.Translations)
+						.WithOne(t => t.RandomTable)
+						.HasForeignKey(t => t.RandomTableId)
+						.OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<RandomTableTranslation>(entity =>
+			{
+				entity.HasKey(t => t.Id);
+				entity.Property(t => t.Name).IsRequired().HasMaxLength(100);
+				entity.Property(t => t.Description).IsRequired().HasMaxLength(4000);
+				entity.HasIndex(t => new { t.RandomTableId, t.Language }).IsUnique();
 			});
 
 			//	Feats configuration
@@ -654,6 +679,19 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(f => f.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
+			modelBuilder.Entity<CampaignBond>(entity =>
+			{
+				entity.HasKey(b => b.Id);
+				entity.Property(b => b.FromKind).IsRequired().HasMaxLength(16);
+				entity.Property(b => b.FromName).IsRequired().HasMaxLength(80);
+				entity.Property(b => b.ToKind).IsRequired().HasMaxLength(16);
+				entity.Property(b => b.ToName).IsRequired().HasMaxLength(80);
+				entity.Property(b => b.Note).IsRequired().HasMaxLength(300);
+				entity.Property(b => b.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(b => b.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(b => b.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
 			modelBuilder.Entity<CampaignLoot>(entity =>
 			{
 				entity.HasKey(l => l.Id);
@@ -696,6 +734,20 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(a => a.Key).IsRequired().HasMaxLength(30);
 				entity.Property(a => a.GrantedById).HasMaxLength(450);
 				entity.Property(a => a.RevokedById).HasMaxLength(450);
+			});
+
+			//	A person's year, for the Wrapped
+			modelBuilder.Entity<UserYearStats>(entity =>
+			{
+				entity.HasKey(s => new { s.UserId, s.Year });
+				entity.Property(s => s.UserId).HasMaxLength(450);
+				entity.Property(s => s.BestLabel).HasMaxLength(120);
+				entity.Property(s => s.Dice).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Hours).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Characters).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Campaigns).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.Days).IsRequired().HasColumnType("jsonb");
+				entity.Property(s => s.HomebrewKinds).IsRequired().HasColumnType("jsonb");
 			});
 
 			modelBuilder.Entity<UserDiceStats>(entity =>
@@ -867,7 +919,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(e => e.Label).IsRequired().HasMaxLength(120);
 				entity.Property(e => e.Expression).IsRequired().HasMaxLength(80);
 				entity.Property(e => e.Dice).IsRequired().HasColumnType("jsonb");
-				entity.Property(e => e.Note).HasMaxLength(200);
+				entity.Property(e => e.Note).HasMaxLength(600);
 				entity.HasIndex(e => new { e.CampaignId, e.CreatedAt });
 				entity.HasOne(e => e.Campaign).WithMany(c => c.Rolls).HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});

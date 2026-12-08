@@ -10,6 +10,7 @@
 @inject LanguageStateService LanguageState
 @inject NavigationManager Navigation
 @inject AuthService Auth
+@inject TutorialDataService Tutorial
 
 <PageTitle>RealmForge - @UiText.CampaignsTitle(Lang)</PageTitle>
 
@@ -63,6 +64,22 @@
                 </div>
             }
 
+            @* The tutorial campaign: offered until it is made; once hidden, a link brings it back *@
+            @if (tutorial is { CampaignId: null })
+            {
+                <div class="rf-tutorial-offer mb-4" data-test="tutorial-offer">
+                    <div>
+                        <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.TutorialOfferKicker(Lang)</span>
+                        <h2>@UiText.TutorialOfferTitle(Lang)</h2>
+                        <p>@UiText.TutorialOfferText(Lang)</p>
+                    </div>
+                    <button type="button" class="btn btn-rf-orange" disabled="@startingTutorial" @onclick="StartTutorialAsync" data-test="tutorial-start"><Icon Name="play" /> @UiText.TutorialStart(Lang)</button>
+                </div>
+            }
+            else if (tutorial is { Hidden: true })
+            {
+                <button type="button" class="btn btn-link btn-sm px-0 mb-3" @onclick="ShowTutorialAsync" data-test="tutorial-show">@UiText.TutorialShowAgain(Lang)</button>
+            }
             @if (campaigns is null)
             {
                 <div class="small" style="color: var(--rf-text-muted);">@UiText.LoadingCampaigns(Lang)</div>
@@ -82,7 +99,14 @@
                         <a href="@($"campaigns/{campaign.Id}")" class="rf-character-card" data-test="campaign-card">
                             <div class="d-flex justify-content-between align-items-start gap-2 flex-wrap">
                                 <div class="rf-character-card-name">@campaign.Name</div>
-                                <span class="badge rf-role-badge rf-role-@campaign.MyRole.ToString().ToLowerInvariant()">@UiText.CampaignRoleName(campaign.MyRole, Lang)</span>
+                                @if (campaign.IsTutorial)
+                                {
+                                    <span class="badge rf-tutorial-badge" data-test="campaign-card-tutorial">@UiText.TutorialBadge(Lang)</span>
+                                }
+                                else
+                                {
+                                    <span class="badge rf-role-badge rf-role-@campaign.MyRole.ToString().ToLowerInvariant()">@UiText.CampaignRoleName(campaign.MyRole, Lang)</span>
+                                }
                             </div>
                             <div class="small mt-2" style="color: var(--rf-text-secondary);">
                                 @(campaign.Ruleset is { } ruleset ? UiText.FormatRuleset(ruleset, Lang) : UiText.CampaignAnyEdition(Lang))
@@ -174,6 +198,30 @@
         campaigns = await list ?? new List<CampaignSummaryDto>();
         invitations = await received ?? new List<CampaignInvitationDto>();
         noNickname = (await Auth.GetAccountSummaryAsync()) is { Nickname: null };
+        tutorial = await Tutorial.GetAsync();
+    }
+
+    private TutorialStateDto? tutorial;
+    private bool startingTutorial;
+
+    //	Made for this account and opened with the guide
+    private async Task StartTutorialAsync()
+    {
+        startingTutorial = true;
+        var id = await Tutorial.StartAsync(Lang);
+        startingTutorial = false;
+        if (id is { } campaignId)
+        {
+            Navigation.NavigateTo($"campaigns/{campaignId}?tour=1");
+        }
+    }
+
+    private async Task ShowTutorialAsync()
+    {
+        if (await Tutorial.HideAsync(false))
+        {
+            await LoadAsync();
+        }
     }
 
     private void OpenCreate()

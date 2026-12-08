@@ -49,6 +49,11 @@ namespace RealmForge.Domain.Entities
 		public string? SoundLayers { get; set; }
 		public Guid? SoundSceneId { get; set; }
 
+		//	The tutorial campaign of an account: made for it alone from the same model as everyone's (nobody else joins),
+		//	hidden from its list once the account is done with it
+		public bool IsTutorial { get; set; }
+		public bool TutorialHidden { get; set; }
+
 		public ICollection<CampaignMember> Members { get; set; } = new List<CampaignMember>();
 		public ICollection<CampaignInvite> Invites { get; set; } = new List<CampaignInvite>();
 		public ICollection<CampaignCharacter> Characters { get; set; } = new List<CampaignCharacter>();
@@ -102,6 +107,9 @@ namespace RealmForge.Domain.Entities
 		//	players' tokens go around walls and closed doors
 		public List<int> Terrain { get; set; } = new();
 		public bool TerrainBlocks { get; set; } = true;
+
+		//	Optional rule: an attacker 10 feet or more above its target has advantage
+		public bool HighGround { get; set; }
 
 		//	The last ping (a point the table should look at) and the last view the masters brought everyone to
 		public double? PingX { get; set; }
@@ -209,6 +217,28 @@ namespace RealmForge.Domain.Entities
 		public string Description { get; set; } = string.Empty;
 		public int Standing { get; set; }
 		public bool Shown { get; set; } = true;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
+	///	A bond between two of the campaign's people: a character, a faction or an NPC written by name (Kind character,
+	///	faction or npc; Id for the first two, the name kept for all). The masters keep every bond, a player the ones of
+	///	their characters; secret bonds are for the masters' eyes only.
+	///	</summary>
+	public class CampaignBond
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public string FromKind { get; set; } = "character";
+		public Guid? FromId { get; set; }
+		public string FromName { get; set; } = string.Empty;
+		public string ToKind { get; set; } = "npc";
+		public Guid? ToId { get; set; }
+		public string ToName { get; set; } = string.Empty;
+		public BondKind Kind { get; set; } = BondKind.Ally;
+		public string Note { get; set; } = string.Empty;
+		public bool Secret { get; set; }
+		public string CreatedById { get; set; } = string.Empty;
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 
@@ -383,6 +413,10 @@ namespace RealmForge.Domain.Entities
 		public int Size { get; set; } = 1;
 		public bool Hidden { get; set; }
 
+		//	Height in feet (above the ground; below it burrowing or underwater) and how it moves: flying, climbing…
+		public int Elevation { get; set; }
+		public TokenMovement Movement { get; set; } = TokenMovement.Walk;
+
 		//	Props under the other tokens (a chest, a cart)
 		public TokenLayer Layer { get; set; } = TokenLayer.Tokens;
 
@@ -461,6 +495,9 @@ namespace RealmForge.Domain.Entities
 		public int Total { get; set; }
 		public string? Note { get; set; }
 		public bool Hidden { get; set; }
+
+		//	A roll on a random table: the result is the note (no reference: the table may go, the roll stays)
+		public Guid? RandomTableId { get; set; }
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 

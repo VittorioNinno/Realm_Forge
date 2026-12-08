@@ -1,0 +1,175 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject IJSRuntime JS
+@inject LanguageStateService LanguageState
+
+@* The guide of the tutorial campaign: one step at a time, the part of the page it talks about lit up (the rest dimmed),
+   a card with what it does and what to try. The steps open the campaign's tabs by themselves; where it left off is
+   kept in this browser. *@
+@if (Open && Current is { } step)
+{
+    <div class="rf-tour" role="dialog" aria-modal="false" aria-labelledby="rf-tour-title" data-test="tour">
+        @if (spot is { } s)
+        {
+            <div class="rf-tour-spot" style="left: @Px(s.X - 8)px; top: @Px(s.Y - 8)px; width: @Px(s.W + 16)px; height: @Px(s.H + 16)px;"></div>
+        }
+        else
+        {
+            <div class="rf-tour-dim"></div>
+        }
+        <div class="rf-tour-card @(spot is null ? "center" : null)" style="@CardStyle" data-test="tour-card">
+            <div class="rf-tour-progress">
+                <span class="rf-ov-kicker">@UiText.TourStep(index + 1, Steps.Count, Lang)</span>
+                <button type="button" class="rf-ses-close" aria-label="@UiText.BtnClose(Lang)" @onclick="CloseAsync" data-test="tour-close"><Icon Name="close" /></button>
+            </div>
+            <div class="rf-tour-bar"><div style="width: @((index + 1) * 100 / Steps.Count)%"></div></div>
+            <h3 id="rf-tour-title" data-test="tour-title">@step.Title</h3>
+            <p>@step.Text</p>
+            @if (step.Try is { Length: > 0 } tryIt)
+            {
+                <p class="rf-tour-try"><Icon Name="hand-index" /> @tryIt</p>
+            }
+            <div class="rf-tour-actions">
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(index == 0)" @onclick="() => GoAsync(index - 1)" data-test="tour-back">@UiText.TourBack(Lang)</button>
+                @if (index < Steps.Count - 1)
+                {
+                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => GoAsync(index + 1)" data-test="tour-next">@UiText.TourNext(Lang)</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="FinishAsync" data-test="tour-finish">@UiText.TourFinish(Lang)</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    public sealed record Step(string? Tab, string Selector, string Title, string Text, string? Try = null);
+
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter, EditorRequired] public List<Step> Steps { get; set; } = new();
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    //	A step asks for a tab of the campaign: the page opens it
+    [Parameter] public EventCallback<string> OnTab { get; set; }
+
+    //	The last step done: the page offers to hide the campaign
+    [Parameter] public EventCallback OnFinished { get; set; }
+
+    private sealed record Box(double X, double Y, double W, double H, double Vw, double Vh);
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private int index;
+    private Box? spot;
+    private bool wasOpen;
+    private System.Threading.Timer? follow;
+
+    private Step? Current => index >= 0 && index < Steps.Count ? Steps[index] : null;
+    private string Key => $"rf-tour-{CampaignId}";
+
+    private static string Px(double value) => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+
+    //	The card under the lit part when there is room, else above it; on a narrow screen at the bottom
+    private string CardStyle
+    {
+        get
+        {
+            if (spot is not { } s || s.Vw < 640)
+            {
+                return string.Empty;
+            }
+            var left = Math.Clamp(s.X, 16, Math.Max(16, s.Vw - 400));
+            return s.Y + s.H + 280 < s.Vh
+                ? $"left: {Px(left)}px; top: {Px(s.Y + s.H + 24)}px;"
+                : $"left: {Px(left)}px; top: {Px(Math.Max(16, s.Y - 280))}px;";
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Open && !wasOpen)
+        {
+            wasOpen = true;
+            try
+            {
+                var saved = await JS.InvokeAsync<string?>("localStorage.getItem", Key);
+                index = int.TryParse(saved, out var i) && i >= 0 && i < Steps.Count ? i : 0;
+            }
+            catch (JSException)
+            {
+                index = 0;
+            }
+            await ShowAsync(true);
+            follow ??= new System.Threading.Timer(_ => InvokeAsync(() => ShowAsync(false)), null, 600, 600);
+        }
+        else if (!Open)
+        {
+            wasOpen = false;
+        }
+    }
+
+    private async Task GoAsync(int to)
+    {
+        index = Math.Clamp(to, 0, Steps.Count - 1);
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", Key, index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        }
+        catch (JSException)
+        {
+        }
+        await ShowAsync(true);
+    }
+
+    //	Opens the step's tab, then finds where its element is (it follows it while the page moves)
+    private async Task ShowAsync(bool fresh)
+    {
+        if (!Open || Current is not { } step)
+        {
+            return;
+        }
+        if (fresh && step.Tab is { } tab)
+        {
+            await OnTab.InvokeAsync(tab);
+            await Task.Delay(150);
+        }
+        Box? found = null;
+        try
+        {
+            found = await JS.InvokeAsync<Box?>("rfTour.rect", step.Selector, fresh);
+        }
+        catch (JSException)
+        {
+        }
+        if (fresh || found != spot)
+        {
+            spot = found;
+            StateHasChanged();
+        }
+    }
+
+    private async Task CloseAsync()
+    {
+        await OpenChanged.InvokeAsync(false);
+    }
+
+    private async Task FinishAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.removeItem", Key);
+        }
+        catch (JSException)
+        {
+        }
+        index = 0;
+        await OpenChanged.InvokeAsync(false);
+        await OnFinished.InvokeAsync();
+    }
+
+    public void Dispose() => follow?.Dispose();
+}

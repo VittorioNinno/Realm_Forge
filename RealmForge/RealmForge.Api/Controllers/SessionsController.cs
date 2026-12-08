@@ -461,7 +461,7 @@ namespace RealmForge.Api.Controllers
 
 		private CampaignRollDto ToDto(CampaignRoll r, bool byMaster) =>
 			new(r.Id, r.Roller, r.Color, r.CharacterId is not null, r.Label, r.Expression, Read(r.Dice), r.Modifier, r.Total,
-				r.Note, r.Hidden, r.UserId == UserId, r.CreatedAt, string.IsNullOrEmpty(r.UserId), byMaster);
+				r.Note, r.Hidden, r.UserId == UserId, r.CreatedAt, string.IsNullOrEmpty(r.UserId), byMaster, r.RandomTableId);
 
 		private static List<RollDieDto> Read(string json)
 		{

@@ -585,6 +585,12 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		public Task<CampaignResult> SetTokenHeightAsync(Guid id, Guid mapId, Guid tokenId, TokenHeightDto dto) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/height", dto), "token height");
+
+		public Task<CampaignResult> SetHighGroundAsync(Guid id, Guid mapId, bool on) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/highground", new HighGroundDto { On = on }), "high ground");
+
 		public Task<CampaignResult> LockPlayersAsync(Guid id, Guid mapId, bool locked) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/lock", new PlayersLockDto { Locked = locked }), "lock players");
 

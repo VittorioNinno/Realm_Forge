@@ -15,7 +15,7 @@ namespace RealmForge.Api.Campaigns
 
 	///	<summary>
 	///	Finds Homebrew entries by id across every content table (species, subspecies, classes, subclasses, backgrounds,
-	///	feats, spells, equipment, monsters, rule modules) and lists the entries an account wrote.
+	///	feats, spells, equipment, monsters, rule modules, random tables) and lists the entries an account wrote.
 	///	</summary>
 	public class HomebrewLookup
 	{
@@ -78,6 +78,7 @@ namespace RealmForge.Api.Campaigns
 			entity ??= await _context.Monsters.FindAsync(id);
 			entity ??= await _context.MagicItems.FindAsync(id);
 			entity ??= await _context.RuleModules.FindAsync(id);
+			entity ??= await _context.RandomTables.FindAsync(id);
 			return entity is { IsOfficialSRD: false } ? entity : null;
 		}
 
@@ -131,6 +132,10 @@ namespace RealmForge.Api.Campaigns
 			foreach (var e in await _context.RuleModules.AsNoTracking().Include(x => x.Translations).Where(Cast<RealmForge.Domain.Entities.RuleModule>(filter)).ToListAsync())
 			{
 				yield return Entry(e, "module", e.Translations.Localize(lang)?.Name, $"modules?id={e.Id}", texts: e.Translations);
+			}
+			foreach (var e in await _context.RandomTables.AsNoTracking().Include(x => x.Translations).Where(Cast<RealmForge.Domain.Entities.RandomTable>(filter)).ToListAsync())
+			{
+				yield return Entry(e, "table", e.Translations.Localize(lang)?.Name, $"tables?id={e.Id}", texts: e.Translations);
 			}
 		}
 

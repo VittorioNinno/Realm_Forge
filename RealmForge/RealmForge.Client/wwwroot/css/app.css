@@ -587,6 +587,23 @@ select.rf-form-control {
     cursor: pointer;
 }
 
+/* Every check box and radio button of the site is orange, never the browser's or Bootstrap's blue */
+input[type=checkbox],
+input[type=radio] {
+    accent-color: var(--rf-orange-primary);
+}
+
+.form-check-input:checked,
+.form-check-input[type=checkbox]:indeterminate {
+    border-color: var(--rf-orange-primary);
+    background-color: var(--rf-orange-primary);
+}
+
+.form-check-input:focus {
+    border-color: var(--rf-orange-primary);
+    box-shadow: 0 0 0 4px rgba(255, 140, 0, .25);
+}
+
 /* --- Interactive Sheet Selector Pills --- */
 .rf-pill-group {
     display: flex;
@@ -3435,11 +3452,16 @@ button.rf-stat-card {
     }
 }
 
-.rf-forge-selector-display.placeholder {
+/* The text shown before a choice ("Scegli…"): rf-placeholder, not Bootstrap's "placeholder" (a grey loading block) */
+.rf-forge-selector-display.rf-placeholder {
     color: var(--rf-text-muted);
     font-weight: 600;
     text-transform: none;
     letter-spacing: 0;
+}
+
+.rf-select-value.rf-placeholder {
+    color: var(--rf-text-muted);
 }
 
 /* A skill the character already has from another source: shown with the source, not selectable */
@@ -11535,8 +11557,13 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
 }
 
 .rf-vtt-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
     min-height: 32px;
     padding: 0 8px;
+    line-height: 1.2;
     border-radius: 8px;
     border: 1px solid var(--rf-border-light);
     background-color: var(--rf-bg-card);
@@ -21700,6 +21727,14 @@ button.rf-qs-spell {
         justify-content: flex-end;
     }
 
+        .rf-vtt-confirm-row.end .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 32px;
+        }
+
 .rf-vtt-confirm-target {
     display: inline-flex;
     align-items: center;
@@ -22212,6 +22247,60 @@ button.rf-qs-spell {
         color: #fbbf24;
         text-decoration: line-through;
     }
+
+/* "Aggiorna da file": what the file would do, by group, before it is applied */
+.rf-hb-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-hb-preview-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.rf-hb-preview-hint {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--rf-text-muted);
+}
+
+.rf-hb-preview-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rf-hb-preview-group ul {
+    margin: 0;
+    padding-left: 24px;
+    font-size: .9rem;
+}
+
+.rf-hb-preview-group.unchanged ul {
+    color: var(--rf-text-muted);
+}
+
+.rf-hb-preview-group.problem .rf-hb-kicker,
+.rf-hb-preview-group.problem ul {
+    color: #ffaa00;
+}
+
+.rf-hb-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
 
 .rf-homebrew-imported {
     margin: 0 0 16px;
@@ -23958,6 +24047,37 @@ button.rf-vtt-clock.on {
         min-width: 0;
         max-width: 100%;
     }
+
+/* A collection's row: the delete button as tall as the buttons beside it; on a phone the buttons take the whole row */
+.rf-collection-row-actions {
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+    .rf-collection-row-actions .rf-vtt-row-action {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        height: auto;
+        min-width: 32px;
+        min-height: 32px;
+        font-size: .875rem;
+    }
+
+@media (max-width: 575.98px) {
+    .rf-collection-row-actions {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+    }
+
+        .rf-collection-row-actions .btn {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 32px;
+            white-space: normal;
+        }
+}
 
 /* ===== Soundboard ===== */
 
@@ -26740,6 +26860,88 @@ html.rf-fx-off .rf-bg-idea { animation: none; }
     color: #6fd3a1;
 }
 
+/* Before the model's download: what it weighs and whether the device suits it */
+.rf-bg-check {
+    flex: 1 1 100%;
+    padding: 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-bg-check-title {
+    margin-bottom: 8px;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-orange-primary);
+}
+
+.rf-bg-check ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: .85rem;
+}
+
+.rf-bg-check li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.rf-bg-check li.ok .rf-icon, .rf-bg-check li.ok svg {
+    color: #6fd3a1;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.rf-bg-check li.warn {
+    color: #ffaa00;
+}
+
+    .rf-bg-check li.warn svg {
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+.rf-bg-check .rf-bg-chat-actions {
+    margin-top: 16px;
+}
+
+/* How the two assistants work, folded */
+.rf-bg-how {
+    margin-top: 8px;
+    font-size: .82rem;
+    color: var(--rf-text-muted);
+}
+
+    .rf-bg-how summary {
+        cursor: pointer;
+        color: var(--rf-text-secondary);
+    }
+
+    .rf-bg-how p {
+        margin: 8px 0 0;
+    }
+
+/* Which assistant wrote an answer */
+.rf-bg-msg-engine {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
 .rf-bg-progress {
     flex: 1 1 200px;
     height: 8px;
@@ -29416,4 +29618,955 @@ html.rf-hidden *,
 html.rf-hidden *::before,
 html.rf-hidden *::after {
     animation-play-state: paused !important;
+}
+
+/* Name generator: a dice button beside a name field opens names to pick from, by culture and gender */
+.rf-names-field {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+    .rf-names-field > input {
+        flex: 1;
+        min-width: 0;
+    }
+
+.rf-names-toggle {
+    flex-shrink: 0;
+    width: 48px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 6px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+}
+
+    .rf-names-toggle:hover, .rf-names-toggle.active {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-names {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-names-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.rf-names-filter {
+    flex: 1 1 160px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-names-label {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-names-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-names-pick {
+    padding: 8px 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: #fff;
+    font-weight: 600;
+}
+
+    .rf-names-pick:hover {
+        border-color: var(--rf-orange-primary);
+        background: var(--rf-orange-dark);
+    }
+
+.rf-names-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Random tables: filters, the roll with its result, the results with the one that came up highlighted, the editor */
+.rf-tables-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-table-roll {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.rf-table-roll-result {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-orange-dark);
+    animation: rf-table-hit .4s ease-out;
+}
+
+.rf-table-roll-total {
+    font-family: var(--rf-font-display);
+    font-size: 1.6rem;
+    color: var(--rf-orange-primary);
+}
+
+.rf-table-roll-text {
+    color: #fff;
+    font-weight: 600;
+}
+
+@keyframes rf-table-hit {
+    from { transform: scale(.96); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.rf-table-rows {
+    overflow-x: auto;
+}
+
+    .rf-table-rows table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: .9rem;
+    }
+
+    .rf-table-rows th {
+        padding: 8px;
+        border-bottom: 1px solid var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+        font-size: .75rem;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        text-align: left;
+    }
+
+    .rf-table-rows td {
+        padding: 8px;
+        border-bottom: 1px solid var(--rf-border-subtle);
+        color: var(--rf-text-secondary);
+        vertical-align: top;
+    }
+
+        .rf-table-rows td.range {
+            width: 72px;
+            font-weight: 700;
+            color: var(--rf-text-primary);
+            white-space: nowrap;
+        }
+
+    .rf-table-rows tr.hit td {
+        background: var(--rf-orange-dark);
+        color: #fff;
+    }
+
+.rf-table-editor-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-table-editor-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px;
+    border: 1px solid var(--rf-border-subtle);
+    border-radius: 8px;
+}
+
+.rf-table-editor-range {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+    .rf-table-editor-range input {
+        width: 72px;
+    }
+
+.rf-table-editor-texts {
+    flex: 1 1 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+/* The dice console: the random tables of the master */
+.rf-dice-tables-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+    font-size: .85rem;
+    font-weight: 700;
+}
+
+    .rf-dice-tables-toggle:hover, .rf-dice-tables-toggle.active {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-dice-tables {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+    .rf-dice-tables ul {
+        max-height: 240px;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        list-style: none;
+    }
+
+    .rf-dice-tables li button {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        padding: 8px;
+        border: 0;
+        border-bottom: 1px solid var(--rf-border-subtle);
+        background: none;
+        color: var(--rf-text-primary);
+        text-align: left;
+    }
+
+        .rf-dice-tables li button:hover:not(:disabled) {
+            background: var(--rf-orange-dark);
+        }
+
+        .rf-dice-tables li button small {
+            color: var(--rf-text-muted);
+        }
+
+.rf-roll-note.table {
+    flex-basis: 100%;
+    font-size: .85rem;
+    color: var(--rf-text-primary);
+    font-style: italic;
+}
+
+/* "Nella puntata precedente…" in the session editor */
+.rf-prev {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 16px;
+    border: 1px dashed var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-prev-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.rf-prev-engine {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-prev-text {
+    font-style: italic;
+    line-height: 1.5;
+}
+
+    .rf-prev-text.writing {
+        color: var(--rf-text-secondary);
+    }
+
+/* The awards of the evening: one card per award, in the colour of whoever won it, revealed one after the other */
+.rf-awards-head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--rf-orange-primary);
+}
+
+    .rf-awards-head h3 {
+        margin: 0;
+        font-family: var(--rf-font-display);
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-awards-head .rf-ses-close {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+.rf-awards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.rf-award {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-roller, var(--rf-orange-primary));
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    text-align: center;
+    animation: rf-award-in .5s ease-out both;
+}
+
+.rf-award-icon {
+    font-size: 1.6rem;
+    color: var(--rf-roller, var(--rf-orange-primary));
+}
+
+.rf-award-name {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-award-who {
+    font-size: 1.1rem;
+    color: #fff;
+}
+
+.rf-award-value {
+    font-size: .85rem;
+    color: var(--rf-text-secondary);
+}
+
+@keyframes rf-award-in {
+    from { transform: translateY(8px) scale(.95); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-award {
+        animation: none;
+    }
+}
+
+/* The map of the party's bonds: the characters in the middle, the others around; a colour per kind of bond */
+.rf-bonds {
+    --rf-bond-ally: #4fb3ff;
+    --rf-bond-friend: #6fd3a1;
+    --rf-bond-family: #ffd166;
+    --rf-bond-love: #ff7eb6;
+    --rf-bond-mentor: #b69cff;
+    --rf-bond-debt: #ffaa00;
+    --rf-bond-rival: #ff8c42;
+    --rf-bond-enemy: #ff4d4d;
+    --rf-bond-other: #9aa0a6;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.rf-bonds-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+    .rf-bonds-head > div {
+        flex: 1 1 320px;
+        min-width: 0;
+    }
+
+.rf-bonds-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-bonds-form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.rf-check-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .85rem;
+    color: var(--rf-text-secondary);
+}
+
+.rf-bonds-map {
+    padding: 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+    .rf-bonds-map svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 520px;
+    }
+
+.rf-bond-line {
+    stroke: var(--rf-bond-other);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: .85;
+    transition: opacity .2s;
+}
+
+    .rf-bond-line.ally { stroke: var(--rf-bond-ally); }
+    .rf-bond-line.friend { stroke: var(--rf-bond-friend); }
+    .rf-bond-line.family { stroke: var(--rf-bond-family); }
+    .rf-bond-line.love { stroke: var(--rf-bond-love); }
+    .rf-bond-line.mentor { stroke: var(--rf-bond-mentor); }
+    .rf-bond-line.debt { stroke: var(--rf-bond-debt); }
+    .rf-bond-line.rival { stroke: var(--rf-bond-rival); }
+    .rf-bond-line.enemy { stroke: var(--rf-bond-enemy); }
+    .rf-bond-line.secret { stroke-dasharray: 6 6; }
+    .rf-bond-line.dim { opacity: .12; }
+
+.rf-bond-node {
+    cursor: pointer;
+    transition: opacity .2s;
+}
+
+    .rf-bond-node circle {
+        fill: var(--rf-bg-card);
+        stroke: var(--rf-orange-primary);
+        stroke-width: 2;
+    }
+
+    .rf-bond-node.faction circle {
+        stroke: var(--rf-bond-mentor);
+    }
+
+    .rf-bond-node.npc circle {
+        stroke: var(--rf-text-muted);
+    }
+
+    .rf-bond-node.focus circle {
+        fill: var(--rf-orange-dark);
+        stroke-width: 3;
+    }
+
+    .rf-bond-node text {
+        fill: var(--rf-text-primary);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .rf-bond-node.dim {
+        opacity: .25;
+    }
+
+.rf-bonds-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+}
+
+.rf-bond-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border-left: 4px solid var(--rf-bond-other);
+    border-radius: 4px;
+    background: var(--rf-bg-card);
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 24px;
+    color: var(--rf-text-secondary);
+    white-space: nowrap;
+}
+
+    .rf-bond-chip.ally { border-color: var(--rf-bond-ally); }
+    .rf-bond-chip.friend { border-color: var(--rf-bond-friend); }
+    .rf-bond-chip.family { border-color: var(--rf-bond-family); }
+    .rf-bond-chip.love { border-color: var(--rf-bond-love); }
+    .rf-bond-chip.mentor { border-color: var(--rf-bond-mentor); }
+    .rf-bond-chip.debt { border-color: var(--rf-bond-debt); }
+    .rf-bond-chip.rival { border-color: var(--rf-bond-rival); }
+    .rf-bond-chip.enemy { border-color: var(--rf-bond-enemy); }
+    .rf-bond-chip.secret { border-left-style: dashed; }
+
+.rf-bonds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .rf-bonds-list li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border: 1px solid var(--rf-border-subtle);
+        border-radius: 8px;
+        background: var(--rf-bg-card);
+    }
+
+        .rf-bonds-list li.secret {
+            border-style: dashed;
+        }
+
+.rf-bonds-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-text-primary);
+}
+
+.rf-bonds-note {
+    flex-basis: 100%;
+    font-size: .85rem;
+    color: var(--rf-text-secondary);
+    font-style: italic;
+}
+
+.rf-bonds-actions {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: auto;
+}
+
+/* Height at the table: a token in the air casts its shadow lower the higher it is; one underground is faded */
+.rf-vtt-token.airborne .rf-vtt-token-face {
+    transform: translateY(calc(-1 * var(--rf-lift, 0px)));
+    filter: drop-shadow(0 calc(var(--rf-lift, 0px) + 4px) 4px rgba(0, 0, 0, .65));
+}
+
+.rf-vtt-token.sunken .rf-vtt-token-face {
+    opacity: .55;
+    outline: 2px dashed var(--rf-token);
+    outline-offset: -2px;
+}
+
+.rf-vtt-height {
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: rgba(10, 12, 16, .88);
+    border: 1px solid #4fb3ff;
+    color: #cfe9ff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 14px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+    .rf-vtt-height.below {
+        border-color: #b38b5d;
+        color: #f0dcc0;
+    }
+
+.rf-hud-height .rf-hud-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+}
+
+    .rf-hud-height .rf-hud-pill small {
+        font-size: .65rem;
+        opacity: .8;
+    }
+
+.rf-hud-height-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-hud-height-value {
+    min-width: 96px;
+    text-align: center;
+    color: #fff;
+}
+
+/* The tutorial campaign: the offer in the list, the badge, the banner on its page */
+.rf-tutorial-offer, .rf-tutorial-banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(255, 140, 0, .14), var(--rf-bg-card) 60%);
+}
+
+    .rf-tutorial-offer > div, .rf-tutorial-banner > div:first-child {
+        flex: 1 1 320px;
+        min-width: 0;
+    }
+
+    .rf-tutorial-offer h2 {
+        margin: 8px 0;
+        font-family: var(--rf-font-display);
+        font-size: 1.3rem;
+        color: #fff;
+    }
+
+    .rf-tutorial-offer p, .rf-tutorial-banner p {
+        color: var(--rf-text-secondary);
+    }
+
+    .rf-tutorial-banner.done {
+        border-style: dashed;
+    }
+
+.rf-tutorial-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-tutorial-badge {
+    border: 1px solid var(--rf-orange-primary);
+    background: rgba(255, 140, 0, .15);
+    color: var(--rf-orange-primary);
+}
+
+/* The guide: the part of the page a step talks about lit up, the rest dimmed, a card beside it */
+.rf-tour {
+    position: fixed;
+    inset: 0;
+    z-index: 1990;
+    pointer-events: none;
+}
+
+.rf-tour-dim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .55);
+}
+
+.rf-tour-spot {
+    position: fixed;
+    border: 2px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55), 0 0 24px rgba(255, 140, 0, .6);
+    transition: left .25s, top .25s, width .25s, height .25s;
+}
+
+.rf-tour-card {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 400px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+    pointer-events: auto;
+}
+
+    .rf-tour-card.center {
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        top: 50%;
+        width: min(400px, calc(100vw - 32px));
+        transform: translate(-50%, -50%);
+    }
+
+    .rf-tour-card h3 {
+        margin: 8px 0;
+        font-family: var(--rf-font-display);
+        font-size: 1.15rem;
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-tour-card p {
+        margin-bottom: 8px;
+        font-size: .9rem;
+        color: var(--rf-text-secondary);
+    }
+
+@media (min-width: 640px) {
+    .rf-tour-card:not(.center) {
+        right: auto;
+        bottom: auto;
+        width: 400px;
+    }
+}
+
+.rf-tour-progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.rf-tour-bar {
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: var(--rf-bg-card);
+    overflow: hidden;
+}
+
+    .rf-tour-bar > div {
+        height: 100%;
+        background: var(--rf-orange-primary);
+        transition: width .25s;
+    }
+
+.rf-tour-try {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255, 140, 0, .1);
+    color: var(--rf-text-primary) !important;
+}
+
+.rf-tour-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+/* The Wrapped: the year told card by card like stories, each card in its own colours */
+.rf-wrapped-page {
+    max-width: 520px;
+    margin: 0 auto;
+    padding-block: 24px;
+}
+
+.rf-wrapped-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.rf-wrapped-years {
+    display: flex;
+    gap: 8px;
+}
+
+.rf-wrapped-stage {
+    --rf-w1: #2b1055;
+    --rf-w2: #ff8c00;
+    position: relative;
+    aspect-ratio: 9 / 14;
+    max-height: 78vh;
+    overflow: hidden;
+    border-radius: 16px;
+    background: radial-gradient(circle at 20% 15%, var(--rf-w2), transparent 55%), linear-gradient(160deg, var(--rf-w1), #0b0b12 80%);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+    outline: none;
+    user-select: none;
+}
+
+    .rf-wrapped-stage.dusk { --rf-w1: #2b1055; --rf-w2: #ff8c00; }
+    .rf-wrapped-stage.ember { --rf-w1: #5a0f0f; --rf-w2: #ff5e3a; }
+    .rf-wrapped-stage.violet { --rf-w1: #1d0f4a; --rf-w2: #9b5cff; }
+    .rf-wrapped-stage.gold { --rf-w1: #3b2a00; --rf-w2: #ffd166; }
+    .rf-wrapped-stage.night { --rf-w1: #04122e; --rf-w2: #3f7cff; }
+    .rf-wrapped-stage.forest { --rf-w1: #0c2b17; --rf-w2: #3fd08b; }
+    .rf-wrapped-stage.sea { --rf-w1: #032a33; --rf-w2: #22c1c3; }
+
+.rf-wrapped-bars {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    z-index: 2;
+    display: flex;
+    gap: 4px;
+}
+
+    .rf-wrapped-bars span {
+        flex: 1;
+        height: 4px;
+        border-radius: 2px;
+        background: rgba(255, 255, 255, .25);
+    }
+
+        .rf-wrapped-bars span.done, .rf-wrapped-bars span.now {
+            background: #fff;
+        }
+
+.rf-wrapped-card {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: 48px 32px;
+    color: #fff;
+}
+
+    .rf-wrapped-card > * {
+        animation: rf-wrapped-in .6s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+        .rf-wrapped-card > *:nth-child(2) { animation-delay: .08s; }
+        .rf-wrapped-card > *:nth-child(3) { animation-delay: .18s; }
+        .rf-wrapped-card > *:nth-child(4) { animation-delay: .32s; }
+        .rf-wrapped-card > *:nth-child(5) { animation-delay: .46s; }
+
+.rf-wrapped-icon {
+    font-size: 2.2rem;
+    color: var(--rf-w2);
+}
+
+.rf-wrapped-kicker {
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    opacity: .85;
+}
+
+.rf-wrapped-big {
+    font-family: var(--rf-font-display);
+    font-size: clamp(2.6rem, 12vw, 4.6rem);
+    line-height: 1;
+    overflow-wrap: anywhere;
+    text-shadow: 0 6px 30px rgba(0, 0, 0, .45);
+}
+
+.rf-wrapped-line {
+    font-size: 1.05rem;
+    line-height: 1.5;
+    opacity: .9;
+}
+
+.rf-wrapped-extra {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, .3);
+    list-style: none;
+}
+
+    .rf-wrapped-extra li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+.rf-wrapped-prev, .rf-wrapped-next {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    z-index: 1;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.rf-wrapped-prev {
+    left: 0;
+    width: 35%;
+}
+
+.rf-wrapped-next {
+    right: 0;
+    width: 65%;
+}
+
+.rf-wrapped-hint {
+    margin-top: 16px;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--rf-text-muted);
+}
+
+@keyframes rf-wrapped-in {
+    from { transform: translateY(24px) scale(.96); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-wrapped-card > * {
+        animation: none;
+    }
 }

@@ -55,7 +55,7 @@
                             <span class="small">@UiText.CollectionEntries(collection.EntityIds.Count, Lang)</span>
                         </span>
                     </a>
-                    <span class="rf-handout-actions">
+                    <span class="rf-handout-actions rf-collection-row-actions">
                         <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => CopyAsync(collection)" data-test="collection-copy"><Icon Name="link" /> @UiText.CollectionCopyLink(Lang)</button>
                         @if (Selected.Count > 0)
                         {

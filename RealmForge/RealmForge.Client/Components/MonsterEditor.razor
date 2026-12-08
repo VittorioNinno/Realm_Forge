@@ -3,6 +3,7 @@
 @using RealmForge.Shared.DTOs
 @using RealmForge.Shared.Enums
 @using RealmForge.Shared.Monsters
+@using RealmForge.Shared.Characters
 @inject MonsterDataService MonsterService
 @inject LanguageStateService LanguageState
 @inject IJSRuntime JS
@@ -151,7 +152,25 @@
             <div class="row g-2 mb-2">
                 <div class="col-md-6">
                     <label class="rf-form-label">@UiText.LabelName(Lang)</label>
-                    <input class="rf-form-control" maxlength="150" @bind="text.Name" data-test="monster-form-name" />
+                    @if (Model.IsNpc)
+                    {
+                        <div class="rf-names-field">
+                            <input class="rf-form-control" maxlength="150" @bind="text.Name" data-test="monster-form-name" />
+                            <button type="button" class="rf-names-toggle @(namesOpen ? "active" : null)" title="@UiText.NamesButton(Lang)" aria-label="@UiText.NamesButton(Lang)"
+                                    @onclick="() => namesOpen = !namesOpen" data-test="npc-name-generate">
+                                <Icon Name="dice" />
+                            </button>
+                        </div>
+                        @if (namesOpen)
+                        {
+                            @* The culture follows the ancestry written for the NPC *@
+                            <NameSuggestions Culture="@NameGenerator.CultureOf(null, text.Ancestry)" OnPick="name => { text.Name = name; namesOpen = false; }" OnClose="() => namesOpen = false" />
+                        }
+                    }
+                    else
+                    {
+                        <input class="rf-form-control" maxlength="150" @bind="text.Name" data-test="monster-form-name" />
+                    }
                 </div>
                 @if (Model.IsNpc)
                 {
@@ -256,6 +275,8 @@
 </div>
 
 @code {
+    private bool namesOpen;
+
     [Parameter, EditorRequired] public SaveMonsterDto Model { get; set; } = default!;
 
     //	Null for a new monster (or a new variant)

@@ -88,7 +88,8 @@ namespace RealmForge.Api.Controllers
 			var (targetX, targetY) = opportunity ?? (target.X, target.Y);
 
 			//	How far: the nearest cells of the two tokens
-			var gap = TableCombat.Gap(map.GridType, attacker.X, attacker.Y, attacker.Size, targetX, targetY, target.Size);
+			//	…and the height between them
+			var gap = MapHeight.Gap(TableCombat.Gap(map.GridType, attacker.X, attacker.Y, attacker.Size, targetX, targetY, target.Size), attacker.Elevation, target.Elevation);
 			var (can, far) = new AttackReach(dto.Reach, dto.Range, Math.Max(dto.Range, dto.LongRange)).At(gap);
 			if (!can)
 			{
@@ -127,7 +128,8 @@ namespace RealmForge.Api.Controllers
 			{
 				targetConditions = targetConditions.Append("dodging").ToList();
 			}
-			var effect = TableCombat.Effect(attackerConditions, targetConditions, gap, far, dto.Mode);
+			//	The high ground (optional rule of the map): advantage from 10 feet above the target
+			var effect = TableCombat.Effect(attackerConditions, targetConditions, gap, far, dto.Mode, map.HighGround && MapHeight.HighGround(attacker.Elevation, target.Elevation));
 
 			var armorClass = await ArmorClassOfAsync(target, targetCombatant, characters);
 
@@ -903,7 +905,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Non è afferrato da quella creatura.", "It is not grappled by that creature."));
 			}
-			if (TableCombat.Gap(map.GridType, actor.X, actor.Y, actor.Size, target.X, target.Y, target.Size) > 1)
+			if (MapHeight.Gap(TableCombat.Gap(map.GridType, actor.X, actor.Y, actor.Size, target.X, target.Y, target.Size), actor.Elevation, target.Elevation) > 1)
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio deve essere a portata (1,5 m).", "The target must be within reach (5 feet)."));
 			}
@@ -1507,7 +1509,7 @@ namespace RealmForge.Api.Controllers
 				{
 					return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Si prende il bottino solo da una creatura a terra.", "Loot is taken only from a creature that is down."));
 				}
-				if (TableCombat.Gap(map.GridType, taker.X, taker.Y, taker.Size, source.X, source.Y, source.Size) > 1)
+				if (MapHeight.Gap(TableCombat.Gap(map.GridType, taker.X, taker.Y, taker.Size, source.X, source.Y, source.Size), taker.Elevation, source.Elevation) > 1)
 				{
 					return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Bisogna essere accanto per prenderlo.", "It must be next to you to take it."));
 				}

@@ -8,6 +8,7 @@
 @inject LanguageStateService LanguageState
 @inject Dice3dService Dice3d
 @inject IJSRuntime JS
+@inject RandomTableDataService RandomTables
 @implements IDisposable
 
 @* The shared dice table of a campaign: a console on the left (who rolls, in public or behind the screen, the dice
@@ -75,6 +76,44 @@
                             <button type="button" class="@(hidden ? null : "active")" @onclick="() => hidden = false" data-test="roll-public">@UiText.DicePublic(Lang)</button>
                             <button type="button" class="secret @(hidden ? "active" : null)" @onclick="() => hidden = true" data-test="roll-hidden"><Icon Name="eye-slash" /> @(Cards ? UiText.DiceHiddenShort(Lang) : UiText.RollHidden(Lang))</button>
                         </div>
+                    </div>
+                }
+                @if (!Local && CampaignRules.RunsTheTable(Role))
+                {
+                    @* The random tables of the master and of the campaign: one click rolls one into the log (with the visibility above) *@
+                    <div class="rf-dice-field">
+                        <button type="button" class="rf-dice-tables-toggle @(tablesOpen ? "active" : null)" title="@UiText.RollTablesHint(Lang)" @onclick="ToggleTablesAsync" data-test="roll-tables">
+                            <Icon Name="dice-5" /> @UiText.RollTables(Lang)
+                        </button>
+                        @if (tablesOpen)
+                        {
+                            <div class="rf-dice-tables" data-test="roll-tables-list">
+                                <input class="rf-form-control" maxlength="60" placeholder="@UiText.RollTablesSearch(Lang)" @bind="tableSearch" @bind:event="oninput" data-test="roll-tables-search" />
+                                @if (randomTables is null)
+                                {
+                                    <span class="small">…</span>
+                                }
+                                else if (!TablesShown.Any())
+                                {
+                                    <span class="small" style="color: var(--rf-text-muted);">@UiText.RollTablesNone(Lang)</span>
+                                }
+                                else
+                                {
+                                    <ul>
+                                        @foreach (var t in TablesShown)
+                                        {
+                                            var table = t;
+                                            <li>
+                                                <button type="button" disabled="@rolling" @onclick="() => RollTableAsync(table.Id)" data-test="roll-table">
+                                                    <span>@table.Name</span>
+                                                    <small>@UiText.TableCategory(table.Category, Lang) · @table.Dice</small>
+                                                </button>
+                                            </li>
+                                        }
+                                    </ul>
+                                }
+                            </div>
+                        }
                     </div>
                 }
             </div>
@@ -286,7 +325,7 @@
                                     }
                                     @if (!string.IsNullOrEmpty(r.Note))
                                     {
-                                        <span class="rf-roll-note">@r.Note</span>
+                                        <span class="rf-roll-note @(r.TableId is not null ? "table" : null)" data-test="roll-note">@r.Note</span>
                                     }
                                 </div>
                             </div>
@@ -837,8 +876,48 @@
         }
     }
 
-    //	The same dice again, with the same label and visibility
-    private Task RerollAsync(CampaignRollDto roll) => RollAsync(roll.Expression, roll.Label, roll.Hidden);
+    //	The same dice again, with the same label and visibility (a table roll rolls its table again)
+    private Task RerollAsync(CampaignRollDto roll) => roll.TableId is { } table ? RollTableAsync(table, roll.Hidden) : RollAsync(roll.Expression, roll.Label, roll.Hidden);
+
+    // ===== Random tables (masters and co-masters) =====
+
+    private bool tablesOpen;
+    private string tableSearch = string.Empty;
+    private List<RandomTableResponseDto>? randomTables;
+
+    private IEnumerable<RandomTableResponseDto> TablesShown => (randomTables ?? new())
+        .Where(t => tableSearch.Trim().Length == 0 || t.Name.Contains(tableSearch.Trim(), StringComparison.CurrentCultureIgnoreCase))
+        .Take(30);
+
+    private async Task ToggleTablesAsync()
+    {
+        tablesOpen = !tablesOpen;
+        if (tablesOpen && randomTables is null)
+        {
+            randomTables = await RandomTables.GetTablesAsync(Lang, CampaignId);
+        }
+    }
+
+    private async Task RollTableAsync(Guid tableId, bool? secret = null)
+    {
+        if (rolling)
+        {
+            return;
+        }
+        rolling = true;
+        var result = await RandomTables.RollAsync(tableId, Lang, CampaignId, (secret ?? hidden) && SessionRules.CanRollHidden(Role));
+        rolling = false;
+        if (result?.Roll is { } roll)
+        {
+            tablesOpen = false;
+            Merge(new[] { roll });
+            await OnRolled.InvokeAsync(roll);
+            if (tray is not null)
+            {
+                await tray.ShowAsync(new DiceRollResult(roll.Label, roll.Dice.Select(d => new DieFace(d.Sides, d.Value, d.Dropped)).ToList(), roll.Modifier, roll.Total, roll.Note));
+            }
+        }
+    }
 
     private async Task RevealAsync(CampaignRollDto roll)
     {
