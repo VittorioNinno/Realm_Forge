@@ -29553,3 +29553,89 @@ html.rf-hidden *::before,
 html.rf-hidden *::after {
     animation-play-state: paused !important;
 }
+
+/* Name generator: a dice button beside a name field opens names to pick from, by culture and gender */
+.rf-names-field {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+    .rf-names-field > input {
+        flex: 1;
+        min-width: 0;
+    }
+
+.rf-names-toggle {
+    flex-shrink: 0;
+    width: 48px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 6px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+}
+
+    .rf-names-toggle:hover, .rf-names-toggle.active {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-names {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-names-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.rf-names-filter {
+    flex: 1 1 160px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-names-label {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-names-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-names-pick {
+    padding: 8px 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: #fff;
+    font-weight: 600;
+}
+
+    .rf-names-pick:hover {
+        border-color: var(--rf-orange-primary);
+        background: var(--rf-orange-dark);
+    }
+
+.rf-names-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
