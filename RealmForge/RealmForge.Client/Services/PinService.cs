@@ -93,6 +93,7 @@ namespace RealmForge.Client.Services
 			"search" => "search",
 			"rules" => "rules",
 			"subspecies" => "species",
+			"tables" => "dice-5",
 			"species" or "backgrounds" or "feats" or "spells" or "classes" or "equipment" or "magic-items" or "monsters" or "npcs" or "modules" => href.Split('?', '#')[0].Split('/')[0].ToLowerInvariant(),
 			"" => "home",
 			_ => "pin-angle"

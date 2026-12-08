@@ -167,7 +167,7 @@ try {
 
   // Navigation: reference pages live in the collapsible "Compendio" group, opened on compendium routes
   const compendiumLinks = (await page.locator('[data-test=nav-compendium] a').allInnerTexts()).map((t) => t.trim());
-  if (compendiumLinks.join(',') !== 'Specie,Background,Talenti,Incantesimi,Classi,Equipaggiamento,Oggetti magici,Mostri,PNG,Moduli di regole') throw new Error(`unexpected compendium links: ${compendiumLinks.join(',')}`);
+  if (compendiumLinks.join(',') !== 'Specie,Background,Talenti,Incantesimi,Classi,Equipaggiamento,Oggetti magici,Mostri,PNG,Moduli di regole,Tabelle casuali') throw new Error(`unexpected compendium links: ${compendiumLinks.join(',')}`);
   // The rules glossary is a menu entry of its own, next to the compendium group
   const rulesLink = (await page.locator('[data-test=nav-rules] a').innerText()).trim();
   if (rulesLink !== 'Glossario') throw new Error(`unexpected glossary menu entry: ${rulesLink}`);
@@ -498,6 +498,17 @@ try {
   results.push(`INFO glossary terms in Command 2024: ${JSON.stringify(commandTerms)} | tooltip="${tooltip.slice(0, 90)}" | link opens ${linkedEntry}`);
   if (commandTerms.join(',') !== 'prono,azione bonus' || !tooltip.startsWith('Prono Condizione Mentre ha la condizione di prono') || linkedEntry !== 'Prono') throw new Error('unexpected glossary links in spell texts');
   ok('glossary links: Command 2024 links "prono" and "azione bonus"; hover shows the Prone tooltip, click opens the glossary entry');
+
+  // Random tables: the Base ones listed; one opened and rolled, its result highlighted among the rows, dice in the text rolled
+  await page.goto(`${base}/tables`);
+  await page.locator('[data-test=table-card]', { hasText: 'Tasche e borse' }).click();
+  await page.locator('[data-test=table-detail]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=table-roll-go]').click();
+  await page.locator('[data-test=table-roll-text]').waitFor({ timeout: 15000 });
+  const tableResult = (await page.locator('[data-test=table-roll-text]').innerText()).trim();
+  const hits = await page.locator('[data-test=table-rows] tr.hit').count();
+  if (hits !== 1 || tableResult.length < 3 || tableResult.includes('[[')) throw new Error(`random table roll: hits=${hits} result="${tableResult}"`);
+  ok(`random tables: a Base table rolled, its result highlighted ("${tableResult.slice(0, 40)}")`);
   }
 
   // ===== Part "account": the menu, sign-up and e-mail confirmation, Homebrew, the account, passkeys, administration =====
@@ -527,7 +538,7 @@ try {
     return { label: el.textContent.trim(), inset: Math.round(icon.left - el.getBoundingClientRect().left), left: Math.round(icon.left) };
   }));
   results.push(`INFO menu icons: ${iconGaps.map((g) => `${g.label}@${g.left}(+${g.inset})`).join(', ')}`);
-  if (iconGaps.length !== 18 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
+  if (iconGaps.length !== 19 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
   await page.locator('[data-test=nav-compendium] button').click();
   // The "Strumenti" group: closed outside its pages, the dice tray, the session scheduler (new tab) and Lorebinder inside
   const toolsClosed = await page.locator('[data-test=nav-tools] a').count();
@@ -2889,6 +2900,26 @@ try {
     throw new Error('unexpected rule module flow');
   }
   ok('rule modules: Fortuna written in the effects editor (ability + resource), picked in the wizard, joins the array as a seventh value and shows next to the six on the sheet');
+
+  // A Homebrew random table: three results numbered automatically (1d3), saved, opened and rolled
+  await page.goto(`${base}/tables`);
+  await page.locator('[data-test=table-add]').click();
+  await page.locator('[data-test=table-editor]').waitFor({ timeout: 30000 });
+  await page.locator('[data-test=table-name-it]').fill('Porte misteriose');
+  const tableRows = page.locator('[data-test=table-editor-row]');
+  while ((await tableRows.count()) > 3) await tableRows.last().locator('button').click();
+  for (let i = 0; i < 3; i++) {
+    await tableRows.nth(i).locator('[data-test=table-row-it]').fill(`Porta numero ${i + 1}, dietro ci sono [[1d4]] ratti`);
+    await tableRows.nth(i).locator('[data-test=table-row-it]').press('Tab');
+  }
+  await page.locator('[data-test=table-spread]').click();
+  if ((await page.locator('[data-test=table-dice]').inputValue()) !== '1d3') throw new Error('automatic numbering did not pick 1d3');
+  await page.locator('[data-test=table-save]').click();
+  await page.locator('[data-test=table-detail]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=table-roll-go]').click();
+  const homebrewRoll = (await page.locator('[data-test=table-roll-text]').innerText({ timeout: 15000 })).trim();
+  if (!/^Porta numero [123], dietro ci sono [1-4] ratti$/.test(homebrewRoll)) throw new Error(`Homebrew table roll: "${homebrewRoll}"`);
+  ok('random tables: a Homebrew table written, numbered automatically (1d3), saved and rolled with the dice in its text');
   await page.goto(`${base}/backgrounds`);
   await page.getByText('Accolito').first().waitFor({ timeout: 30000 });
 

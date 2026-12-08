@@ -77,6 +77,7 @@ namespace RealmForge.Client.Localization
 			("npc", true) => "PNG", ("npc", false) => "NPCs",
 			("magic-item", true) => "Oggetti magici", ("magic-item", false) => "Magic items",
 			("module", true) => "Moduli di regole", ("module", false) => "Rule modules",
+			("table", true) => "Tabelle casuali", ("table", false) => "Random tables",
 			_ => TrashKind(kind, lang)
 		};
 		public static string ClearSelection(LanguageCode lang) => T(lang, "Deseleziona", "Clear selection");
