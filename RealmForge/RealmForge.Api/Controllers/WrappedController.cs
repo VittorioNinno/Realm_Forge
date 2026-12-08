@@ -25,6 +25,16 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
+		//	GET: api/wrapped/archive — every year counted, with its title (the client shows those out on its own day: WrappedRules.Shown)
+		[HttpGet("archive")]
+		public async Task<ActionResult<List<WrappedSummaryDto>>> Archive()
+		{
+			var years = await _context.UserYearStats.AsNoTracking().Where(s => s.UserId == UserId).OrderByDescending(s => s.Year).ToListAsync();
+			return Ok(years.Select(s => new WrappedSummaryDto(s.Year,
+				WrappedRules.Persona(s.Rolls, s.NaturalTwenties, s.NaturalOnes, s.HomebrewCreated, s.SessionsPlayed, s.CharactersCreated, s.LevelsGained),
+				s.Rolls, s.SessionsPlayed)).ToList());
+		}
+
 		//	GET: api/wrapped?year=2026 — this year by default (started from the database the first time)
 		[HttpGet]
 		public async Task<ActionResult<WrappedDto>> Get([FromQuery] int? year = null, [FromQuery] LanguageCode lang = LanguageCode.It)

@@ -54,4 +54,22 @@ public class WrappedRulesTests
 		Assert.Equal(1, stats.NaturalTwenties);
 		Assert.Equal(1, stats.Rolls);
 	}
+
+	[Theory]
+	[InlineData(2026, 12, 8, 2026)]
+	[InlineData(2027, 1, 20, 2026)]
+	[InlineData(2026, 11, 30, null)]
+	[InlineData(2026, 2, 1, null)]
+	public void TheWrappedComesOutInDecemberAndJanuary(int year, int month, int day, int? expected) =>
+		Assert.Equal(expected, WrappedRules.SeasonYear(new DateTime(year, month, day)));
+
+	[Fact]
+	public void TheArchiveShowsTheYearsEndedAndTheOneOut()
+	{
+		var june = new DateTime(2026, 6, 1);
+		Assert.True(WrappedRules.Shown(2025, june));
+		Assert.False(WrappedRules.Shown(2026, june));
+		Assert.True(WrappedRules.Shown(2026, new DateTime(2026, 12, 1)));
+		Assert.True(WrappedRules.Shown(2026, new DateTime(2027, 1, 31)));
+	}
 }

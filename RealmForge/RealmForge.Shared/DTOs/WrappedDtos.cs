@@ -45,4 +45,7 @@
 		public int SessionsAsMaster { get; init; }
 		public int SessionsAsPlayer { get; init; }
 	}
+
+	///	<summary>A year in the archive of the Wrapped: its title and two numbers.</summary>
+	public record WrappedSummaryDto(int Year, string Persona, int Rolls, int SessionsPlayed);
 }
