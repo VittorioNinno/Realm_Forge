@@ -121,11 +121,12 @@ namespace RealmForge.Api.Controllers
 		}
 
 		//	POST: api/content/import?lang=2 — every entry of a file as a new private entry of the account; with update=true an
-		//	entry the account already has (same kind, name and edition) is updated in place instead, keeping its ids
+		//	entry the account already has (same kind, name and edition) is updated in place instead, keeping its ids; with
+		//	preview=true nothing is saved: the answer says what each entry would become (new, updated, unchanged, missing)
 		[HttpPost("import")]
 		[RequireConfirmedEmail]
 		[RequestSizeLimit(8_000_000)]
-		public async Task<ActionResult<List<HomebrewImportedDto>>> Import([FromBody] HomebrewExportDto file, [FromQuery] LanguageCode lang = LanguageCode.It, [FromQuery] bool update = false)
+		public async Task<ActionResult<List<HomebrewImportedDto>>> Import([FromBody] HomebrewExportDto file, [FromQuery] LanguageCode lang = LanguageCode.It, [FromQuery] bool update = false, [FromQuery] bool preview = false)
 		{
 			if (file.Format != HomebrewExportDto.FormatName || file.Version is < 1 or > HomebrewExportDto.CurrentVersion)
 			{
@@ -135,7 +136,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The file is empty or too big.", detail: "size");
 			}
-			var results = new List<(HomebrewExportItemDto Item, object? Entity, string? Missing, bool Updated)>();
+			var results = new List<(HomebrewExportItemDto Item, object? Entity, string? Missing, bool Updated, bool Unchanged)>();
 			foreach (var item in file.Items)
 			{
 				List<ContentRow> rows;
@@ -145,22 +146,29 @@ namespace RealmForge.Api.Controllers
 				}
 				catch (JsonException)
 				{
-					results.Add((item, null, "format", false));
+					results.Add((item, null, "format", false, false));
 					continue;
 				}
 				if (!ContentCopier.Kinds.TryGetValue(item.Kind ?? string.Empty, out var type) || rows.Count == 0 || rows[0].Type != type.Name)
 				{
-					results.Add((item, null, "type", false));
+					results.Add((item, null, "type", false, false));
 					continue;
 				}
 				if (update && await _copier.FindOwnAsync(rows, UserId) is { } own)
 				{
+					var before = PendingChanges();
 					var (updated, problem) = await _copier.UpdateAsync(own, rows, UserId);
-					results.Add((item, updated, problem, updated is not null));
+					results.Add((item, updated, problem, updated is not null, updated is not null && PendingChanges() == before));
 					continue;
 				}
 				var (entity, missing) = await _copier.InsertAsync(rows, UserId);
-				results.Add((item, entity, missing, false));
+				results.Add((item, entity, missing, false, false));
+			}
+			if (preview)
+			{
+				//	Nothing saved: the context of this request is dropped with what was staged in it
+				return Ok(results.Select(r => new HomebrewImportedDto(r.Item.Kind ?? "?", r.Entity is { } e ? ContentCopier.NameOf(e, lang) : r.Item.Name ?? "?",
+					null, null, r.Missing, r.Updated, r.Unchanged)).ToList());
 			}
 			try
 			{
@@ -176,8 +184,17 @@ namespace RealmForge.Api.Controllers
 			{
 				var id = (r.Entity as GameEntity)?.Id;
 				var name = r.Entity is { } e ? ContentCopier.NameOf(e, lang) : r.Item.Name ?? "?";
-				return new HomebrewImportedDto(r.Item.Kind ?? "?", name, id, id is { } i ? links.GetValueOrDefault(i)?.Link : null, r.Missing, r.Updated);
+				return new HomebrewImportedDto(r.Item.Kind ?? "?", name, id, id is { } i ? links.GetValueOrDefault(i)?.Link : null, r.Missing, r.Updated, r.Unchanged);
 			}).ToList());
+		}
+
+		//	What the context would write, but when it was written does not count (an update that leaves every value as it
+		//	was changes nothing)
+		private int PendingChanges()
+		{
+			_context.ChangeTracker.DetectChanges();
+			return _context.ChangeTracker.Entries().Count(e => e.State is EntityState.Added or EntityState.Deleted
+				|| e.State == EntityState.Modified && e.Properties.Any(p => p.IsModified && p.Metadata.Name is not ("CreatedAt" or "UpdatedAt")));
 		}
 	}
 }
