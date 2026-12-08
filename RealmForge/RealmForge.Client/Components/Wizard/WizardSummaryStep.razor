@@ -7,7 +7,7 @@
 
 <div class="rf-sheet-head" data-test="wizard-summary">
     <div class="rf-sheet-name">@W.Input.Name</div>
-    <div class="rf-sheet-sub">@(c.Subspecies?.Name ?? c.Species?.Name) · @W.ClassLine</div>
+    <div class="rf-sheet-sub">@SpeciesLabel.Of(c.Species?.Name, c.Subspecies?.Name) · @W.ClassLine</div>
     <div class="rf-sheet-sub small">@(c.Background?.Name) · @UiText.AlignmentName(Build.Alignment, Lang) · @UiText.FormatRuleset(Ruleset, Lang)</div>
 </div>
 
