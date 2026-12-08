@@ -30405,9 +30405,9 @@ html.rf-hidden *::after {
     margin-top: 16px;
 }
 
-/* The Wrapped: the year told card by card like stories, each card in its own colours */
+/* The Wrapped: the year told card by card like stories, each card in its own colours, on a grid with a poster frame */
 .rf-wrapped-page {
-    max-width: 520px;
+    max-width: 432px;
     margin: 0 auto;
     padding-block: 24px;
 }
@@ -30423,6 +30423,7 @@ html.rf-hidden *::after {
 
 .rf-wrapped-years {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
 }
 
@@ -30432,13 +30433,24 @@ html.rf-hidden *::after {
     position: relative;
     aspect-ratio: 9 / 14;
     max-height: 78vh;
+    margin-inline: auto;
     overflow: hidden;
-    border-radius: 16px;
-    background: radial-gradient(circle at 20% 15%, var(--rf-w2), transparent 55%), linear-gradient(160deg, var(--rf-w1), #0b0b12 80%);
-    box-shadow: 0 24px 60px rgba(0, 0, 0, .55);
+    border-radius: 20px;
+    color: #fff;
+    background:
+        radial-gradient(circle at 18% 12%, var(--rf-w2), transparent 52%),
+        radial-gradient(circle at 86% 88%, color-mix(in srgb, var(--rf-w2) 45%, var(--rf-w1)), transparent 55%),
+        linear-gradient(162deg, var(--rf-w1) 0%, #090910 82%);
+    box-shadow: 0 28px 64px rgba(0, 0, 0, .72), 0 0 0 1px rgba(255, 255, 255, .08);
     outline: none;
     user-select: none;
+    touch-action: pan-y;
+    transition: background .8s ease;
 }
+
+    .rf-wrapped-stage:focus-visible {
+        box-shadow: 0 28px 64px rgba(0, 0, 0, .72), 0 0 0 2px var(--rf-orange-primary);
+    }
 
     .rf-wrapped-stage.dusk { --rf-w1: #2b1055; --rf-w2: #ff8c00; }
     .rf-wrapped-stage.ember { --rf-w1: #5a0f0f; --rf-w2: #ff5e3a; }
@@ -30448,96 +30460,293 @@ html.rf-hidden *::after {
     .rf-wrapped-stage.forest { --rf-w1: #0c2b17; --rf-w2: #3fd08b; }
     .rf-wrapped-stage.sea { --rf-w1: #032a33; --rf-w2: #22c1c3; }
 
+    /* The faint grid, fading towards the edges, and the poster frame */
+    .rf-wrapped-stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background-image: linear-gradient(rgba(255, 255, 255, .04) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .04) 1px, transparent 1px);
+        background-size: 32px 32px;
+        mask-image: radial-gradient(circle at 50% 45%, #000 35%, transparent 90%);
+        pointer-events: none;
+    }
+
+    .rf-wrapped-stage::after {
+        content: "";
+        position: absolute;
+        inset: 12px;
+        border: 1px solid rgba(255, 255, 255, .12);
+        border-radius: 12px;
+        pointer-events: none;
+    }
+
 .rf-wrapped-bars {
     position: absolute;
-    top: 16px;
-    left: 16px;
-    right: 16px;
-    z-index: 2;
+    top: 20px;
+    left: 20px;
+    right: 20px;
+    z-index: 3;
     display: flex;
     gap: 4px;
 }
 
     .rf-wrapped-bars span {
         flex: 1;
-        height: 4px;
+        height: 3px;
         border-radius: 2px;
-        background: rgba(255, 255, 255, .25);
+        background: rgba(255, 255, 255, .22);
+        overflow: hidden;
     }
 
-        .rf-wrapped-bars span.done, .rf-wrapped-bars span.now {
+        .rf-wrapped-bars span.done {
             background: #fff;
         }
+
+        .rf-wrapped-bars span i {
+            display: block;
+            height: 100%;
+            background: #fff;
+        }
+
+            .rf-wrapped-bars span i.full {
+                width: 100%;
+            }
+
+            /* Playing: the bar fills in the 8 seconds the card stays */
+            .rf-wrapped-bars span i.fill {
+                width: 0;
+                animation: rf-wrapped-fill 8s linear forwards;
+            }
+
+@keyframes rf-wrapped-fill {
+    to { width: 100%; }
+}
 
 .rf-wrapped-card {
     position: absolute;
     inset: 0;
+    z-index: 2;
     display: flex;
     flex-direction: column;
     justify-content: center;
     gap: 16px;
-    padding: 48px 32px;
-    color: #fff;
+    padding: 56px 32px;
 }
 
     .rf-wrapped-card > * {
-        animation: rf-wrapped-in .6s cubic-bezier(.2, .8, .2, 1) both;
+        animation: rf-wrapped-in .9s cubic-bezier(.2, .8, .2, 1) both;
     }
 
-        .rf-wrapped-card > *:nth-child(2) { animation-delay: .08s; }
-        .rf-wrapped-card > *:nth-child(3) { animation-delay: .18s; }
-        .rf-wrapped-card > *:nth-child(4) { animation-delay: .32s; }
-        .rf-wrapped-card > *:nth-child(5) { animation-delay: .46s; }
+        .rf-wrapped-card > *:nth-child(2) { animation-delay: .15s; }
+        .rf-wrapped-card > *:nth-child(3) { animation-delay: .35s; }
+        .rf-wrapped-card > *:nth-child(4) { animation-delay: .6s; }
+        .rf-wrapped-card > *:nth-child(5) { animation-delay: .85s; }
+
+@keyframes rf-wrapped-in {
+    from { opacity: 0; transform: translateY(16px) scale(.98); }
+    to { opacity: 1; transform: none; }
+}
 
 .rf-wrapped-icon {
-    font-size: 2.2rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: rgba(0, 0, 0, .32);
+    border: 1px solid color-mix(in srgb, var(--rf-w2) 55%, rgba(255, 255, 255, .2));
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
     color: var(--rf-w2);
+    font-size: 24px;
 }
 
 .rf-wrapped-kicker {
-    font-size: .8rem;
+    font-size: .75rem;
     font-weight: 800;
     letter-spacing: 2px;
     text-transform: uppercase;
-    opacity: .85;
+    color: rgba(255, 255, 255, .82);
 }
 
 .rf-wrapped-big {
     font-family: var(--rf-font-display);
-    font-size: clamp(2.6rem, 12vw, 4.6rem);
-    line-height: 1;
+    font-weight: 900;
+    font-size: clamp(2.4rem, 11vw, 4.1rem);
+    line-height: 1.02;
     overflow-wrap: anywhere;
-    text-shadow: 0 6px 30px rgba(0, 0, 0, .45);
+    text-shadow: 0 8px 32px rgba(0, 0, 0, .55);
 }
 
+    .rf-wrapped-big.long {
+        font-size: clamp(1.65rem, 6.5vw, 2.45rem);
+        line-height: 1.1;
+    }
+
 .rf-wrapped-line {
-    font-size: 1.05rem;
+    font-size: .95rem;
     line-height: 1.5;
-    opacity: .9;
+    color: rgba(255, 255, 255, .9);
 }
+
+/* Two parts of a whole: natural 20s and 1s, master and player */
+.rf-wrapped-meter {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    background: rgba(0, 0, 0, .34);
+    border: 1px solid rgba(255, 255, 255, .1);
+}
+
+.rf-wrapped-meter-labels {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.rf-wrapped-meter-track {
+    display: flex;
+    height: 8px;
+    border-radius: 4px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, .12);
+}
+
+.rf-wrapped-meter-sub {
+    font-size: .7rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, .66);
+}
+
+/* The four parts of the day, the one rolled most lit */
+.rf-wrapped-daycycle {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+    .rf-wrapped-daycycle > div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 4px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, .3);
+        border: 1px solid rgba(255, 255, 255, .09);
+        text-align: center;
+    }
+
+    .rf-wrapped-daycycle strong {
+        font-size: .7rem;
+        font-weight: 700;
+        color: rgba(255, 255, 255, .58);
+    }
+
+    .rf-wrapped-daycycle span {
+        font-size: .65rem;
+        color: rgba(255, 255, 255, .4);
+    }
+
+    .rf-wrapped-daycycle > div.on {
+        background: rgba(0, 0, 0, .48);
+        border-color: var(--rf-w2);
+        box-shadow: 0 0 16px color-mix(in srgb, var(--rf-w2) 35%, transparent);
+    }
+
+        .rf-wrapped-daycycle > div.on strong {
+            color: #fff;
+        }
+
+        .rf-wrapped-daycycle > div.on span {
+            color: var(--rf-w2);
+            font-weight: 700;
+        }
 
 .rf-wrapped-extra {
     display: flex;
     flex-direction: column;
-    gap: 8px;
     margin: 0;
-    padding: 16px;
+    padding: 4px 16px;
     border-radius: 12px;
-    background: rgba(0, 0, 0, .3);
+    background: rgba(0, 0, 0, .34);
+    border: 1px solid rgba(255, 255, 255, .1);
     list-style: none;
 }
 
     .rf-wrapped-extra li {
         display: flex;
         justify-content: space-between;
+        align-items: center;
         gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, .08);
+        font-size: .85rem;
     }
+
+        .rf-wrapped-extra li:last-child {
+            border-bottom: 0;
+        }
+
+        .rf-wrapped-extra li span {
+            color: rgba(255, 255, 255, .78);
+        }
+
+        .rf-wrapped-extra li strong {
+            font-weight: 800;
+        }
+
+/* The numbers of the title card, two by two */
+.rf-wrapped-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+    .rf-wrapped-grid > div {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: rgba(0, 0, 0, .34);
+        border: 1px solid rgba(255, 255, 255, .1);
+    }
+
+    .rf-wrapped-grid strong {
+        font-family: var(--rf-font-display);
+        font-size: 1.2rem;
+        line-height: 1.1;
+    }
+
+    .rf-wrapped-grid span {
+        font-size: .7rem;
+        font-weight: 600;
+        color: rgba(255, 255, 255, .72);
+    }
+
+.rf-wrapped-foot {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 24px;
+    z-index: 2;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font: 700 .68rem var(--rf-font-display);
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, .68);
+}
 
 .rf-wrapped-prev, .rf-wrapped-next {
     position: absolute;
     top: 0;
     bottom: 0;
-    z-index: 1;
+    z-index: 3;
     border: 0;
     background: transparent;
     cursor: pointer;
@@ -30545,13 +30754,24 @@ html.rf-hidden *::after {
 
 .rf-wrapped-prev {
     left: 0;
-    width: 35%;
+    width: 32%;
 }
 
 .rf-wrapped-next {
     right: 0;
-    width: 65%;
+    width: 68%;
 }
+
+.rf-wrapped-controls {
+    display: flex;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+    .rf-wrapped-controls .btn {
+        flex: 1;
+        min-height: 40px;
+    }
 
 .rf-wrapped-hint {
     margin-top: 16px;
@@ -30560,13 +30780,211 @@ html.rf-hidden *::after {
     color: var(--rf-text-muted);
 }
 
-@keyframes rf-wrapped-in {
-    from { transform: translateY(24px) scale(.96); opacity: 0; }
-    to { transform: none; opacity: 1; }
-}
-
 @media (prefers-reduced-motion: reduce) {
     .rf-wrapped-card > * {
         animation: none;
     }
+
+    .rf-wrapped-stage {
+        transition: none;
+    }
+}
+
+/* The archive of the Wrapped on the account page: a section that folds, a row a year */
+.rf-wrapped-archive {
+    overflow: hidden;
+    border: 1px solid var(--rf-border-subtle);
+    border-radius: 12px;
+    background: var(--rf-bg-card);
+}
+
+.rf-wa-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 16px;
+    border: 0;
+    background: transparent;
+    color: var(--rf-text-primary);
+    cursor: pointer;
+}
+
+    .rf-wa-head:hover {
+        background: rgba(255, 255, 255, .03);
+    }
+
+.rf-wa-head-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-wa-icon {
+    width: 16px;
+    height: 16px;
+    color: var(--rf-orange-primary);
+}
+
+.rf-wa-kicker {
+    font-size: .72rem;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-orange-primary);
+}
+
+.rf-wa-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 12px;
+    border: 1px solid var(--rf-border-subtle);
+    background: var(--rf-bg-surface);
+    font-size: .7rem;
+    font-weight: 800;
+    color: var(--rf-text-secondary);
+}
+
+.rf-wa-chev {
+    width: 16px;
+    height: 16px;
+    color: var(--rf-text-muted);
+    transition: transform .15s ease;
+}
+
+.rf-wa-head[aria-expanded=true] .rf-wa-chev {
+    transform: rotate(180deg);
+    color: var(--rf-orange-primary);
+}
+
+.rf-wa-body {
+    max-height: 288px;
+    padding: 8px;
+    overflow-y: auto;
+    border-top: 1px solid var(--rf-border-subtle);
+}
+
+.rf-wa-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rf-wa-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px;
+    border-radius: 8px;
+    border: 1px solid var(--rf-border-subtle);
+    background: var(--rf-bg-surface);
+    color: inherit !important;
+    text-decoration: none !important;
+    transition: border-color .15s, background .15s;
+}
+
+    .rf-wa-item:hover {
+        border-color: var(--rf-orange-primary);
+    }
+
+.rf-wa-year {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    flex-shrink: 0;
+    min-width: 64px;
+    height: 40px;
+    padding: 0 8px;
+    border-radius: 8px;
+    border: 1px solid var(--rf-border-subtle);
+    background: rgba(0, 0, 0, .3);
+}
+
+    .rf-wa-year i {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--rf-wa-accent, var(--rf-orange-primary));
+    }
+
+    .rf-wa-year strong {
+        font-size: .8rem;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+    }
+
+.rf-wa-info {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.rf-wa-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-wa-persona {
+    overflow: hidden;
+    font-size: .82rem;
+    font-weight: 700;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rf-wa-new {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--rf-orange-primary);
+    color: #09090b;
+    font-size: .58rem;
+    font-weight: 900;
+    letter-spacing: .4px;
+}
+
+.rf-wa-meta {
+    overflow: hidden;
+    font-size: .72rem;
+    color: var(--rf-text-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rf-wa-arrow {
+    flex-shrink: 0;
+    width: 12px;
+    height: 12px;
+    color: var(--rf-text-muted);
+    transition: transform .15s, color .15s;
+}
+
+.rf-wa-item:hover .rf-wa-arrow {
+    transform: translateX(2px);
+    color: var(--rf-orange-primary);
+}
+
+.rf-wa-empty {
+    padding: 16px;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--rf-text-muted);
 }

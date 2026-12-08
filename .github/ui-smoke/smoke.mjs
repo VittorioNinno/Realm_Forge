@@ -2959,11 +2959,25 @@ try {
   await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
   await page.locator('[data-test=wrapped-next]').click();
   await page.locator('[data-test=wrapped-stage][data-card=dice]').waitFor({ timeout: 15000 });
-  const wrappedRolls = Number((await page.locator('[data-test=wrapped-big]').innerText()).replace(/\D/g, ''));
-  for (let i = 0; i < 12 && (await page.locator('[data-test=wrapped-stage][data-card=persona]').count()) === 0; i++) await page.locator('[data-test=wrapped-next]').click();
+  // The big number counts up from zero: the value it reaches is on the element
+  const wrappedRolls = Number(await page.locator('[data-test=wrapped-big]').getAttribute('data-count'));
+  // Playing: the bar of the card on show fills; paused again
+  await page.locator('[data-test=wrapped-play]').click();
+  const wrappedFilling = await page.locator('.rf-wrapped-bars i.fill').count();
+  await page.locator('[data-test=wrapped-play]').click();
+  for (let i = 0; i < 16 && (await page.locator('[data-test=wrapped-stage][data-card=persona]').count()) === 0; i++) await page.locator('[data-test=wrapped-next]').click();
   const persona = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
-  if (!(wrappedRolls > 0) || persona.length < 4) throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}"`);
-  ok(`wrapped: ${wrappedRolls} rolls counted this year, cards up to the persona ("${persona}")`);
+  const wrappedGrid = await page.locator('.rf-wrapped-grid > div').count();
+  // The archive on the account page (in preview while hidden): this year, opened with a click
+  const wrappedYear = new Date().getFullYear();
+  await page.goto(`${base}/account?preview=true`);
+  await page.locator(`[data-test=wrapped-archive-item][data-year="${wrappedYear}"]`).click({ timeout: 30000 });
+  await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
+  const wrappedOpenedYear = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
+  if (!(wrappedRolls > 0) || persona.length < 4 || wrappedFilling !== 1 || wrappedGrid < 2 || wrappedOpenedYear !== String(wrappedYear)) {
+    throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}" filling=${wrappedFilling} grid=${wrappedGrid} archive opened ${wrappedOpenedYear}`);
+  }
+  ok(`wrapped: ${wrappedRolls} rolls counted this year, played and paused, cards up to the title ("${persona}", ${wrappedGrid} numbers), the archive of the account opens the year`);
 
   // The tutorial campaign: made from the list, opened with the guide (a lit step, the next one opens a tab), the
   // invites hidden, hidden from the list and brought back

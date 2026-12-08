@@ -42,10 +42,6 @@
                     {
                         <a class="btn btn-sm btn-rf-orange mb-3" href="admin" data-test="account-admin">@UiText.BtnAdmin(LanguageState.CurrentLanguage)</a>
                     }
-                    @if (ClientFeatures.Wrapped)
-                    {
-                        <a class="btn btn-sm btn-rf-outline mb-3 ms-2" href="wrapped" data-test="account-wrapped"><Icon Name="stars" /> @UiText.WrappedOpen(LanguageState.CurrentLanguage)</a>
-                    }
                     <dl class="rf-account-facts mb-0">
                         <dt>@UiText.LabelMemberSince(LanguageState.CurrentLanguage)</dt>
                         <dd>@(summary.RegisteredAt is DateTimeOffset at ? UiText.FormatDate(at.ToLocalTime(), LanguageState.CurrentLanguage) : UiText.LabelNotAvailable(LanguageState.CurrentLanguage))</dd>
@@ -71,6 +67,12 @@
                     }
                 }
             </div>
+
+            @* The Wrapped of the past years (and the one out now), opened from here all year long *@
+            @if (summary != null && (ClientFeatures.Wrapped || PreviewWrapped))
+            {
+                <WrappedArchive Preview="PreviewWrapped" />
+            }
 
             @* Public name: what the other players see instead of the e-mail address *@
             @if (summary != null)
@@ -351,6 +353,10 @@
     private List<string> errors = new();
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    //	While the Wrapped is hidden (ClientFeatures) ?preview=true shows its archive here
+    [SupplyParameterFromQuery(Name = "preview")]
+    public bool PreviewWrapped { get; set; }
 
     private AccountSummaryDto? summary;
     private string nickname = string.Empty;

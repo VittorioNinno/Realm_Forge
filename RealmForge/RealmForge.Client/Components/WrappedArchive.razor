@@ -1,0 +1,96 @@
+@using System.Globalization
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Wrapped
+@implements IDisposable
+@inject WrappedDataService Wrapped
+@inject LanguageStateService LanguageState
+
+@* The archive of the Wrapped on the account page: the years ended and the one out now (marked new), each with its
+   title and two numbers; a click opens that year. It folds away like the other sections. *@
+<nav class="rf-wrapped-archive mb-3" aria-label="@UiText.WrappedArchiveTitle(Lang)" data-test="wrapped-archive">
+    <button type="button" class="rf-wa-head" aria-expanded="@(open ? "true" : "false")" @onclick="() => open = !open" data-test="wrapped-archive-toggle">
+        <span class="rf-wa-head-left">
+            <Icon Name="stars" Class="rf-wa-icon" />
+            <span class="rf-wa-kicker">@UiText.WrappedArchiveTitle(Lang)</span>
+            @if (years is not null)
+            {
+                <span class="rf-wa-count" data-test="wrapped-archive-count">@years.Count</span>
+            }
+        </span>
+        <Icon Name="chevron-down" Class="rf-wa-chev" />
+    </button>
+    @if (open)
+    {
+        <div class="rf-wa-body">
+            @if (years is null)
+            {
+                <div class="text-center py-2"><div class="spinner-border spinner-border-sm" style="color: var(--rf-orange-primary);" role="status"></div></div>
+            }
+            else if (years.Count == 0)
+            {
+                <p class="rf-wa-empty mb-0" data-test="wrapped-archive-empty">@UiText.WrappedArchiveEmpty(Lang)</p>
+            }
+            else
+            {
+                <ul class="rf-wa-list">
+                    @foreach (var w in years)
+                    {
+                        <li>
+                            <a class="rf-wa-item" href="@($"wrapped?year={w.Year}{(Preview ? "&preview=true" : null)}")" data-test="wrapped-archive-item" data-year="@w.Year">
+                                <span class="rf-wa-year" style="--rf-wa-accent: @Accent(w.Persona)"><i></i><strong>@w.Year</strong></span>
+                                <span class="rf-wa-info">
+                                    <span class="rf-wa-title-row">
+                                        <strong class="rf-wa-persona">@UiText.WrappedPersona(w.Persona, Lang)</strong>
+                                        @if (w.Year == season)
+                                        {
+                                            <span class="rf-wa-new">@UiText.WrappedArchiveNew(Lang)</span>
+                                        }
+                                    </span>
+                                    <span class="rf-wa-meta">@UiText.WrappedArchiveMeta(N(w.Rolls), N(w.SessionsPlayed), Lang)</span>
+                                </span>
+                                <Icon Name="chevron-right" Class="rf-wa-arrow" />
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</nav>
+
+@code {
+    //	While the Wrapped is hidden: every year counted, and the links open in preview
+    [Parameter] public bool Preview { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private List<WrappedSummaryDto>? years;
+    private int? season;
+    private bool open = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += StateHasChanged;
+        var today = DateTime.Now;
+        season = WrappedRules.SeasonYear(today);
+        var all = await Wrapped.GetArchiveAsync();
+        years = all.Where(w => Preview || WrappedRules.Shown(w.Year, today)).OrderByDescending(w => w.Year).ToList();
+    }
+
+    private string N(int value) => value.ToString("N0", CultureInfo.GetCultureInfo(Lang == LanguageCode.It ? "it-IT" : "en-GB"));
+
+    //	The colour of the year: that of its title's card
+    private static string Accent(string persona) => persona switch
+    {
+        "worldbuilder" or "collector" => "#3fd08b",
+        "cursed" => "#9b5cff",
+        "storyteller" => "#22c1c3",
+        "veteran" => "#ffd166",
+        "roller" => "#ff5e3a",
+        _ => "#ff8c00"
+    };
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
+}
