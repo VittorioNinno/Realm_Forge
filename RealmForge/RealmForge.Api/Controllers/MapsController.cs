@@ -187,14 +187,15 @@ namespace RealmForge.Api.Controllers
 				FogEnabled = map.FogEnabled,
 				Fog = map.Fog.ToList(),
 				Terrain = map.Terrain.ToList(),
-				TerrainBlocks = map.TerrainBlocks
+				TerrainBlocks = map.TerrainBlocks,
+				HighGround = map.HighGround
 			};
 			foreach (var t in map.Tokens)
 			{
 				copy.Tokens.Add(new CampaignToken
 				{
 					Label = t.Label, Color = t.Color, Kind = t.Kind, CharacterId = t.CharacterId, MonsterId = t.MonsterId,
-					X = t.X, Y = t.Y, Size = t.Size, Hidden = t.Hidden, Layer = t.Layer,
+					X = t.X, Y = t.Y, Size = t.Size, Hidden = t.Hidden, Layer = t.Layer, Elevation = t.Elevation, Movement = t.Movement,
 					ControlledBy = t.ControlledBy.ToList(), Hp = t.Hp, MaxHp = t.MaxHp, Conditions = t.Conditions.ToList(),
 					PropType = t.PropType, PropState = t.PropState, PlayersInteract = t.PlayersInteract, ImageId = t.ImageId
 				});
@@ -508,8 +509,8 @@ namespace RealmForge.Api.Controllers
 				{
 					continue;
 				}
-				var before = TableCombat.Gap(map.GridType, from.X, from.Y, mover.Size, other.X, other.Y, other.Size);
-				var after = TableCombat.Gap(map.GridType, mover.X, mover.Y, mover.Size, other.X, other.Y, other.Size);
+				var before = MapHeight.Gap(TableCombat.Gap(map.GridType, from.X, from.Y, mover.Size, other.X, other.Y, other.Size), mover.Elevation, other.Elevation);
+				var after = MapHeight.Gap(TableCombat.Gap(map.GridType, mover.X, mover.Y, mover.Size, other.X, other.Y, other.Size), mover.Elevation, other.Elevation);
 				if (before <= 1 && after > 1)
 				{
 					reactor.OpportunityOn = mover.Id;
@@ -1825,7 +1826,7 @@ namespace RealmForge.Api.Controllers
 		private static MapTokenDto ToDto(CampaignToken t, bool canMove) =>
 			new(t.Id, t.Label, t.Color, t.Kind, t.CharacterId, t.MonsterId, t.X, t.Y, t.Size, t.Hidden, canMove, null, t.Layer, t.CombatantId,
 				PropType: t.PropType, PropState: t.PropState, PlayersInteract: t.PlayersInteract, ImageId: t.ImageId,
-				SheetCharacterId: t.SheetCharacterId, ShowHp: t.ShowHp, ArmorClass: t.ArmorClass);
+				SheetCharacterId: t.SheetCharacterId, ShowHp: t.ShowHp, ArmorClass: t.ArmorClass, Elevation: t.Elevation, Movement: t.Movement);
 
 		private static bool UnderFog(CampaignMap map, CampaignToken t)
 		{
@@ -1848,7 +1849,8 @@ namespace RealmForge.Api.Controllers
 			shownHandout,
 			scene,
 			gameMinutes,
-			sound);
+			sound,
+			map.HighGround);
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them

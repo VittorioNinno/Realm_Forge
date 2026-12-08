@@ -1,4 +1,5 @@
 ﻿using Microsoft.JSInterop;
+using RealmForge.Shared.Enums;
 
 namespace RealmForge.Client.Services
 {
@@ -15,8 +16,13 @@ namespace RealmForge.Client.Services
 			_js = js;
 		}
 
-		///	<summary>What this device can do: WebGPU, the model that fits it, its size, whether it is already downloaded.</summary>
-		public sealed record Support(bool WebGpu, bool F16, string? Model, int SizeMb, bool Cached);
+		///	<summary>
+		///	What this device can do: WebGPU, the model that fits it, its size, whether it is already downloaded; why there is
+		///	no model (Reason: nowebgpu, noadapter, test, error); the space the browser still grants (FreeMb, -1 unknown),
+		///	a metered or slow connection, the memory (MemoryGb, 0 unknown).
+		///	</summary>
+		public sealed record Support(bool WebGpu, bool F16, string? Model, int SizeMb, bool Cached,
+			string? Reason = null, int FreeMb = -1, bool Metered = false, double MemoryGb = 0);
 
 		public async Task<Support> SupportAsync()
 		{
@@ -26,7 +32,7 @@ namespace RealmForge.Client.Services
 			}
 			catch (JSException)
 			{
-				return new Support(false, false, null, 0, false);
+				return new Support(false, false, null, 0, false, "error");
 			}
 		}
 
@@ -61,6 +67,30 @@ namespace RealmForge.Client.Services
 			try
 			{
 				await _js.InvokeVoidAsync("rfStory.stop");
+			}
+			catch (JSException)
+			{
+			}
+		}
+
+		//	Reads a text aloud with the browser's voices (false when it has none)
+		public async Task<bool> SpeakAsync(string text, LanguageCode language)
+		{
+			try
+			{
+				return await _js.InvokeAsync<bool>("rfStory.speak", text, language == LanguageCode.It ? "it" : "en");
+			}
+			catch (JSException)
+			{
+				return false;
+			}
+		}
+
+		public async Task HushAsync()
+		{
+			try
+			{
+				await _js.InvokeVoidAsync("rfStory.hush");
 			}
 			catch (JSException)
 			{

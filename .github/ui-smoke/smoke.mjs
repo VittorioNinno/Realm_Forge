@@ -167,7 +167,7 @@ try {
 
   // Navigation: reference pages live in the collapsible "Compendio" group, opened on compendium routes
   const compendiumLinks = (await page.locator('[data-test=nav-compendium] a').allInnerTexts()).map((t) => t.trim());
-  if (compendiumLinks.join(',') !== 'Specie,Background,Talenti,Incantesimi,Classi,Equipaggiamento,Oggetti magici,Mostri,PNG,Moduli di regole') throw new Error(`unexpected compendium links: ${compendiumLinks.join(',')}`);
+  if (compendiumLinks.join(',') !== 'Specie,Background,Talenti,Incantesimi,Classi,Equipaggiamento,Oggetti magici,Mostri,PNG,Moduli di regole,Tabelle casuali') throw new Error(`unexpected compendium links: ${compendiumLinks.join(',')}`);
   // The rules glossary is a menu entry of its own, next to the compendium group
   const rulesLink = (await page.locator('[data-test=nav-rules] a').innerText()).trim();
   if (rulesLink !== 'Glossario') throw new Error(`unexpected glossary menu entry: ${rulesLink}`);
@@ -498,6 +498,17 @@ try {
   results.push(`INFO glossary terms in Command 2024: ${JSON.stringify(commandTerms)} | tooltip="${tooltip.slice(0, 90)}" | link opens ${linkedEntry}`);
   if (commandTerms.join(',') !== 'prono,azione bonus' || !tooltip.startsWith('Prono Condizione Mentre ha la condizione di prono') || linkedEntry !== 'Prono') throw new Error('unexpected glossary links in spell texts');
   ok('glossary links: Command 2024 links "prono" and "azione bonus"; hover shows the Prone tooltip, click opens the glossary entry');
+
+  // Random tables: the Base ones listed; one opened and rolled, its result highlighted among the rows, dice in the text rolled
+  await page.goto(`${base}/tables`);
+  await page.locator('[data-test=table-card]', { hasText: 'Tasche e borse' }).click();
+  await page.locator('[data-test=table-detail]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=table-roll-go]').click();
+  await page.locator('[data-test=table-roll-text]').waitFor({ timeout: 15000 });
+  const tableResult = (await page.locator('[data-test=table-roll-text]').innerText()).trim();
+  const hits = await page.locator('[data-test=table-rows] tr.hit').count();
+  if (hits !== 1 || tableResult.length < 3 || tableResult.includes('[[')) throw new Error(`random table roll: hits=${hits} result="${tableResult}"`);
+  ok(`random tables: a Base table rolled, its result highlighted ("${tableResult.slice(0, 40)}")`);
   }
 
   // ===== Part "account": the menu, sign-up and e-mail confirmation, Homebrew, the account, passkeys, administration =====
@@ -527,7 +538,7 @@ try {
     return { label: el.textContent.trim(), inset: Math.round(icon.left - el.getBoundingClientRect().left), left: Math.round(icon.left) };
   }));
   results.push(`INFO menu icons: ${iconGaps.map((g) => `${g.label}@${g.left}(+${g.inset})`).join(', ')}`);
-  if (iconGaps.length !== 18 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
+  if (iconGaps.length !== 19 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
   await page.locator('[data-test=nav-compendium] button').click();
   // The "Strumenti" group: closed outside its pages, the dice tray, the session scheduler (new tab) and Lorebinder inside
   const toolsClosed = await page.locator('[data-test=nav-tools] a').count();
@@ -1175,6 +1186,14 @@ try {
   await wizardStep('identity');
   await next();
   await page.locator('[data-test=wizard-error]').waitFor({ timeout: 5000 });
+  // The name generator: names to pick from, one click fills the name
+  await page.locator('[data-test=wizard-name-generate]').click();
+  const suggested = (await page.locator('[data-test=name-suggestion]').first().innerText()).trim();
+  if ((await page.locator('[data-test=name-suggestion]').count()) !== 6 || suggested.length < 3) throw new Error(`name suggestions missing: "${suggested}"`);
+  await page.locator('[data-test=name-suggestion]').first().click();
+  const picked = await page.locator('[data-test=wizard-name]').inputValue();
+  if (picked !== suggested) throw new Error(`the picked name did not fill the field: "${picked}" instead of "${suggested}"`);
+  ok('name generator: six names, a click fills the character name');
   await page.locator('[data-test=wizard-name]').fill('Eroe di prova');
   await choose('wizard-advancement', 'narrativa');
   await page.locator('[data-test=wizard-advancement-hint]', { hasText: 'master' }).waitFor({ timeout: 5000 });
@@ -1221,6 +1240,10 @@ try {
   await page.locator('[data-test=background-msg-assistant]').first().waitFor({ timeout: 15000 });
   const assistantAnswer = (await page.locator('[data-test=background-msg-assistant]').first().innerText()).trim();
   if (!/Aldric/.test(assistantAnswer) || !assistantAnswer.includes('?')) throw new Error(`the assistant did not build on the idea: ${assistantAnswer}`);
+  // Which assistant answers is always shown, on the bar and on each answer
+  const engineBar = (await page.locator('[data-test=background-engine-active]').innerText()).trim();
+  const engineTag = (await page.locator('[data-test=background-msg-engine]').first().innerText()).trim();
+  if (!/semplice/i.test(engineBar) || !/semplice/i.test(engineTag)) throw new Error(`the answering assistant is not shown: bar="${engineBar}" answer="${engineTag}"`);
   await page.locator('[data-test=background-msg-use]').first().click();
   await page.locator('[data-test=background-fill]').click();
   await page.locator('[data-test=background-notice]').waitFor({ timeout: 15000 });
@@ -1656,6 +1679,29 @@ try {
     standing: (await page.locator('[data-test=faction-standing]').first().innerText()).trim()
   };
   await shot(page, 'campaign-progress', 'main');
+  // The map of bonds: the faction tied to an NPC written by name, in secret (the master's eyes only)
+  await page.locator('[data-test=campaign-tab-bonds]').click();
+  await page.locator('[data-test=bonds-empty]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=bond-new]').click();
+  const bondSelects = page.locator('[data-test=bond-form] .rf-custom-select-wrapper');
+  await bondSelects.nth(0).locator('.rf-custom-select-trigger').click();
+  await bondSelects.nth(0).locator('.rf-custom-select-option', { hasText: 'Gilda dei ladri' }).click();
+  await bondSelects.nth(1).locator('.rf-custom-select-trigger').click();
+  await bondSelects.nth(1).locator('.rf-custom-select-option', { hasText: 'Debito' }).click();
+  await bondSelects.nth(2).locator('.rf-custom-select-trigger').click();
+  await bondSelects.nth(2).locator('.rf-custom-select-option', { hasText: 'Un PNG' }).click();
+  await page.locator('[data-test=bond-npc]').fill('Mastro Orsolo');
+  await page.locator('[data-test=bond-note]').fill('gli deve cento monete');
+  await page.locator('[data-test=bond-secret]').check();
+  await page.locator('[data-test=bond-save]').click();
+  await page.locator('[data-test=bond]').waitFor({ timeout: 15000 });
+  const bondText = (await page.locator('[data-test=bond]').first().innerText()).replace(/\s+/g, ' ').trim();
+  const bondNodes = await page.locator('[data-test=bond-node]').count();
+  if (!/Gilda dei ladri/.test(bondText) || !/Mastro Orsolo/.test(bondText) || !/debito/i.test(bondText) || !/segreto/i.test(bondText) || bondNodes < 2) {
+    throw new Error(`bonds: "${bondText}" nodes=${bondNodes}`);
+  }
+  await shot(page, 'campaign-bonds', 'main');
+  ok('bonds: a faction tied to an NPC by name in secret, drawn on the map and listed');
   // The vault of Obsidian notes: a .zip uploaded, a note opened from the folders, its [[link]] followed, the note linking
   // back listed, back to the first note
   await page.locator('[data-test=campaign-tab-vault]').click();
@@ -1748,6 +1794,23 @@ try {
   await page.locator('[data-test=session]', { hasText: 'La cripta' }).waitFor({ timeout: 15000 });
   campaignUi.session = (await page.locator('[data-test=session]').first().innerText()).replace(/\s+/g, ' ').trim();
   await shot(page, 'campaign-sessions', 'main');
+  // "Nella puntata precedente…": the recap of the first session becomes the narration on top of the next one's plan
+  // (the rules write it in automated browsers)
+  await page.locator('[data-test=session]', { hasText: 'La cripta' }).locator('[data-test=session-edit]').click();
+  await page.locator('[data-test=session-tab-recap]').click();
+  await page.locator('[data-test=session-recap]').fill('- Gli eroi scoprono un passaggio segreto sotto l\'altare.\n- Il custode li tradisce e fugge con la chiave.');
+  await page.locator('[data-test=session-save]').click();
+  await page.locator('[data-test=session-form]').waitFor({ state: 'hidden', timeout: 15000 });
+  await page.locator('[data-test=session-new]').click();
+  await page.locator('[data-test=previously-write]').click();
+  const narration = await page.locator('[data-test=previously-text]').inputValue({ timeout: 15000 });
+  await page.locator('[data-test=previously-use]').click();
+  const planWithNarration = await page.locator('[data-test=session-plan]').inputValue();
+  if (!/passaggio segreto/.test(narration) || !/tradisce/.test(narration) || !planWithNarration.startsWith('## Nella puntata precedente')) {
+    throw new Error(`previously: narration="${narration}" plan="${planWithNarration.slice(0, 60)}"`);
+  }
+  await page.locator('[data-test=session-form] .rf-ses-close').click();
+  ok('previously: the recap of a session becomes the narration added on top of the next session\'s plan');
   // The manual of the campaign: a Lorebinder document made by the master opens in Lorebinder, saved on the account
   // (the title written there comes back after a reload)
   await page.locator('[data-test=campaign-tab-lore]').click();
@@ -1999,7 +2062,7 @@ try {
   results.push(`INFO map: ${JSON.stringify(mapUi)}`);
   if (mapUi.name !== 'cripta' || mapUi.tokens !== 2 || mapUi.heroLeft !== '140px' || !mapUi.shown || !/^Goblin Mostro · PF \d+ · CA \d+ · GS/.test(mapUi.goblinTip)
     || !mapUi.tipVisible || !/CA \d+/.test(mapUi.goblinCard) || mapUi.cellBox !== '70x70' || mapUi.hexBox !== '70x121.24'
-    || mapUi.calibrated.join(',') !== '140|0|70,70|0|0' || mapUi.keyMoves !== '0px,70px,0px' || mapUi.goblinTabs !== 5 || mapUi.names !== 2 || mapUi.goblinArt !== 1
+    || mapUi.calibrated.join(',') !== '140|0|70,70|0|0' || mapUi.keyMoves !== '0px,70px,0px' || mapUi.goblinTabs !== 6 || mapUi.names !== 2 || mapUi.goblinArt !== 1
     || !/^7\/7 · CA \d+ · GS/.test(mapUi.goblinCard)) throw new Error(`unexpected map: ${JSON.stringify(mapUi)}`);
   // A copy of the map with its tokens, then deleted
   await page.locator('[data-test=map-duplicate]').click();
@@ -2159,7 +2222,7 @@ try {
   await shot(page, 'phone-vtt-table', null);
   await page.setViewportSize({ width: 1280, height: 900 });
   results.push(`INFO vtt: ${JSON.stringify(vttUi)}`);
-  if (vttUi.ruler !== '3 · 4,5 m' || vttUi.displayed !== 1 || vttUi.zoom === '100%' || vttUi.tools !== 20 || vttUi.connection !== 'live' || vttUi.phoneZoom === vttUi.zoom) throw new Error(`unexpected virtual tabletop: ${JSON.stringify(vttUi)}`);
+  if (vttUi.ruler !== '3 · 4,5 m' || vttUi.displayed !== 1 || vttUi.zoom === '100%' || vttUi.tools !== 21 || vttUi.connection !== 'live' || vttUi.phoneZoom === vttUi.zoom) throw new Error(`unexpected virtual tabletop: ${JSON.stringify(vttUi)}`);
   ok('virtual tabletop: the table on the whole window with the map shown to the players, fitted to the screen, the tools on the left, the ruler measuring three cells (4,5 m), the map fitted again on a phone');
   // A sphere of 1 cell (1,5 m) around the hero: its cell and the three around it on the map; a stroke, then erased;
   // a note for the masters
@@ -2317,6 +2380,17 @@ try {
   combatUi.heroHp.push(await waitHp(combatUi.heroHp[1]));
   if (combatUi.heroHp[0] === combatUi.heroHp[1] || combatUi.heroHp[2] !== combatUi.heroHp[0]) throw new Error(`the hero's hit points did not follow: ${JSON.stringify(combatUi.heroHp)}`);
   ok(`hero's hit points from the table: ${combatUi.heroHp.join(' → ')}`);
+  // Height: the hero flies 3 m up (a badge on its token), then lands
+  await page.locator('[data-test=map-token-tab-height]').click();
+  await page.locator('[data-test=map-token-movement][data-movement=Fly]').click();
+  await page.locator('[data-test=map-token-height-up2]').click();
+  await heroToken.locator('[data-test=map-token-height]').waitFor({ timeout: 15000 });
+  const heroHeight = (await heroToken.locator('[data-test=map-token-height]').innerText()).trim();
+  const heroAirborne = await heroToken.evaluate((el) => el.classList.contains('airborne'));
+  await page.locator('[data-test=map-token-height-ground]').click();
+  await heroToken.locator('[data-test=map-token-height]').waitFor({ state: 'detached', timeout: 15000 });
+  if (heroHeight !== '+3 m' || !heroAirborne) throw new Error(`height: badge "${heroHeight}" airborne=${heroAirborne}`);
+  ok('height: the hero flies 3 m up (badge and shadow on its token) and lands again');
   if (await page.locator('.rf-vtt-card-close').count()) await page.locator('.rf-vtt-card-close').click();
   const goblin1 = page.locator('[data-test=vtt] [data-test=map-token][data-label="Goblin 1"]');
   await goblin1.click();
@@ -2901,6 +2975,26 @@ try {
   }
   ok('tutorial campaign: made for the account, the guide lights each tab, no invites, hidden from the list and shown again');
 
+
+  // A Homebrew random table: three results numbered automatically (1d3), saved, opened and rolled
+  await page.goto(`${base}/tables`);
+  await page.locator('[data-test=table-add]').click();
+  await page.locator('[data-test=table-editor]').waitFor({ timeout: 30000 });
+  await page.locator('[data-test=table-name-it]').fill('Porte misteriose');
+  const tableRows = page.locator('[data-test=table-editor-row]');
+  while ((await tableRows.count()) > 3) await tableRows.last().locator('button').click();
+  for (let i = 0; i < 3; i++) {
+    await tableRows.nth(i).locator('[data-test=table-row-it]').fill(`Porta numero ${i + 1}, dietro ci sono [[1d4]] ratti`);
+    await tableRows.nth(i).locator('[data-test=table-row-it]').press('Tab');
+  }
+  await page.locator('[data-test=table-spread]').click();
+  if ((await page.locator('[data-test=table-dice]').inputValue()) !== '1d3') throw new Error('automatic numbering did not pick 1d3');
+  await page.locator('[data-test=table-save]').click();
+  await page.locator('[data-test=table-detail]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=table-roll-go]').click();
+  const homebrewRoll = (await page.locator('[data-test=table-roll-text]').innerText({ timeout: 15000 })).trim();
+  if (!/^Porta numero [123], dietro ci sono [1-4] ratti$/.test(homebrewRoll)) throw new Error(`Homebrew table roll: "${homebrewRoll}"`);
+  ok('random tables: a Homebrew table written, numbered automatically (1d3), saved and rolled with the dice in its text');
   await page.goto(`${base}/backgrounds`);
   await page.getByText('Accolito').first().waitFor({ timeout: 30000 });
 
