@@ -57,7 +57,7 @@ namespace RealmForge.Api.Controllers
 		public async Task<ActionResult<List<CampaignSummaryDto>>> GetCampaigns()
 		{
 			var rows = await _context.CampaignMembers.AsNoTracking()
-				.Where(m => m.UserId == UserId)
+				.Where(m => m.UserId == UserId && !(m.Campaign.IsTutorial && m.Campaign.TutorialHidden))
 				.Select(m => new
 				{
 					m.Campaign.Id,
@@ -71,15 +71,16 @@ namespace RealmForge.Api.Controllers
 					m.Campaign.TableOpenedAt,
 					MapsAt = m.Campaign.Maps.Max(x => (DateTimeOffset?)x.UpdatedAt),
 					EncountersAt = m.Campaign.Encounters.Max(x => (DateTimeOffset?)x.UpdatedAt),
-					RollsAt = m.Campaign.Rolls.Max(x => (DateTimeOffset?)x.CreatedAt)
+					RollsAt = m.Campaign.Rolls.Max(x => (DateTimeOffset?)x.CreatedAt),
+					m.Campaign.IsTutorial
 				})
 				.ToListAsync();
 			var now = DateTimeOffset.UtcNow;
 			return Ok(rows
 				.Select(r => new CampaignSummaryDto(r.Id, r.Name, r.Ruleset, r.Role, r.Members, r.Characters,
 					CampaignRules.CanReview(r.Role) ? r.Pending : 0, r.UpdatedAt,
-					CampaignRules.IsTableOpen(r.TableOpenedAt, Latest(r.MapsAt, r.EncountersAt, r.RollsAt), now) ? r.TableOpenedAt : null))
-				.OrderByDescending(r => r.UpdatedAt)
+					CampaignRules.IsTableOpen(r.TableOpenedAt, Latest(r.MapsAt, r.EncountersAt, r.RollsAt), now) ? r.TableOpenedAt : null, r.IsTutorial))
+				.OrderByDescending(r => r.IsTutorial).ThenByDescending(r => r.UpdatedAt)
 				.ToList());
 		}
 
@@ -277,6 +278,10 @@ namespace RealmForge.Api.Controllers
 			{
 				return Forbid();
 			}
+			if (campaign.IsTutorial)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The tutorial campaign is for its account alone.", detail: "tutorial");
+			}
 			var address = request.Email?.Trim();
 			if (string.IsNullOrEmpty(address) || address.Length > 256 || !address.Contains('@'))
 			{
@@ -372,7 +377,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			if (!CampaignRules.CanManageInviteLink(me.Role))
+			if (!CampaignRules.CanManageInviteLink(me.Role) || campaign.IsTutorial)
 			{
 				return Forbid();
 			}
@@ -418,7 +423,7 @@ namespace RealmForge.Api.Controllers
 		public async Task<ActionResult<Guid>> Join([FromBody] CampaignJoinRequestDto request)
 		{
 			var campaign = await ByCodeAsync(request.Code);
-			if (campaign is null)
+			if (campaign is null || campaign.IsTutorial)
 			{
 				return NotFound();
 			}
@@ -1003,7 +1008,8 @@ namespace RealmForge.Api.Controllers
 				CampaignRules.IsTableOpen(campaign.TableOpenedAt, await TableActivityAsync(campaign), DateTimeOffset.UtcNow)
 					? new CampaignLiveTableDto(campaign.Id, campaign.Name, campaign.TableOpenedAt!.Value,
 						emails.GetValueOrDefault(campaign.TableOpenedById ?? string.Empty, string.Empty), campaign.TableOpenedById == UserId)
-					: null);
+					: null,
+				campaign.IsTutorial);
 		}
 	}
 }

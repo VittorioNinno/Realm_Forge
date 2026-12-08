@@ -2877,6 +2877,30 @@ try {
     throw new Error('unexpected rule module flow');
   }
   ok('rule modules: Fortuna written in the effects editor (ability + resource), picked in the wizard, joins the array as a seventh value and shows next to the six on the sheet');
+  // The tutorial campaign: made from the list, opened with the guide (a lit step, the next one opens a tab), the
+  // invites hidden, hidden from the list and brought back
+  await page.goto(`${base}/campaigns`);
+  await page.locator('[data-test=tutorial-start]').click();
+  await page.locator('[data-test=tutorial-banner]').waitFor({ timeout: 30000 });
+  await page.locator('[data-test=tour-card]').waitFor({ timeout: 15000 });
+  for (let i = 0; i < 2; i++) await page.locator('[data-test=tour-next]').click();
+  await page.locator('[data-test=campaign-tab-sessions].active').waitFor({ timeout: 15000 });
+  const tourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
+  const tutorialSessions = await page.locator('[data-test=session]').count();
+  await page.locator('[data-test=tour-close]').click();
+  await page.locator('[data-test=campaign-tab-members]').click();
+  const tutorialInvites = await page.locator('[data-test=campaign-invite]').count();
+  await page.locator('[data-test=campaign-tab-map]').click();
+  await page.locator('[data-test=tutorial-hide]').click();
+  await page.locator('[data-test=tutorial-show]').waitFor({ timeout: 30000 });
+  const tutorialCards = await page.locator('[data-test=campaign-card-tutorial]').count();
+  await page.locator('[data-test=tutorial-show]').click();
+  await page.locator('[data-test=campaign-card-tutorial]').waitFor({ timeout: 15000 });
+  if (tourTitle !== 'Sessioni' || tutorialSessions !== 2 || tutorialInvites !== 0 || tutorialCards !== 0) {
+    throw new Error(`tutorial: step "${tourTitle}" sessions=${tutorialSessions} invites=${tutorialInvites} cards when hidden=${tutorialCards}`);
+  }
+  ok('tutorial campaign: made for the account, the guide lights each tab, no invites, hidden from the list and shown again');
+
   await page.goto(`${base}/backgrounds`);
   await page.getByText('Accolito').first().waitFor({ timeout: 30000 });
 

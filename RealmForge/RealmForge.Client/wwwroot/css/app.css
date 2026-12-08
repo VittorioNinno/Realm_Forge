@@ -29417,3 +29417,150 @@ html.rf-hidden *::before,
 html.rf-hidden *::after {
     animation-play-state: paused !important;
 }
+
+/* The tutorial campaign: the offer in the list, the badge, the banner on its page */
+.rf-tutorial-offer, .rf-tutorial-banner {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: linear-gradient(135deg, rgba(255, 140, 0, .14), var(--rf-bg-card) 60%);
+}
+
+    .rf-tutorial-offer > div, .rf-tutorial-banner > div:first-child {
+        flex: 1 1 320px;
+        min-width: 0;
+    }
+
+    .rf-tutorial-offer h2 {
+        margin: 8px 0;
+        font-family: var(--rf-font-display);
+        font-size: 1.3rem;
+        color: #fff;
+    }
+
+    .rf-tutorial-offer p, .rf-tutorial-banner p {
+        color: var(--rf-text-secondary);
+    }
+
+    .rf-tutorial-banner.done {
+        border-style: dashed;
+    }
+
+.rf-tutorial-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-tutorial-badge {
+    border: 1px solid var(--rf-orange-primary);
+    background: rgba(255, 140, 0, .15);
+    color: var(--rf-orange-primary);
+}
+
+/* The guide: the part of the page a step talks about lit up, the rest dimmed, a card beside it */
+.rf-tour {
+    position: fixed;
+    inset: 0;
+    z-index: 1990;
+    pointer-events: none;
+}
+
+.rf-tour-dim {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .55);
+}
+
+.rf-tour-spot {
+    position: fixed;
+    border: 2px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    box-shadow: 0 0 0 9999px rgba(0, 0, 0, .55), 0 0 24px rgba(255, 140, 0, .6);
+    transition: left .25s, top .25s, width .25s, height .25s;
+}
+
+.rf-tour-card {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-width: 400px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+    pointer-events: auto;
+}
+
+    .rf-tour-card.center {
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        top: 50%;
+        width: min(400px, calc(100vw - 32px));
+        transform: translate(-50%, -50%);
+    }
+
+    .rf-tour-card h3 {
+        margin: 8px 0;
+        font-family: var(--rf-font-display);
+        font-size: 1.15rem;
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-tour-card p {
+        margin-bottom: 8px;
+        font-size: .9rem;
+        color: var(--rf-text-secondary);
+    }
+
+@media (min-width: 640px) {
+    .rf-tour-card:not(.center) {
+        right: auto;
+        bottom: auto;
+        width: 400px;
+    }
+}
+
+.rf-tour-progress {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.rf-tour-bar {
+    height: 4px;
+    margin-top: 8px;
+    border-radius: 2px;
+    background: var(--rf-bg-card);
+    overflow: hidden;
+}
+
+    .rf-tour-bar > div {
+        height: 100%;
+        background: var(--rf-orange-primary);
+        transition: width .25s;
+    }
+
+.rf-tour-try {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    border-radius: 8px;
+    background: rgba(255, 140, 0, .1);
+    color: var(--rf-text-primary) !important;
+}
+
+.rf-tour-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 16px;
+}

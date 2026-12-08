@@ -11,6 +11,7 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 @inject LiveTableService Live
+@inject TutorialDataService Tutorial
 
 <PageTitle>RealmForge - @(campaign?.Name ?? UiText.CampaignsTitle(Lang))</PageTitle>
 
@@ -43,6 +44,46 @@
             <a href="@($"dice?campaign={campaign.Id}")" class="btn btn-rf-outline" data-test="campaign-open-dice"><Icon Name="dice" /> @UiText.CampaignTabRolls(Lang)</a>
             <a href="@($"campaigns/{campaign.Id}/vtt")" class="btn @(campaign.Table is null ? "btn-rf-orange" : "btn-rf-outline")" data-test="campaign-open-vtt"><Icon Name="map" /> @UiText.VttTitle(Lang)</a>
         </div>
+
+        @* The tutorial campaign: the account's alone; the guide, a fresh start, out of the list *@
+        @if (campaign.IsTutorial)
+        {
+            <div class="rf-tutorial-banner mb-3" data-test="tutorial-banner">
+                <div>
+                    <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.TutorialBadge(Lang)</span>
+                    <p class="mb-0">@UiText.TutorialBannerText(Lang)</p>
+                </div>
+                <div class="rf-tutorial-banner-actions">
+                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => touring = true" data-test="tutorial-guide"><Icon Name="play" /> @UiText.TutorialGuide(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => restarting = true" data-test="tutorial-restart"><Icon Name="arrow-counterclockwise" /> @UiText.TutorialRestart(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="HideTutorialAsync" data-test="tutorial-hide"><Icon Name="eye-slash" /> @UiText.TutorialHide(Lang)</button>
+                </div>
+            </div>
+            <GuidedTour CampaignId="campaign.Id" Steps="TourSteps" @bind-Open="touring" OnTab="TourTab" OnFinished="() => finishedTour = true" />
+            @if (finishedTour)
+            {
+                <div class="rf-tutorial-banner done mb-3" data-test="tutorial-done">
+                    <p class="mb-0">@UiText.TutorialDone(Lang)</p>
+                    <div class="rf-tutorial-banner-actions">
+                        <button type="button" class="btn btn-sm btn-rf-orange" @onclick="HideTutorialAsync"><Icon Name="eye-slash" /> @UiText.TutorialHide(Lang)</button>
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => finishedTour = false">@UiText.TutorialKeep(Lang)</button>
+                    </div>
+                </div>
+            }
+            @if (restarting)
+            {
+                <div class="rf-modal-backdrop" @onclick="() => restarting = false">
+                    <div class="rf-modal-dialog" style="max-width: 460px;" @onclick:stopPropagation="true" data-test="tutorial-restart-confirm">
+                        <h2 class="h5 mb-3" style="color: var(--rf-orange-primary);">@UiText.TutorialRestart(Lang)</h2>
+                        <p class="small">@UiText.TutorialRestartWarning(Lang)</p>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => restarting = false">@UiText.BtnCancel(Lang)</button>
+                            <button type="button" class="btn btn-sm btn-rf-orange" @onclick="RestartTutorialAsync" data-test="tutorial-restart-yes">@UiText.TutorialRestart(Lang)</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
 
         @* The table is open: the way in, first thing on the page *@
         @if (campaign.Table is { } live)
@@ -133,7 +174,7 @@
                             </div>
                         </section>
 
-                        @if (CampaignRules.CanManageInviteLink(role))
+                        @if (CampaignRules.CanManageInviteLink(role) && !campaign.IsTutorial)
                         {
                             <section class="rf-ov-card" data-test="campaign-link">
                                 <header class="rf-ov-head">
@@ -246,7 +287,7 @@
                         </section>
 
                         <div class="rf-ov-side">
-                            @if (CampaignRules.CanInvite(role, CampaignRole.Player))
+                            @if (CampaignRules.CanInvite(role, CampaignRole.Player) && !campaign.IsTutorial)
                             {
                                 <section class="rf-ov-card rf-ov-time" data-test="campaign-invite">
                                     <span class="rf-ov-kicker">@UiText.CampaignInviteTitle(Lang)</span>
@@ -516,6 +557,45 @@
     //	The section open (?tab=sessions): kept in the address, so that going back or reloading opens it again
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
 
+    //	?tour=1: the tutorial campaign just made, the guide opens at once
+    [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
+
+    // ===== The tutorial campaign =====
+
+    private bool touring;
+    private bool restarting;
+    private bool finishedTour;
+
+    private Task TourTab(string name)
+    {
+        if (Enum.TryParse<Tab>(name, true, out var next) && next != tab)
+        {
+            SelectTab(next);
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task HideTutorialAsync()
+    {
+        if (await Tutorial.HideAsync(true))
+        {
+            Navigation.NavigateTo("campaigns");
+        }
+    }
+
+    private async Task RestartTutorialAsync()
+    {
+        restarting = false;
+        if (await Tutorial.StartAsync(Lang, restart: true) is { } fresh)
+        {
+            Navigation.NavigateTo($"campaigns/{fresh}?tour=1", forceLoad: true);
+        }
+    }
+
+    //	The steps of the guide: each tab of the campaign, then the dice and the virtual tabletop
+    private List<GuidedTour.Step> TourSteps => UiText.TutorialSteps(Lang)
+        .Select(s => new GuidedTour.Step(s.Tab, s.Selector, s.Title, s.Text, s.Try)).ToList();
+
     private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Lore, Vault, Handouts, Shops, Treasure, Progress }
     private enum Confirm { None, Leave, Delete }
 
@@ -597,6 +677,7 @@
         Live.Changed += HandleLiveChanged;
         await LoadAsync();
         loading = false;
+        touring = TourQuery == "1" && campaign?.IsTutorial == true;
     }
 
     //	The check of open tables (every half minute): the banner comes and goes with the table
