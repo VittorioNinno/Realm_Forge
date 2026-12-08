@@ -950,19 +950,33 @@ else
         return initials.ToUpperInvariant();
     }
 
-    //	The short line under a token's name: level and class of a character, the numbers of a monster (for the masters)
+    //	The line in a token's tooltip: the hit points and armour class the table has now (the token's own, the same as its
+    //	ring and its card: a hit, a heal, an armour class set by hand), the statblock's only while the token has none
     private string? Summary(MapTokenDto t)
     {
         if (CharacterOf(t) is { } c)
         {
-            var ch = c.Character;
-            return $"{UiText.TokenHitPoints(LifeHp(c), LifeMax(c), Lang, TempOf(t))} · {UiText.TokenArmorClass(ch.ArmorClass, Lang)}";
+            return $"{UiText.TokenHitPoints(LifeHp(c), LifeMax(c), Lang, TempOf(t))} · {UiText.TokenArmorClass(c.Character.ArmorClass, Lang)}";
         }
-        if (RunsTheTable && t.MonsterId is { } id && monsters.TryGetValue(id, out var m))
+        var monster = t.MonsterId is { } id && monsters.TryGetValue(id, out var m) ? m : null;
+        var parts = new List<string>();
+        if (t.Hp is { } hp && t.MaxHp is { } max && max > 0 && (RunsTheTable || t.Controlled || t.ShowHp))
         {
-            return $"{UiText.TokenHitPointsMax(m.HitPoints, Lang)} · {UiText.TokenArmorClass(m.ArmorClass, Lang)} · {UiText.MonsterChallengeShort(Lang)} {RealmForge.Shared.Monsters.MonsterMath.FormatChallenge(m.ChallengeRating)}";
+            parts.Add(UiText.TokenHitPoints(hp, max, Lang, TempOf(t)));
         }
-        return null;
+        else if (RunsTheTable && monster is { HitPoints: > 0 })
+        {
+            parts.Add(UiText.TokenHitPointsMax(monster.HitPoints, Lang));
+        }
+        if (RunsTheTable && ArmorOf(t, monster) is { } armor)
+        {
+            parts.Add(UiText.TokenArmorClass(armor, Lang));
+        }
+        if (RunsTheTable && monster is not null)
+        {
+            parts.Add($"{UiText.MonsterChallengeShort(Lang)} {RealmForge.Shared.Monsters.MonsterMath.FormatChallenge(monster.ChallengeRating)}");
+        }
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
     // ===== The board =====
