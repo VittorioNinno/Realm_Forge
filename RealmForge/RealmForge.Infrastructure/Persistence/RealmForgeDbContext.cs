@@ -83,6 +83,7 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
+		public DbSet<CampaignBond> CampaignBonds => Set<CampaignBond>();
 		public DbSet<ContentCollection> ContentCollections => Set<ContentCollection>();
 		public DbSet<CampaignShopItem> CampaignShopItems => Set<CampaignShopItem>();
 		public DbSet<CampaignEncounter> CampaignEncounters => Set<CampaignEncounter>();
@@ -675,6 +676,19 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(f => f.Description).IsRequired().HasMaxLength(1000);
 				entity.HasIndex(f => f.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(f => f.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignBond>(entity =>
+			{
+				entity.HasKey(b => b.Id);
+				entity.Property(b => b.FromKind).IsRequired().HasMaxLength(16);
+				entity.Property(b => b.FromName).IsRequired().HasMaxLength(80);
+				entity.Property(b => b.ToKind).IsRequired().HasMaxLength(16);
+				entity.Property(b => b.ToName).IsRequired().HasMaxLength(80);
+				entity.Property(b => b.Note).IsRequired().HasMaxLength(300);
+				entity.Property(b => b.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(b => b.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(b => b.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
 			modelBuilder.Entity<CampaignLoot>(entity =>

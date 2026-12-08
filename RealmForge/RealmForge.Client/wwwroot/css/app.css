@@ -29932,3 +29932,199 @@ html.rf-hidden *::after {
         animation: none;
     }
 }
+
+/* The map of the party's bonds: the characters in the middle, the others around; a colour per kind of bond */
+.rf-bonds {
+    --rf-bond-ally: #4fb3ff;
+    --rf-bond-friend: #6fd3a1;
+    --rf-bond-family: #ffd166;
+    --rf-bond-love: #ff7eb6;
+    --rf-bond-mentor: #b69cff;
+    --rf-bond-debt: #ffaa00;
+    --rf-bond-rival: #ff8c42;
+    --rf-bond-enemy: #ff4d4d;
+    --rf-bond-other: #9aa0a6;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.rf-bonds-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+    .rf-bonds-head > div {
+        flex: 1 1 320px;
+        min-width: 0;
+    }
+
+.rf-bonds-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-bonds-form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+.rf-check-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .85rem;
+    color: var(--rf-text-secondary);
+}
+
+.rf-bonds-map {
+    padding: 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+    .rf-bonds-map svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 520px;
+    }
+
+.rf-bond-line {
+    stroke: var(--rf-bond-other);
+    stroke-width: 3;
+    stroke-linecap: round;
+    opacity: .85;
+    transition: opacity .2s;
+}
+
+    .rf-bond-line.ally { stroke: var(--rf-bond-ally); }
+    .rf-bond-line.friend { stroke: var(--rf-bond-friend); }
+    .rf-bond-line.family { stroke: var(--rf-bond-family); }
+    .rf-bond-line.love { stroke: var(--rf-bond-love); }
+    .rf-bond-line.mentor { stroke: var(--rf-bond-mentor); }
+    .rf-bond-line.debt { stroke: var(--rf-bond-debt); }
+    .rf-bond-line.rival { stroke: var(--rf-bond-rival); }
+    .rf-bond-line.enemy { stroke: var(--rf-bond-enemy); }
+    .rf-bond-line.secret { stroke-dasharray: 6 6; }
+    .rf-bond-line.dim { opacity: .12; }
+
+.rf-bond-node {
+    cursor: pointer;
+    transition: opacity .2s;
+}
+
+    .rf-bond-node circle {
+        fill: var(--rf-bg-card);
+        stroke: var(--rf-orange-primary);
+        stroke-width: 2;
+    }
+
+    .rf-bond-node.faction circle {
+        stroke: var(--rf-bond-mentor);
+    }
+
+    .rf-bond-node.npc circle {
+        stroke: var(--rf-text-muted);
+    }
+
+    .rf-bond-node.focus circle {
+        fill: var(--rf-orange-dark);
+        stroke-width: 3;
+    }
+
+    .rf-bond-node text {
+        fill: var(--rf-text-primary);
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .rf-bond-node.dim {
+        opacity: .25;
+    }
+
+.rf-bonds-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px;
+}
+
+.rf-bond-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0 8px;
+    border-left: 4px solid var(--rf-bond-other);
+    border-radius: 4px;
+    background: var(--rf-bg-card);
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 24px;
+    color: var(--rf-text-secondary);
+    white-space: nowrap;
+}
+
+    .rf-bond-chip.ally { border-color: var(--rf-bond-ally); }
+    .rf-bond-chip.friend { border-color: var(--rf-bond-friend); }
+    .rf-bond-chip.family { border-color: var(--rf-bond-family); }
+    .rf-bond-chip.love { border-color: var(--rf-bond-love); }
+    .rf-bond-chip.mentor { border-color: var(--rf-bond-mentor); }
+    .rf-bond-chip.debt { border-color: var(--rf-bond-debt); }
+    .rf-bond-chip.rival { border-color: var(--rf-bond-rival); }
+    .rf-bond-chip.enemy { border-color: var(--rf-bond-enemy); }
+    .rf-bond-chip.secret { border-left-style: dashed; }
+
+.rf-bonds-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .rf-bonds-list li {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 16px;
+        border: 1px solid var(--rf-border-subtle);
+        border-radius: 8px;
+        background: var(--rf-bg-card);
+    }
+
+        .rf-bonds-list li.secret {
+            border-style: dashed;
+        }
+
+.rf-bonds-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-text-primary);
+}
+
+.rf-bonds-note {
+    flex-basis: 100%;
+    font-size: .85rem;
+    color: var(--rf-text-secondary);
+    font-style: italic;
+}
+
+.rf-bonds-actions {
+    display: inline-flex;
+    gap: 4px;
+    margin-left: auto;
+}

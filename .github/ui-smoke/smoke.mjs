@@ -1679,6 +1679,29 @@ try {
     standing: (await page.locator('[data-test=faction-standing]').first().innerText()).trim()
   };
   await shot(page, 'campaign-progress', 'main');
+  // The map of bonds: the faction tied to an NPC written by name, in secret (the master's eyes only)
+  await page.locator('[data-test=campaign-tab-bonds]').click();
+  await page.locator('[data-test=bonds-empty]').waitFor({ timeout: 15000 });
+  await page.locator('[data-test=bond-new]').click();
+  const bondSelects = page.locator('[data-test=bond-form] .rf-custom-select-wrapper');
+  await bondSelects.nth(0).locator('.rf-custom-select-trigger').click();
+  await bondSelects.nth(0).locator('.rf-custom-select-option', { hasText: 'Gilda dei ladri' }).click();
+  await bondSelects.nth(1).locator('.rf-custom-select-trigger').click();
+  await bondSelects.nth(1).locator('.rf-custom-select-option', { hasText: 'Debito' }).click();
+  await bondSelects.nth(2).locator('.rf-custom-select-trigger').click();
+  await bondSelects.nth(2).locator('.rf-custom-select-option', { hasText: 'Un PNG' }).click();
+  await page.locator('[data-test=bond-npc]').fill('Mastro Orsolo');
+  await page.locator('[data-test=bond-note]').fill('gli deve cento monete');
+  await page.locator('[data-test=bond-secret]').check();
+  await page.locator('[data-test=bond-save]').click();
+  await page.locator('[data-test=bond]').waitFor({ timeout: 15000 });
+  const bondText = (await page.locator('[data-test=bond]').first().innerText()).replace(/\s+/g, ' ').trim();
+  const bondNodes = await page.locator('[data-test=bond-node]').count();
+  if (!/Gilda dei ladri/.test(bondText) || !/Mastro Orsolo/.test(bondText) || !/debito/i.test(bondText) || !/segreto/i.test(bondText) || bondNodes < 2) {
+    throw new Error(`bonds: "${bondText}" nodes=${bondNodes}`);
+  }
+  await shot(page, 'campaign-bonds', 'main');
+  ok('bonds: a faction tied to an NPC by name in secret, drawn on the map and listed');
   // The vault of Obsidian notes: a .zip uploaded, a note opened from the folders, its [[link]] followed, the note linking
   // back listed, back to the first note
   await page.locator('[data-test=campaign-tab-vault]').click();

@@ -213,6 +213,28 @@ namespace RealmForge.Domain.Entities
 	}
 
 	///	<summary>
+	///	A bond between two of the campaign's people: a character, a faction or an NPC written by name (Kind character,
+	///	faction or npc; Id for the first two, the name kept for all). The masters keep every bond, a player the ones of
+	///	their characters; secret bonds are for the masters' eyes only.
+	///	</summary>
+	public class CampaignBond
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public string FromKind { get; set; } = "character";
+		public Guid? FromId { get; set; }
+		public string FromName { get; set; } = string.Empty;
+		public string ToKind { get; set; } = "npc";
+		public Guid? ToId { get; set; }
+		public string ToName { get; set; } = string.Empty;
+		public BondKind Kind { get; set; } = BondKind.Ally;
+		public string Note { get; set; } = string.Empty;
+		public bool Secret { get; set; }
+		public string CreatedById { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
 	///	An item in the party's chest: from the compendium (equipment, a magic item) or free. Until it is identified the
 	///	players see only its Appearance (and the name the masters gave it); it goes to a character's inventory when given.
 	///	</summary>

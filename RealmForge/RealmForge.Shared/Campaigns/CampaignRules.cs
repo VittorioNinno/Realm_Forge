@@ -141,3 +141,17 @@ public static class CampaignRules
 	public static bool CanDeleteNote(CampaignNoteKind kind, CampaignRole role, bool author, CampaignRole? authorRole) =>
 		author || (kind != CampaignNoteKind.Private && (role == CampaignRole.Master || (role == CampaignRole.CoMaster && authorRole != CampaignRole.Master)));
 }
+
+///	<summary>What ties two people of a campaign.</summary>
+public enum BondKind
+{
+	Ally = 0,
+	Friend = 1,
+	Family = 2,
+	Love = 3,
+	Mentor = 4,
+	Debt = 5,
+	Rival = 6,
+	Enemy = 7,
+	Other = 8
+}
