@@ -29818,6 +29818,45 @@ html.rf-hidden *::after {
     font-style: italic;
 }
 
+/* "Nella puntata precedente…" in the session editor */
+.rf-prev {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding: 16px;
+    border: 1px dashed var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-prev-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.rf-prev-engine {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-prev-text {
+    font-style: italic;
+    line-height: 1.5;
+}
+
+    .rf-prev-text.writing {
+        color: var(--rf-text-secondary);
+    }
+
 /* The awards of the evening: one card per award, in the colour of whoever won it, revealed one after the other */
 .rf-awards-head {
     position: relative;
