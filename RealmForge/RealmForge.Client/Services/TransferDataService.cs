@@ -35,8 +35,9 @@ namespace RealmForge.Client.Services
 		public Task<TransferResult<HomebrewExportDto>> ExportHomebrewAsync(IEnumerable<HomebrewRefDto> entries, LanguageCode lang) =>
 			SendAsync<HomebrewExportDto>(() => _http.PostAsJsonAsync($"api/content/export?lang={(int)lang}", new HomebrewExportRequestDto { Entries = entries.ToList() }), "export homebrew");
 
-		public Task<TransferResult<List<HomebrewImportedDto>>> ImportHomebrewAsync(HomebrewExportDto file, LanguageCode lang, bool update = false) =>
-			SendAsync<List<HomebrewImportedDto>>(() => _http.PostAsJsonAsync($"api/content/import?lang={(int)lang}{(update ? "&update=true" : null)}", file), "import homebrew");
+		//	preview: nothing is saved, the answer says what each entry would become
+		public Task<TransferResult<List<HomebrewImportedDto>>> ImportHomebrewAsync(HomebrewExportDto file, LanguageCode lang, bool update = false, bool preview = false) =>
+			SendAsync<List<HomebrewImportedDto>>(() => _http.PostAsJsonAsync($"api/content/import?lang={(int)lang}{(update ? "&update=true" : null)}{(preview ? "&preview=true" : null)}", file), "import homebrew");
 
 		public Task<TransferResult<HomebrewImportedDto>> ForkAsync(string kind, Guid id, LanguageCode lang) =>
 			SendAsync<HomebrewImportedDto>(() => _http.PostAsync($"api/content/{kind}/{id}/fork?lang={(int)lang}", null), "fork");
@@ -77,7 +78,7 @@ namespace RealmForge.Client.Services
 			{
 				"species" => "species", "subspecies" => "subspecies", "class" => "classes", "subclass" => "subclasses",
 				"background" => "backgrounds", "feat" => "feats", "spell" => "spells", "equipment" => "equipment",
-				"monster" => "monsters", "magic-item" => "magic-items", "module" => "modules",
+				"monster" => "monsters", "magic-item" => "magic-items", "module" => "modules", "table" => "random-tables",
 				_ => null
 			};
 			if (route is null)

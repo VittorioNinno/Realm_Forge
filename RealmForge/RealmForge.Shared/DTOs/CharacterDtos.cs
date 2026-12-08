@@ -227,5 +227,6 @@ namespace RealmForge.Shared.DTOs
 
 	//	An entry imported (its link to open it), or one that could not be (what it needs and is missing here)
 	//	Updated: an entry the account had, updated in place from the file (import with update)
-	public record HomebrewImportedDto(string Kind, string Name, Guid? Id, string? Link, string? Missing, bool Updated = false);
+	//	Unchanged: updated from a file that holds what the entry already has (a preview says so before anything is saved)
+	public record HomebrewImportedDto(string Kind, string Name, Guid? Id, string? Link, string? Missing, bool Updated = false, bool Unchanged = false);
 }
