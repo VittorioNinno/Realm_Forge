@@ -58,7 +58,7 @@ public class RandomTableTests
 	{
 		var rows = new List<RandomTableRow> { Row(1, 3, "a"), Row(4, 6, "b") };
 		Assert.Equal("b", RandomTableRules.Pick(rows, 5)!.TextIn(LanguageCode.En));
-		Assert.Equal("4 monete e 4", RandomTableRules.RollInline("[[2d6]] monete e [[ 1d4 ]]", _ => 2));
+		Assert.Equal("4 monete e 2", RandomTableRules.RollInline("[[2d6]] monete e [[ 1d4 ]]", _ => 2));
 		Assert.Equal("[[nope]] resta", RandomTableRules.RollInline("[[nope]] resta", _ => 1));
 	}
 
