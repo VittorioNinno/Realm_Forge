@@ -36,6 +36,17 @@ public static class WrappedRules
 		return Write(counts);
 	}
 
+	///	<summary>
+	///	The key with the most weight once the weights of the same key are summed (the class or the species of the characters
+	///	rolled for, each weighing its rolls); on a tie the first in order; null when nothing weighs.
+	///	</summary>
+	public static string? Heaviest(IEnumerable<(string? Key, int Weight)> items) =>
+		items.Where(i => !string.IsNullOrWhiteSpace(i.Key) && i.Weight > 0)
+			.GroupBy(i => i.Key!, StringComparer.Ordinal)
+			.Select(g => (g.Key, Weight: g.Sum(i => i.Weight)))
+			.OrderByDescending(g => g.Weight).ThenBy(g => g.Key, StringComparer.Ordinal)
+			.Select(g => g.Key).FirstOrDefault();
+
 	///	<summary>The most frequent key (on a tie the first in order) and its count.</summary>
 	public static (string? Key, int Count) Top(string? json)
 	{

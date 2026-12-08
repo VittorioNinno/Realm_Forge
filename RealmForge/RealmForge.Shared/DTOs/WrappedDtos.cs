@@ -29,5 +29,20 @@
 		int SessionsPlayed,
 		int Achievements,
 		string Persona,
-		List<int> Years);
+		List<int> Years)
+	{
+		//	The person's nickname, for the cards that name them
+		public string? Nickname { get; init; }
+
+		//	The d20s rolled: the natural 20s over these give the rate (5% on average)
+		public int D20Rolls { get; init; }
+
+		//	The class and the species of the characters they rolled for most (weighted by the rolls)
+		public string? FavoriteClass { get; init; }
+		public string? FavoriteSpecies { get; init; }
+
+		//	The sessions played behind the screen (master or co-master) and as a player
+		public int SessionsAsMaster { get; init; }
+		public int SessionsAsPlayer { get; init; }
+	}
 }
