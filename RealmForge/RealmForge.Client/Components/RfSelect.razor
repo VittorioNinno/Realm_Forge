@@ -3,7 +3,7 @@
 <div class="rf-custom-select-wrapper" @onclick:stopPropagation="true">
     @* Select bar (keeps the full width of its container) *@
     <div class="rf-custom-select-trigger @(isOpen ? "active" : "")" @onclick="ToggleOpen">
-        <span class="rf-select-value @(HasValue ? null : "placeholder")">@(HasValue ? GetSelectedLabel() : Placeholder)</span>
+        <span class="rf-select-value @(HasValue ? null : "rf-placeholder")">@(HasValue ? GetSelectedLabel() : Placeholder)</span>
         <span class="rf-select-arrow @(isOpen ? "open" : "")"><Icon Name="caret-down" /></span>
     </div>
 

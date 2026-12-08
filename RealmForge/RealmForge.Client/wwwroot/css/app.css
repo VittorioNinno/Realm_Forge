@@ -3435,11 +3435,16 @@ button.rf-stat-card {
     }
 }
 
-.rf-forge-selector-display.placeholder {
+/* The text shown before a choice ("Scegli…"): rf-placeholder, not Bootstrap's "placeholder" (a grey loading block) */
+.rf-forge-selector-display.rf-placeholder {
     color: var(--rf-text-muted);
     font-weight: 600;
     text-transform: none;
     letter-spacing: 0;
+}
+
+.rf-select-value.rf-placeholder {
+    color: var(--rf-text-muted);
 }
 
 /* A skill the character already has from another source: shown with the source, not selectable */
