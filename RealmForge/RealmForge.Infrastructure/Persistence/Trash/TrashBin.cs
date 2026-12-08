@@ -45,7 +45,8 @@ namespace RealmForge.Infrastructure.Persistence.Trash
 			[typeof(Equipment)] = "equipment",
 			[typeof(Monster)] = "monster",
 			[typeof(MagicItem)] = "magic-item",
-			[typeof(RuleModule)] = "module"
+			[typeof(RuleModule)] = "module",
+			[typeof(RandomTable)] = "table"
 		};
 
 		private readonly RealmForgeDbContext _context;

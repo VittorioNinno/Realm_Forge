@@ -87,6 +87,7 @@ namespace RealmForge.Client.Localization
 			("npc", true) => "PNG",
 			("magic-item", true) => "Oggetto magico",
 			("module", true) => "Modulo di regole",
+			("table", true) => "Tabella casuale",
 			("character", false) => "Character",
 			("campaign", false) => "Campaign",
 			("species", false) => "Species",
@@ -101,6 +102,7 @@ namespace RealmForge.Client.Localization
 			("npc", false) => "NPC",
 			("magic-item", false) => "Magic item",
 			("module", false) => "Rule module",
+			("table", false) => "Random table",
 			_ => kind
 		};
 

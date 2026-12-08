@@ -483,6 +483,9 @@ namespace RealmForge.Domain.Entities
 		public int Total { get; set; }
 		public string? Note { get; set; }
 		public bool Hidden { get; set; }
+
+		//	A roll on a random table: the result is the note (no reference: the table may go, the roll stays)
+		public Guid? RandomTableId { get; set; }
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 

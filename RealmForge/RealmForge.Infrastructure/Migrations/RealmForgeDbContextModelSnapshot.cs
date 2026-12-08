@@ -1172,8 +1172,11 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<string>("Note")
-                        .HasMaxLength(200)
-                        .HasColumnType("character varying(200)");
+                        .HasMaxLength(600)
+                        .HasColumnType("character varying(600)");
+
+                    b.Property<Guid?>("RandomTableId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Roller")
                         .IsRequired()
@@ -2720,6 +2723,82 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("MonsterTranslations");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.RandomTable", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorId")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Category")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Dice")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<Guid?>("ForkedFromId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsOfficialSRD")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Rows")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("Ruleset")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("Source")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Visibility")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuthorId");
+
+                    b.ToTable("RandomTables");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.RandomTableTranslation", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.Property<int>("Language")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<Guid>("RandomTableId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RandomTableId", "Language")
+                        .IsUnique();
+
+                    b.ToTable("RandomTableTranslations");
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.RuleEntry", b =>
                 {
                     b.Property<Guid>("Id")
@@ -4094,6 +4173,17 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Navigation("Monster");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.RandomTableTranslation", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.RandomTable", "RandomTable")
+                        .WithMany("Translations")
+                        .HasForeignKey("RandomTableId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RandomTable");
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.RuleEntryTranslation", b =>
                 {
                     b.HasOne("RealmForge.Domain.Entities.RuleEntry", "RuleEntry")
@@ -4289,6 +4379,11 @@ namespace RealmForge.Infrastructure.Migrations
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.Monster", b =>
+                {
+                    b.Navigation("Translations");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.RandomTable", b =>
                 {
                     b.Navigation("Translations");
                 });

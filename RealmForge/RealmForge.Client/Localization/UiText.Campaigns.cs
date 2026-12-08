@@ -158,6 +158,7 @@ namespace RealmForge.Client.Localization
 			("monster", true) => "Mostro",
 			("magic-item", true) => "Oggetto magico",
 			("module", true) => "Modulo di regole",
+			("table", true) => "Tabella casuale",
 			("npc", true) => "PNG",
 			("species", false) => "Species",
 			("subspecies", false) => "Subspecies",
@@ -170,6 +171,7 @@ namespace RealmForge.Client.Localization
 			("monster", false) => "Monster",
 			("magic-item", false) => "Magic item",
 			("module", false) => "Rule module",
+			("table", false) => "Random table",
 			("npc", false) => "NPC",
 			_ => kind
 		};
