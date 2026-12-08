@@ -22213,6 +22213,60 @@ button.rf-qs-spell {
         text-decoration: line-through;
     }
 
+/* "Aggiorna da file": what the file would do, by group, before it is applied */
+.rf-hb-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-hb-preview-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.rf-hb-preview-hint {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--rf-text-muted);
+}
+
+.rf-hb-preview-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rf-hb-preview-group ul {
+    margin: 0;
+    padding-left: 24px;
+    font-size: .9rem;
+}
+
+.rf-hb-preview-group.unchanged ul {
+    color: var(--rf-text-muted);
+}
+
+.rf-hb-preview-group.problem .rf-hb-kicker,
+.rf-hb-preview-group.problem ul {
+    color: #ffaa00;
+}
+
+.rf-hb-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
 .rf-homebrew-imported {
     margin: 0 0 16px;
     padding-left: 24px;
