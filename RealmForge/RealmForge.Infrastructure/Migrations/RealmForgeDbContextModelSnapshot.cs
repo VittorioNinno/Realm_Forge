@@ -829,6 +829,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<int>("Height")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("HighGround")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Image")
                         .IsRequired()
                         .HasColumnType("text");
@@ -1489,6 +1492,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("text[]")
                         .HasDefaultValueSql("'{}'");
 
+                    b.Property<int>("Elevation")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Gear")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -1523,6 +1529,9 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<Guid?>("MonsterId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Movement")
+                        .HasColumnType("integer");
 
                     b.Property<bool>("PlayersInteract")
                         .HasColumnType("boolean");
