@@ -70,15 +70,15 @@ namespace RealmForge.Api.Wrapped
 			var to = from.AddYears(1);
 			var zone = await ZoneAsync(context, userId, cancel);
 			var rolls = await context.CampaignRolls.AsNoTracking()
-				.Where(r => r.UserId == userId && r.CreatedAt >= from && r.CreatedAt < to).OrderBy(r => r.CreatedAt).ToListAsync(cancel);
+				.Where(r => r.UserId == userId && r.CreatedAt >= from && r.CreatedAt < to && !r.Campaign.IsTutorial).OrderBy(r => r.CreatedAt).ToListAsync(cancel);
 			foreach (var roll in rolls)
 			{
 				ApplyRoll(stats, roll, zone);
 			}
 			stats.CharactersCreated = await context.Characters.CountAsync(c => c.OwnerId == userId && c.CreatedAt >= from && c.CreatedAt < to, cancel);
-			stats.CampaignsJoined = await context.CampaignMembers.CountAsync(m => m.UserId == userId && m.JoinedAt >= from && m.JoinedAt < to, cancel);
+			stats.CampaignsJoined = await context.CampaignMembers.CountAsync(m => m.UserId == userId && m.JoinedAt >= from && m.JoinedAt < to && !m.Campaign.IsTutorial, cancel);
 			stats.SessionsPlayed = await context.CampaignSessions.CountAsync(s => s.Status == CampaignSessionStatus.Played && s.ScheduledAt >= from && s.ScheduledAt < to
-				&& s.Campaign.Members.Any(m => m.UserId == userId), cancel);
+				&& !s.Campaign.IsTutorial && s.Campaign.Members.Any(m => m.UserId == userId), cancel);
 			return stats;
 		}
 
@@ -99,7 +99,7 @@ namespace RealmForge.Api.Wrapped
 	///	<summary>
 	///	Counts for the Wrapped what each save holds, in the same save: rolls in any dice log, characters made and levels
 	///	gained, Homebrew written (imports and clones too), campaigns joined, sessions marked as played
-	///	(for every member of the campaign).
+	///	(for every member of the campaign). Nothing of the tutorial campaign counts.
 	///	</summary>
 	public sealed class WrappedInterceptor : SaveChangesInterceptor
 	{
@@ -110,11 +110,31 @@ namespace RealmForge.Api.Wrapped
 				return;
 			}
 			var tracker = context.ChangeTracker;
+			//	The tutorial campaign is practice: making it (its Homebrew too) and what happens in it is not the year
+			if (tracker.Entries<Campaign>().Any(e => e.State == EntityState.Added && e.Entity.IsTutorial))
+			{
+				return;
+			}
 			var year = DateTimeOffset.UtcNow.Year;
+			var tutorials = new Dictionary<Guid, bool>();
+			async Task<bool> TutorialAsync(Guid campaignId)
+			{
+				if (!tutorials.TryGetValue(campaignId, out var tutorial))
+				{
+					tutorial = context.Campaigns.Local.FirstOrDefault(c => c.Id == campaignId)?.IsTutorial
+						?? await context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.IsTutorial).FirstOrDefaultAsync(cancel);
+					tutorials[campaignId] = tutorial;
+				}
+				return tutorial;
+			}
 			var touched = new List<(string User, Func<UserYearStats, Task> Apply)>();
 
 			foreach (var roll in tracker.Entries<CampaignRoll>().Where(e => e.State == EntityState.Added && !string.IsNullOrEmpty(e.Entity.UserId)).Select(e => e.Entity).ToList())
 			{
+				if (await TutorialAsync(roll.CampaignId))
+				{
+					continue;
+				}
 				var user = roll.UserId;
 				touched.Add((user, async stats => WrappedStats.ApplyRoll(stats, roll, await WrappedStats.ZoneAsync(context, user, cancel))));
 			}
@@ -139,12 +159,20 @@ namespace RealmForge.Api.Wrapped
 			}
 			foreach (var member in tracker.Entries<CampaignMember>().Where(e => e.State == EntityState.Added).Select(e => e.Entity).ToList())
 			{
+				if (await TutorialAsync(member.CampaignId))
+				{
+					continue;
+				}
 				touched.Add((member.UserId, stats => { stats.CampaignsJoined++; return Task.CompletedTask; }));
 			}
 			foreach (var entry in tracker.Entries<CampaignSession>().Where(e => e.State == EntityState.Modified && e.Entity.Status == CampaignSessionStatus.Played
 				&& e.Property(s => s.Status).OriginalValue != CampaignSessionStatus.Played).ToList())
 			{
 				var campaignId = entry.Entity.CampaignId;
+				if (await TutorialAsync(campaignId))
+				{
+					continue;
+				}
 				var members = await context.CampaignMembers.AsNoTracking().Where(m => m.CampaignId == campaignId).Select(m => m.UserId).ToListAsync(cancel);
 				foreach (var user in members)
 				{
