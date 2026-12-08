@@ -24013,6 +24013,37 @@ button.rf-vtt-clock.on {
         max-width: 100%;
     }
 
+/* A collection's row: the delete button as tall as the buttons beside it; on a phone the buttons take the whole row */
+.rf-collection-row-actions {
+    flex-wrap: wrap;
+    align-items: stretch;
+}
+
+    .rf-collection-row-actions .rf-vtt-row-action {
+        display: inline-flex;
+        flex: none;
+        align-items: center;
+        justify-content: center;
+        height: auto;
+        min-width: 32px;
+        min-height: 32px;
+        font-size: .875rem;
+    }
+
+@media (max-width: 575.98px) {
+    .rf-collection-row-actions {
+        flex: 1 1 100%;
+        flex-wrap: nowrap;
+    }
+
+        .rf-collection-row-actions .btn {
+            flex: 1 1 0;
+            min-width: 0;
+            min-height: 32px;
+            white-space: normal;
+        }
+}
+
 /* ===== Soundboard ===== */
 
 .rf-sounds {
