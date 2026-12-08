@@ -88,6 +88,18 @@ namespace RealmForge.Client.Localization
 			"Le voci del file che hai già (stesso tipo, nome ed edizione) vengono aggiornate mantenendo personaggi, raccolte e collegamenti; le altre vengono importate come nuove.",
 			"The entries of the file you already have (same kind, name and edition) are updated, keeping characters, collections and links; the others are imported as new.");
 		public static string ImportUpdatedTag(LanguageCode lang) => T(lang, "aggiornata", "updated");
+		public static string ImportPreviewTitle(LanguageCode lang) => T(lang, "Anteprima dell'aggiornamento", "Update preview");
+		public static string ImportPreviewHint(LanguageCode lang) => T(lang,
+			"Ecco cosa farebbe il file: niente è ancora stato salvato. Le voci aggiornate mantengono personaggi, raccolte e collegamenti.",
+			"This is what the file would do: nothing has been saved yet. Updated entries keep characters, collections and links.");
+		public static string ImportPreviewApply(LanguageCode lang) => T(lang, "Applica", "Apply");
+		public static string ImportPreviewGroup(string group, LanguageCode lang) => group switch
+		{
+			"new" => T(lang, "Nuove", "New"),
+			"updated" => T(lang, "Modificate", "Changed"),
+			"unchanged" => T(lang, "Già uguali", "Already the same"),
+			_ => T(lang, "Non importabili", "Cannot be imported")
+		};
 		public static string ImportedUpdated(int updated, int added, int total, LanguageCode lang) => T(lang,
 			$"{updated} voci aggiornate e {added} importate come nuove, su {total}.",
 			$"{updated} entries updated and {added} imported as new, of {total}.");
