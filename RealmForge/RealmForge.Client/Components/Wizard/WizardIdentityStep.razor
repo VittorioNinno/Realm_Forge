@@ -74,8 +74,18 @@
 <div class="rf-wizard-row">
     <div class="rf-wizard-label">@UiText.LabelCharacterName(Lang)</div>
     <div class="rf-wizard-field">
-        <input class="rf-wizard-input" maxlength="100" placeholder="@UiText.PlaceholderCharacterName(Lang)"
-               value="@W.Input.Name" @oninput="OnName" data-test="wizard-name" />
+        <div class="rf-names-field">
+            <input class="rf-wizard-input" maxlength="100" placeholder="@UiText.PlaceholderCharacterName(Lang)"
+                   value="@W.Input.Name" @oninput="OnName" data-test="wizard-name" />
+            <button type="button" class="rf-names-toggle @(namesOpen ? "active" : null)" title="@UiText.NamesButton(Lang)" aria-label="@UiText.NamesButton(Lang)"
+                    @onclick="() => namesOpen = !namesOpen" data-test="wizard-name-generate">
+                <Icon Name="dice" />
+            </button>
+        </div>
+        @if (namesOpen)
+        {
+            <NameSuggestions Culture="@NameGenerator.CultureOf(W.Species?.Key, W.Species?.Name)" OnPick="PickName" OnClose="() => namesOpen = false" />
+        }
     </div>
 </div>
 
@@ -148,6 +158,14 @@
             .ToList();
 
     private List<HeroDto>? heroes;
+    private bool namesOpen;
+
+    private void PickName(string name)
+    {
+        W.Input.Name = name;
+        namesOpen = false;
+        W.Update();
+    }
     private (RulesetVersion, LanguageCode)? loadedFor;
     private readonly Dictionary<string, string> what = new();
     private bool failed;

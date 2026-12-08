@@ -20,15 +20,31 @@
                 <span class="small">…</span>
                 break;
             case Engine.Rules:
-                <span class="rf-bg-engine-badge"><Icon Name="journal-text" /> @UiText.BgEngineRules(Lang)</span>
-                <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineRulesHint(Lang)</span>
+                <span class="rf-bg-engine-badge" data-test="background-engine-active"><Icon Name="journal-text" /> @UiText.BgEngineActive(false, Lang)</span>
+                <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineRulesWhy(support?.Reason, Lang)</span>
                 break;
-            case Engine.Available:
-                <span class="rf-bg-engine-badge"><Icon Name="journal-text" /> @UiText.BgEngineRules(Lang)</span>
-                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="DownloadAsync" data-test="background-model-download">
+            case Engine.Available when !confirming:
+                <span class="rf-bg-engine-badge" data-test="background-engine-active"><Icon Name="journal-text" /> @UiText.BgEngineActive(false, Lang)</span>
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => confirming = true" data-test="background-model-download">
                     <Icon Name="download" /> @UiText.BgEngineDownload(support?.SizeMb ?? 0, Lang)
                 </button>
                 <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineDownloadHint(Lang)</span>
+                break;
+            case Engine.Available:
+                @* Before a download of a gigabyte: what it weighs and whether this device suits it *@
+                <div class="rf-bg-check" data-test="background-model-check">
+                    <div class="rf-bg-check-title">@UiText.BgCheckTitle(Lang)</div>
+                    <ul>
+                        @foreach (var (ok, text) in DeviceChecks)
+                        {
+                            <li class="@(ok ? "ok" : "warn")"><Icon Name="@(ok ? "check" : "warning")" /> <span>@text</span></li>
+                        }
+                    </ul>
+                    <div class="rf-bg-chat-actions">
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => confirming = false" data-test="background-model-later">@UiText.BgCheckLater(Lang)</button>
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@NoRoom" @onclick="DownloadAsync" data-test="background-model-confirm"><Icon Name="download" /> @UiText.BgCheckDownload(Lang)</button>
+                    </div>
+                </div>
                 break;
             case Engine.Loading:
                 <div class="rf-bg-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(progress * 100))">
@@ -37,7 +53,7 @@
                 <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineLoading((int)(progress * 100), Lang)</span>
                 break;
             case Engine.Ready:
-                <span class="rf-bg-engine-badge ready"><Icon Name="cpu" /> @UiText.BgEngineReady(Lang)</span>
+                <span class="rf-bg-engine-badge ready" data-test="background-engine-active"><Icon Name="cpu" /> @UiText.BgEngineActive(true, Lang)</span>
                 <button type="button" class="btn btn-link btn-sm p-0" @onclick="RemoveAsync">@UiText.BgEngineRemove(Lang)</button>
                 break;
         }
@@ -46,16 +62,27 @@
             <span class="small text-warning">@UiText.BgEngineFailed(Lang)</span>
         }
     </div>
+    <details class="rf-bg-how" data-test="background-how">
+        <summary>@UiText.BgHowTitle(Lang)</summary>
+        <p>@UiText.BgHowSimple(Lang)</p>
+        <p>@UiText.BgHowAdvanced(Lang)</p>
+    </details>
 
     <div class="rf-bg-chat" data-test="background-chat" aria-live="polite">
         @if (turns.Count == 0 && streaming is null)
         {
             <div class="small rf-bg-chat-empty">@UiText.BgChatEmpty(Lang)</div>
         }
-        @foreach (var t in turns)
+        @for (var i = 0; i < turns.Count; i++)
         {
-            var turn = t;
+            var turn = turns[i];
+            var byModel = i < answeredByModel.Count && answeredByModel[i];
             <div class="rf-bg-msg @(turn.Role == "user" ? "mine" : "theirs")" data-test="@(turn.Role == "user" ? "background-msg-player" : "background-msg-assistant")">
+                @if (turn.Role == "assistant")
+                {
+                    @* Which assistant wrote it: the advanced one can fall back to the simple one *@
+                    <div class="rf-bg-msg-engine" data-test="background-msg-engine"><Icon Name="@(byModel ? "cpu" : "journal-text")" /> @UiText.BgEngineShort(byModel, Lang)</div>
+                }
                 <div class="rf-bg-msg-text">@turn.Content</div>
                 @if (turn.Role == "assistant")
                 {
@@ -109,6 +136,32 @@
     private double progress;
     private string? failure;
     private string? notice;
+    private bool confirming;
+
+    //	Aligned with turns: whether the model wrote that answer (false for the player's turns and the simple assistant)
+    private readonly List<bool> answeredByModel = new();
+
+    //	The space the browser still grants is too little for the model (unknown counts as enough)
+    private bool NoRoom => support is { FreeMb: >= 0 } s && s.FreeMb < s.SizeMb * 1.2;
+
+    private IEnumerable<(bool Ok, string Text)> DeviceChecks
+    {
+        get
+        {
+            var s = support!;
+            yield return (true, UiText.BgCheckGpu(s.F16, Lang));
+            yield return (true, UiText.BgCheckSize(s.SizeMb, Lang));
+            if (s.FreeMb >= 0)
+            {
+                yield return (!NoRoom, UiText.BgCheckRoom(s.FreeMb, !NoRoom, Lang));
+            }
+            yield return (!s.Metered, UiText.BgCheckConnection(s.Metered, Lang));
+            if (s.MemoryGb > 0)
+            {
+                yield return (s.MemoryGb >= 4, UiText.BgCheckMemory(s.MemoryGb, s.MemoryGb >= 4, Lang));
+            }
+        }
+    }
 
     private readonly List<BackstoryPrompt.Message> turns = new();
     private System.Text.StringBuilder? streaming;
@@ -153,6 +206,7 @@
             return;
         }
         failure = null;
+        confirming = false;
         engine = Engine.Loading;
         progress = 0;
         StateHasChanged();
@@ -202,15 +256,10 @@
         input = string.Empty;
         notice = null;
         turns.Add(new BackstoryPrompt.Message("user", idea));
-        if (engine == Engine.Ready && self is not null)
-        {
-            var answer = await AskModelAsync(BackstoryPrompt.Build(Seed, SheetNow, turns), 400);
-            turns.Add(new BackstoryPrompt.Message("assistant", answer ?? coach.Reply(Seed, idea)));
-        }
-        else
-        {
-            turns.Add(new BackstoryPrompt.Message("assistant", coach.Reply(Seed, idea)));
-        }
+        answeredByModel.Add(false);
+        var answer = engine == Engine.Ready && self is not null ? await AskModelAsync(BackstoryPrompt.Build(Seed, SheetNow, turns), 400) : null;
+        turns.Add(new BackstoryPrompt.Message("assistant", answer ?? coach.Reply(Seed, idea)));
+        answeredByModel.Add(answer is not null);
     }
 
     //	The model's answer, streamed into the chat; null when it fails (the rules answer instead)
@@ -264,6 +313,7 @@
     private void Restart()
     {
         turns.Clear();
+        answeredByModel.Clear();
         coach = new();
         notice = null;
     }
