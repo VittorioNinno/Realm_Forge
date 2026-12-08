@@ -29417,3 +29417,79 @@ html.rf-hidden *::before,
 html.rf-hidden *::after {
     animation-play-state: paused !important;
 }
+
+/* The awards of the evening: one card per award, in the colour of whoever won it, revealed one after the other */
+.rf-awards-head {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid var(--rf-orange-primary);
+}
+
+    .rf-awards-head h3 {
+        margin: 0;
+        font-family: var(--rf-font-display);
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-awards-head .rf-ses-close {
+        position: absolute;
+        top: 0;
+        right: 0;
+    }
+
+.rf-awards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 16px;
+}
+
+.rf-award {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-roller, var(--rf-orange-primary));
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    text-align: center;
+    animation: rf-award-in .5s ease-out both;
+}
+
+.rf-award-icon {
+    font-size: 1.6rem;
+    color: var(--rf-roller, var(--rf-orange-primary));
+}
+
+.rf-award-name {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-award-who {
+    font-size: 1.1rem;
+    color: #fff;
+}
+
+.rf-award-value {
+    font-size: .85rem;
+    color: var(--rf-text-secondary);
+}
+
+@keyframes rf-award-in {
+    from { transform: translateY(8px) scale(.95); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-award {
+        animation: none;
+    }
+}
