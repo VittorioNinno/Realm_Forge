@@ -189,6 +189,10 @@
                 </div>
                 <div class="rf-ses-actions">
                     <button type="button" class="rf-ses-icon" disabled="@(exporting == s.Id)" title="@UiText.ExportSessionHint(Lang)" aria-label="@UiText.ExportLog(Lang)" @onclick="() => ExportAsync(s)" data-test="session-export"><Icon Name="download" /></button>
+                    @if (s.ScheduledAt is not null && s.Status != CampaignSessionStatus.Cancelled)
+                    {
+                        <button type="button" class="rf-ses-icon" title="@UiText.AwardsHint(Lang)" aria-label="@UiText.AwardsTitle(Lang)" @onclick="() => OpenAwardsAsync(s)" data-test="session-awards"><Icon Name="trophy" /></button>
+                    }
                     @if (s.CanEdit)
                     {
                         <button type="button" class="rf-ses-icon" title="@UiText.Edit(Lang)" aria-label="@UiText.Edit(Lang)" @onclick="() => Edit(s)" data-test="session-edit"><Icon Name="pencil" /></button>
@@ -200,6 +204,44 @@
         </div>
     }
 </section>
+
+@if (awardsFor is { } awardSession)
+{
+    @* The awards of the evening, from the rolls of the session's day that the whole table saw *@
+    <div class="rf-modal-backdrop" @onclick="() => awardsFor = null">
+        <div class="rf-modal-dialog rf-awards" style="max-width: 720px;" @onclick:stopPropagation="true" data-test="session-awards-dialog">
+            <div class="rf-awards-head">
+                <span class="rf-ov-kicker"><Icon Name="trophy-fill" /> @UiText.AwardsTitle(Lang)</span>
+                <h3>@(string.IsNullOrWhiteSpace(awardSession.Title) ? UiText.SessionNumber(awardSession.Number, Lang) : awardSession.Title)</h3>
+                <button type="button" class="rf-ses-close" aria-label="@UiText.BtnClose(Lang)" @onclick="() => awardsFor = null"><Icon Name="close" /></button>
+            </div>
+            @if (awards is null)
+            {
+                <div class="text-center my-4"><div class="spinner-border" style="color: var(--rf-orange-primary);" role="status"></div></div>
+            }
+            else if (awards.Count == 0)
+            {
+                <p class="rf-ses-hint" data-test="session-awards-none">@UiText.AwardsNone(Lang)</p>
+            }
+            else
+            {
+                <div class="rf-awards-grid">
+                    @for (var i = 0; i < awards.Count; i++)
+                    {
+                        var award = awards[i];
+                        <div class="rf-award" style="--rf-roller: @award.Color; animation-delay: @(i * 120)ms;" data-test="session-award" data-award="@award.Key">
+                            <span class="rf-award-icon"><Icon Name="@AwardIcon(award.Key)" /></span>
+                            <span class="rf-award-name">@UiText.AwardName(award.Key, Lang)</span>
+                            <strong class="rf-award-who" data-test="session-award-who">@award.Roller</strong>
+                            <span class="rf-award-value">@UiText.AwardValue(award, Lang)</span>
+                        </div>
+                    }
+                </div>
+                <p class="rf-ses-hint mt-3 mb-0">@UiText.AwardsFooter(Lang)</p>
+            }
+        </div>
+    </div>
+}
 
 @if (removing is not null)
 {
@@ -279,6 +321,30 @@
         DateTime.TryParseExact(value?.ToString(), WhenFormat, System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.AssumeLocal, out var local)
             ? new DateTimeOffset(local)
             : null;
+
+    // ===== The awards of the evening =====
+
+    private CampaignSessionDto? awardsFor;
+    private List<SessionAward>? awards;
+
+    private async Task OpenAwardsAsync(CampaignSessionDto session)
+    {
+        awardsFor = session;
+        awards = null;
+        var window = SessionLogExport.WindowOf(session);
+        var rolls = window is { } w ? await Campaigns.GetAllRollsAsync(CampaignId, w.From, w.To) ?? new() : new List<CampaignRollDto>();
+        awards = SessionAwards.From(rolls);
+    }
+
+    private static string AwardIcon(string key) => key switch
+    {
+        "nat20" => "star-fill",
+        "nat1" => "cloud-fog2",
+        "hot" => "fire",
+        "cold" => "cloud-moon",
+        "biggest" => "lightning",
+        _ => "dice"
+    };
 
     //	The log of a session as Markdown: the session and the rolls of its day
     private async Task ExportAsync(CampaignSessionDto session)
