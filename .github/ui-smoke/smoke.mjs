@@ -1221,6 +1221,10 @@ try {
   await page.locator('[data-test=background-msg-assistant]').first().waitFor({ timeout: 15000 });
   const assistantAnswer = (await page.locator('[data-test=background-msg-assistant]').first().innerText()).trim();
   if (!/Aldric/.test(assistantAnswer) || !assistantAnswer.includes('?')) throw new Error(`the assistant did not build on the idea: ${assistantAnswer}`);
+  // Which assistant answers is always shown, on the bar and on each answer
+  const engineBar = (await page.locator('[data-test=background-engine-active]').innerText()).trim();
+  const engineTag = (await page.locator('[data-test=background-msg-engine]').first().innerText()).trim();
+  if (!/semplice/i.test(engineBar) || !/semplice/i.test(engineTag)) throw new Error(`the answering assistant is not shown: bar="${engineBar}" answer="${engineTag}"`);
   await page.locator('[data-test=background-msg-use]').first().click();
   await page.locator('[data-test=background-fill]').click();
   await page.locator('[data-test=background-notice]').waitFor({ timeout: 15000 });
