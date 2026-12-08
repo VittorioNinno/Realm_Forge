@@ -1186,6 +1186,14 @@ try {
   await wizardStep('identity');
   await next();
   await page.locator('[data-test=wizard-error]').waitFor({ timeout: 5000 });
+  // The name generator: names to pick from, one click fills the name
+  await page.locator('[data-test=wizard-name-generate]').click();
+  const suggested = (await page.locator('[data-test=name-suggestion]').first().innerText()).trim();
+  if ((await page.locator('[data-test=name-suggestion]').count()) !== 6 || suggested.length < 3) throw new Error(`name suggestions missing: "${suggested}"`);
+  await page.locator('[data-test=name-suggestion]').first().click();
+  const picked = await page.locator('[data-test=wizard-name]').inputValue();
+  if (picked !== suggested) throw new Error(`the picked name did not fill the field: "${picked}" instead of "${suggested}"`);
+  ok('name generator: six names, a click fills the character name');
   await page.locator('[data-test=wizard-name]').fill('Eroe di prova');
   await choose('wizard-advancement', 'narrativa');
   await page.locator('[data-test=wizard-advancement-hint]', { hasText: 'master' }).waitFor({ timeout: 5000 });
@@ -1232,6 +1240,10 @@ try {
   await page.locator('[data-test=background-msg-assistant]').first().waitFor({ timeout: 15000 });
   const assistantAnswer = (await page.locator('[data-test=background-msg-assistant]').first().innerText()).trim();
   if (!/Aldric/.test(assistantAnswer) || !assistantAnswer.includes('?')) throw new Error(`the assistant did not build on the idea: ${assistantAnswer}`);
+  // Which assistant answers is always shown, on the bar and on each answer
+  const engineBar = (await page.locator('[data-test=background-engine-active]').innerText()).trim();
+  const engineTag = (await page.locator('[data-test=background-msg-engine]').first().innerText()).trim();
+  if (!/semplice/i.test(engineBar) || !/semplice/i.test(engineTag)) throw new Error(`the answering assistant is not shown: bar="${engineBar}" answer="${engineTag}"`);
   await page.locator('[data-test=background-msg-use]').first().click();
   await page.locator('[data-test=background-fill]').click();
   await page.locator('[data-test=background-notice]').waitFor({ timeout: 15000 });

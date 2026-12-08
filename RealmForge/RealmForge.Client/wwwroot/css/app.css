@@ -22213,6 +22213,60 @@ button.rf-qs-spell {
         text-decoration: line-through;
     }
 
+/* "Aggiorna da file": what the file would do, by group, before it is applied */
+.rf-hb-preview {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+}
+
+.rf-hb-preview-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.rf-hb-preview-hint {
+    margin: 0;
+    font-size: .85rem;
+    color: var(--rf-text-muted);
+}
+
+.rf-hb-preview-group-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rf-hb-preview-group ul {
+    margin: 0;
+    padding-left: 24px;
+    font-size: .9rem;
+}
+
+.rf-hb-preview-group.unchanged ul {
+    color: var(--rf-text-muted);
+}
+
+.rf-hb-preview-group.problem .rf-hb-kicker,
+.rf-hb-preview-group.problem ul {
+    color: #ffaa00;
+}
+
+.rf-hb-preview-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
 .rf-homebrew-imported {
     margin: 0 0 16px;
     padding-left: 24px;
@@ -26740,6 +26794,88 @@ html.rf-fx-off .rf-bg-idea { animation: none; }
     color: #6fd3a1;
 }
 
+/* Before the model's download: what it weighs and whether the device suits it */
+.rf-bg-check {
+    flex: 1 1 100%;
+    padding: 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-bg-check-title {
+    margin-bottom: 8px;
+    font-size: .8rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-orange-primary);
+}
+
+.rf-bg-check ul {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: .85rem;
+}
+
+.rf-bg-check li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.rf-bg-check li.ok .rf-icon, .rf-bg-check li.ok svg {
+    color: #6fd3a1;
+    flex-shrink: 0;
+    margin-top: 2px;
+}
+
+.rf-bg-check li.warn {
+    color: #ffaa00;
+}
+
+    .rf-bg-check li.warn svg {
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+
+.rf-bg-check .rf-bg-chat-actions {
+    margin-top: 16px;
+}
+
+/* How the two assistants work, folded */
+.rf-bg-how {
+    margin-top: 8px;
+    font-size: .82rem;
+    color: var(--rf-text-muted);
+}
+
+    .rf-bg-how summary {
+        cursor: pointer;
+        color: var(--rf-text-secondary);
+    }
+
+    .rf-bg-how p {
+        margin: 8px 0 0;
+    }
+
+/* Which assistant wrote an answer */
+.rf-bg-msg-engine {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
 .rf-bg-progress {
     flex: 1 1 200px;
     height: 8px;
@@ -29416,6 +29552,92 @@ html.rf-hidden *,
 html.rf-hidden *::before,
 html.rf-hidden *::after {
     animation-play-state: paused !important;
+}
+
+/* Name generator: a dice button beside a name field opens names to pick from, by culture and gender */
+.rf-names-field {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+}
+
+    .rf-names-field > input {
+        flex: 1;
+        min-width: 0;
+    }
+
+.rf-names-toggle {
+    flex-shrink: 0;
+    width: 48px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 6px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+}
+
+    .rf-names-toggle:hover, .rf-names-toggle.active {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-names {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-names-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.rf-names-filter {
+    flex: 1 1 160px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-names-label {
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+.rf-names-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-names-pick {
+    padding: 8px 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: #fff;
+    font-weight: 600;
+}
+
+    .rf-names-pick:hover {
+        border-color: var(--rf-orange-primary);
+        background: var(--rf-orange-dark);
+    }
+
+.rf-names-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
 }
 
 /* Random tables: filters, the roll with its result, the results with the one that came up highlighted, the editor */
