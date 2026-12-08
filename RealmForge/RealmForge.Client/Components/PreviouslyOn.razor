@@ -1,0 +1,186 @@
+@using Microsoft.JSInterop
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject BackstoryChatService StoryModel
+@inject LanguageStateService LanguageState
+
+@* "Nella puntata precedente…": a narration of the session before, to read at the start of this one. The language model
+   in the browser writes it when it was downloaded (from the backstory assistant), else the rules; it can be edited,
+   read aloud by the browser and added on top of the plan, which the players see. *@
+<div class="rf-prev" data-test="previously">
+    <div class="rf-prev-head">
+        <span class="rf-ses-label"><Icon Name="collection-play" /> @UiText.PreviouslyTitle(Lang)</span>
+        @if (Previous is { } previous)
+        {
+            <span class="rf-ses-hint">@UiText.PreviouslyFrom(previous.Number, previous.Title, Lang)</span>
+        }
+    </div>
+    @if (Previous is null)
+    {
+        <span class="rf-ses-hint" data-test="previously-none">@UiText.PreviouslyNone(Lang)</span>
+    }
+    else if (text is null && streaming is null)
+    {
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="WriteAsync" data-test="previously-write"><Icon Name="stars" /> @UiText.PreviouslyWrite(Lang)</button>
+            <span class="rf-ses-hint">@UiText.PreviouslyHint(cached, Lang)</span>
+        </div>
+        @if (loading)
+        {
+            <span class="rf-ses-hint">@UiText.BgEngineLoading((int)(progress * 100), Lang)</span>
+        }
+    }
+    else
+    {
+        <div class="rf-prev-engine" data-test="previously-engine"><Icon Name="@(byModel ? "cpu" : "journal-text")" /> @UiText.PreviouslyEngine(byModel, Lang)</div>
+        @if (streaming is not null)
+        {
+            <div class="rf-prev-text writing">@(streaming.Length == 0 ? "…" : streaming.ToString())</div>
+        }
+        else
+        {
+            <textarea class="rf-form-control rf-prev-text" rows="5" maxlength="2000" @bind="text" @bind:event="oninput" data-test="previously-text"></textarea>
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-rf-orange" @onclick="UseAsync" data-test="previously-use"><Icon Name="plus" /> @UiText.PreviouslyUse(Lang)</button>
+                @if (speaking)
+                {
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="HushAsync" data-test="previously-hush"><Icon Name="stop" /> @UiText.PreviouslyHush(Lang)</button>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="SpeakAsync" data-test="previously-speak"><Icon Name="volume-up" /> @UiText.PreviouslySpeak(Lang)</button>
+                }
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="WriteAsync" data-test="previously-again"><Icon Name="arrow-clockwise" /> @UiText.PreviouslyAgain(Lang)</button>
+                <button type="button" class="btn btn-link btn-sm" @onclick="Discard">@UiText.BtnCancel(Lang)</button>
+            </div>
+            @if (noVoice)
+            {
+                <span class="rf-ses-hint text-warning">@UiText.PreviouslyNoVoice(Lang)</span>
+            }
+        }
+    }
+</div>
+
+@code {
+    [Parameter] public string CampaignName { get; set; } = string.Empty;
+
+    //	The last session before the one being written that has a recap (null: nothing to tell)
+    [Parameter] public CampaignSessionDto? Previous { get; set; }
+
+    [Parameter] public EventCallback<string> OnUse { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private string? text;
+    private System.Text.StringBuilder? streaming;
+    private bool byModel;
+    private bool busy;
+    private bool loading;
+    private double progress;
+    private bool cached;
+    private bool speaking;
+    private bool noVoice;
+    private BackstoryChatService.Support? support;
+    private DotNetObjectReference<PreviouslyOn>? self;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+        self = DotNetObjectReference.Create(this);
+        support = await StoryModel.SupportAsync();
+        cached = support is { WebGpu: true, Cached: true, Model: not null };
+        StateHasChanged();
+    }
+
+    //	The model when it is already in the browser (started from its cache), else the rules
+    private async Task WriteAsync()
+    {
+        if (Previous is null || busy)
+        {
+            return;
+        }
+        busy = true;
+        text = null;
+        string? written = null;
+        if (cached && support?.Model is { } model && self is not null)
+        {
+            loading = true;
+            StateHasChanged();
+            var ready = await StoryModel.LoadAsync(model, self);
+            loading = false;
+            if (ready)
+            {
+                streaming = new();
+                StateHasChanged();
+                var ok = await StoryModel.ChatAsync(PreviouslyNarrator.Messages(CampaignName, Previous.Recap, Lang).Select(m => new BackstoryPrompt.Message(m.Role, m.Content)), self, 260);
+                var answer = streaming.ToString().Trim();
+                streaming = null;
+                written = ok && answer.Length > 0 ? answer : null;
+            }
+        }
+        byModel = written is not null;
+        text = written ?? PreviouslyNarrator.Compose(CampaignName, Previous.Recap, Lang);
+        busy = false;
+    }
+
+    private async Task UseAsync()
+    {
+        if (!string.IsNullOrWhiteSpace(text))
+        {
+            await OnUse.InvokeAsync(text.Trim());
+            await HushAsync();
+            text = null;
+        }
+    }
+
+    private async Task SpeakAsync()
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return;
+        }
+        noVoice = !await StoryModel.SpeakAsync(text, Lang);
+        speaking = !noVoice;
+    }
+
+    private async Task HushAsync()
+    {
+        speaking = false;
+        await StoryModel.HushAsync();
+    }
+
+    private void Discard()
+    {
+        text = null;
+        _ = HushAsync();
+    }
+
+    [JSInvokable]
+    public Task Progress(double value, string _)
+    {
+        progress = Math.Clamp(value, 0, 1);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task Chunk(string piece)
+    {
+        streaming?.Append(piece);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task Failed(string _) => Task.CompletedTask;
+
+    public void Dispose()
+    {
+        _ = StoryModel.HushAsync();
+        self?.Dispose();
+    }
+}

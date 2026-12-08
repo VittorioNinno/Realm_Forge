@@ -55,6 +55,10 @@
                         </div>
                         <span class="rf-ses-tag public">@UiText.SessionVisibleAll(Lang)</span>
                     </div>
+                    @if (!recapTab)
+                    {
+                        <PreviouslyOn CampaignName="@CampaignName" Previous="PreviousOf(editingNumber)" OnUse="AddPreviously" />
+                    }
                     <textarea class="rf-form-control rf-ses-text" rows="6" maxlength="8000" placeholder="@UiText.SessionPlanHint(Lang)" @bind="draft.Plan" @bind:event="oninput" hidden="@recapTab" data-test="session-plan"></textarea>
                     @if (recapTab && editing is { } sessionId && sessionId != Guid.Empty)
                     {
@@ -243,6 +247,18 @@
         summary = made;
         summaryFrom = made.From;
         summaryTo = made.To;
+    }
+
+    //	"Nella puntata precedente…": from the last session before this one with a recap; it goes on top of the plan
+    private CampaignSessionDto? PreviousOf(int number) => sessions?
+        .Where(s => s.Number < number && !string.IsNullOrWhiteSpace(s.Recap))
+        .MaxBy(s => s.Number);
+
+    private void AddPreviously(string narration)
+    {
+        var block = $"## {UiText.PreviouslyTitle(Lang)}\n\n{narration}";
+        var plan = string.IsNullOrWhiteSpace(draft.Plan) ? block : block + "\n\n" + draft.Plan.TrimStart();
+        draft.Plan = plan.Length > 8000 ? plan[..8000] : plan;
     }
 
     //	Added under what the recap already says (the whole recap stays within its 8000 characters)

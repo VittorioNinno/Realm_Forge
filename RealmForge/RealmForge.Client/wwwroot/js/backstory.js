@@ -108,5 +108,28 @@ window.rfStory = (() => {
         }
     }
 
-    return { support, load, chat, stop, remove };
+    // Reads a text aloud with the voices of the browser (nothing leaves the device); false when there is no voice
+    function speak(text, lang) {
+        try {
+            const synth = window.speechSynthesis;
+            if (!synth || typeof SpeechSynthesisUtterance === 'undefined') return false;
+            synth.cancel();
+            const say = new SpeechSynthesisUtterance(text);
+            say.lang = lang === 'it' ? 'it-IT' : 'en-GB';
+            const voice = synth.getVoices().find((v) => v.lang?.toLowerCase().startsWith(lang));
+            if (voice) say.voice = voice;
+            say.rate = 0.95;
+            say.pitch = 0.9;
+            synth.speak(say);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+
+    function hush() {
+        try { window.speechSynthesis?.cancel(); } catch { }
+    }
+
+    return { support, load, chat, stop, remove, speak, hush };
 })();
