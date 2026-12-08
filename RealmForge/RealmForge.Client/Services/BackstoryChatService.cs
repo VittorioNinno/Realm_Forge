@@ -1,4 +1,5 @@
 ﻿using Microsoft.JSInterop;
+using RealmForge.Shared.Enums;
 
 namespace RealmForge.Client.Services
 {
@@ -66,6 +67,30 @@ namespace RealmForge.Client.Services
 			try
 			{
 				await _js.InvokeVoidAsync("rfStory.stop");
+			}
+			catch (JSException)
+			{
+			}
+		}
+
+		//	Reads a text aloud with the browser's voices (false when it has none)
+		public async Task<bool> SpeakAsync(string text, LanguageCode language)
+		{
+			try
+			{
+				return await _js.InvokeAsync<bool>("rfStory.speak", text, language == LanguageCode.It ? "it" : "en");
+			}
+			catch (JSException)
+			{
+				return false;
+			}
+		}
+
+		public async Task HushAsync()
+		{
+			try
+			{
+				await _js.InvokeVoidAsync("rfStory.hush");
 			}
 			catch (JSException)
 			{

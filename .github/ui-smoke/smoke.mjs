@@ -1794,6 +1794,23 @@ try {
   await page.locator('[data-test=session]', { hasText: 'La cripta' }).waitFor({ timeout: 15000 });
   campaignUi.session = (await page.locator('[data-test=session]').first().innerText()).replace(/\s+/g, ' ').trim();
   await shot(page, 'campaign-sessions', 'main');
+  // "Nella puntata precedente…": the recap of the first session becomes the narration on top of the next one's plan
+  // (the rules write it in automated browsers)
+  await page.locator('[data-test=session]', { hasText: 'La cripta' }).locator('[data-test=session-edit]').click();
+  await page.locator('[data-test=session-tab-recap]').click();
+  await page.locator('[data-test=session-recap]').fill('- Gli eroi scoprono un passaggio segreto sotto l\'altare.\n- Il custode li tradisce e fugge con la chiave.');
+  await page.locator('[data-test=session-save]').click();
+  await page.locator('[data-test=session-form]').waitFor({ state: 'hidden', timeout: 15000 });
+  await page.locator('[data-test=session-new]').click();
+  await page.locator('[data-test=previously-write]').click();
+  const narration = await page.locator('[data-test=previously-text]').inputValue({ timeout: 15000 });
+  await page.locator('[data-test=previously-use]').click();
+  const planWithNarration = await page.locator('[data-test=session-plan]').inputValue();
+  if (!/passaggio segreto/.test(narration) || !/tradisce/.test(narration) || !planWithNarration.startsWith('## Nella puntata precedente')) {
+    throw new Error(`previously: narration="${narration}" plan="${planWithNarration.slice(0, 60)}"`);
+  }
+  await page.locator('[data-test=session-form] .rf-ses-close').click();
+  ok('previously: the recap of a session becomes the narration added on top of the next session\'s plan');
   // The manual of the campaign: a Lorebinder document made by the master opens in Lorebinder, saved on the account
   // (the title written there comes back after a reload)
   await page.locator('[data-test=campaign-tab-lore]').click();
