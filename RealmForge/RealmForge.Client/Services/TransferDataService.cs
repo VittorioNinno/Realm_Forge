@@ -77,7 +77,7 @@ namespace RealmForge.Client.Services
 			{
 				"species" => "species", "subspecies" => "subspecies", "class" => "classes", "subclass" => "subclasses",
 				"background" => "backgrounds", "feat" => "feats", "spell" => "spells", "equipment" => "equipment",
-				"monster" => "monsters", "magic-item" => "magic-items", "module" => "modules",
+				"monster" => "monsters", "magic-item" => "magic-items", "module" => "modules", "table" => "random-tables",
 				_ => null
 			};
 			if (route is null)

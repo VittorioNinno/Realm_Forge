@@ -161,6 +161,10 @@
                     <span class="sb-icon"><Icon Name="modules" Class="rf-nav-icon" /></span>
                     <span class="sb-label">@UiText.ModulesTitle(Lang)</span>
                 </NavLink>
+                <NavLink class="nav-link sb-item" href="tables" data-tooltip="@UiText.TablesTitle(Lang)" data-test="nav-tables">
+                    <span class="sb-icon"><Icon Name="dice-5" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.TablesTitle(Lang)</span>
+                </NavLink>
                         </div>
                     }
                 </div>
@@ -175,7 +179,7 @@
 </aside>
 
 @code {
-    private static readonly string[] CompendiumRoutes = ["species", "subspecies", "backgrounds", "feats", "spells", "classes", "equipment", "magic-items", "monsters", "npcs", "modules"];
+    private static readonly string[] CompendiumRoutes = ["species", "subspecies", "backgrounds", "feats", "spells", "classes", "equipment", "magic-items", "monsters", "npcs", "modules", "tables"];
 
     private bool collapseNavMenu = true;
     private bool compendiumOpen;

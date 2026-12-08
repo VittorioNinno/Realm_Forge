@@ -63,7 +63,10 @@ namespace RealmForge.Shared.DTOs
 		bool Removed = false,
 
 		//	Made by a master or co-master of the table (the "Master" filter)
-		bool ByMaster = false);
+		bool ByMaster = false,
+
+		//	A roll on a random table: the note is its result, rolling again rolls the table again
+		Guid? TableId = null);
 
 	///	<summary>
 	///	A new roll. With Expression and no Dice the server rolls it (the shared roller of the campaign page); a roll made on
