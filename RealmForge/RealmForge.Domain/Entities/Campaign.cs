@@ -103,6 +103,9 @@ namespace RealmForge.Domain.Entities
 		public List<int> Terrain { get; set; } = new();
 		public bool TerrainBlocks { get; set; } = true;
 
+		//	Optional rule: an attacker 10 feet or more above its target has advantage
+		public bool HighGround { get; set; }
+
 		//	The last ping (a point the table should look at) and the last view the masters brought everyone to
 		public double? PingX { get; set; }
 		public double? PingY { get; set; }
@@ -382,6 +385,10 @@ namespace RealmForge.Domain.Entities
 		public int Y { get; set; }
 		public int Size { get; set; } = 1;
 		public bool Hidden { get; set; }
+
+		//	Height in feet (above the ground; below it burrowing or underwater) and how it moves: flying, climbing…
+		public int Elevation { get; set; }
+		public TokenMovement Movement { get; set; } = TokenMovement.Walk;
 
 		//	Props under the other tokens (a chest, a cart)
 		public TokenLayer Layer { get; set; } = TokenLayer.Tokens;

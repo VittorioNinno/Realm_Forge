@@ -206,11 +206,17 @@ public static partial class TableCombat
 	///	harder from afar; a hit within 5 feet on a paralyzed or unconscious target is a critical hit; past the normal
 	///	range the attack has disadvantage. Mode is the advantage (1) or disadvantage (-1) chosen by hand.
 	///	</summary>
-	public static AttackEffect Effect(IReadOnlyCollection<string> attacker, IReadOnlyCollection<string> target, int gap, bool longRange, int mode = 0)
+	public static AttackEffect Effect(IReadOnlyCollection<string> attacker, IReadOnlyCollection<string> target, int gap, bool longRange, int mode = 0, bool highGround = false)
 	{
 		var advantage = mode > 0;
 		var disadvantage = mode < 0 || longRange;
 		var causes = new List<string>();
+		//	The high ground (an optional rule of the map)
+		if (highGround)
+		{
+			advantage = true;
+			causes.Add("highground");
+		}
 		foreach (var key in new[] { "blinded", "frightened", "poisoned", "prone", "restrained" }.Where(attacker.Contains))
 		{
 			disadvantage = true;
@@ -383,6 +389,7 @@ public static partial class TableCombat
 		("poisoned", true) => "avvelenato", ("prone", true) => "prono", ("restrained", true) => "trattenuto",
 		("stunned", true) => "stordito", ("unconscious", true) => "privo di sensi", ("exhaustion", true) => "indebolimento",
 		("concentrating", true) => "concentrazione",
+		("highground", true) => "posizione sopraelevata", ("highground", false) => "high ground",
 		_ => key
 	};
 

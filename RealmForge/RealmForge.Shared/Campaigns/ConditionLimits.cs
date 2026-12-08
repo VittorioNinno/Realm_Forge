@@ -51,6 +51,7 @@ public static class ConditionLimits
 		"unconscious" => T(italian, "Privo di sensi", "Unconscious"),
 		"exhaustion" => T(italian, "Indebolimento", "Exhaustion"),
 		"concentrating" => T(italian, "Concentrazione", "Concentrating"),
+		"highground" => T(italian, "Posizione sopraelevata", "High ground"),
 		_ => key
 	};
 

@@ -529,3 +529,69 @@ public static class MapRules
 	//	A player pings at most once in this time (the others are not flooded)
 	public static readonly TimeSpan PingEvery = TimeSpan.FromSeconds(3);
 }
+
+///	<summary>How a creature moves on the map: on foot, flying, climbing, swimming or burrowing.</summary>
+public enum TokenMovement
+{
+	Walk = 0,
+	Fly = 1,
+	Climb = 2,
+	Swim = 3,
+	Burrow = 4
+}
+
+///	<summary>
+///	Height on the map: a token's elevation in feet (above the ground; below it when burrowing or underwater), the
+///	distance between two tokens counting it (5-5-5 in three dimensions: the larger of the two), the speeds of a statblock
+///	by kind of movement, and the optional rule of the high ground.
+///	</summary>
+public static partial class MapHeight
+{
+	public const int MinElevation = -500;
+	public const int MaxElevation = 5000;
+
+	//	The high ground: an attacker this many feet above the target has advantage (optional rule of the map)
+	public const int HighGroundFeet = 10;
+
+	public static bool Valid(int elevation) => elevation is >= MinElevation and <= MaxElevation && elevation % 5 == 0;
+
+	///	<summary>The distance in cells counting the height: the larger of the gap on the map and the height between them.</summary>
+	public static int Gap(int gap, int elevationA, int elevationB) => Math.Max(gap, Math.Abs(elevationA - elevationB) / 5);
+
+	///	<summary>The cells a change of height costs: one per 5 feet, two when the creature lacks the speed for it.</summary>
+	public static int Cost(int from, int to, bool hard) => Math.Abs(to - from) / 5 * (hard ? 2 : 1);
+
+	public static bool HighGround(int attacker, int target) => attacker - target >= HighGroundFeet;
+
+	///	<summary>
+	///	The speeds of a statblock's speed line by kind ("9 m, volare 18 m (fluttuare), nuotare 9 m" or "30 ft., fly 60 ft."),
+	///	in feet; walking is the first number.
+	///	</summary>
+	public static Dictionary<TokenMovement, int> SpeedsOf(string? text)
+	{
+		var speeds = new Dictionary<TokenMovement, int>();
+		if (string.IsNullOrWhiteSpace(text))
+		{
+			return speeds;
+		}
+		foreach (System.Text.RegularExpressions.Match m in SpeedPart().Matches(text))
+		{
+			var word = m.Groups["kind"].Value.ToLowerInvariant();
+			var value = double.Parse(m.Groups["n"].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture);
+			var feet = m.Groups["unit"].Value.StartsWith('m') ? (int)Math.Round(value / 1.5 * 5) : (int)value;
+			var kind = word switch
+			{
+				_ when word.StartsWith("vol") || word.StartsWith("fly") => TokenMovement.Fly,
+				_ when word.StartsWith("nuot") || word.StartsWith("swim") => TokenMovement.Swim,
+				_ when word.StartsWith("scal") || word.StartsWith("arramp") || word.StartsWith("climb") => TokenMovement.Climb,
+				_ when word.StartsWith("scav") || word.StartsWith("burrow") => TokenMovement.Burrow,
+				_ => TokenMovement.Walk
+			};
+			speeds.TryAdd(kind, feet);
+		}
+		return speeds;
+	}
+
+	[System.Text.RegularExpressions.GeneratedRegex(@"(?<kind>[A-Za-zàèéìòù]+)?\s*(?<n>\d+(?:[.,]\d+)?)\s*(?<unit>m|ft|feet|piedi)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase)]
+	private static partial System.Text.RegularExpressions.Regex SpeedPart();
+}

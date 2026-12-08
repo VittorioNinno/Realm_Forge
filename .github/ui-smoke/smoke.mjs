@@ -2317,6 +2317,17 @@ try {
   combatUi.heroHp.push(await waitHp(combatUi.heroHp[1]));
   if (combatUi.heroHp[0] === combatUi.heroHp[1] || combatUi.heroHp[2] !== combatUi.heroHp[0]) throw new Error(`the hero's hit points did not follow: ${JSON.stringify(combatUi.heroHp)}`);
   ok(`hero's hit points from the table: ${combatUi.heroHp.join(' → ')}`);
+  // Height: the hero flies 3 m up (a badge on its token), then lands
+  await page.locator('[data-test=map-token-tab-height]').click();
+  await page.locator('[data-test=map-token-movement][data-movement=Fly]').click();
+  await page.locator('[data-test=map-token-height-up2]').click();
+  await heroToken.locator('[data-test=map-token-height]').waitFor({ timeout: 15000 });
+  const heroHeight = (await heroToken.locator('[data-test=map-token-height]').innerText()).trim();
+  const heroAirborne = await heroToken.evaluate((el) => el.classList.contains('airborne'));
+  await page.locator('[data-test=map-token-height-ground]').click();
+  await heroToken.locator('[data-test=map-token-height]').waitFor({ state: 'detached', timeout: 15000 });
+  if (heroHeight !== '+3 m' || !heroAirborne) throw new Error(`height: badge "${heroHeight}" airborne=${heroAirborne}`);
+  ok('height: the hero flies 3 m up (badge and shadow on its token) and lands again');
   if (await page.locator('.rf-vtt-card-close').count()) await page.locator('.rf-vtt-card-close').click();
   const goblin1 = page.locator('[data-test=vtt] [data-test=map-token][data-label="Goblin 1"]');
   await goblin1.click();

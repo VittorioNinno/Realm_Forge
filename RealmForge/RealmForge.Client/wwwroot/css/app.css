@@ -29417,3 +29417,66 @@ html.rf-hidden *::before,
 html.rf-hidden *::after {
     animation-play-state: paused !important;
 }
+
+/* Height at the table: a token in the air casts its shadow lower the higher it is; one underground is faded */
+.rf-vtt-token.airborne .rf-vtt-token-face {
+    transform: translateY(calc(-1 * var(--rf-lift, 0px)));
+    filter: drop-shadow(0 calc(var(--rf-lift, 0px) + 4px) 4px rgba(0, 0, 0, .65));
+}
+
+.rf-vtt-token.sunken .rf-vtt-token-face {
+    opacity: .55;
+    outline: 2px dashed var(--rf-token);
+    outline-offset: -2px;
+}
+
+.rf-vtt-height {
+    position: absolute;
+    left: 50%;
+    bottom: -8px;
+    z-index: 3;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: rgba(10, 12, 16, .88);
+    border: 1px solid #4fb3ff;
+    color: #cfe9ff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 14px;
+    white-space: nowrap;
+    transform: translateX(-50%);
+    pointer-events: none;
+}
+
+    .rf-vtt-height.below {
+        border-color: #b38b5d;
+        color: #f0dcc0;
+    }
+
+.rf-hud-height .rf-hud-pill {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+}
+
+    .rf-hud-height .rf-hud-pill small {
+        font-size: .65rem;
+        opacity: .8;
+    }
+
+.rf-hud-height-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-hud-height-value {
+    min-width: 96px;
+    text-align: center;
+    color: #fff;
+}
