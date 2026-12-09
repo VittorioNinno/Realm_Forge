@@ -2968,16 +2968,20 @@ try {
   for (let i = 0; i < 16 && (await page.locator('[data-test=wrapped-stage][data-card=persona]').count()) === 0; i++) await page.locator('[data-test=wrapped-next]').click();
   const persona = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
   const wrappedGrid = await page.locator('.rf-wrapped-grid > div').count();
+  // The title card as a 1080 px PNG
+  const [wrappedDownload] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('[data-test=wrapped-save]').click()]);
+  const wrappedPng = readFileSync(await wrappedDownload.path());
+  const wrappedPngWidth = wrappedPng.length > 24 && wrappedPng.toString('ascii', 1, 4) === 'PNG' ? wrappedPng.readUInt32BE(16) : 0;
   // The archive on the account page (in preview while hidden): this year, opened with a click
   const wrappedYear = new Date().getFullYear();
   await page.goto(`${base}/account?preview=true`);
   await page.locator(`[data-test=wrapped-archive-item][data-year="${wrappedYear}"]`).click({ timeout: 30000 });
   await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
   const wrappedOpenedYear = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
-  if (!(wrappedRolls > 0) || persona.length < 4 || wrappedFilling !== 1 || wrappedGrid < 2 || wrappedOpenedYear !== String(wrappedYear)) {
-    throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}" filling=${wrappedFilling} grid=${wrappedGrid} archive opened ${wrappedOpenedYear}`);
+  if (!(wrappedRolls > 0) || persona.length < 4 || wrappedFilling !== 1 || wrappedGrid < 2 || wrappedOpenedYear !== String(wrappedYear) || wrappedPngWidth !== 1080) {
+    throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}" filling=${wrappedFilling} grid=${wrappedGrid} archive opened ${wrappedOpenedYear} png=${wrappedPngWidth}`);
   }
-  ok(`wrapped: ${wrappedRolls} rolls counted this year, played and paused, cards up to the title ("${persona}", ${wrappedGrid} numbers), the archive of the account opens the year`);
+  ok(`wrapped: ${wrappedRolls} rolls counted this year, played and paused, cards up to the title ("${persona}", ${wrappedGrid} numbers) saved as a 1080 px PNG, the archive of the account opens the year`);
 
   // The tutorial campaign: made from the list, opened with the guide (a lit step, the next one opens a tab), the
   // invites hidden, hidden from the list and brought back
