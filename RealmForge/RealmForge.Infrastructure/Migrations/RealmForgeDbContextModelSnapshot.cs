@@ -3601,6 +3601,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<int>("CharactersCreated")
                         .HasColumnType("integer");
 
+                    b.Property<int>("D20Rolls")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Days")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -3630,6 +3633,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("integer");
 
                     b.Property<int>("Rolls")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("SessionsAsMaster")
                         .HasColumnType("integer");
 
                     b.Property<int>("SessionsPlayed")

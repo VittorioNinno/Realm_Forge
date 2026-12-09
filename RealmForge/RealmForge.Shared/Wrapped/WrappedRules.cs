@@ -36,6 +36,34 @@ public static class WrappedRules
 		return Write(counts);
 	}
 
+	///	<summary>
+	///	The key with the most weight once the weights of the same key are summed (the class or the species of the characters
+	///	rolled for, each weighing its rolls); on a tie the first in order; null when nothing weighs.
+	///	</summary>
+	public static string? Heaviest(IEnumerable<(string? Key, int Weight)> items) =>
+		items.Where(i => !string.IsNullOrWhiteSpace(i.Key) && i.Weight > 0)
+			.GroupBy(i => i.Key!, StringComparer.Ordinal)
+			.Select(g => (g.Key, Weight: g.Sum(i => i.Weight)))
+			.OrderByDescending(g => g.Weight).ThenBy(g => g.Key, StringComparer.Ordinal)
+			.Select(g => g.Key).FirstOrDefault();
+
+	///	<summary>
+	///	The Wrapped of a year comes out when the year is ending, like the ones of the music apps: from 1 December to 31
+	///	January (then it stays in the archive of the account). The year whose Wrapped is out on that day, or null.
+	///	</summary>
+	public static int? SeasonYear(DateTime local) => local.Month switch
+	{
+		12 => local.Year,
+		1 => local.Year - 1,
+		_ => null
+	};
+
+	///	<summary>
+	///	The years shown in the archive on that day: those already ended, and the one of the season; a year still going on
+	///	(before its December) is not shown.
+	///	</summary>
+	public static bool Shown(int year, DateTime local) => year < local.Year || SeasonYear(local) == year;
+
 	///	<summary>The most frequent key (on a tie the first in order) and its count.</summary>
 	public static (string? Key, int Count) Top(string? json)
 	{

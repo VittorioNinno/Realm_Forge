@@ -24,6 +24,7 @@ namespace RealmForge.Api.Wrapped
 			stats.Rolls++;
 			foreach (var value in AchievementRules.NaturalD20s(dice.Select(d => (d.Sides, d.Value, d.Dropped))))
 			{
+				stats.D20Rolls++;
 				if (value == 20)
 				{
 					stats.NaturalTwenties++;
@@ -79,6 +80,8 @@ namespace RealmForge.Api.Wrapped
 			stats.CampaignsJoined = await context.CampaignMembers.CountAsync(m => m.UserId == userId && m.JoinedAt >= from && m.JoinedAt < to && !m.Campaign.IsTutorial, cancel);
 			stats.SessionsPlayed = await context.CampaignSessions.CountAsync(s => s.Status == CampaignSessionStatus.Played && s.ScheduledAt >= from && s.ScheduledAt < to
 				&& !s.Campaign.IsTutorial && s.Campaign.Members.Any(m => m.UserId == userId), cancel);
+			stats.SessionsAsMaster = await context.CampaignSessions.CountAsync(s => s.Status == CampaignSessionStatus.Played && s.ScheduledAt >= from && s.ScheduledAt < to
+				&& !s.Campaign.IsTutorial && s.Campaign.Members.Any(m => m.UserId == userId && (m.Role == CampaignRole.Master || m.Role == CampaignRole.CoMaster)), cancel);
 			return stats;
 		}
 
@@ -173,10 +176,11 @@ namespace RealmForge.Api.Wrapped
 				{
 					continue;
 				}
-				var members = await context.CampaignMembers.AsNoTracking().Where(m => m.CampaignId == campaignId).Select(m => m.UserId).ToListAsync(cancel);
-				foreach (var user in members)
+				var members = await context.CampaignMembers.AsNoTracking().Where(m => m.CampaignId == campaignId).Select(m => new { m.UserId, m.Role }).ToListAsync(cancel);
+				foreach (var member in members)
 				{
-					touched.Add((user, stats => { stats.SessionsPlayed++; return Task.CompletedTask; }));
+					var runs = member.Role is CampaignRole.Master or CampaignRole.CoMaster;
+					touched.Add((member.UserId, stats => { stats.SessionsPlayed++; stats.SessionsAsMaster += runs ? 1 : 0; return Task.CompletedTask; }));
 				}
 			}
 			if (touched.Count == 0)
