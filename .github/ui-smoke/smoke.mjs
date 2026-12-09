@@ -947,8 +947,8 @@ try {
   await frost.locator('[data-test=admin-achievement-revoke]').click();
   await admin.locator('[data-test=admin-achievement][data-key=frost][data-earned=false]').waitFor({ timeout: 15000 });
   await admin.locator('[data-test=admin-achievements-close]').click();
-  if (achievementRows !== 15) throw new Error(`unexpected achievements in the administration: ${achievementRows}`);
-  ok('administration: the 15 achievements of an account, a secret one given and revoked');
+  if (achievementRows !== 30) throw new Error(`unexpected achievements in the administration: ${achievementRows}`);
+  ok('administration: the 30 achievements of an account, a secret one given and revoked');
   await victimRow.locator('[data-test=admin-user-suspend]').click();
   await admin.locator('[data-test=admin-suspend-7]').click();
   await admin.locator('[data-test=admin-suspend-yes]').click();
@@ -2775,13 +2775,19 @@ try {
     bars: document.querySelectorAll('[data-test=account-achievements] .rf-ach-progress-row').length,
     sealed: document.querySelectorAll('[data-test=account-achievements] [data-test=achievement-sealed]').length,
     secretEarned: document.querySelectorAll('[data-test=account-achievements] [data-test=achievement][data-hidden=true][data-earned=true]').length,
-    count: document.querySelector('[data-test=achievements-count]')?.textContent.trim()
+    count: document.querySelector('[data-test=achievements-count]')?.textContent.trim(),
+    // The die on the corner: on every achievement that unlocks a die, on none of the trophies of the shelf
+    dieBadges: document.querySelectorAll('[data-test=account-achievements] [data-test=achievement][data-die=true] [data-test=achievement-die]').length,
+    withDie: document.querySelectorAll('[data-test=account-achievements] [data-test=achievement][data-die=true]').length,
+    shelf: document.querySelectorAll('[data-test=account-achievements] [data-test=achievement][data-die=false]').length,
+    shelfBadges: document.querySelectorAll('[data-test=account-achievements] [data-test=achievement][data-die=false] [data-test=achievement-die]').length
   }));
   await shot(page, 'achievements', '[data-test=account-achievements]');
   results.push(`INFO achievements: ${JSON.stringify(achievementsUi)}`);
   if (!['ember', 'stardust', 'dawn'].every((k) => achievementsUi.keys.includes(k)) || achievementsUi.sealed + achievementsUi.secretEarned !== 12
-    || !/\/ 15/.test(achievementsUi.count ?? '')) throw new Error(`unexpected achievements: ${JSON.stringify(achievementsUi)}`);
-  ok('achievements: the profile shows the missions of the special dice with their progress, the secret ones still to find as sealed cards');
+    || !/\/ 30/.test(achievementsUi.count ?? '') || achievementsUi.dieBadges !== achievementsUi.withDie || achievementsUi.withDie < 3
+    || achievementsUi.shelf !== 15 || achievementsUi.shelfBadges !== 0) throw new Error(`unexpected achievements: ${JSON.stringify(achievementsUi)}`);
+  ok('achievements: the profile shows the missions of the special dice with their progress and a die on the corner, the 15 trophies of the shelf without, the secret ones still to find as sealed cards');
   // Visual effects: switched off they stop the flashes on the whole page; full again, a preview bursts on the canvas
   await page.locator('[data-test=account-fx]').waitFor({ timeout: 15000 });
   await page.locator('[data-test=fx-level]').nth(2).click();
@@ -2953,15 +2959,35 @@ try {
   }
   ok('rule modules: Fortuna written in the effects editor (ability + resource), picked in the wizard, joins the array as a seventh value and shows next to the six on the sheet');
   // The Wrapped: the year of the account, the rolls of this run counted; card by card to the persona
-  await page.goto(`${base}/wrapped`);
+  // Hidden on the site for now (no links): its page opens only as a preview
+  if (await page.locator('[data-test=home-wrapped], [data-test=account-wrapped]').count() !== 0) throw new Error('wrapped: a link is shown while it is hidden');
+  await page.goto(`${base}/wrapped?preview=true`);
   await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
   await page.locator('[data-test=wrapped-next]').click();
   await page.locator('[data-test=wrapped-stage][data-card=dice]').waitFor({ timeout: 15000 });
-  const wrappedRolls = Number((await page.locator('[data-test=wrapped-big]').innerText()).replace(/\D/g, ''));
-  for (let i = 0; i < 12 && (await page.locator('[data-test=wrapped-stage][data-card=persona]').count()) === 0; i++) await page.locator('[data-test=wrapped-next]').click();
+  // The big number counts up from zero: the value it reaches is on the element
+  const wrappedRolls = Number(await page.locator('[data-test=wrapped-big]').getAttribute('data-count'));
+  // Playing: the bar of the card on show fills; paused again
+  await page.locator('[data-test=wrapped-play]').click();
+  const wrappedFilling = await page.locator('.rf-wrapped-bars i.fill').count();
+  await page.locator('[data-test=wrapped-play]').click();
+  for (let i = 0; i < 16 && (await page.locator('[data-test=wrapped-stage][data-card=persona]').count()) === 0; i++) await page.locator('[data-test=wrapped-next]').click();
   const persona = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
-  if (!(wrappedRolls > 0) || persona.length < 4) throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}"`);
-  ok(`wrapped: ${wrappedRolls} rolls counted this year, cards up to the persona ("${persona}")`);
+  const wrappedGrid = await page.locator('.rf-wrapped-grid > div').count();
+  // The title card as a 1080 px PNG
+  const [wrappedDownload] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('[data-test=wrapped-save]').click()]);
+  const wrappedPng = readFileSync(await wrappedDownload.path());
+  const wrappedPngWidth = wrappedPng.length > 24 && wrappedPng.toString('ascii', 1, 4) === 'PNG' ? wrappedPng.readUInt32BE(16) : 0;
+  // The archive on the account page (in preview while hidden): this year, opened with a click
+  const wrappedYear = new Date().getFullYear();
+  await page.goto(`${base}/account?preview=true`);
+  await page.locator(`[data-test=wrapped-archive-item][data-year="${wrappedYear}"]`).click({ timeout: 30000 });
+  await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
+  const wrappedOpenedYear = (await page.locator('[data-test=wrapped-big]').innerText()).trim();
+  if (!(wrappedRolls > 0) || persona.length < 4 || wrappedFilling !== 1 || wrappedGrid < 2 || wrappedOpenedYear !== String(wrappedYear) || wrappedPngWidth !== 1080) {
+    throw new Error(`wrapped: rolls=${wrappedRolls} persona="${persona}" filling=${wrappedFilling} grid=${wrappedGrid} archive opened ${wrappedOpenedYear} png=${wrappedPngWidth}`);
+  }
+  ok(`wrapped: ${wrappedRolls} rolls counted this year, played and paused, cards up to the title ("${persona}", ${wrappedGrid} numbers) saved as a 1080 px PNG, the archive of the account opens the year`);
 
   // The tutorial campaign: made from the list, opened with the guide (a lit step, the next one opens a tab), the
   // invites hidden, hidden from the list and brought back

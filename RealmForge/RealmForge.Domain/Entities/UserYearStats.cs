@@ -13,6 +13,9 @@
 		public int Rolls { get; set; }
 		public int NaturalTwenties { get; set; }
 		public int NaturalOnes { get; set; }
+
+		//	The d20s rolled (kept ones), what the natural 20s are counted on
+		public int D20Rolls { get; set; }
 		public int BestTotal { get; set; }
 		public string? BestLabel { get; set; }
 		public string Dice { get; set; } = "{}";
@@ -26,6 +29,9 @@
 		public string HomebrewKinds { get; set; } = "{}";
 		public int CampaignsJoined { get; set; }
 		public int SessionsPlayed { get; set; }
+
+		//	Of the sessions played, those at a table the person runs (master or co-master)
+		public int SessionsAsMaster { get; set; }
 		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 }

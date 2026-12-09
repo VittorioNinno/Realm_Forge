@@ -1,14 +1,18 @@
 @page "/wrapped"
+@using System.Globalization
 @using RealmForge.Client.Localization
 @using RealmForge.Client.Services
 @using RealmForge.Shared.DTOs
 @using RealmForge.Shared.Enums
-@implements IDisposable
+@using RealmForge.Shared.Wrapped
+@implements IAsyncDisposable
 @inject WrappedDataService Wrapped
 @inject LanguageStateService LanguageState
+@inject NavigationManager Nav
+@inject IJSRuntime JS
 
-@* The Wrapped: the year of the account told card by card, like stories (tap or arrows to go on), each card in its own
-   colours; the last one sums it up with a title. *@
+@* The Wrapped: the year of the account told card by card, like stories (tap, swipe or arrows; or played on its own, one
+   card every 8 seconds), each card in its own colours; the last one sums it up with a title. *@
 <PageTitle>RealmForge - @UiText.WrappedTitle(Lang)</PageTitle>
 
 <div class="rf-wrapped-page" data-test="wrapped-page">
@@ -30,10 +34,10 @@
                 var card = cards[Math.Clamp(index, 0, cards.Count - 1)];
                 <div class="rf-wrapped-top">
                     <span class="rf-ov-kicker">RealmForge Wrapped</span>
-                    @if (data.Years.Count > 1)
+                    @if (Years.Count > 1)
                     {
                         <div class="rf-wrapped-years" role="tablist">
-                            @foreach (var y in data.Years)
+                            @foreach (var y in Years)
                             {
                                 var year = y;
                                 <button type="button" class="rf-pill-btn @(year == data.Year ? "active" : null)" @onclick="() => LoadAsync(year)">@year</button>
@@ -41,20 +45,67 @@
                         </div>
                     }
                 </div>
-                <div class="rf-wrapped-stage @card.Theme" tabindex="0" @onkeydown="OnKey" data-test="wrapped-stage" data-card="@card.Key">
+                <div class="rf-wrapped-stage @card.Theme" tabindex="0" @onkeydown="OnKey" @ontouchstart="OnTouchStart" @ontouchend="OnTouchEnd"
+                     data-test="wrapped-stage" data-card="@card.Key">
                     <div class="rf-wrapped-bars">
                         @for (var i = 0; i < cards.Count; i++)
                         {
-                            <span class="@(i < index ? "done" : i == index ? "now" : null)"></span>
+                            @if (i == index)
+                            {
+                                @* The bar of the card on show fills in 8 seconds while playing; the key starts it again *@
+                                <span class="now"><i @key="@($"{card.Key}-{playing}")" class="@(playing ? "fill" : "full")"></i></span>
+                            }
+                            else
+                            {
+                                <span class="@(i < index ? "done" : null)"></span>
+                            }
                         }
                     </div>
                     @* The key changes with the card: the animation starts again *@
                     <div class="rf-wrapped-card" @key="card.Key" data-test="wrapped-card">
                         <span class="rf-wrapped-icon"><Icon Name="@card.Icon" /></span>
                         <span class="rf-wrapped-kicker">@card.Kicker</span>
-                        <strong class="rf-wrapped-big" data-test="wrapped-big">@card.Big</strong>
-                        <span class="rf-wrapped-line">@card.Line</span>
-                        @if (card.Extra is { Count: > 0 } extra)
+                        <strong class="rf-wrapped-big @(card.Big.Length > 11 ? "long" : null)" data-test="wrapped-big" data-count="@card.CountTo" data-final="@card.Big">@card.Big</strong>
+                        @if (!string.IsNullOrEmpty(card.Line))
+                        {
+                            <span class="rf-wrapped-line">@card.Line</span>
+                        }
+                        @if (card.Meter is { } meter)
+                        {
+                            <div class="rf-wrapped-meter" data-test="wrapped-meter">
+                                <div class="rf-wrapped-meter-labels">
+                                    <span style="color: @meter.LeftColor">@meter.Left</span>
+                                    <span style="color: @meter.RightColor">@meter.Right</span>
+                                </div>
+                                <div class="rf-wrapped-meter-track">
+                                    <div style="width: @(meter.LeftPct)%; background: @meter.LeftColor"></div>
+                                    <div style="width: @(100 - meter.LeftPct)%; background: @meter.RightColor"></div>
+                                </div>
+                                @if (meter.Sub is not null)
+                                {
+                                    <span class="rf-wrapped-meter-sub">@meter.Sub</span>
+                                }
+                            </div>
+                        }
+                        else if (card.DayPart is { } part)
+                        {
+                            <div class="rf-wrapped-daycycle">
+                                @for (var p = 0; p < DayParts.Length; p++)
+                                {
+                                    <div class="@(p == part ? "on" : null)"><strong>@DayParts[p].Name(Lang)</strong><span>@DayParts[p].Hours</span></div>
+                                }
+                            </div>
+                        }
+                        else if (card.Grid is { Count: > 0 } grid)
+                        {
+                            <div class="rf-wrapped-grid">
+                                @foreach (var (label, value) in grid)
+                                {
+                                    <div><strong>@value</strong><span>@label</span></div>
+                                }
+                            </div>
+                        }
+                        else if (card.Extra is { Count: > 0 } extra)
                         {
                             <ul class="rf-wrapped-extra">
                                 @foreach (var (label, value) in extra)
@@ -64,9 +115,24 @@
                             </ul>
                         }
                     </div>
+                    <div class="rf-wrapped-foot"><span>REALMFORGE</span><span>WRAPPED @data.Year</span></div>
                     <button type="button" class="rf-wrapped-prev" aria-label="@UiText.WrappedPrev(Lang)" disabled="@(index == 0)" @onclick="() => Go(index - 1)" data-test="wrapped-prev"></button>
                     <button type="button" class="rf-wrapped-next" aria-label="@UiText.WrappedNext(Lang)" @onclick="() => Go(index + 1)" data-test="wrapped-next"></button>
                 </div>
+                <div class="rf-wrapped-controls">
+                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(index == 0)" @onclick="() => Go(index - 1)">@UiText.WrappedPrev(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="TogglePlay" data-test="wrapped-play">@(playing ? UiText.WrappedPause(Lang) : UiText.WrappedPlay(Lang))</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(index >= cards.Count - 1)" @onclick="() => Go(index + 1)">@UiText.WrappedNext(Lang)</button>
+                </div>
+                @* The card on show as a 1080 px image (wwwroot/js/wrapped.js): to keep, or to paste in a chat *@
+                <div class="rf-wrapped-share">
+                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@sharing" @onclick="SaveAsync" data-test="wrapped-save"><Icon Name="download" /> @UiText.WrappedSavePng(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@sharing" @onclick="CopyAsync" data-test="wrapped-copy"><Icon Name="copy" /> @UiText.WrappedCopyPng(Lang)</button>
+                </div>
+                @if (shareMessage is not null)
+                {
+                    <p class="rf-wrapped-share-msg @(shareFailed ? "failed" : null)" role="status" data-test="wrapped-share-msg">@shareMessage</p>
+                }
                 <p class="rf-wrapped-hint">@UiText.WrappedHint(Lang)</p>
             }
         </Authorized>
@@ -74,22 +140,131 @@
 </div>
 
 @code {
-    private sealed record Card(string Key, string Theme, string Icon, string Kicker, string Big, string Line, List<(string Label, string Value)>? Extra = null);
+    //	A card: its colours and icon, the small line, the big value (counted up when it is a number), the line under it,
+    //	and at most one of: a bar of two parts, the parts of the day, a grid of numbers, a list of numbers
+    private sealed record Card(string Key, string Theme, string Icon, string Kicker, string Big, string? Line, int? CountTo = null,
+        Meter? Meter = null, int? DayPart = null, List<(string Label, string Value)>? Grid = null, List<(string Label, string Value)>? Extra = null);
+
+    private sealed record Meter(string Left, string Right, int LeftPct, string LeftColor, string RightColor, string? Sub);
+
+    private sealed record DayPart(Func<LanguageCode, string> Name, string Hours);
+
+    private static readonly DayPart[] DayParts =
+    {
+        new(UiText.WrappedMorning, "06–11"), new(UiText.WrappedAfternoon, "12–17"), new(UiText.WrappedEvening, "18–21"), new(UiText.WrappedNight, "22–05")
+    };
+
+    //	Each card stays 8 seconds while playing
+    private const int Step = 8000;
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private WrappedDto? data;
     private int index;
+    private bool playing;
+    private CancellationTokenSource? play;
+    private string? counted;
+    private double touchX;
+    private bool sharing;
+    private string? shareMessage;
+    private bool shareFailed;
+
+    private async Task SaveAsync()
+    {
+        var card = Cards[Math.Clamp(index, 0, Cards.Count - 1)];
+        await ShareAsync(() => JS.InvokeAsync<bool>("rfWrapped.save", "[data-test=wrapped-stage]", $"realmforge-wrapped-{data!.Year}-{index + 1:00}-{card.Key}.png"),
+            UiText.WrappedSaved(Lang), UiText.WrappedSaveFailed(Lang));
+    }
+
+    private Task CopyAsync() => ShareAsync(() => JS.InvokeAsync<bool>("rfWrapped.copy", "[data-test=wrapped-stage]"), UiText.WrappedCopied(Lang), UiText.WrappedCopyFailed(Lang));
+
+    private async Task ShareAsync(Func<ValueTask<bool>> make, string done, string failed)
+    {
+        sharing = true;
+        shareMessage = null;
+        bool ok;
+        try
+        {
+            ok = await make();
+        }
+        catch (JSException)
+        {
+            ok = false;
+        }
+        sharing = false;
+        shareFailed = !ok;
+        shareMessage = ok ? done : failed;
+    }
+
+    //	While the Wrapped is hidden (ClientFeatures) only ?preview=true opens it, any year and any day
+    [SupplyParameterFromQuery(Name = "preview")]
+    public bool Preview { get; set; }
+
+    //	The year asked (from the archive of the account); else the one out now (December and January)
+    [SupplyParameterFromQuery(Name = "year")]
+    public int? Year { get; set; }
 
     protected override async Task OnInitializedAsync()
     {
-        LanguageState.OnLanguageChanged += StateHasChanged;
-        await LoadAsync(null);
+        var today = DateTime.Now;
+        var year = Year ?? WrappedRules.SeasonYear(today);
+        if (!Preview && (!ClientFeatures.Wrapped || year is not { } shown || !WrappedRules.Shown(shown, today)))
+        {
+            //	Not out yet (a year still going on) or not out at all: the archive is on the account page
+            Nav.NavigateTo(ClientFeatures.Wrapped ? "account" : "", replace: true);
+            return;
+        }
+        LanguageState.OnLanguageChanged += OnLanguage;
+        await LoadAsync(year);
+    }
+
+    //	The years to switch to: those out on this day (all of them in a preview)
+    private List<int> Years => data is null ? new() : data.Years.Where(y => Preview || WrappedRules.Shown(y, DateTime.Now)).ToList();
+
+    private void OnLanguage() => _ = ReloadAsync();
+
+    //	The names of class and species come in the language of the page
+    private async Task ReloadAsync()
+    {
+        if (data is not null)
+        {
+            var at = index;
+            data = await Wrapped.GetAsync(data.Year, Lang) ?? data;
+            index = Math.Clamp(at, 0, Cards.Count - 1);
+            counted = null;
+        }
+        await InvokeAsync(StateHasChanged);
     }
 
     private async Task LoadAsync(int? year)
     {
-        data = await Wrapped.GetAsync(year);
+        Stop();
+        data = await Wrapped.GetAsync(year, Lang);
         index = 0;
+        counted = null;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        //	The big number of a new card counts up (wwwroot/js/wrapped.js; not with reduced motion)
+        if (data is not null && Cards is { } cards && cards.Count > 0)
+        {
+            var card = cards[Math.Clamp(index, 0, cards.Count - 1)];
+            var key = $"{data.Year}-{card.Key}-{Lang}";
+            if (counted != key)
+            {
+                counted = key;
+                if (card.CountTo is > 1)
+                {
+                    try
+                    {
+                        await JS.InvokeVoidAsync("rfWrapped.countUp", "[data-test=wrapped-big]", card.CountTo.Value, Lang == LanguageCode.It ? "it-IT" : "en-GB");
+                    }
+                    catch (JSException)
+                    {
+                    }
+                }
+            }
+        }
     }
 
     private void Go(int to)
@@ -97,12 +272,74 @@
         if (data is not null)
         {
             index = Math.Clamp(to, 0, Cards.Count - 1);
+            if (playing)
+            {
+                Start();
+            }
         }
+    }
+
+    private void TogglePlay()
+    {
+        if (playing)
+        {
+            Stop();
+            return;
+        }
+        if (index >= Cards.Count - 1)
+        {
+            index = 0;
+        }
+        playing = true;
+        Start();
+    }
+
+    //	One card every 8 seconds, until the last
+    private void Start()
+    {
+        play?.Cancel();
+        play = new CancellationTokenSource();
+        var token = play.Token;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(Step, token);
+            }
+            catch (TaskCanceledException)
+            {
+                return;
+            }
+            await InvokeAsync(() =>
+            {
+                if (token.IsCancellationRequested || data is null)
+                {
+                    return;
+                }
+                if (index >= Cards.Count - 1)
+                {
+                    Stop();
+                }
+                else
+                {
+                    index++;
+                    Start();
+                }
+                StateHasChanged();
+            });
+        });
+    }
+
+    private void Stop()
+    {
+        play?.Cancel();
+        play = null;
+        playing = false;
     }
 
     private void OnKey(KeyboardEventArgs e)
     {
-        if (e.Key is "ArrowRight" or " " or "Enter")
+        if (e.Key is "ArrowRight" or "Enter")
         {
             Go(index + 1);
         }
@@ -110,23 +347,45 @@
         {
             Go(index - 1);
         }
+        else if (e.Key == " ")
+        {
+            TogglePlay();
+        }
     }
 
-    private static string N(int value) => value.ToString("N0", System.Globalization.CultureInfo.GetCultureInfo("it-IT"));
+    private void OnTouchStart(TouchEventArgs e) => touchX = e.ChangedTouches.FirstOrDefault()?.ClientX ?? 0;
 
-    //	The cards of the year: only those with something to tell, the intro and the summary always
+    //	A swipe of more than 40 px goes on (to the left) or back (to the right)
+    private void OnTouchEnd(TouchEventArgs e)
+    {
+        var dx = (e.ChangedTouches.FirstOrDefault()?.ClientX ?? touchX) - touchX;
+        if (Math.Abs(dx) > 40)
+        {
+            Go(index + (dx < 0 ? 1 : -1));
+        }
+    }
+
+    private CultureInfo Culture => CultureInfo.GetCultureInfo(Lang == LanguageCode.It ? "it-IT" : "en-GB");
+    private string N(int value) => value.ToString("N0", Culture);
+
+    //	The cards of the year: only those with something to tell, the intro and the title always
     private List<Card> Cards
     {
         get
         {
             var d = data!;
+            var who = string.IsNullOrWhiteSpace(d.Nickname) ? null : d.Nickname.Trim();
             var cards = new List<Card>
             {
-                new("intro", "dusk", "stars", UiText.WrappedIntroKicker(Lang), d.Year.ToString(), UiText.WrappedIntroLine(Lang))
+                new("intro", "dusk", "stars", who is null ? UiText.WrappedIntroKicker(Lang) : UiText.WrappedIntroKickerOf(who, Lang), d.Year.ToString(), UiText.WrappedIntroLine(Lang))
             };
             if (d.Rolls > 0)
             {
-                cards.Add(new("dice", "ember", "dice", UiText.WrappedDiceKicker(Lang), N(d.Rolls), UiText.WrappedDiceLine(d.NaturalTwenties, d.NaturalOnes, Lang)));
+                var both = d.NaturalTwenties + d.NaturalOnes;
+                var rate = d.D20Rolls > 0 ? (d.NaturalTwenties * 100.0 / d.D20Rolls).ToString("0.#", Culture) : null;
+                cards.Add(new("dice", "ember", "dice", UiText.WrappedDiceKicker(Lang), N(d.Rolls), UiText.WrappedDiceFate(d.NaturalTwenties >= d.NaturalOnes, Lang), d.Rolls,
+                    Meter: both == 0 ? null : new Meter(UiText.WrappedNatTwenties(N(d.NaturalTwenties), Lang), UiText.WrappedNatOnes(N(d.NaturalOnes), Lang),
+                        (int)Math.Round(d.NaturalTwenties * 100.0 / both), "#34d399", "#f87171", rate is null ? null : UiText.WrappedTwentyRate(rate, N(d.D20Rolls), Lang))));
             }
             if (d.FavoriteDie is { } die)
             {
@@ -134,46 +393,68 @@
             }
             if (d.BestTotal > 0)
             {
-                cards.Add(new("best", "gold", "lightning", UiText.WrappedBestKicker(Lang), N(d.BestTotal), d.BestLabel ?? string.Empty));
+                cards.Add(new("best", "gold", "lightning", UiText.WrappedBestKicker(Lang), N(d.BestTotal), d.BestLabel, d.BestTotal));
             }
             if (d.FavoriteHour is { } hour)
             {
+                var part = hour is >= 6 and < 12 ? 0 : hour is >= 12 and < 18 ? 1 : hour is >= 18 and < 22 ? 2 : 3;
                 cards.Add(new("time", "night", hour is >= 20 or < 6 ? "moon-stars" : "sun", UiText.WrappedTimeKicker(Lang), $"{hour:00}:00",
-                    UiText.WrappedTimeLine(hour, d.ActiveDays, Lang)));
+                    $"{UiText.WrappedMood(hour, Lang)} · {UiText.WrappedDaysAtTable(N(d.ActiveDays), Lang)}.", DayPart: part));
+            }
+            var tracked = d.SessionsAsMaster + d.SessionsAsPlayer;
+            if (tracked > 0)
+            {
+                var master = (int)Math.Round(d.SessionsAsMaster * 100.0 / tracked);
+                cards.Add(new("role", "dusk", "people", UiText.WrappedRoleKicker(Lang), UiText.WrappedRoleTitle(master, Lang), UiText.WrappedRoleLine(master, Lang),
+                    Meter: new Meter(UiText.WrappedRoleMaster(master, N(d.SessionsAsMaster), Lang), UiText.WrappedRolePlayer(100 - master, N(d.SessionsAsPlayer), Lang),
+                        master, "#ff8c00", "#60a5fa", UiText.WrappedRoleSessions(N(tracked), Lang))));
+            }
+            if (d.FavoriteClass is not null || d.FavoriteSpecies is not null)
+            {
+                cards.Add(new("archetype", "violet", "shield-fill", UiText.WrappedArchetypeKicker(Lang), d.FavoriteClass ?? d.FavoriteSpecies!,
+                    UiText.WrappedArchetypeLine(d.FavoriteClass, d.FavoriteSpecies, Lang),
+                    Extra: d.FavoriteClass is not null && d.FavoriteSpecies is not null
+                        ? new() { (UiText.WrappedFavoriteClass(Lang), d.FavoriteClass), (UiText.WrappedFavoriteSpecies(Lang), d.FavoriteSpecies) }
+                        : null));
             }
             if (d.TopCharacter is not null || d.CharactersCreated > 0 || d.LevelsGained > 0)
             {
                 cards.Add(new("heroes", "forest", "characters", UiText.WrappedHeroKicker(Lang), d.TopCharacter ?? N(d.CharactersCreated),
-                    d.TopCharacter is null ? UiText.WrappedHeroesMade(Lang) : UiText.WrappedHeroLine(d.TopCharacterRolls, Lang),
-                    new() { (UiText.WrappedCharactersMade(Lang), N(d.CharactersCreated)), (UiText.WrappedLevels(Lang), N(d.LevelsGained)) }));
+                    d.TopCharacter is null ? UiText.WrappedHeroesMade(Lang) : UiText.WrappedHeroLine(d.TopCharacterRolls, Lang), d.TopCharacter is null ? d.CharactersCreated : null,
+                    Extra: new() { (UiText.WrappedCharactersMade(Lang), N(d.CharactersCreated)), (UiText.WrappedLevels(Lang), N(d.LevelsGained)) }));
             }
             if (d.TopCampaign is not null || d.SessionsPlayed > 0 || d.CampaignsJoined > 0)
             {
                 cards.Add(new("campaigns", "sea", "campaigns", UiText.WrappedCampaignKicker(Lang), d.TopCampaign ?? N(d.SessionsPlayed),
-                    d.TopCampaign is null ? UiText.WrappedSessionsLine(Lang) : UiText.WrappedCampaignLine(d.TopCampaignRolls, Lang),
-                    new() { (UiText.WrappedSessions(Lang), N(d.SessionsPlayed)), (UiText.WrappedCampaignsJoined(Lang), N(d.CampaignsJoined)) }));
+                    d.TopCampaign is null ? UiText.WrappedSessionsLine(Lang) : UiText.WrappedCampaignLine(d.TopCampaignRolls, Lang), d.TopCampaign is null ? d.SessionsPlayed : null,
+                    Extra: new() { (UiText.WrappedSessions(Lang), N(d.SessionsPlayed)), (UiText.WrappedCampaignsJoined(Lang), N(d.CampaignsJoined)) }));
             }
             if (d.HomebrewCreated > 0)
             {
                 cards.Add(new("homebrew", "ember", "hammer", UiText.WrappedHomebrewKicker(Lang), N(d.HomebrewCreated),
-                    UiText.WrappedHomebrewLine(d.TopHomebrewKind is { } kind ? UiText.HomebrewKindPlural(kind, Lang) : null, Lang)));
+                    UiText.WrappedHomebrewLine(d.TopHomebrewKind is { } kind ? UiText.HomebrewKindPlural(kind, Lang) : null, Lang), d.HomebrewCreated));
             }
             if (d.Achievements > 0)
             {
-                cards.Add(new("achievements", "gold", "trophy-fill", UiText.WrappedAchievementsKicker(Lang), N(d.Achievements), UiText.WrappedAchievementsLine(Lang)));
+                cards.Add(new("achievements", "gold", "trophy-fill", UiText.WrappedAchievementsKicker(Lang), N(d.Achievements), UiText.WrappedAchievementsLine(Lang), d.Achievements));
             }
-            cards.Add(new("persona", "dusk", "star-fill", UiText.WrappedPersonaKicker(d.Year, Lang), UiText.WrappedPersona(d.Persona, Lang), UiText.WrappedPersonaLine(d.Persona, Lang),
-                new()
-                {
-                    (UiText.WrappedDiceKicker(Lang), N(d.Rolls)),
-                    (UiText.WrappedTwenties(Lang), N(d.NaturalTwenties)),
-                    (UiText.WrappedSessions(Lang), N(d.SessionsPlayed)),
-                    (UiText.WrappedCharactersMade(Lang), N(d.CharactersCreated)),
-                    (UiText.WrappedHomebrewKicker(Lang), N(d.HomebrewCreated))
-                }));
+            //	The title: four numbers of the year, those that are not zero first
+            var numbers = new List<(string Label, int Value)>
+            {
+                (UiText.WrappedDiceKicker(Lang), d.Rolls), (UiText.WrappedTwenties(Lang), d.NaturalTwenties), (UiText.WrappedSessions(Lang), d.SessionsPlayed),
+                (UiText.WrappedCharactersMade(Lang), d.CharactersCreated), (UiText.WrappedHomebrewKicker(Lang), d.HomebrewCreated), (UiText.WrappedDaysLabel(Lang), d.ActiveDays)
+            };
+            var shown = numbers.Count(n => n.Value > 0) >= 2 ? numbers.Where(n => n.Value > 0) : numbers;
+            cards.Add(new("persona", "dusk", "star-fill", UiText.WrappedPersonaKicker(d.Year, who, Lang), UiText.WrappedPersona(d.Persona, Lang), UiText.WrappedPersonaLine(d.Persona, Lang),
+                Grid: shown.Take(4).Select(n => (n.Label, N(n.Value))).ToList()));
             return cards;
         }
     }
 
-    public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
+    public ValueTask DisposeAsync()
+    {
+        Stop();
+        LanguageState.OnLanguageChanged -= OnLanguage;
+        return ValueTask.CompletedTask;
+    }
 }

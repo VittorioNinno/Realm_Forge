@@ -61,7 +61,11 @@
             <Authorized>
                 <span class="small" style="color: var(--rf-text-secondary);">@UiText.DashboardSignedInHint(Lang)</span>
                 <span class="d-flex flex-wrap gap-2">
-                    <a href="wrapped" class="btn btn-sm btn-rf-orange" data-test="home-wrapped"><Icon Name="stars" /> @UiText.WrappedOpen(Lang)</a>
+                    @* The Wrapped of the year only when it is out (December and January); the others in the account's archive *@
+                    @if (ClientFeatures.Wrapped && RealmForge.Shared.Wrapped.WrappedRules.SeasonYear(DateTime.Now) is { } wrappedYear)
+                    {
+                        <a href="@($"wrapped?year={wrappedYear}")" class="btn btn-sm btn-rf-orange" data-test="home-wrapped"><Icon Name="stars" /> @UiText.WrappedOpen(Lang)</a>
+                    }
                     <a href="account" class="btn btn-sm btn-rf-outline">@UiText.BtnGoToAccount(Lang)</a>
                 </span>
             </Authorized>

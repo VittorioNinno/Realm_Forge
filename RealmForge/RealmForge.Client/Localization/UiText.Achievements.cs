@@ -2,13 +2,16 @@
 
 namespace RealmForge.Client.Localization
 {
-	///	<summary>Texts of the achievements (each one unlocks a die).</summary>
+	///	<summary>Texts of the achievements (some unlock a die, the others are trophies of the shelf).</summary>
 	public static partial class UiText
 	{
 		public static string AchievementsTitle(LanguageCode lang) => T(lang, "Trofei", "Achievements");
 		public static string AchievementsHint(LanguageCode lang) => T(lang,
-			"Completa le missioni per sbloccare nuovi dadi. Alcune sono segrete: le scopri solo completandole.",
-			"Complete the missions to unlock new dice. Some are secret: you find them only by completing them.");
+			"Completa le missioni per ottenere i trofei: quelli con l'icona del dado sbloccano anche un nuovo set di dadi. Alcune missioni sono segrete: le scopri solo completandole.",
+			"Complete the missions to earn the achievements: those with the die icon unlock a new set of dice too. Some missions are secret: you find them only by completing them.");
+		public static string AchievementUnlocksDie(LanguageCode lang) => T(lang, "Sblocca un dado", "Unlocks a die");
+		public static string AchievementTrophyOnly(LanguageCode lang) => T(lang, "Trofeo della bacheca", "Shelf trophy");
+		public static string AchievementsFilterDice(LanguageCode lang) => T(lang, "Con dado", "With a die");
 		public static string AchievementsSecretLeft(LanguageCode lang) => T(lang, "Altri trofei segreti ti aspettano mentre giochi…", "More secret achievements await you as you play…");
 		public static string AchievementsOf(int earned, int total, LanguageCode lang) => T(lang, $"{earned} / {total} ottenuti", $"{earned} / {total} earned");
 		public static string AchievementsCompletion(LanguageCode lang) => T(lang, "Completamento", "Completion");
@@ -51,6 +54,21 @@ namespace RealmForge.Client.Localization
 			"blood" => T(lang, "Figlio della notte", "Child of the night"),
 			"gear" => T(lang, "Il cartografo", "The cartographer"),
 			"sands" => T(lang, "Sabbie del tempo", "Sands of time"),
+			"hero" => T(lang, "Nasce un eroe", "A hero is born"),
+			"party" => T(lang, "Compagnia al completo", "A full party"),
+			"champion" => T(lang, "Campione del reame", "Champion of the realm"),
+			"legend" => T(lang, "Leggenda vivente", "Living legend"),
+			"first-table" => T(lang, "Il primo tavolo", "The first table"),
+			"wanderer" => T(lang, "Viandante dei reami", "Wanderer of the realms"),
+			"regular" => T(lang, "Habitué della taverna", "Regular at the tavern"),
+			"saga" => T(lang, "Una saga epica", "An epic saga"),
+			"dungeon-master" => T(lang, "Signore dei dungeon", "Lord of the dungeons"),
+			"tinker" => T(lang, "Prima creazione", "First creation"),
+			"artisan" => T(lang, "Maestro artigiano", "Master artisan"),
+			"atlas" => T(lang, "L'atlante", "The atlas"),
+			"midas" => T(lang, "Il tocco di Mida", "The Midas touch"),
+			"seasons" => T(lang, "Un anno di avventure", "A year of adventures"),
+			"chosen" => T(lang, "Il prescelto degli dei", "Chosen by the gods"),
 			_ => key
 		};
 
@@ -71,6 +89,21 @@ namespace RealmForge.Client.Localization
 			"blood" => T(lang, "Ottieni un 20 naturale dopo la mezzanotte (tra le 00:00 e le 04:59).", "Roll a natural 20 after midnight (between 00:00 and 04:59)."),
 			"gear" => T(lang, "Crea 3 mappe.", "Create 3 maps."),
 			"sands" => T(lang, "Gioca sessioni in 6 mesi diversi.", "Play sessions in 6 different months."),
+			"hero" => T(lang, "Crea il tuo primo personaggio.", "Create your first character."),
+			"party" => T(lang, "Crea 5 personaggi.", "Create 5 characters."),
+			"champion" => T(lang, "Porta un personaggio al livello 10.", "Bring a character to level 10."),
+			"legend" => T(lang, "Porta un personaggio al livello 20.", "Bring a character to level 20."),
+			"first-table" => T(lang, "Crea una campagna e guidala da master.", "Create a campaign and run it as the master."),
+			"wanderer" => T(lang, "Partecipa a 3 campagne.", "Join 3 campaigns."),
+			"regular" => T(lang, "Partecipa a 25 sessioni giocate.", "Take part in 25 played sessions."),
+			"saga" => T(lang, "Partecipa a 50 sessioni giocate.", "Take part in 50 played sessions."),
+			"dungeon-master" => T(lang, "Fai da master in 20 sessioni giocate.", "Run 20 played sessions as the master."),
+			"tinker" => T(lang, "Crea il tuo primo contenuto Homebrew.", "Create your first Homebrew entry."),
+			"artisan" => T(lang, "Crea 25 contenuti Homebrew.", "Create 25 Homebrew entries."),
+			"atlas" => T(lang, "Crea 10 mappe.", "Create 10 maps."),
+			"midas" => T(lang, "Un tuo personaggio possiede 10.000 monete d'oro.", "One of your characters owns 10,000 gold pieces."),
+			"seasons" => T(lang, "Gioca sessioni in 12 mesi diversi.", "Play sessions in 12 different months."),
+			"chosen" => T(lang, "Ottieni 100 venti naturali al tavolo.", "Roll 100 natural 20s at the table."),
 			_ => string.Empty
 		};
 
@@ -78,8 +111,8 @@ namespace RealmForge.Client.Localization
 		public static string AdminAchievements(LanguageCode lang) => T(lang, "Trofei", "Achievements");
 		public static string AdminAchievementsTitle(string who, LanguageCode lang) => T(lang, $"Trofei di {who}", $"Achievements of {who}");
 		public static string AdminAchievementsHint(LanguageCode lang) => T(lang,
-			"Assegna o revoca un trofeo: con il trofeo si sblocca (o si toglie) anche il suo dado. Un trofeo revocato non si ottiene più da solo finché non lo riassegni.",
-			"Give or revoke an achievement: its die is unlocked (or taken away) with it. A revoked achievement is not earned again on its own until you give it back.");
+			"Assegna o revoca un trofeo: se ha un dado, si sblocca (o si toglie) insieme al trofeo. Un trofeo revocato non si ottiene più da solo finché non lo riassegni.",
+			"Give or revoke an achievement: if it has a die, the die is unlocked (or taken away) with it. A revoked achievement is not earned again on its own until you give it back.");
 		public static string BtnGrant(LanguageCode lang) => T(lang, "Assegna", "Give");
 		public static string BtnRevoke(LanguageCode lang) => T(lang, "Revoca", "Revoke");
 	}

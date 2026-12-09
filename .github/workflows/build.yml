@@ -1118,7 +1118,7 @@ jobs:
           # dice, never a hidden one not earned; the person's clock is kept (a real time zone only)
           dc_table=$(psql -h localhost -U postgres -d realm_forge_ci -tAc "SELECT to_regclass('public.\"DiceUnlockCodes\"') IS NULL")
           dc_code=$(code -X POST "$api/api/account/dice/unlock" $json -H "Authorization: Bearer $A" -d '{"code":"x"}')
-          dc_list=$(get "$api/api/account/achievements" -H "Authorization: Bearer $A" | jq -c '{special: ([.[] | select(.hidden | not) | .key] | sort), hiddenOpen: ([.[] | select(.hidden and (.earned | not))] | length), progress: ([.[] | select(.key == "ember") | .target][0])}')
+          dc_list=$(get "$api/api/account/achievements" -H "Authorization: Bearer $A" | jq -c '{special: ([.[] | select((.hidden | not) and .skin != null) | .key] | sort), shelf: ([.[] | select(.skin == null and (.hidden | not))] | length), hiddenOpen: ([.[] | select(.hidden and (.earned | not))] | length), progress: ([.[] | select(.key == "ember") | .target][0])}')
           dc_news=$(get "$api/api/account/achievements/news" -H "Authorization: Bearer $A" | jq -r 'type')
           dc_zone="$(code -X PUT "$api/api/account/timezone" $json -H "Authorization: Bearer $A" -d '{"timeZone":"Europe/Rome"}') $(code -X PUT "$api/api/account/timezone" $json -H "Authorization: Bearer $A" -d '{"timeZone":"Nowhere/Land"}')"
           dc_other=$(get "$api/api/account/dice" -H "Authorization: Bearer $B" | jq -c .unlocked)
@@ -1229,7 +1229,7 @@ jobs:
           chcheck "notes of the player" "$cp_notes_alice" "[1,3]"
           chcheck "notes of the master" "$cp_notes_bob" "[2,3]"
           chcheck "dice: the codes are gone (table and endpoint)" "$dc_table|$dc_code" 't|404'
-          chcheck "achievements: the special missions shown, no hidden one not earned" "$dc_list" '{"special":["dawn","ember","stardust"],"hiddenOpen":0,"progress":100}'
+          chcheck "achievements: the special missions and the 15 trophies of the shelf shown, no hidden one not earned" "$dc_list" '{"special":["dawn","ember","stardust"],"shelf":15,"hiddenOpen":0,"progress":100}'
           chcheck "achievements: the news and the clock (a real time zone only)" "$dc_news|$dc_zone" 'array|204 400'
           chcheck "dice: nothing unlocked for someone who has earned nothing" "$dc_other" '[]'
           chcheck "mentions: the characters of the campaign, no maps for a player" "$mn_kinds" '["character"]'
@@ -2265,7 +2265,7 @@ jobs:
           adcheck "ready-made heroes: only for admins" "$hero_bob" "403"
           adcheck "ready-made heroes: changed only typing the name" "$hero_wrong|$hero_saved" '400|{"customized":true,"it":"Eroe Prova"}'
           adcheck "ready-made heroes: back to the code's version" "$hero_reset" '{"customized":false,"same":true}'
-          adcheck "achievements of an account" "$ad_ach_all|$ad_ach_bob|$ad_ach_unknown" "15|403|404"
+          adcheck "achievements of an account" "$ad_ach_all|$ad_ach_bob|$ad_ach_unknown" "30|403|404"
           adcheck "achievement given" "$ad_ach_grant|$ad_ach_given" '204|{"earned":true,"given":true}'
           adcheck "achievement revoked" "$ad_ach_revoke|$ad_ach_revoked" '204|{"earned":false,"revoked":true}'
           adcheck "stats" "$ad_stats" '{"users":true,"homebrew":true}'
@@ -2398,7 +2398,7 @@ jobs:
 
       # The browser of that Playwright version downloaded once and kept between runs
       - name: Cache the Playwright browser
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: ~/.cache/ms-playwright
           key: playwright-chromium-${{ runner.os }}-${{ steps.playwright.outputs.version }}
