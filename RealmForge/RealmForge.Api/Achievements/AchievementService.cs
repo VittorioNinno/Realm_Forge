@@ -63,7 +63,8 @@ namespace RealmForge.Api.Achievements
 			if (wanted.Any(m => m is AchievementMeasure.SessionsPlayed or AchievementMeasure.SessionsMastered or AchievementMeasure.PlayedMonths))
 			{
 				//	The sessions played in a campaign the person was in by then (a day of grace for those who joined on the day)
-				var memberships = await _context.CampaignMembers.AsNoTracking().Where(m => m.UserId == userId)
+				//	(the tutorial campaign is practice: it does not count)
+				var memberships = await _context.CampaignMembers.AsNoTracking().Where(m => m.UserId == userId && !m.Campaign.IsTutorial)
 					.Select(m => new { m.CampaignId, m.Role, m.JoinedAt }).ToListAsync();
 				var ids = memberships.Select(m => m.CampaignId).ToList();
 				var sessions = await _context.CampaignSessions.AsNoTracking()
@@ -80,13 +81,23 @@ namespace RealmForge.Api.Achievements
 					.Select(p => TimeZoneInfo.ConvertTime(p.Session.When, zone))
 					.Select(d => d.Year * 12 + d.Month).Distinct().Count();
 			}
+			if (wanted.Any(m => m is AchievementMeasure.CampaignsRun or AchievementMeasure.CampaignsJoined))
+			{
+				var roles = await _context.CampaignMembers.AsNoTracking().Where(m => m.UserId == userId && !m.Campaign.IsTutorial).Select(m => m.Role).ToListAsync();
+				values[AchievementMeasure.CampaignsRun] = roles.Count(r => r == CampaignRole.Master);
+				values[AchievementMeasure.CampaignsJoined] = roles.Count;
+			}
+			if (wanted.Contains(AchievementMeasure.CharactersCreated))
+			{
+				values[AchievementMeasure.CharactersCreated] = await _context.Characters.CountAsync(c => c.OwnerId == userId);
+			}
 			if (wanted.Contains(AchievementMeasure.Homebrew))
 			{
 				values[AchievementMeasure.Homebrew] = (await _homebrew.ByAuthorAsync(userId, LanguageCode.En)).Count;
 			}
 			if (wanted.Contains(AchievementMeasure.Maps))
 			{
-				values[AchievementMeasure.Maps] = await _context.CampaignMaps.CountAsync(m => m.CreatedById == userId);
+				values[AchievementMeasure.Maps] = await _context.CampaignMaps.CountAsync(m => m.CreatedById == userId && !m.Campaign.IsTutorial);
 			}
 			if (wanted.Contains(AchievementMeasure.CharacterLevel))
 			{
@@ -138,9 +149,9 @@ namespace RealmForge.Api.Achievements
 					var row = new UserAchievement { UserId = userId, Key = achievement.Key, EarnedAt = now };
 					_context.UserAchievements.Add(row);
 					rows.Add(row);
-					if (skins.All(s => s.Skin != achievement.Skin))
+					if (achievement.Skin is { } skin && skins.All(s => s.Skin != skin))
 					{
-						_context.UserDiceSkins.Add(new UserDiceSkin { UserId = userId, Skin = achievement.Skin, UnlockedAt = now });
+						_context.UserDiceSkins.Add(new UserDiceSkin { UserId = userId, Skin = skin, UnlockedAt = now });
 					}
 				}
 			}
@@ -195,7 +206,7 @@ namespace RealmForge.Api.Achievements
 			await _context.SaveChangesAsync();
 		}
 
-		///	<summary>An administrator gives an achievement (and its die); given back if it had been revoked.</summary>
+		///	<summary>An administrator gives an achievement (and its die, if it has one); given back if it had been revoked.</summary>
 		public async Task GrantAsync(string userId, Achievement achievement, string byId)
 		{
 			var now = DateTimeOffset.UtcNow;
@@ -212,9 +223,9 @@ namespace RealmForge.Api.Achievements
 				row.EarnedAt = now;
 				row.Seen = false;
 			}
-			if (!await _context.UserDiceSkins.AnyAsync(s => s.UserId == userId && s.Skin == achievement.Skin))
+			if (achievement.Skin is { } skin && !await _context.UserDiceSkins.AnyAsync(s => s.UserId == userId && s.Skin == skin))
 			{
-				_context.UserDiceSkins.Add(new UserDiceSkin { UserId = userId, Skin = achievement.Skin, UnlockedAt = now });
+				_context.UserDiceSkins.Add(new UserDiceSkin { UserId = userId, Skin = skin, UnlockedAt = now });
 			}
 			await _context.SaveChangesAsync();
 		}
@@ -234,7 +245,10 @@ namespace RealmForge.Api.Achievements
 				row.RevokedById = byId;
 				row.Seen = true;
 			}
-			_context.UserDiceSkins.RemoveRange(await _context.UserDiceSkins.Where(s => s.UserId == userId && s.Skin == achievement.Skin).ToListAsync());
+			if (achievement.Skin is { } skin)
+			{
+				_context.UserDiceSkins.RemoveRange(await _context.UserDiceSkins.Where(s => s.UserId == userId && s.Skin == skin).ToListAsync());
+			}
 			await _context.SaveChangesAsync();
 		}
 

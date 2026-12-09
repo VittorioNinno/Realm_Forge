@@ -25,15 +25,28 @@ public enum AchievementMeasure
 	//	Once: two natural 20s at the same table within a sitting
 	TwoTwentiesInASitting = 12,
 	//	Once: a natural 20 between midnight and five in the morning, the person's own time
-	TwentyAfterMidnight = 13
+	TwentyAfterMidnight = 13,
+	//	Characters made (the ones still there)
+	CharactersCreated = 14,
+	//	Campaigns the person runs as the master (not the tutorial)
+	CampaignsRun = 15,
+	//	Campaigns the person is in, in any role (not the tutorial)
+	CampaignsJoined = 16
 }
 
-///	<summary>An achievement: the die it unlocks, what it counts and how far; hidden ones are not shown until earned.</summary>
-public sealed record Achievement(string Key, string Skin, AchievementMeasure Measure, int Target, bool Hidden);
+///	<summary>
+///	An achievement: the die it unlocks (none for the trophies of the shelf only), what it counts and how far; hidden ones
+///	are not shown until earned.
+///	</summary>
+public sealed record Achievement(string Key, string? Skin, AchievementMeasure Measure, int Target, bool Hidden)
+{
+	public bool UnlocksDie => Skin is not null;
+}
 
 ///	<summary>
-///	The achievements of RealmForge: each one unlocks a die of its own. The three special dice have visible missions;
-///	the secret dice have hidden missions, shown only once completed. An administrator can grant or revoke any of them.
+///	The achievements of RealmForge. Fifteen unlock a die of their own: the three special dice have visible missions, the
+///	secret dice hidden ones, shown only once completed. The others are trophies of the shelf only, all visible. An
+///	administrator can grant or revoke any of them.
 ///	</summary>
 public static class Achievements
 {
@@ -59,12 +72,29 @@ public static class Achievements
 		new("tide", DiceSkins.Tide, AchievementMeasure.Rolls, 1000, true),
 		new("blood", DiceSkins.Blood, AchievementMeasure.TwentyAfterMidnight, 1, true),
 		new("gear", DiceSkins.Gear, AchievementMeasure.Maps, 3, true),
-		new("sands", DiceSkins.Sands, AchievementMeasure.PlayedMonths, 6, true)
+		new("sands", DiceSkins.Sands, AchievementMeasure.PlayedMonths, 6, true),
+
+		//	The trophies of the shelf (no die): characters, campaigns, sessions, Homebrew, maps, a year of play
+		new("hero", null, AchievementMeasure.CharactersCreated, 1, false),
+		new("party", null, AchievementMeasure.CharactersCreated, 5, false),
+		new("champion", null, AchievementMeasure.CharacterLevel, 10, false),
+		new("legend", null, AchievementMeasure.CharacterLevel, 20, false),
+		new("first-table", null, AchievementMeasure.CampaignsRun, 1, false),
+		new("wanderer", null, AchievementMeasure.CampaignsJoined, 3, false),
+		new("regular", null, AchievementMeasure.SessionsPlayed, 25, false),
+		new("saga", null, AchievementMeasure.SessionsPlayed, 50, false),
+		new("dungeon-master", null, AchievementMeasure.SessionsMastered, 20, false),
+		new("tinker", null, AchievementMeasure.Homebrew, 1, false),
+		new("artisan", null, AchievementMeasure.Homebrew, 25, false),
+		new("atlas", null, AchievementMeasure.Maps, 10, false),
+		new("midas", null, AchievementMeasure.CharacterGold, 10000, false),
+		new("seasons", null, AchievementMeasure.PlayedMonths, 12, false),
+		new("chosen", null, AchievementMeasure.NaturalTwenties, 100, false)
 	];
 
 	public static Achievement? Find(string? key) => All.FirstOrDefault(a => a.Key == key);
 
-	public static Achievement? OfSkin(string? skin) => All.FirstOrDefault(a => a.Skin == skin);
+	public static Achievement? OfSkin(string? skin) => skin is null ? null : All.FirstOrDefault(a => a.Skin == skin);
 
 	///	<summary>A d20 roll's natural results, in order: the d20s kept (not the dropped one of advantage or disadvantage).</summary>
 	public static IEnumerable<int> NaturalD20s(IEnumerable<(int Sides, int Value, bool Dropped)> dice) =>

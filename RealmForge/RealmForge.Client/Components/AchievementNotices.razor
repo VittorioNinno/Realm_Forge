@@ -17,12 +17,15 @@
         @foreach (var n in notices)
         {
             var notice = n;
-            var swatch = Dice3dSettings.Swatches.TryGetValue(notice.Skin, out var sw) ? sw : ("#ffb04d", "#ff8c00", "#141414");
+            var swatch = notice.Skin is not null && Dice3dSettings.Swatches.TryGetValue(notice.Skin, out var sw) ? sw : ("#ffb04d", "#ff8c00", "#141414");
             <div class="rf-live-notice rf-ach-notice" data-test="achievement-notice" data-key="@notice.Key">
                 <span class="rf-ach-medal" style="--ach-c1: @swatch.Item1; --ach-c2: @swatch.Item2; --ach-dot: @swatch.Item3;"><Icon Name="trophy-fill" /></span>
                 <div class="rf-live-notice-text">
                     <div class="rf-live-notice-title">@UiText.AchievementNoticeTitle(UiText.AchievementName(notice.Key, Lang), Lang)</div>
-                    <div class="rf-live-notice-by">@UiText.AchievementNoticeDie(UiText.Dice3dSkinName(notice.Skin, Lang), Lang)</div>
+                    @if (notice.Skin is { } skin)
+                    {
+                        <div class="rf-live-notice-by"><Icon Name="dice-5" /> @UiText.AchievementNoticeDie(UiText.Dice3dSkinName(skin, Lang), Lang)</div>
+                    }
                     <div class="d-flex flex-wrap gap-2 mt-2">
                         <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => Open(notice)" data-test="achievement-notice-open"><Icon Name="trophy" /> @UiText.AchievementNoticeOpen(Lang)</button>
                     </div>

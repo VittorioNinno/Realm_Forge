@@ -43,7 +43,7 @@
     else
     {
         <div class="rf-ach-filters" role="group" aria-label="@UiText.AchievementsTitle(Lang)">
-            @foreach (var key in new[] { "all", "earned", "locked", "hidden" })
+            @foreach (var key in new[] { "all", "earned", "locked", "dice", "hidden" })
             {
                 var k = key;
                 <button type="button" class="rf-ach-pill @(filter == k ? "active" : null)" aria-pressed="@(filter == k ? "true" : "false")" @onclick="() => filter = k" data-test="achievements-filter" data-filter="@k">@FilterName(k)</button>
@@ -53,17 +53,24 @@
         <div class="rf-ach-grid" data-test="achievements-grid">
             @foreach (var a in Shown)
             {
-                var swatch = Dice3dSettings.Swatches.TryGetValue(a.Skin, out var sw) ? sw : ("#ffb04d", "#ff8c00", "#141414");
-                <article class="rf-ach-card @(a.Earned ? "earned" : "locked")" data-test="achievement" data-key="@a.Key" data-earned="@(a.Earned ? "true" : "false")" data-hidden="@(a.Hidden ? "true" : "false")">
+                var swatch = a.Skin is not null && Dice3dSettings.Swatches.TryGetValue(a.Skin, out var sw) ? sw : ("#ffb04d", "#ff8c00", "#141414");
+                <article class="rf-ach-card @(a.Earned ? "earned" : "locked")" data-test="achievement" data-key="@a.Key" data-earned="@(a.Earned ? "true" : "false")" data-hidden="@(a.Hidden ? "true" : "false")" data-die="@(a.Skin is not null ? "true" : "false")">
                     <div class="rf-ach-main">
-                        @if (a.Earned)
-                        {
-                            <span class="rf-ach-medal earned" style="--ach-c1: @swatch.Item1; --ach-c2: @swatch.Item2; --ach-dot: @swatch.Item3;"><Icon Name="trophy-fill" /></span>
-                        }
-                        else
-                        {
-                            <span class="rf-ach-medal locked"><Icon Name="lock" /></span>
-                        }
+                        <span class="rf-ach-medal-wrap">
+                            @if (a.Earned)
+                            {
+                                <span class="rf-ach-medal earned" style="--ach-c1: @swatch.Item1; --ach-c2: @swatch.Item2; --ach-dot: @swatch.Item3;"><Icon Name="trophy-fill" /></span>
+                            }
+                            else
+                            {
+                                <span class="rf-ach-medal locked"><Icon Name="lock" /></span>
+                            }
+                            @* A die on the corner: this achievement unlocks a set of dice too *@
+                            @if (a.Skin is not null)
+                            {
+                                <span class="rf-ach-die" title="@UiText.AchievementUnlocksDie(Lang)" aria-label="@UiText.AchievementUnlocksDie(Lang)" data-test="achievement-die"><Icon Name="dice-5" /></span>
+                            }
+                        </span>
                         <div class="rf-ach-text">
                             <div class="rf-ach-name">
                                 <h3>@UiText.AchievementName(a.Key, Lang)</h3>
@@ -94,7 +101,14 @@
                     </div>
                     <footer class="rf-ach-foot">
                         <span class="rf-ach-date">@(a.Earned && a.EarnedAt is { } at ? UiText.AchievementEarnedOn(at, Lang) : UiText.AchievementNotYet(Lang))</span>
-                        <span class="rf-ach-reward @(a.Earned ? null : "muted")"><Icon Name="dice-5" /> @(a.Earned ? UiText.Dice3dSkinName(a.Skin, Lang) : UiText.AchievementUnlocks(UiText.Dice3dSkinName(a.Skin, Lang), Lang))</span>
+                        @if (a.Skin is { } skin)
+                        {
+                            <span class="rf-ach-reward die @(a.Earned ? null : "muted")"><Icon Name="dice-5" /> @(a.Earned ? UiText.Dice3dSkinName(skin, Lang) : UiText.AchievementUnlocks(UiText.Dice3dSkinName(skin, Lang), Lang))</span>
+                        }
+                        else
+                        {
+                            <span class="rf-ach-reward @(a.Earned ? null : "muted")"><Icon Name="trophy" /> @UiText.AchievementTrophyOnly(Lang)</span>
+                        }
                     </footer>
                 </article>
             }
@@ -145,7 +159,7 @@
     private int Sealed => Math.Max(0, RealmForge.Shared.Dice.Achievements.All.Count(a => a.Hidden) - (items?.Count(a => a.Hidden && a.Earned) ?? 0));
 
     private IEnumerable<AchievementDto> Shown => (items ?? new())
-        .Where(a => filter switch { "earned" => a.Earned, "locked" => !a.Earned, "hidden" => false, _ => true })
+        .Where(a => filter switch { "earned" => a.Earned, "locked" => !a.Earned, "dice" => a.Skin is not null, "hidden" => false, _ => true })
         .OrderByDescending(a => a.Earned).ThenBy(a => a.Hidden);
 
     private static string Ratio(int progress, int target) =>
@@ -155,6 +169,7 @@
     {
         "earned" => UiText.AchievementsFilterEarned(Lang),
         "locked" => UiText.AchievementsFilterLocked(Lang),
+        "dice" => UiText.AchievementsFilterDice(Lang),
         "hidden" => UiText.AchievementsFilterHidden(Lang),
         _ => UiText.AchievementsFilterAll(Lang)
     };

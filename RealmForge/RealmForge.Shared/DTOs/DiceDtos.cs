@@ -7,7 +7,8 @@
 	///	An achievement as shown: earned (when; Given: by an administrator), revoked by an administrator, and how far it has
 	///	come (Progress of Target). Hidden achievements reach the person only once earned.
 	///	</summary>
-	public record AchievementDto(string Key, string Skin, bool Hidden, bool Earned, DateTimeOffset? EarnedAt, bool Given, bool Revoked, int Progress, int Target);
+	//	Skin: the die it unlocks, null for a trophy of the shelf only
+	public record AchievementDto(string Key, string? Skin, bool Hidden, bool Earned, DateTimeOffset? EarnedAt, bool Given, bool Revoked, int Progress, int Target);
 
 	public class AchievementsSeenDto
 	{

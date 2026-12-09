@@ -205,7 +205,7 @@
                                 <div class="rf-ach-goal">@UiText.AchievementGoal(a.Key, Lang)</div>
                                 <div class="rf-ach-meta">
                                     @(a.Earned && a.EarnedAt is { } at ? UiText.AchievementEarnedOn(at, Lang) : UiText.AchievementProgress(a.Progress, a.Target, Lang))
-                                    · @UiText.AchievementUnlocks(UiText.Dice3dSkinName(a.Skin, Lang), Lang)
+                                    · @(a.Skin is { } skin ? UiText.AchievementUnlocks(UiText.Dice3dSkinName(skin, Lang), Lang) : UiText.AchievementTrophyOnly(Lang))
                                 </div>
                             </div>
                             @if (a.Earned)
