@@ -29285,6 +29285,35 @@ input[type="number"]:not(.rf-stepper-input):not(.rf-coin-input):not(.rf-hp-amoun
         font-weight: 900;
     }
 
+/* The die on the corner of the medal: the achievement unlocks a set of dice too */
+.rf-ach-medal-wrap {
+    position: relative;
+    display: inline-flex;
+    flex: none;
+}
+
+.rf-ach-die {
+    position: absolute;
+    right: -4px;
+    bottom: -4px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid var(--rf-bg-card);
+    background: var(--rf-orange-primary);
+    color: #1a1000;
+    font-size: .7rem;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, .45);
+}
+
+.rf-ach-card.locked .rf-ach-die {
+    background: #3a2a14;
+    color: #ffb74d;
+}
+
 .rf-ach-text {
     display: flex;
     flex: 1 1 auto;

@@ -86,7 +86,7 @@ namespace RealmForge.Api.Achievements
 		public static async Task<UserDiceStats> StartAsync(RealmForgeDbContext context, string userId, CancellationToken cancel = default)
 		{
 			var stats = new UserDiceStats { UserId = userId };
-			var rolls = await context.CampaignRolls.AsNoTracking().Where(r => r.UserId == userId)
+			var rolls = await context.CampaignRolls.AsNoTracking().Where(r => r.UserId == userId && !r.Campaign.IsTutorial)
 				.OrderBy(r => r.CreatedAt).Select(r => new { r.CampaignId, r.CreatedAt, r.Dice }).ToListAsync(cancel);
 			foreach (var roll in rolls)
 			{
@@ -111,7 +111,8 @@ namespace RealmForge.Api.Achievements
 
 	///	<summary>
 	///	Counts every roll saved in a dice log for the person who made it, in the same save (wherever the roll comes from:
-	///	the campaign page, a sheet, an attack or a save on the map).
+	///	the campaign page, a sheet, an attack or a save on the map). The rolls of the tutorial campaign are practice: they
+	///	do not count.
 	///	</summary>
 	public sealed class DiceStatsInterceptor : SaveChangesInterceptor
 	{
@@ -128,6 +129,17 @@ namespace RealmForge.Api.Achievements
 			{
 				return;
 			}
+			var tutorials = new HashSet<Guid>();
+			foreach (var campaignId in rolls.Select(r => r.CampaignId).Distinct())
+			{
+				var tutorial = context.Campaigns.Local.FirstOrDefault(c => c.Id == campaignId)?.IsTutorial
+					?? await context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.IsTutorial).FirstOrDefaultAsync(cancel);
+				if (tutorial)
+				{
+					tutorials.Add(campaignId);
+				}
+			}
+			rolls = rolls.Where(r => !tutorials.Contains(r.CampaignId)).ToList();
 			foreach (var mine in rolls.GroupBy(r => r.UserId))
 			{
 				var stats = await DiceStatsRules.OfAsync(context, mine.Key, cancel);

@@ -16,11 +16,15 @@ public class AchievementsTests
 	[Fact]
 	public void EveryDieHasOneAchievement()
 	{
-		Assert.Equal(15, AchievementRules.All.Count);
+		//	Thirty achievements: fifteen unlock a die each, fifteen are trophies of the shelf only (all of them visible)
+		Assert.Equal(30, AchievementRules.All.Count);
 		Assert.Equal(AchievementRules.All.Count, AchievementRules.All.Select(a => a.Key).Distinct().Count());
-		Assert.Equal(DiceSkins.Unlockable.OrderBy(s => s), AchievementRules.All.Select(a => a.Skin).OrderBy(s => s));
+		var dice = AchievementRules.All.Where(a => a.UnlocksDie).ToList();
+		Assert.Equal(DiceSkins.Unlockable.OrderBy(s => s), dice.Select(a => a.Skin!).OrderBy(s => s));
+		Assert.All(AchievementRules.All.Where(a => !a.UnlocksDie), a => Assert.False(a.Hidden));
+		Assert.Null(AchievementRules.OfSkin(null));
 		//	The missions of the special dice are shown; those of the secret dice are hidden until completed
-		Assert.All(AchievementRules.All, a => Assert.Equal(DiceSkins.IsSecret(a.Skin), a.Hidden));
+		Assert.All(dice, a => Assert.Equal(DiceSkins.IsSecret(a.Skin!), a.Hidden));
 		Assert.All(AchievementRules.All, a => Assert.True(a.Target > 0));
 		Assert.Equal(DiceSkins.Sands, AchievementRules.Find("sands")?.Skin);
 		Assert.Null(AchievementRules.Find("gold"));
