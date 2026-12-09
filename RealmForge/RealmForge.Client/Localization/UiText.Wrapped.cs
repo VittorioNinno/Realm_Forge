@@ -76,6 +76,12 @@ namespace RealmForge.Client.Localization
 		public static string WrappedDaysLabel(LanguageCode lang) => T(lang, "Giorni al tavolo", "Days at the table");
 		public static string WrappedArchiveTitle(LanguageCode lang) => T(lang, "Wrapped passati", "Past Wrapped");
 		public static string WrappedArchiveEmpty(LanguageCode lang) => T(lang, "Nessun Wrapped ancora: il primo esce a dicembre.", "No Wrapped yet: the first comes out in December.");
+		public static string WrappedSavePng(LanguageCode lang) => T(lang, "Scarica PNG", "Download PNG");
+		public static string WrappedCopyPng(LanguageCode lang) => T(lang, "Copia PNG", "Copy PNG");
+		public static string WrappedSaved(LanguageCode lang) => T(lang, "Immagine scaricata.", "Image downloaded.");
+		public static string WrappedSaveFailed(LanguageCode lang) => T(lang, "Non è stato possibile creare l'immagine.", "The image could not be made.");
+		public static string WrappedCopied(LanguageCode lang) => T(lang, "Card copiata: incollala dove vuoi.", "Card copied: paste it wherever you like.");
+		public static string WrappedCopyFailed(LanguageCode lang) => T(lang, "Il browser non permette di copiare immagini: usa «Scarica PNG».", "The browser does not allow copying images: use «Download PNG».");
 		public static string WrappedArchiveNew(LanguageCode lang) => T(lang, "NUOVO", "NEW");
 		public static string WrappedArchiveMeta(string rolls, string sessions, LanguageCode lang) => T(lang, $"{rolls} tiri · {sessions} sessioni", $"{rolls} rolls · {sessions} sessions");
 		public static string WrappedPersona(string key, LanguageCode lang) => key switch

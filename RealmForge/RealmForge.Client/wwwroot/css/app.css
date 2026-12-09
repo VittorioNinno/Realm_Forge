@@ -30773,6 +30773,32 @@ html.rf-hidden *::after {
         min-height: 40px;
     }
 
+.rf-wrapped-share {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+    .rf-wrapped-share .btn {
+        display: inline-flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 40px;
+    }
+
+.rf-wrapped-share-msg {
+    margin: 8px 0 0;
+    text-align: center;
+    font-size: .8rem;
+    color: #5fd39a;
+}
+
+    .rf-wrapped-share-msg.failed {
+        color: #ff7a6b;
+    }
+
 .rf-wrapped-hint {
     margin-top: 16px;
     text-align: center;

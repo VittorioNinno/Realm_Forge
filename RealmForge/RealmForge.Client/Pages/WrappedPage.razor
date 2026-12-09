@@ -65,7 +65,7 @@
                     <div class="rf-wrapped-card" @key="card.Key" data-test="wrapped-card">
                         <span class="rf-wrapped-icon"><Icon Name="@card.Icon" /></span>
                         <span class="rf-wrapped-kicker">@card.Kicker</span>
-                        <strong class="rf-wrapped-big @(card.Big.Length > 11 ? "long" : null)" data-test="wrapped-big" data-count="@card.CountTo">@card.Big</strong>
+                        <strong class="rf-wrapped-big @(card.Big.Length > 11 ? "long" : null)" data-test="wrapped-big" data-count="@card.CountTo" data-final="@card.Big">@card.Big</strong>
                         @if (!string.IsNullOrEmpty(card.Line))
                         {
                             <span class="rf-wrapped-line">@card.Line</span>
@@ -124,6 +124,15 @@
                     <button type="button" class="btn btn-sm btn-rf-orange" @onclick="TogglePlay" data-test="wrapped-play">@(playing ? UiText.WrappedPause(Lang) : UiText.WrappedPlay(Lang))</button>
                     <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(index >= cards.Count - 1)" @onclick="() => Go(index + 1)">@UiText.WrappedNext(Lang)</button>
                 </div>
+                @* The card on show as a 1080 px image (wwwroot/js/wrapped.js): to keep, or to paste in a chat *@
+                <div class="rf-wrapped-share">
+                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@sharing" @onclick="SaveAsync" data-test="wrapped-save"><Icon Name="download" /> @UiText.WrappedSavePng(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@sharing" @onclick="CopyAsync" data-test="wrapped-copy"><Icon Name="copy" /> @UiText.WrappedCopyPng(Lang)</button>
+                </div>
+                @if (shareMessage is not null)
+                {
+                    <p class="rf-wrapped-share-msg @(shareFailed ? "failed" : null)" role="status" data-test="wrapped-share-msg">@shareMessage</p>
+                }
                 <p class="rf-wrapped-hint">@UiText.WrappedHint(Lang)</p>
             }
         </Authorized>
@@ -155,6 +164,36 @@
     private CancellationTokenSource? play;
     private string? counted;
     private double touchX;
+    private bool sharing;
+    private string? shareMessage;
+    private bool shareFailed;
+
+    private async Task SaveAsync()
+    {
+        var card = Cards[Math.Clamp(index, 0, Cards.Count - 1)];
+        await ShareAsync(() => JS.InvokeAsync<bool>("rfWrapped.save", "[data-test=wrapped-stage]", $"realmforge-wrapped-{data!.Year}-{index + 1:00}-{card.Key}.png"),
+            UiText.WrappedSaved(Lang), UiText.WrappedSaveFailed(Lang));
+    }
+
+    private Task CopyAsync() => ShareAsync(() => JS.InvokeAsync<bool>("rfWrapped.copy", "[data-test=wrapped-stage]"), UiText.WrappedCopied(Lang), UiText.WrappedCopyFailed(Lang));
+
+    private async Task ShareAsync(Func<ValueTask<bool>> make, string done, string failed)
+    {
+        sharing = true;
+        shareMessage = null;
+        bool ok;
+        try
+        {
+            ok = await make();
+        }
+        catch (JSException)
+        {
+            ok = false;
+        }
+        sharing = false;
+        shareFailed = !ok;
+        shareMessage = ok ? done : failed;
+    }
 
     //	While the Wrapped is hidden (ClientFeatures) only ?preview=true opens it, any year and any day
     [SupplyParameterFromQuery(Name = "preview")]
