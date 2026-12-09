@@ -14,17 +14,11 @@ namespace RealmForge.Client.Localization
 		public static string WrappedIntroKicker(LanguageCode lang) => T(lang, "Il tuo anno su RealmForge", "Your year on RealmForge");
 		public static string WrappedIntroLine(LanguageCode lang) => T(lang, "Dadi, eroi, campagne e mondi: ecco com'è andata.", "Dice, heroes, campaigns and worlds: here is how it went.");
 		public static string WrappedDiceKicker(LanguageCode lang) => T(lang, "Tiri di dado", "Dice rolls");
-		public static string WrappedDiceLine(int twenties, int ones, LanguageCode lang) => T(lang,
-			$"{twenties} venti naturali e {ones} uno naturali: la sorte ti ha {(twenties >= ones ? "sorriso" : "messo alla prova")}.",
-			$"{twenties} natural 20s and {ones} natural 1s: fate {(twenties >= ones ? "smiled at you" : "put you to the test")}.");
 		public static string WrappedTwenties(LanguageCode lang) => T(lang, "Venti naturali", "Natural 20s");
 		public static string WrappedDieKicker(LanguageCode lang) => T(lang, "Il tuo dado preferito", "Your favourite die");
 		public static string WrappedDieLine(int rolls, LanguageCode lang) => T(lang, $"Lo hai lanciato in {rolls} tiri.", $"You threw it in {rolls} rolls.");
 		public static string WrappedBestKicker(LanguageCode lang) => T(lang, "Il colpo dell'anno", "Roll of the year");
 		public static string WrappedTimeKicker(LanguageCode lang) => T(lang, "La tua ora del dado", "Your dice hour");
-		public static string WrappedTimeLine(int hour, int days, LanguageCode lang) => T(lang,
-			$"{(hour is >= 22 or < 5 ? "Un vero nottambulo" : hour >= 18 ? "Il tavolo della sera" : "Avventure alla luce del giorno")} · {days} giorni al tavolo.",
-			$"{(hour is >= 22 or < 5 ? "A true night owl" : hour >= 18 ? "The evening table" : "Adventures by daylight")} · {days} days at the table.");
 		public static string WrappedHeroKicker(LanguageCode lang) => T(lang, "Il tuo eroe dell'anno", "Your hero of the year");
 		public static string WrappedHeroLine(int rolls, LanguageCode lang) => T(lang, $"Ha tirato i dadi {rolls} volte per te.", $"Rolled the dice {rolls} times for you.");
 		public static string WrappedHeroesMade(LanguageCode lang) => T(lang, "personaggi creati", "characters created");
@@ -41,7 +35,49 @@ namespace RealmForge.Client.Localization
 			: T(lang, $"Soprattutto: {kind.ToLowerInvariant()}.", $"Mostly: {kind.ToLowerInvariant()}.");
 		public static string WrappedAchievementsKicker(LanguageCode lang) => T(lang, "Obiettivi sbloccati", "Achievements unlocked");
 		public static string WrappedAchievementsLine(LanguageCode lang) => T(lang, "Nuovi trofei per la tua bacheca di dadi.", "New trophies for your dice shelf.");
-		public static string WrappedPersonaKicker(int year, LanguageCode lang) => T(lang, $"Nel {year} sei stato", $"In {year} you were");
+		//	"Your title" rather than "you were": the same words for everyone
+		public static string WrappedPersonaKicker(int year, string? name, LanguageCode lang) => name is null
+			? T(lang, $"Il tuo titolo del {year}", $"Your {year} title")
+			: T(lang, $"{name}, il tuo titolo del {year}", $"{name}, your {year} title");
+		public static string WrappedIntroKickerOf(string name, LanguageCode lang) => T(lang, $"L'anno di {name} su RealmForge", $"{name}'s year on RealmForge");
+		public static string WrappedPlay(LanguageCode lang) => T(lang, "Riproduci", "Play");
+		public static string WrappedPause(LanguageCode lang) => T(lang, "Pausa", "Pause");
+		public static string WrappedDiceFate(bool smiled, LanguageCode lang) => smiled
+			? T(lang, "La sorte ti ha sorriso per tutto l'anno.", "Fate smiled at you all year long.")
+			: T(lang, "La sorte ti ha messo alla prova per tutto l'anno.", "Fate put you to the test all year long.");
+		public static string WrappedNatTwenties(string n, LanguageCode lang) => T(lang, $"{n} venti naturali", $"{n} nat 20s");
+		public static string WrappedNatOnes(string n, LanguageCode lang) => T(lang, $"{n} uno naturali", $"{n} nat 1s");
+		public static string WrappedTwentyRate(string rate, string d20, LanguageCode lang) =>
+			T(lang, $"{rate}% di venti naturali su {d20} tiri di d20 (in media: 5%)", $"{rate}% natural 20s over {d20} d20 rolls (on average: 5%)");
+		public static string WrappedMood(int hour, LanguageCode lang) => hour >= 22 || hour < 6 ? T(lang, "Un vero nottambulo", "A true night owl")
+			: hour >= 18 ? T(lang, "Il tavolo della sera", "The evening table")
+			: T(lang, "Avventure alla luce del giorno", "Adventures by daylight");
+		public static string WrappedDaysAtTable(string days, LanguageCode lang) => T(lang, $"{days} giorni al tavolo", $"{days} days at the table");
+		public static string WrappedMorning(LanguageCode lang) => T(lang, "Mattina", "Morning");
+		public static string WrappedAfternoon(LanguageCode lang) => T(lang, "Pomeriggio", "Afternoon");
+		public static string WrappedEvening(LanguageCode lang) => T(lang, "Sera", "Evening");
+		public static string WrappedNight(LanguageCode lang) => T(lang, "Notte", "Night");
+		public static string WrappedRoleKicker(LanguageCode lang) => T(lang, "Il tuo ruolo al tavolo", "Your role at the table");
+		public static string WrappedRoleTitle(int masterPct, LanguageCode lang) => masterPct >= 65 ? T(lang, "Dietro lo Schermo", "Behind the Screen")
+			: masterPct <= 35 ? T(lang, "In Prima Linea", "On the Front Line")
+			: T(lang, "Doppio Volto", "Dual Role");
+		public static string WrappedRoleLine(int masterPct, LanguageCode lang) => masterPct >= 65 ? T(lang, "Hai guidato le storie e plasmato le sfide del tavolo.", "You guided the stories and shaped the challenges at the table.")
+			: masterPct <= 35 ? T(lang, "Hai vissuto le avventure spada e dadi alla mano.", "You lived the adventures sword and dice in hand.")
+			: T(lang, "Tanto bravo a scrivere i pericoli quanto ad affrontarli.", "Equally at home crafting the perils and facing them.");
+		public static string WrappedRoleMaster(int pct, string n, LanguageCode lang) => $"Master {pct}% ({n})";
+		public static string WrappedRolePlayer(int pct, string n, LanguageCode lang) => T(lang, $"Giocatore {pct}% ({n})", $"Player {pct}% ({n})");
+		public static string WrappedRoleSessions(string n, LanguageCode lang) => T(lang, $"{n} sessioni tracciate per ruolo", $"{n} sessions tracked by role");
+		public static string WrappedArchetypeKicker(LanguageCode lang) => T(lang, "Il tuo stile d'eroe", "Your hero archetype");
+		public static string WrappedArchetypeLine(string? cls, string? species, LanguageCode lang) => cls is not null && species is not null
+			? T(lang, $"La tua combinazione del cuore: {cls} {species}.", $"Your signature combo: {species} {cls}.")
+			: T(lang, "Una scelta che racconta molto di come ami giocare.", "A choice that says a lot about how you love to play.");
+		public static string WrappedFavoriteClass(LanguageCode lang) => T(lang, "Classe preferita", "Favourite class");
+		public static string WrappedFavoriteSpecies(LanguageCode lang) => T(lang, "Specie preferita", "Favourite species");
+		public static string WrappedDaysLabel(LanguageCode lang) => T(lang, "Giorni al tavolo", "Days at the table");
+		public static string WrappedArchiveTitle(LanguageCode lang) => T(lang, "Wrapped passati", "Past Wrapped");
+		public static string WrappedArchiveEmpty(LanguageCode lang) => T(lang, "Nessun Wrapped ancora: il primo esce a dicembre.", "No Wrapped yet: the first comes out in December.");
+		public static string WrappedArchiveNew(LanguageCode lang) => T(lang, "NUOVO", "NEW");
+		public static string WrappedArchiveMeta(string rolls, string sessions, LanguageCode lang) => T(lang, $"{rolls} tiri · {sessions} sessioni", $"{rolls} rolls · {sessions} sessions");
 		public static string WrappedPersona(string key, LanguageCode lang) => key switch
 		{
 			"lucky" => T(lang, "Il Prediletto dalla Sorte", "Fortune's Favourite"),
