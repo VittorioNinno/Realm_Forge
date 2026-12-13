@@ -2994,8 +2994,10 @@ try {
   await page.goto(`${base}/campaigns`);
   await page.locator('[data-test=tutorial-start]').click();
   await page.locator('[data-test=tutorial-banner]').waitFor({ timeout: 30000 });
+  const tutorialPath = new URL(page.url()).pathname;
   await page.locator('[data-test=tour-card]').waitFor({ timeout: 15000 });
-  for (let i = 0; i < 2; i++) await page.locator('[data-test=tour-next]').click();
+  // Banner, header buttons, tabs, overview, clock: the sixth step opens the sessions
+  for (let i = 0; i < 5; i++) await page.locator('[data-test=tour-next]').click();
   await page.locator('[data-test=campaign-tab-sessions].active').waitFor({ timeout: 15000 });
   const tourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
   const tutorialSessions = await page.locator('[data-test=session]').count();
@@ -3012,6 +3014,50 @@ try {
     throw new Error(`tutorial: step "${tourTitle}" sessions=${tutorialSessions} invites=${tutorialInvites} cards when hidden=${tutorialCards}`);
   }
   ok('tutorial campaign: made for the account, the guide lights each tab, no invites, hidden from the list and shown again');
+
+  // The guide walked to its end: the light never past the edges of the window (the tabs off screen on the right are
+  // scrolled in before it moves), then on into the virtual tabletop, its steps opening the table's panels
+  await page.goto(`${base}${tutorialPath}`);
+  await page.locator('[data-test=tutorial-guide]').click();
+  await page.locator('[data-test=tour-card]').waitFor({ timeout: 15000 });
+  const spotOut = () => page.evaluate(() => {
+    const spot = document.querySelector('.rf-tour-spot');
+    if (!spot) return null;
+    const r = spot.getBoundingClientRect();
+    const out = r.left < -0.5 || r.top < -0.5 || r.right > document.documentElement.clientWidth + 0.5 || r.bottom > document.documentElement.clientHeight + 0.5;
+    return out ? `${document.querySelector('[data-test=tour-title]')?.innerText}: ${Math.round(r.left)}..${Math.round(r.right)}` : null;
+  });
+  const tourOut = [];
+  for (let i = 0; i < 40 && !page.url().includes('/vtt'); i++) {
+    await page.locator('[data-test=tour-next]').click();
+    await page.waitForTimeout(300);
+    const out = await spotOut();
+    if (out) tourOut.push(out);
+  }
+  await page.locator('[data-test=vtt] [data-test=tour-card]').waitFor({ timeout: 30000 });
+  const tableTourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
+  let tableDrawer = 0;
+  let demoTokens = 0;
+  for (let i = 0; i < 60 && await page.locator('[data-test=tour-next]').count(); i++) {
+    await page.locator('[data-test=tour-next]').click();
+    await page.waitForTimeout(300);
+    tableDrawer = Math.max(tableDrawer, await page.locator('[data-test=vtt-drawer]').count());
+    // The guide's demo hero and NPC on the map while it shows the table
+    demoTokens = Math.max(demoTokens, await page.locator('[data-test=map-token]', { hasText: 'Brunilde' }).count()
+      + await page.locator('[data-test=map-token]', { hasText: 'Mirela' }).count());
+    const out = await spotOut();
+    if (out) tourOut.push(out);
+  }
+  await page.locator('[data-test=tour-finish]').click();
+  await page.locator('[data-test=tutorial-done]').waitFor({ timeout: 30000 });
+  // Gone with the guide: the demo hero is not among the campaign's characters
+  await page.locator('[data-test=campaign-tab-characters]').click();
+  await page.waitForTimeout(500);
+  const demoLeft = await page.getByText('Brunilde').count();
+  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft) {
+    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft}`);
+  }
+  ok('tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them');
 
 
   // A Homebrew random table: three results numbered automatically (1d3), saved, opened and rolled

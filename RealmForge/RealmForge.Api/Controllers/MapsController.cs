@@ -1317,7 +1317,7 @@ namespace RealmForge.Api.Controllers
 		}
 
 		//	What a token keeps of its combatant when the fight is over for it
-		private static void KeepState(CampaignToken token, EncounterCombatant combatant)
+		internal static void KeepState(CampaignToken token, EncounterCombatant combatant)
 		{
 			if (combatant.Kind == CombatantKind.Character)
 			{

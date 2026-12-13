@@ -7,6 +7,8 @@
 @using RealmForge.Shared.Enums
 @inject CampaignDataService Campaigns
 @inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+@inject TutorialDataService Tutorial
 @implements IDisposable
 
 @* The virtual tabletop of a campaign, on the whole window: the masters show a map and run it, the players play on it.
@@ -29,7 +31,16 @@ else if (campaign is null)
 }
 else
 {
-    <CampaignMap CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)" />
+    <CampaignMap @ref="table" CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)">
+        <Overlay>
+            @if (Touring)
+            {
+                @* The guide of the tutorial campaign goes on here, over the table (inside it, so full screen keeps it) *@
+                <GuidedTour CampaignId="campaign.Id" Steps="TourSteps" Open="touring" OpenChanged="TourOpenChanged" Page="@GuidedTour.Pages.Table"
+                            OnAction="TourActionAsync" OnLeave="() => table?.TourRestore() ?? Task.CompletedTask" OnPage="TourPage" OnFinished="TourFinished" />
+            }
+        </Overlay>
+    </CampaignMap>
 }
 
 @code {
@@ -40,6 +51,9 @@ else
 
     //	?encounter=…: the encounter to start, from its page
     [SupplyParameterFromQuery(Name = "encounter")] public Guid? Encounter { get; set; }
+
+    //	?tour=1: the guide of the tutorial campaign, come from the campaign's page
+    [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
 
     //	?screen=table: this window is the table screen
     [SupplyParameterFromQuery(Name = "screen")] public string? ScreenMode { get; set; }
@@ -58,6 +72,107 @@ else
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private CampaignDetailDto? campaign;
+    private CampaignMap? table;
+
+    // ===== The guide of the tutorial campaign =====
+
+    private bool touring;
+
+    private bool Touring => !IsScreen && campaign?.IsTutorial == true;
+
+    private List<GuidedTour.Step> TourSteps => UiText.TutorialSteps(Lang)
+        .Select(s => new GuidedTour.Step(s.Tab, s.Selector, s.Title, s.Text, s.Try, s.Page, s.Action)).ToList();
+
+    //	The guide puts a demo hero and an allied NPC on the map while it shows the table (in the tutorial's copy only),
+    //	and takes them away when it leaves the table
+    private bool demoAdded;
+
+    private async Task TourActionAsync(string action)
+    {
+        if (table is null)
+        {
+            return;
+        }
+        if (!demoAdded)
+        {
+            await AddDemoAsync();
+        }
+        await table.TourAction(action);
+    }
+
+    private async Task AddDemoAsync()
+    {
+        demoAdded = true;
+        //	The map is read after the table shows: wait for it a little
+        for (var i = 0; i < 40 && table?.TourMapId is null; i++)
+        {
+            await Task.Delay(100);
+        }
+        if (table?.TourMapId is not { } mapId || !await Tutorial.AddDemoAsync(mapId, Lang))
+        {
+            demoAdded = false;
+            return;
+        }
+        await ReloadForTourAsync();
+    }
+
+    private async Task RemoveDemoAsync(bool stay)
+    {
+        if (!demoAdded)
+        {
+            return;
+        }
+        demoAdded = false;
+        if (table is not null)
+        {
+            await table.TourCleanupAsync();
+        }
+        await Tutorial.RemoveDemoAsync();
+        if (stay)
+        {
+            await ReloadForTourAsync();
+        }
+    }
+
+    //	The characters of the campaign and the map's tokens, read again
+    private async Task ReloadForTourAsync()
+    {
+        campaign = await Campaigns.GetCampaignAsync(Id, Lang) ?? campaign;
+        StateHasChanged();
+        if (table is not null)
+        {
+            await table.TourRefreshAsync();
+        }
+    }
+
+    private async Task TourOpenChanged(bool open)
+    {
+        touring = open;
+        if (!open)
+        {
+            await RemoveDemoAsync(stay: true);
+        }
+    }
+
+    //	Back to a step of the campaign's page
+    private async Task TourPage(string page)
+    {
+        if (page == GuidedTour.Pages.Campaign && campaign is not null)
+        {
+            await RemoveDemoAsync(stay: false);
+            Navigation.NavigateTo($"campaigns/{campaign.Id}?tour=1");
+        }
+    }
+
+    //	The last step: back to the campaign, which offers to hide it
+    private async Task TourFinished()
+    {
+        if (campaign is not null)
+        {
+            await RemoveDemoAsync(stay: false);
+            Navigation.NavigateTo($"campaigns/{campaign.Id}?tour=done");
+        }
+    }
     private bool loading = true;
 
     protected override async Task OnInitializedAsync()
@@ -79,11 +194,18 @@ else
         TableScreen.ActAs = null;
         campaign = await Campaigns.GetCampaignAsync(Id, Lang);
         loading = false;
+        touring = TourQuery == "1" && Touring;
     }
 
     //	Leaving the page, this window is no longer the table screen
     public void Dispose()
     {
+        //	Left the table some other way while the guide was on it
+        if (demoAdded)
+        {
+            demoAdded = false;
+            _ = Tutorial.RemoveDemoAsync();
+        }
         if (IsScreen)
         {
             TableScreen.CampaignId = null;

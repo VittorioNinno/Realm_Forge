@@ -6,14 +6,15 @@
 @inject LanguageStateService LanguageState
 
 @* The guide of the tutorial campaign: one step at a time, the part of the page it talks about lit up (the rest dimmed),
-   a card with what it does and what to try. The steps open the campaign's tabs by themselves; where it left off is
-   kept in this browser. *@
+   a card with what it does and what to try. The steps open the campaign's tabs and the table's panels by themselves;
+   the guide walks from the campaign's page to the virtual tabletop and back. Where it left off is kept in this
+   browser. *@
 @if (Open && Current is { } step)
 {
     <div class="rf-tour" role="dialog" aria-modal="false" aria-labelledby="rf-tour-title" data-test="tour">
         @if (spot is { } s)
         {
-            <div class="rf-tour-spot" style="left: @Px(s.X - 8)px; top: @Px(s.Y - 8)px; width: @Px(s.W + 16)px; height: @Px(s.H + 16)px;"></div>
+            <div class="rf-tour-spot" style="@SpotStyle(s)"></div>
         }
         else
         {
@@ -26,20 +27,20 @@
             </div>
             <div class="rf-tour-bar"><div style="width: @((index + 1) * 100 / Steps.Count)%"></div></div>
             <h3 id="rf-tour-title" data-test="tour-title">@step.Title</h3>
-            <p>@step.Text</p>
+            <p data-test="tour-text">@Rich(step.Text)</p>
             @if (step.Try is { Length: > 0 } tryIt)
             {
-                <p class="rf-tour-try"><Icon Name="hand-index" /> @tryIt</p>
+                <p class="rf-tour-try"><Icon Name="hand-index" /> <span>@Rich(tryIt)</span></p>
             }
             <div class="rf-tour-actions">
-                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(index == 0)" @onclick="() => GoAsync(index - 1)" data-test="tour-back">@UiText.TourBack(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(index == 0 || moving)" @onclick="() => GoAsync(index - 1)" data-test="tour-back">@UiText.TourBack(Lang)</button>
                 @if (index < Steps.Count - 1)
                 {
-                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => GoAsync(index + 1)" data-test="tour-next">@UiText.TourNext(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@moving" @onclick="() => GoAsync(index + 1)" data-test="tour-next">@UiText.TourNext(Lang)</button>
                 }
                 else
                 {
-                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="FinishAsync" data-test="tour-finish">@UiText.TourFinish(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@moving" @onclick="FinishAsync" data-test="tour-finish">@UiText.TourFinish(Lang)</button>
                 }
             </div>
         </div>
@@ -47,15 +48,56 @@
 }
 
 @code {
-    public sealed record Step(string? Tab, string Selector, string Title, string Text, string? Try = null);
+    //	Page: where the step is shown (the page hosting the guide gives its own); Action: what the page opens for it (a
+    //	panel of the table, the dice); Selector may name alternatives, "a || b", the first one shown being lit
+    public sealed record Step(string? Tab, string Selector, string Title, string Text, string? Try = null, string Page = Pages.Campaign, string? Action = null);
+
+    //	A step's text: the names of buttons and controls between ** stand out (bold, orange); the rest is plain text
+    private static RenderFragment Rich(string text) => __builder =>
+    {
+        var parts = text.Split("**");
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (parts[i].Length == 0)
+            {
+                continue;
+            }
+            if (i % 2 == 1 && i < parts.Length - 1)
+            {
+                <strong class="rf-tour-ui">@parts[i]</strong>
+            }
+            else
+            {
+                @(i % 2 == 1 ? "**" + parts[i] : parts[i])
+            }
+        }
+    };
+
+    public static class Pages
+    {
+        public const string Campaign = "campaign";
+        public const string Table = "table";
+    }
 
     [Parameter, EditorRequired] public Guid CampaignId { get; set; }
     [Parameter, EditorRequired] public List<Step> Steps { get; set; } = new();
     [Parameter] public bool Open { get; set; }
     [Parameter] public EventCallback<bool> OpenChanged { get; set; }
 
+    //	The page hosting the guide: a step of another page sends there
+    [Parameter] public string Page { get; set; } = Pages.Campaign;
+
     //	A step asks for a tab of the campaign: the page opens it
     [Parameter] public EventCallback<string> OnTab { get; set; }
+
+    //	A step asks for something opened on the page (a panel of the table, the dice, the log)
+    [Parameter] public EventCallback<string> OnAction { get; set; }
+
+    //	A step left (another step, the guide closed): the page closes again what it opened for it
+    [Parameter] public EventCallback OnLeave { get; set; }
+
+    //	A step on another page: the page goes there (the step reached is already kept)
+    [Parameter] public EventCallback<string> OnPage { get; set; }
 
     //	The last step done: the page offers to hide the campaign
     [Parameter] public EventCallback OnFinished { get; set; }
@@ -66,6 +108,7 @@
     private int index;
     private Box? spot;
     private bool wasOpen;
+    private bool moving;
     private System.Threading.Timer? follow;
 
     private Step? Current => index >= 0 && index < Steps.Count ? Steps[index] : null;
@@ -73,19 +116,69 @@
 
     private static string Px(double value) => value.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
 
-    //	The card under the lit part when there is room, else above it; on a narrow screen at the bottom
+    //	The light: 8px round the element, never past the edges of the window
+    private static string SpotStyle(Box s)
+    {
+        var left = Math.Max(0, s.X - 8);
+        var top = Math.Max(0, s.Y - 8);
+        var right = Math.Min(s.Vw, s.X + s.W + 8);
+        var bottom = Math.Min(s.Vh, s.Y + s.H + 8);
+        return $"left: {Px(left)}px; top: {Px(top)}px; width: {Px(Math.Max(0, right - left))}px; height: {Px(Math.Max(0, bottom - top))}px;";
+    }
+
+    //	The card under the lit part when there is room, else above it, else in a corner. On a narrow screen across the
+    //	bottom, or across the top when the lit part is down there (the table's bar, its panels opened as sheets)
     private string CardStyle
     {
         get
         {
-            if (spot is not { } s || s.Vw < 640)
+            if (spot is not { } s)
             {
                 return string.Empty;
             }
-            var left = Math.Clamp(s.X, 16, Math.Max(16, s.Vw - 400));
-            return s.Y + s.H + 280 < s.Vh
-                ? $"left: {Px(left)}px; top: {Px(s.Y + s.H + 24)}px;"
-                : $"left: {Px(left)}px; top: {Px(Math.Max(16, s.Y - 280))}px;";
+            if (s.Vw < 640)
+            {
+                //	Never over the lit part: as tall as the room left by it (its text scrolls), unless that is too little
+                var above = s.Y + s.H / 2 > s.Vh / 2;
+                var room = above ? s.Y - 24 : s.Vh - s.Y - s.H - 24;
+                var fit = room >= 160 ? $" max-height: {Px(room)}px; overflow-y: auto;" : string.Empty;
+                return (above ? "top: 16px; bottom: auto;" : string.Empty) + fit;
+            }
+            //	A wide screen: the side with the most room round the lit part (under it, over it, right, left), the card as
+            //	tall as that room (its text scrolls); 24px from the lit part, 16px from the edges of the window
+            var left = Math.Clamp(s.X, 16, Math.Max(16, s.Vw - 416));
+            var below = s.Vh - (s.Y + s.H) - 40;
+            var over = s.Y - 40;
+            var right = s.Vw - (s.X + s.W) - 40;
+            var before = s.X - 40;
+            var tall = Math.Max(160, s.Vh - 32);
+            if (below >= 240 || (below >= 160 && below >= over && right < 280 && before < 280))
+            {
+                return $"left: {Px(left)}px; top: {Px(s.Y + s.H + 24)}px; max-height: {Px(below)}px; overflow-y: auto;";
+            }
+            if (over >= 240 || (over >= 160 && right < 280 && before < 280))
+            {
+                //	Held by its bottom edge, 24px over the lit part, however tall the card's text makes it
+                return $"left: {Px(left)}px; top: auto; bottom: {Px(s.Vh - s.Y + 24)}px; max-height: {Px(over)}px; overflow-y: auto;";
+            }
+            if (right >= 280 || before >= 280)
+            {
+                var width = Math.Min(400, Math.Max(right, before));
+                var x = right >= before ? s.X + s.W + 24 : s.X - 24 - width;
+                return $"left: {Px(x)}px; top: 16px; bottom: auto; width: {Px(width)}px; max-height: {Px(tall)}px; overflow-y: auto;";
+            }
+            //	No room anywhere (a big pop-up on a phone held sideways): the corner that covers the least of it
+            var cardH = Math.Min(304, tall);
+            var corners = new[] { (Left: true, Top: false), (Left: false, Top: false), (Left: true, Top: true), (Left: false, Top: true) };
+            var best = corners.MinBy(c =>
+            {
+                var cx = c.Left ? 16 : s.Vw - 416;
+                var cy = c.Top ? 16 : s.Vh - 16 - cardH;
+                return Math.Max(0, Math.Min(cx + 400, s.X + s.W) - Math.Max(cx, s.X)) * Math.Max(0, Math.Min(cy + cardH, s.Y + s.H) - Math.Max(cy, s.Y));
+            });
+            return (best.Left ? "left: 16px; right: auto;" : "left: auto; right: 16px;")
+                + (best.Top ? " top: 16px; bottom: auto;" : " top: auto; bottom: 16px;")
+                + $" max-height: {Px(tall)}px; overflow-y: auto;";
         }
     }
 
@@ -103,6 +196,7 @@
             {
                 index = 0;
             }
+            index = OnThisPage(index);
             await ShowAsync(true);
             follow ??= new System.Threading.Timer(_ => InvokeAsync(() => ShowAsync(false)), null, 600, 600);
         }
@@ -112,60 +206,114 @@
         }
     }
 
+    //	A step kept from the other page: the nearest step of this one (back on the campaign, the step that leads to the
+    //	table; at the table, its first step)
+    private int OnThisPage(int at)
+    {
+        if (Steps.Count == 0 || Steps[at].Page == Page)
+        {
+            return at;
+        }
+        var after = Steps.FindIndex(at, s => s.Page == Page);
+        var before = Steps.FindLastIndex(at, s => s.Page == Page);
+        return before >= 0 && (after < 0 || at - before <= after - at) ? before : Math.Max(0, after);
+    }
+
     private async Task GoAsync(int to)
     {
         index = Math.Clamp(to, 0, Steps.Count - 1);
-        try
+        await KeepAsync(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (Steps[index].Page != Page)
         {
-            await JS.InvokeVoidAsync("localStorage.setItem", Key, index.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        }
-        catch (JSException)
-        {
+            spot = null;
+            await OnPage.InvokeAsync(Steps[index].Page);
+            return;
         }
         await ShowAsync(true);
     }
 
-    //	Opens the step's tab, then finds where its element is (it follows it while the page moves)
-    private async Task ShowAsync(bool fresh)
+    private async Task KeepAsync(string? value)
     {
-        if (!Open || Current is not { } step)
-        {
-            return;
-        }
-        if (fresh && step.Tab is { } tab)
-        {
-            await OnTab.InvokeAsync(tab);
-            await Task.Delay(150);
-        }
-        Box? found = null;
         try
         {
-            found = await JS.InvokeAsync<Box?>("rfTour.rect", step.Selector, fresh);
+            if (value is null)
+            {
+                await JS.InvokeVoidAsync("localStorage.removeItem", Key);
+            }
+            else
+            {
+                await JS.InvokeVoidAsync("localStorage.setItem", Key, value);
+            }
         }
         catch (JSException)
         {
         }
-        if (fresh || found != spot)
+    }
+
+    //	Opens the step's tab or panel, then finds where its element is (it follows it while the page moves). While a new
+    //	step is being shown the follow-up waits, so it never measures the page half-way
+    private async Task ShowAsync(bool fresh)
+    {
+        if (!Open || Current is not { } step || step.Page != Page || (moving && !fresh))
         {
-            spot = found;
+            return;
+        }
+        moving |= fresh;
+        if (fresh)
+        {
+            //	Back and Next wait until the step is ready (a step may start a fight first)
             StateHasChanged();
+        }
+        try
+        {
+            if (fresh)
+            {
+                await OnLeave.InvokeAsync();
+            }
+            if (fresh && step.Tab is { } tab)
+            {
+                await OnTab.InvokeAsync(tab);
+            }
+            if (fresh && step.Action is { } action)
+            {
+                await OnAction.InvokeAsync(action);
+            }
+            Box? found = null;
+            try
+            {
+                found = await JS.InvokeAsync<Box?>("rfTour.rect", step.Selector, fresh);
+            }
+            catch (JSException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+            if (fresh || found != spot)
+            {
+                spot = found;
+                StateHasChanged();
+            }
+        }
+        finally
+        {
+            if (fresh)
+            {
+                moving = false;
+            }
         }
     }
 
     private async Task CloseAsync()
     {
+        await OnLeave.InvokeAsync();
         await OpenChanged.InvokeAsync(false);
     }
 
     private async Task FinishAsync()
     {
-        try
-        {
-            await JS.InvokeVoidAsync("localStorage.removeItem", Key);
-        }
-        catch (JSException)
-        {
-        }
+        await KeepAsync(null);
+        await OnLeave.InvokeAsync();
         index = 0;
         await OpenChanged.InvokeAsync(false);
         await OnFinished.InvokeAsync();

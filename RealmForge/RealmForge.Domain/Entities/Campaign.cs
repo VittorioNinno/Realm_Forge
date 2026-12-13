@@ -442,6 +442,9 @@ namespace RealmForge.Domain.Entities
 		public PropState PropState { get; set; } = PropState.Closed;
 		public bool PlayersInteract { get; set; }
 
+		//	Put on the map by the guide of the tutorial campaign for a while (its hero and an ally), taken away with it
+		public bool IsTutorialDemo { get; set; }
+
 		//	What it carries (JSON of TokenGear): a creature's loot, the item lying on a dropped-item token, the statblock
 		//	attacks it lost with its weapon
 		public string Gear { get; set; } = "{}";

@@ -106,14 +106,8 @@ namespace RealmForge.Client.Localization
 			ShapeKind.Cube => T(lang, "Cubo", "Cube"),
 			_ => T(lang, "Cono", "Cone")
 		};
-		public static string VttAreaHint(LanguageCode lang) => T(lang,
-			"Trascina dalla casella di chi lancia verso il bersaglio: le caselle colpite si colorano.",
-			"Drag from the caster's cell towards the target: the cells hit light up.");
-		public static string VttDrawHint(LanguageCode lang) => T(lang, "Trascina sulla mappa per disegnare.", "Drag on the map to draw.");
-		public static string VttTextPlace(LanguageCode lang) => T(lang, "Fai clic sulla mappa dove scrivere.", "Click on the map where to write.");
 		public static string VttTextHint(LanguageCode lang) => T(lang, "Testo…", "Text…");
 		public static string VttTextShared(LanguageCode lang) => T(lang, "Visibile ai giocatori", "Shown to the players");
-		public static string VttOnlyYou(LanguageCode lang) => T(lang, "Lo vedi solo tu.", "Only you see it.");
 		public static string VttToolPing(LanguageCode lang) => T(lang, "Segnala un punto (ping)", "Ping a spot");
 		public static string VttLockPlayers(LanguageCode lang) => T(lang, "Blocca aree e ping dei giocatori", "Stop the players' areas and pings");
 		public static string VttUnlockPlayers(LanguageCode lang) => T(lang, "Aree e ping dei giocatori bloccati: clic per sbloccarli", "The players' areas and pings are stopped: click to allow them");
@@ -151,7 +145,6 @@ namespace RealmForge.Client.Localization
 		public static string VttHideHint(LanguageCode lang) => T(lang, "I giocatori vedono questa mappa: clic per nasconderla.", "The players see this map: click to hide it.");
 		public static string VttEraseClick(LanguageCode lang) => T(lang, "Clic", "Click");
 		public static string VttEraseArea(LanguageCode lang) => T(lang, "Area", "Area");
-		public static string VttEraseAreaHint(LanguageCode lang) => T(lang, "Trascina un riquadro: disegni, testi e aree che tocca vengono tolti.", "Drag a box: the drawings, texts and areas it touches are removed.");
 		public static string VttDownNoActions(LanguageCode lang) => T(lang,
 			"A terra, privo di sensi: niente azioni, azioni bonus né reazioni finché non torna sopra 0 punti ferita.",
 			"Down and unconscious: no actions, bonus actions or reactions until back above 0 hit points.");
@@ -319,12 +312,15 @@ namespace RealmForge.Client.Localization
 		public static string MapBlockPlayers(LanguageCode lang) => T(lang, "I PG non attraversano muri e porte chiuse", "Characters do not cross walls and closed doors");
 		public static string MapFogEnabled(LanguageCode lang) => T(lang, "Nebbia di guerra attiva", "Fog of war on");
 		public static string VttTooFar(LanguageCode lang) => T(lang, "Oltre la velocità di movimento.", "Beyond the movement speed.");
-		public static string VttEraseHint(LanguageCode lang) => T(lang, "Fai clic su un disegno, un testo o un'area per toglierlo.", "Click a drawing, a text or an area to remove it.");
 		public static string VttClearAll(LanguageCode lang) => T(lang, "Rimuovi i disegni che vedi", "Remove the drawings you see");
 		public static string VttClearMine(LanguageCode lang) => T(lang, "Rimuovi i miei disegni", "Remove my drawings");
 		public static string MapTokenBelow(LanguageCode lang) => T(lang, "Sotto gli altri segnalini", "Under the other tokens");
 		public static string VttToolFog(LanguageCode lang) => T(lang, "Nebbia di guerra", "Fog of war");
 		public static string VttFogOn(LanguageCode lang) => T(lang, "Nebbia attiva", "Fog on");
+		public static string VttFogGroupState(LanguageCode lang) => T(lang, "Stato", "Status");
+		public static string VttFogGroupMode(LanguageCode lang) => T(lang, "Modalità", "Mode");
+		public static string VttFogGroupTool(LanguageCode lang) => T(lang, "Strumento", "Tool");
+		public static string VttFogGroupGlobal(LanguageCode lang) => T(lang, "Tutta la mappa", "Whole map");
 		public static string VttFogReveal(LanguageCode lang) => T(lang, "Rivela", "Reveal");
 		public static string VttFogCover(LanguageCode lang) => T(lang, "Copri", "Cover");
 		public static string VttFogRect(LanguageCode lang) => T(lang, "Riquadro", "Box");
@@ -474,6 +470,7 @@ namespace RealmForge.Client.Localization
 		public static string VttHitPointsShort(LanguageCode lang) => T(lang, "Punti ferita", "Hit points");
 		public static string VttSaves(LanguageCode lang) => T(lang, "Tiri salvezza", "Saving throws");
 		public static string VttPassives(LanguageCode lang) => T(lang, "Sensi passivi", "Passive senses");
+		public static string VttSkills(LanguageCode lang) => T(lang, "Abilità", "Skills");
 		public static string VttQuickAttacks(LanguageCode lang) => T(lang, "Attacchi", "Attacks");
 		public static string VttOnMap(int count, LanguageCode lang) => T(lang, $"Sulla mappa ({count})", $"On the map ({count})");
 		public static string VttOnMapEmpty(LanguageCode lang) => T(lang, "Nessun segnalino sulla mappa.", "No tokens on the map.");
@@ -700,9 +697,8 @@ namespace RealmForge.Client.Localization
 		};
 		public static string VttDynamicVision(LanguageCode lang) => T(lang, "Visione dinamica", "Dynamic vision");
 		public static string VttVisionPreview(LanguageCode lang) => T(lang, "Guarda come i PG", "See as the characters");
-		public static string VttLightingHint(LanguageCode lang) => T(lang,
-			"Con la visione dinamica ogni giocatore vede solo ciò che vedono le sue creature: muri e porte chiuse bloccano la vista, al buio servono luci o scurovisione",
-			"With dynamic vision each player sees only what their creatures see: walls and closed doors block the sight, in the dark it takes a light or darkvision");
+		public static string VttDynamicVisionTip(LanguageCode lang) => T(lang,
+			"Ogni giocatore vede solo ciò che vedono le sue creature", "Each player sees only what their creatures see");
 		public static string VttLightAndSight(LanguageCode lang) => T(lang, "Luce e vista", "Light and sight");
 		public static string VttLightLine(string name, string bright, string dim, LanguageCode lang) => T(lang,
 			$"{name}: luce intensa {bright}, fioca per altri {dim}", $"{name}: bright light {bright}, dim for another {dim}");

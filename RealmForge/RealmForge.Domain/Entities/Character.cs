@@ -51,5 +51,9 @@ namespace RealmForge.Domain.Entities
 
 		//	Who saved it last: the owner, or a master of one of its campaigns (shown on the sheet); null before campaigns
 		public string? UpdatedById { get; set; }
+
+		//	The hero the guide of the tutorial campaign puts at its table for a while: out of the account's lists and
+		//	counts, gone when the guide leaves the table
+		public bool IsTutorialDemo { get; set; }
 	}
 }

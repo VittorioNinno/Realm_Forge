@@ -29,6 +29,7 @@
         <HandoutView Handout="popupHandout" CampaignId="CampaignId" OnClose="() => popupHandout = null" />
     }
     <div class="rf-vtt-table @(Screen ? "rf-vtt-screen" : null) @(Screen && touchMode ? "rf-vtt-touch" : null)" @ref="tableElement" data-test="vtt" data-screen="@(Screen ? "table" : null)">
+        @Overlay
         <DiceTray @ref="tray" AutoHideMs="1800" ShowHistory="false" />
         <EquipmentInfoModal Item="groundInfo" OnClose="() => groundInfo = null" />
         @if (screenLinks is not null)
@@ -81,7 +82,7 @@
             }
             else
             {
-                <a href="@BackHref" class="rf-vtt-back" data-test="vtt-back"><Icon Name="left" /> <span>@UiText.VttBack(Lang)</span></a>
+                <a href="@BackHref" class="rf-vtt-back" title="@UiText.VttBack(Lang)" aria-label="@UiText.VttBack(Lang)" data-test="vtt-back"><Icon Name="left" /> <span>@UiText.VttBack(Lang)</span></a>
             }
             @if (RunsTheTable && maps is { Count: > 0 })
             {
@@ -108,7 +109,7 @@
             }
         </header>
         <div class="rf-vtt-body">
-            <nav class="rf-vtt-tools" aria-label="@UiText.VttTitle(Lang)">
+            <nav class="rf-vtt-tools" aria-label="@UiText.VttTitle(Lang)" data-test="vtt-tools">
                 <button type="button" class="@ToolButton("select")" title="@UiText.VttToolSelect(Lang)" aria-label="@UiText.VttToolSelect(Lang)" @onclick="@(() => SetToolAsync("select"))" data-test="vtt-tool-select"><Icon Name="cursor" /></button>
                 <button type="button" class="@ToolButton("pan")" title="@UiText.VttToolPan(Lang)" aria-label="@UiText.VttToolPan(Lang)" @onclick="@(() => SetToolAsync("pan"))" data-test="vtt-tool-pan"><Icon Name="arrows-move" /></button>
                 <button type="button" class="@ToolButton("ruler")" title="@UiText.VttToolRuler(Lang)" aria-label="@UiText.VttToolRuler(Lang)" @onclick="@(() => SetToolAsync("ruler"))" data-test="vtt-tool-ruler"><Icon Name="rulers" /></button>
@@ -159,7 +160,7 @@
                 {
                     @LightBar
                 }
-                else if (map is not null && tool is "area" or "draw" or "text" or "erase" or "fog")
+                else if (map is not null && tool is "area" or "draw" or "text" or "erase" or "fog" && (tool != "text" || textAt is not null || RunsTheTable))
                 {
                     @ToolOptionsBar
                 }
@@ -1274,7 +1275,7 @@ else
                     </button>
                 }
             </span>
-            <label class="rf-checkbox-wrapper small mb-0">
+            <label class="rf-checkbox-wrapper small mb-0" title="@UiText.VttDynamicVisionTip(Lang)">
                 <input type="checkbox" class="rf-checkbox" checked="@dynamicVision" disabled="@busy" @onchange="@(e => SaveLightingAsync(lighting, e.Value is true))" data-test="vtt-dynamic-vision" />
                 <span>@UiText.VttDynamicVision(Lang)</span>
             </label>
@@ -1285,7 +1286,6 @@ else
                     <span>@UiText.VttVisionPreview(Lang)</span>
                 </label>
             }
-            <span class="rf-vtt-options-hint">@UiText.VttLightingHint(Lang)</span>
         </div>
     };
 
@@ -1299,12 +1299,10 @@ else
                     var k = kind;
                     <button type="button" class="rf-vtt-chip @(areaKind == k ? "active" : null)" @onclick="() => SetAreaAsync(k)" data-test="vtt-area-@k.ToString().ToLowerInvariant()">@UiText.AreaName(k, Lang)</button>
                 }
-                <span class="rf-vtt-options-hint">@UiText.VttAreaHint(Lang)</span>
             }
             else if (tool == "draw")
             {
                 <input type="color" class="rf-vtt-color small" value="@drawColor" @onchange="SetColorAsync" aria-label="@UiText.MapColor(Lang)" />
-                <span class="rf-vtt-options-hint">@UiText.VttDrawHint(Lang) @UiText.VttOnlyYou(Lang)</span>
             }
             else if (tool == "text")
             {
@@ -1313,10 +1311,6 @@ else
                     <input class="rf-form-control rf-vtt-text-input" maxlength="@MapRules.MaxShapeText" placeholder="@UiText.VttTextHint(Lang)" @bind="textValue" @bind:event="oninput" @onkeydown="TextKeyAsync" data-test="vtt-text-input" />
                     <button type="button" class="btn btn-sm btn-rf-orange" disabled="@string.IsNullOrWhiteSpace(textValue)" @onclick="AddTextAsync" data-test="vtt-text-add">@UiText.MapSave(Lang)</button>
                 }
-                else
-                {
-                    <span class="rf-vtt-options-hint">@UiText.VttTextPlace(Lang)</span>
-                }
                 @if (RunsTheTable)
                 {
                     <label class="rf-checkbox-wrapper small mb-0">
@@ -1324,34 +1318,43 @@ else
                         <span>@UiText.VttTextShared(Lang)</span>
                     </label>
                 }
-                else
-                {
-                    <span class="rf-vtt-options-hint">@UiText.VttOnlyYou(Lang)</span>
-                }
             }
             else if (tool == "fog")
             {
-                <label class="rf-checkbox-wrapper small mb-0">
-                    <input type="checkbox" class="rf-checkbox" checked="@fogEnabled" @onchange="ToggleFogAsync" data-test="vtt-fog-enabled" />
-                    <span>@UiText.VttFogOn(Lang)</span>
-                </label>
-                <button type="button" class="rf-vtt-chip @(fogCover ? null : "active")" @onclick="() => SetFogAsync(false, fogBrush)" data-test="vtt-fog-reveal">@UiText.VttFogReveal(Lang)</button>
-                <button type="button" class="rf-vtt-chip @(fogCover ? "active" : null)" @onclick="() => SetFogAsync(true, fogBrush)" data-test="vtt-fog-cover">@UiText.VttFogCover(Lang)</button>
-                <button type="button" class="rf-vtt-chip @(fogBrush ? null : "active")" @onclick="() => SetFogAsync(fogCover, false)" data-test="vtt-fog-rect">@UiText.VttFogRect(Lang)</button>
-                <button type="button" class="rf-vtt-chip @(fogBrush ? "active" : null)" @onclick="() => SetFogAsync(fogCover, true)" data-test="vtt-fog-brush">@UiText.VttFogBrush(Lang)</button>
-                @if (fogBrush)
-                {
-                    <span class="rf-vtt-chips" role="group" aria-label="@UiText.VttFogBrushSize(Lang)" data-test="vtt-fog-sizes">
-                        @for (var n = 1; n <= MaxFogBrush; n++)
-                        {
-                            var size = n;
-                            <button type="button" class="rf-vtt-chip @(fogBrushSize == size ? "active" : null)" title="@UiText.VttFogBrushSize(Lang)"
-                                    @onclick="() => SetFogBrushSizeAsync(size)" data-test="vtt-fog-size-@size">@FogBrushLabel(size)</button>
-                        }
-                    </span>
-                }
-                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => FogAllAsync(false)" data-test="vtt-fog-reveal-all">@UiText.VttFogRevealAll(Lang)</button>
-                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => FogAllAsync(true)" data-test="vtt-fog-cover-all">@UiText.VttFogCoverAll(Lang)</button>
+                @* Four groups: whether there is fog, what a stroke does, how it is drawn, what changes the whole map *@
+                <span class="rf-vtt-group" role="group" aria-label="@UiText.VttFogGroupState(Lang)" data-test="vtt-fog-group-state">
+                    <span class="rf-vtt-group-label">@UiText.VttFogGroupState(Lang)</span>
+                    <label class="rf-checkbox-wrapper small mb-0">
+                        <input type="checkbox" class="rf-checkbox" checked="@fogEnabled" @onchange="ToggleFogAsync" data-test="vtt-fog-enabled" />
+                        <span>@UiText.VttFogOn(Lang)</span>
+                    </label>
+                </span>
+                <span class="rf-vtt-group" role="group" aria-label="@UiText.VttFogGroupMode(Lang)" data-test="vtt-fog-group-mode">
+                    <span class="rf-vtt-group-label">@UiText.VttFogGroupMode(Lang)</span>
+                    <button type="button" class="rf-vtt-chip @(fogCover ? null : "active")" @onclick="() => SetFogAsync(false, fogBrush)" data-test="vtt-fog-reveal">@UiText.VttFogReveal(Lang)</button>
+                    <button type="button" class="rf-vtt-chip @(fogCover ? "active" : null)" @onclick="() => SetFogAsync(true, fogBrush)" data-test="vtt-fog-cover">@UiText.VttFogCover(Lang)</button>
+                </span>
+                <span class="rf-vtt-group" role="group" aria-label="@UiText.VttFogGroupTool(Lang)" data-test="vtt-fog-group-tool">
+                    <span class="rf-vtt-group-label">@UiText.VttFogGroupTool(Lang)</span>
+                    <button type="button" class="rf-vtt-chip @(fogBrush ? null : "active")" @onclick="() => SetFogAsync(fogCover, false)" data-test="vtt-fog-rect">@UiText.VttFogRect(Lang)</button>
+                    <button type="button" class="rf-vtt-chip @(fogBrush ? "active" : null)" @onclick="() => SetFogAsync(fogCover, true)" data-test="vtt-fog-brush">@UiText.VttFogBrush(Lang)</button>
+                    @if (fogBrush)
+                    {
+                        <span class="rf-vtt-chips" role="group" aria-label="@UiText.VttFogBrushSize(Lang)" data-test="vtt-fog-sizes">
+                            @for (var n = 1; n <= MaxFogBrush; n++)
+                            {
+                                var size = n;
+                                <button type="button" class="rf-vtt-chip @(fogBrushSize == size ? "active" : null)" title="@UiText.VttFogBrushSize(Lang)"
+                                        @onclick="() => SetFogBrushSizeAsync(size)" data-test="vtt-fog-size-@size">@FogBrushLabel(size)</button>
+                            }
+                        </span>
+                    }
+                </span>
+                <span class="rf-vtt-group" role="group" aria-label="@UiText.VttFogGroupGlobal(Lang)" data-test="vtt-fog-group-global">
+                    <span class="rf-vtt-group-label">@UiText.VttFogGroupGlobal(Lang)</span>
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => FogAllAsync(false)" data-test="vtt-fog-reveal-all">@UiText.VttFogRevealAll(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => FogAllAsync(true)" data-test="vtt-fog-cover-all">@UiText.VttFogCoverAll(Lang)</button>
+                </span>
             }
             else
             {
@@ -1359,7 +1362,6 @@ else
                     <button type="button" class="rf-vtt-chip @(eraseArea ? null : "active")" @onclick="() => SetEraseAsync(false)" data-test="vtt-erase-click">@UiText.VttEraseClick(Lang)</button>
                     <button type="button" class="rf-vtt-chip @(eraseArea ? "active" : null)" @onclick="() => SetEraseAsync(true)" data-test="vtt-erase-area">@UiText.VttEraseArea(Lang)</button>
                 </span>
-                <span class="rf-vtt-options-hint">@(eraseArea ? UiText.VttEraseAreaHint(Lang) : UiText.VttEraseHint(Lang))</span>
                 <button type="button" class="btn btn-sm btn-rf-outline" @onclick="ClearShapesAsync" data-test="vtt-clear-shapes">@(RunsTheTable ? UiText.VttClearAll(Lang) : UiText.VttClearMine(Lang))</button>
             }
         </div>
@@ -1822,7 +1824,7 @@ else
                     </div>
                     break;
                 case "assign" when RunsTheTable:
-                    <div class="rf-vtt-toolbar-panel rf-hud-drawer">
+                    <div class="rf-vtt-toolbar-panel rf-hud-drawer" data-test="map-token-assign-panel">
                         <span class="rf-vtt-label">@UiText.ToolControlledBy(Lang)</span>
                         @foreach (var m in PlayerMembers)
                         {
@@ -2494,6 +2496,8 @@ else
     private sealed record SheetStat(string Top, string Value, string Bottom, bool Highlight);
     private sealed record SheetAbility(string Name, string Mod, int Score, bool Prime, TokenRoll Roll);
     private sealed record SheetSave(string Short, string Bonus, bool Proficient, TokenRoll Roll);
+    //	A skill: its name, the ability it uses, the bonus, proficient or expert, and its check
+    private sealed record SheetSkill(string Key, string Name, string Ability, string Bonus, bool Proficient, bool Expert, TokenRoll Roll);
     //	An attack: its rolls, and what an attack at a target on the map needs (bonus, damage, reach, the weapon in the
     //	inventory that spends ammunition)
     private sealed record SheetLine(string Name, string Detail, TokenRoll? Roll, TokenRoll? Damage, int Bonus = 0, string? DamageDice = null,
@@ -2501,7 +2505,7 @@ else
     private sealed record SheetProse(string Title, string Markdown);
     private sealed record QuickSheet(string Kind, string Sub, string Line, string Extra, List<SheetStat> Vitals, List<SheetAbility> Abilities,
         List<SheetSave> Saves, string? SavesNote, List<SheetStat> Passives, List<SheetLine> Attacks, List<SheetProse> Prose, string? Link,
-        List<SheetGroup>? Actions = null, List<SheetCasting>? Casting = null, List<SheetGroup>? Features = null);
+        List<SheetGroup>? Actions = null, List<SheetCasting>? Casting = null, List<SheetGroup>? Features = null, List<SheetSkill>? Skills = null);
 
     //	A named entry with its text (a trait, an action, a feature), in groups; the spells of a source with its numbers
     private sealed record SheetEntry(string Name, string Markdown, string? Badge = null);
@@ -2874,7 +2878,23 @@ else
                             </div>
                         </section>
                     }
-                    else if (!string.IsNullOrWhiteSpace(sheet.SavesNote))
+                    @if (sheet.Skills is { Count: > 0 } skillList)
+                    {
+                        <section class="rf-qs-card" data-test="vtt-quick-sheet-skills">
+                            <h3 class="rf-qs-card-title">@UiText.VttSkills(Lang)</h3>
+                            <div class="rf-qs-skills">
+                                @foreach (var sk in skillList)
+                                {
+                                    var skill = sk;
+                                    <button type="button" class="rf-qs-save rf-qs-skill @(skill.Proficient ? "prof" : null) @(skill.Expert ? "expert" : null)" disabled="@(!canRoll || busy)"
+                                            title="@skill.Roll.Label" @onclick="() => RollAsync(t, skill.Roll)" data-test="map-token-skill" data-skill="@skill.Key">
+                                        <span class="rf-qs-dot"></span><span class="rf-qs-save-name">@skill.Name</span><span class="rf-qs-skill-ability">@skill.Ability</span><strong>@skill.Bonus</strong>
+                                    </button>
+                                }
+                            </div>
+                        </section>
+                    }
+                    @if (sheet.Saves.Count == 0 && !string.IsNullOrWhiteSpace(sheet.SavesNote))
                     {
                         <section class="rf-qs-card">
                             <h3 class="rf-qs-card-title">@UiText.VttSaves(Lang)</h3>
@@ -5498,7 +5518,7 @@ else
                 }
                 else if (RunsTheTable && Table)
                 {
-                    <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenOpenHint(Lang)" @onclick="OpenScreenAsync" data-test="vtt-screen-open"><Icon Name="window" /> <span>@UiText.TableScreenOpen(Lang)</span></button>
+                    <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenOpenHint(Lang)" aria-label="@UiText.TableScreenOpen(Lang)" @onclick="OpenScreenAsync" data-test="vtt-screen-open"><Icon Name="window" /> <span class="rf-vtt-top-label">@UiText.TableScreenOpen(Lang)</span></button>
                     <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenLinksHint(Lang)" aria-label="@UiText.TableScreenLinks(Lang)" @onclick="OpenLinksAsync" data-test="vtt-screen-links"><Icon Name="link" /></button>
                 }
                 @if (SoundWaiting)
@@ -5613,7 +5633,7 @@ else
             <div class="rf-vtt-dock" role="toolbar">
                 @if (map is not null)
                 {
-                <div class="rf-vtt-dock-zoom" role="group" aria-label="@UiText.MapZoom(Lang)">
+                <div class="rf-vtt-dock-zoom" role="group" aria-label="@UiText.MapZoom(Lang)" data-test="vtt-dock-zoom">
                     <button type="button" @onclick="() => ZoomByHand(-1)" aria-label="−" data-test="map-zoom-out"><Icon Name="dash" /></button>
                     <span data-test="map-zoom">@($"{zoom * 100:0}%")</span>
                     <button type="button" @onclick="() => ZoomByHand(1)" aria-label="+" data-test="map-zoom-in"><Icon Name="plus" /></button>
@@ -5994,6 +6014,18 @@ else
         }
         //	Saves in two columns: the physical ones on the left, the mental ones on the right
         saves = Enumerable.Range(0, 3).SelectMany(i => new[] { saves[i], saves[i + 3] }).ToList();
+        //	The eighteen skills, by name, each a check of 1d20 + its bonus
+        var skills = Enum.GetValues<Skill>()
+            .Select(skill =>
+            {
+                var name = GameTerms.SkillName(skill, Lang);
+                var bonus = computed.SkillBonus(skill);
+                return new SheetSkill(skill.ToString().ToLowerInvariant(), name, UiText.AbilityShort(GameTerms.SkillAbility(skill), Lang), Bonus(bonus),
+                    computed.SkillProficiencies.Contains(skill) || computed.Expertise.Contains(skill), computed.Expertise.Contains(skill),
+                    new TokenRoll(UiText.RollCheck(name, Lang), Bonus(bonus), D20(bonus), false));
+            })
+            .OrderBy(skill => skill.Name, StringComparer.Create(CultureInfo.GetCultureInfo(Lang == LanguageCode.It ? "it-IT" : "en-US"), true))
+            .ToList();
         var classes = string.Join(" / ", computed.Classes.Select(c => $"{c.Class.Name} {c.Level}"));
         var sheet = new QuickSheet("pc",
             string.Join(" · ", new[] { computed.Species?.Name, computed.Background?.Name }.Where(x => !string.IsNullOrWhiteSpace(x))),
@@ -6014,7 +6046,7 @@ else
                 new(string.Empty, (10 + computed.SkillBonus(Skill.Insight)).ToString(CultureInfo.InvariantCulture), UiText.VttPassiveInsight(Lang), false)
             },
             attacks, new List<SheetProse>(), $"characters/{id}",
-            await TurnGroupsAsync(computed, contexts.GetValueOrDefault(id)), CastingOf(computed, character.Sheet, contexts.GetValueOrDefault(id)), await FeatureGroupsAsync(character, computed));
+            await TurnGroupsAsync(computed, contexts.GetValueOrDefault(id)), CastingOf(computed, character.Sheet, contexts.GetValueOrDefault(id)), await FeatureGroupsAsync(character, computed), skills);
         var left = Enumerable.Range(0, 9).Select(i => Math.Max(0, computed.SpellSlots[i] - (i < character.Sheet.SpentSlots.Count ? character.Sheet.SpentSlots[i] : 0))).ToArray();
         return new TokenStats(computed.Speed, rolls, sheet, new TokenSlots(left, Math.Max(0, computed.PactSlots - character.Sheet.SpentPactSlots), computed.PactSlotLevel),
             TurnActions.AttacksPerAction(computed), RealmForge.Shared.Characters.FeatureUses.For(computed, Lang),

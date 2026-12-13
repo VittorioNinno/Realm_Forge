@@ -89,7 +89,7 @@ namespace RealmForge.Api.Achievements
 			}
 			if (wanted.Contains(AchievementMeasure.CharactersCreated))
 			{
-				values[AchievementMeasure.CharactersCreated] = await _context.Characters.CountAsync(c => c.OwnerId == userId);
+				values[AchievementMeasure.CharactersCreated] = await _context.Characters.CountAsync(c => c.OwnerId == userId && !c.IsTutorialDemo);
 			}
 			if (wanted.Contains(AchievementMeasure.Homebrew))
 			{
@@ -101,13 +101,13 @@ namespace RealmForge.Api.Achievements
 			}
 			if (wanted.Contains(AchievementMeasure.CharacterLevel))
 			{
-				values[AchievementMeasure.CharacterLevel] = await _context.Characters.Where(c => c.OwnerId == userId)
+				values[AchievementMeasure.CharacterLevel] = await _context.Characters.Where(c => c.OwnerId == userId && !c.IsTutorialDemo)
 					.Select(c => (int?)c.Level).MaxAsync() ?? 0;
 			}
 			if (wanted.Contains(AchievementMeasure.CharacterGold))
 			{
 				//	The worth of each purse in gold pieces (platinum 10, electrum 1/2, silver 1/10, copper 1/100)
-				var sheets = await _context.Characters.AsNoTracking().Where(c => c.OwnerId == userId).Select(c => c.Sheet).ToListAsync();
+				var sheets = await _context.Characters.AsNoTracking().Where(c => c.OwnerId == userId && !c.IsTutorialDemo).Select(c => c.Sheet).ToListAsync();
 				values[AchievementMeasure.CharacterGold] = sheets.Count == 0 ? 0 : sheets
 					.Select(s => CharactersController.ReadSheet(s).Coins)
 					.Max(c => (int)Math.Min(int.MaxValue, c.Pp * 10L + c.Gp + c.Ep / 2L + c.Sp / 10L + c.Cp / 100L));
