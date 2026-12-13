@@ -64,6 +64,8 @@ namespace RealmForge.Client.Localization
 
 		//	Campaign page
 		public static string CampaignTabOverview(LanguageCode lang) => T(lang, "Panoramica", "Overview");
+		public static string TabsScrollBack(LanguageCode lang) => T(lang, "Schede precedenti", "Previous tabs");
+		public static string TabsScrollForward(LanguageCode lang) => T(lang, "Schede successive", "Next tabs");
 		public static string CampaignTabMembers(LanguageCode lang) => T(lang, "Giocatori", "Players");
 		public static string PlayersKicker(LanguageCode lang) => T(lang, "Partecipanti e permessi", "Members and rights");
 		public static string PlayersIntro(LanguageCode lang) => T(lang, "Gestisci i giocatori della campagna, assegna i ruoli di master o co-master e controlla gli inviti in sospeso.", "Manage the players of the campaign, give the master and co-master roles and keep an eye on pending invites.");

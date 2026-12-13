@@ -1516,6 +1516,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<Guid?>("ImageId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("IsTutorialDemo")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("Kind")
                         .HasColumnType("integer");
 
@@ -1646,6 +1649,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<string>("Defenses")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
+
+                    b.Property<bool>("IsTutorialDemo")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("Level")
                         .HasColumnType("integer");

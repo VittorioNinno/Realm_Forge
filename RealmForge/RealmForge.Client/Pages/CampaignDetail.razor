@@ -40,9 +40,11 @@
                     <span>· @UiText.CampaignMembersCount(campaign.Members.Count, Lang)</span>
                 </div>
             </div>
-            @* The dice of the campaign (its shared log) are on the Dice page now *@
-            <a href="@($"dice?campaign={campaign.Id}")" class="btn btn-rf-outline" data-test="campaign-open-dice"><Icon Name="dice" /> @UiText.CampaignTabRolls(Lang)</a>
-            <a href="@($"campaigns/{campaign.Id}/vtt")" class="btn @(campaign.Table is null ? "btn-rf-orange" : "btn-rf-outline")" data-test="campaign-open-vtt"><Icon Name="map" /> @UiText.VttTitle(Lang)</a>
+            @* The dice of the campaign (its shared log, on the Dice page) and the table, side by side on the right *@
+            <div class="rf-campaign-actions" data-test="campaign-actions">
+                <a href="@($"dice?campaign={campaign.Id}")" class="btn btn-rf-outline" data-test="campaign-open-dice"><Icon Name="dice" /> @UiText.CampaignTabRolls(Lang)</a>
+                <a href="@($"campaigns/{campaign.Id}/vtt")" class="btn @(campaign.Table is null ? "btn-rf-orange" : "btn-rf-outline")" data-test="campaign-open-vtt"><Icon Name="map" /> @UiText.VttTitle(Lang)</a>
+            </div>
         </div>
 
         @* The tutorial campaign: the account's alone; the guide, a fresh start, out of the list *@
@@ -59,7 +61,7 @@
                     <button type="button" class="btn btn-sm btn-rf-outline" @onclick="HideTutorialAsync" data-test="tutorial-hide"><Icon Name="eye-slash" /> @UiText.TutorialHide(Lang)</button>
                 </div>
             </div>
-            <GuidedTour CampaignId="campaign.Id" Steps="TourSteps" @bind-Open="touring" OnTab="TourTab" OnFinished="() => finishedTour = true" />
+            <GuidedTour CampaignId="campaign.Id" Steps="TourSteps" @bind-Open="touring" Page="@GuidedTour.Pages.Campaign" OnTab="TourTab" OnPage="TourPage" OnFinished="() => finishedTour = true" />
             @if (finishedTour)
             {
                 <div class="rf-tutorial-banner done mb-3" data-test="tutorial-done">
@@ -105,7 +107,9 @@
 
         @* Sections of the campaign: folder tabs like the sheet's, so that the pills inside a section (the kinds of notes)
            read as a second level *@
-        <div class="rf-sheet-tabs mb-3" role="tablist" data-test="campaign-tabs">
+        <div class="rf-tabs-scroller mb-3" @ref="tabsScroller" data-test="campaign-tabs-scroller">
+        <button type="button" class="rf-tabs-arrow left" data-scroll="left" tabindex="-1" aria-label="@UiText.TabsScrollBack(Lang)" title="@UiText.TabsScrollBack(Lang)" data-test="campaign-tabs-left"><Icon Name="chevron-left" /></button>
+        <div class="rf-sheet-tabs" role="tablist" data-test="campaign-tabs">
             @foreach (var t in VisibleTabs(role))
             {
                 var current = t;
@@ -118,6 +122,8 @@
                     }
                 </button>
             }
+        </div>
+        <button type="button" class="rf-tabs-arrow right" data-scroll="right" tabindex="-1" aria-label="@UiText.TabsScrollForward(Lang)" title="@UiText.TabsScrollForward(Lang)" data-test="campaign-tabs-right"><Icon Name="chevron-right" /></button>
         </div>
 
         @switch (tab)
@@ -561,7 +567,8 @@
     //	The section open (?tab=sessions): kept in the address, so that going back or reloading opens it again
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
 
-    //	?tour=1: the tutorial campaign just made, the guide opens at once
+    //	?tour=1: the tutorial campaign just made (or the guide coming back from the table), the guide opens at once;
+    //	?tour=done: the guide finished at the table, the page offers to hide the campaign
     [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
 
     // ===== The tutorial campaign =====
@@ -575,6 +582,16 @@
         if (Enum.TryParse<Tab>(name, true, out var next) && next != tab)
         {
             SelectTab(next);
+        }
+        return Task.CompletedTask;
+    }
+
+    //	The guide goes on at the table
+    private Task TourPage(string page)
+    {
+        if (page == GuidedTour.Pages.Table)
+        {
+            Navigation.NavigateTo($"campaigns/{Id}/vtt?tour=1");
         }
         return Task.CompletedTask;
     }
@@ -596,9 +613,9 @@
         }
     }
 
-    //	The steps of the guide: each tab of the campaign, then the dice and the virtual tabletop
+    //	The steps of the guide: each tab of the campaign, the dice, then every tool of the virtual tabletop
     private List<GuidedTour.Step> TourSteps => UiText.TutorialSteps(Lang)
-        .Select(s => new GuidedTour.Step(s.Tab, s.Selector, s.Title, s.Text, s.Try)).ToList();
+        .Select(s => new GuidedTour.Step(s.Tab, s.Selector, s.Title, s.Text, s.Try, s.Page, s.Action)).ToList();
 
     private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Lore, Vault, Handouts, Shops, Treasure, Progress, Bonds }
     private enum Confirm { None, Leave, Delete }
@@ -649,6 +666,25 @@
     };
 
     //	Maps, encounters, the audio and the vault are the masters' preparation: the players meet them at the virtual tabletop
+    //	The bar of the sections: arrows and fades at its edges while some tabs are past them (js/tabs.js)
+    private ElementReference tabsScroller;
+    private bool tabsAttached;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!tabsAttached && campaign is not null && tabsScroller.Context is not null)
+        {
+            tabsAttached = true;
+            try
+            {
+                await JS.InvokeVoidAsync("rfTabs.attach", tabsScroller);
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
     private static IEnumerable<Tab> VisibleTabs(CampaignRole role) =>
         new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Bonds, Tab.Content, Tab.Notes, Tab.Lore, Tab.Vault }
             .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio && t != Tab.Vault));
@@ -681,8 +717,14 @@
         LanguageState.OnLanguageChanged += HandleLanguageChanged;
         Live.Changed += HandleLiveChanged;
         await LoadAsync();
+        //	The guide's demo hero left at the table (the window closed while it showed the table): taken away
+        if (campaign is { IsTutorial: true, Characters.Count: > 0 } && await Tutorial.RemoveDemoAsync())
+        {
+            await LoadAsync();
+        }
         loading = false;
         touring = TourQuery == "1" && campaign?.IsTutorial == true;
+        finishedTour = TourQuery == "done" && campaign?.IsTutorial == true;
     }
 
     //	The check of open tables (every half minute): the banner comes and goes with the table

@@ -3265,6 +3265,88 @@ button.rf-stat-card {
     contain: inline-size;
 }
 
+/* A bar of tabs that scrolls sideways (js/tabs.js): no native scrollbar, a fade and a compact arrow at each edge
+   while some tabs are past it */
+.rf-tabs-scroller {
+    position: relative;
+    min-width: 0;
+    contain: inline-size;
+}
+
+.rf-tabs-scroller > .rf-sheet-tabs {
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+}
+
+.rf-tabs-scroller > .rf-sheet-tabs::-webkit-scrollbar {
+    display: none;
+}
+
+.rf-tabs-scroller::before,
+.rf-tabs-scroller::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 2px;
+    width: 48px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .15s;
+    z-index: 1;
+}
+
+.rf-tabs-scroller::before {
+    left: 0;
+    background: linear-gradient(to right, var(--rf-bg-main) 32%, transparent);
+}
+
+.rf-tabs-scroller::after {
+    right: 0;
+    background: linear-gradient(to left, var(--rf-bg-main) 32%, transparent);
+}
+
+.rf-tabs-scroller.can-left::before,
+.rf-tabs-scroller.can-right::after {
+    opacity: 1;
+}
+
+.rf-tabs-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-top: -17px;
+    padding: 0;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 50%;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-primary);
+    line-height: 1;
+}
+
+.rf-tabs-arrow:hover,
+.rf-tabs-arrow:focus-visible {
+    border-color: var(--rf-orange-primary);
+    color: var(--rf-orange-primary);
+}
+
+.rf-tabs-arrow.left {
+    left: 0;
+}
+
+.rf-tabs-arrow.right {
+    right: 0;
+}
+
+.rf-tabs-scroller.can-left > .rf-tabs-arrow.left,
+.rf-tabs-scroller.can-right > .rf-tabs-arrow.right {
+    display: inline-flex;
+}
+
 .rf-sheet-tab {
     flex-shrink: 0;
     display: inline-flex;
@@ -5424,7 +5506,7 @@ button.rf-stat-card {
     border-radius: 8px;
     border: 1px solid rgba(255, 140, 0, 0.35);
     background: rgba(255, 140, 0, 0.08);
-    color: var(--rf-text-primary, #fff);
+    color: var(--rf-text-primary);
     font-size: .82rem;
 }
 
@@ -6060,7 +6142,7 @@ button.rf-stat-card {
         background: transparent;
         border: 0;
         border-bottom: 1px solid var(--rf-border-subtle);
-        color: var(--rf-text-primary, #fff);
+        color: var(--rf-text-primary);
         text-align: left;
     }
 
@@ -11556,6 +11638,38 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
     color: var(--rf-text-muted);
 }
 
+/* A group of the options bar (the fog: status, mode, tool, whole map), split from the next by a thin line */
+.rf-vtt-group {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-vtt-group + .rf-vtt-group {
+    padding-left: 8px;
+    border-left: 1px solid var(--rf-border-light);
+}
+
+.rf-vtt-group-label {
+    font-size: .6875rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    color: var(--rf-text-muted);
+}
+
+@media (max-width: 639.98px) {
+    .rf-vtt-group + .rf-vtt-group {
+        padding-left: 0;
+        border-left: 0;
+    }
+
+    .rf-vtt-group {
+        flex-basis: 100%;
+    }
+}
+
 .rf-vtt-chip {
     display: inline-flex;
     align-items: center;
@@ -14209,6 +14323,36 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
 .rf-qs-save.prof .rf-qs-dot {
     border-color: var(--rf-orange-primary);
     background-color: var(--rf-orange-primary);
+}
+
+/* The eighteen skills: the same pills as the saves, the ability in small type; one column in a narrow panel, two when wide */
+.rf-qs-skills {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 8px;
+}
+
+    .rf-qs-skills .rf-qs-save {
+        min-width: 0;
+        padding: 0 8px 0 16px;
+    }
+
+    .rf-qs-skills .rf-qs-save-name {
+        min-width: 0;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+    }
+
+.rf-qs-skill-ability {
+    flex: none;
+    font-size: .625rem;
+    text-transform: uppercase;
+    color: #8a8a8a;
+}
+
+.rf-qs-skill.expert .rf-qs-dot {
+    box-shadow: 0 0 0 2px #121212, 0 0 0 3.5px var(--rf-orange-primary);
 }
 
 .rf-qs-note {
@@ -22073,6 +22217,35 @@ button.rf-qs-spell {
     }
 }
 
+/* The table's top bar on a narrow window (a tablet, a small laptop): the secondary labels give way to their icons
+   (each keeps its title), so the table buttons and the shown map stay inside the window */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+    .rf-vtt-top {
+        gap: 8px;
+        padding: 8px;
+    }
+
+    .rf-vtt-back span,
+    .rf-vtt-top-label,
+    .rf-vtt-link-live .rf-vtt-link-text {
+        display: none;
+    }
+
+    .rf-vtt-top .rf-vtt-select {
+        min-width: 0;
+        flex: 0 1 200px;
+    }
+
+    .rf-vtt-top-actions {
+        min-width: 0;
+    }
+
+        .rf-vtt-top-actions .btn {
+            padding: 4px 8px;
+            white-space: nowrap;
+        }
+}
+
 /* The button of the top bar that pins the page to the side menu */
 .rf-pin-page {
     display: inline-flex;
@@ -28623,12 +28796,23 @@ html.rf-fx-off .rf-bg-msg { animation: none; }
         max-width: calc(100% - 16px);
     }
 
+    /* Across the width, above the zoom controls in the corner */
     .rf-vtt-options {
         right: 8px;
-        bottom: 8px;
+        bottom: 64px;
         left: 8px;
+        max-width: none;
         max-height: 50%;
         overflow-y: auto;
+    }
+}
+
+/* A phone on its side: the tools stand in a column at the left and the zoom controls at the right above the bar of
+   the table: the options sit between them */
+@media (max-height: 500px) and (max-width: 1023.98px) and (orientation: landscape) {
+    .rf-vtt-options {
+        right: 216px;
+        left: 72px;
     }
 }
 
@@ -30333,6 +30517,37 @@ html.rf-hidden *::after {
 }
 
 /* The guide: the part of the page a step talks about lit up, the rest dimmed, a card beside it */
+/* The campaign's way to its dice and to its table: together on the right, the same height; on a narrow screen a row
+   of their own, each half of it */
+.rf-campaign-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 8px;
+    margin-left: auto;
+}
+
+    .rf-campaign-actions > .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        height: 40px;
+        padding-block: 0;
+        white-space: nowrap;
+    }
+
+@media (max-width: 575.98px) {
+    .rf-campaign-actions {
+        width: 100%;
+    }
+
+        .rf-campaign-actions > .btn {
+            flex: 1 1 0;
+            min-width: 0;
+        }
+}
+
 .rf-tour {
     position: fixed;
     inset: 0;
@@ -30418,6 +30633,12 @@ html.rf-hidden *::after {
         transition: width .25s;
     }
 
+/* A button or a control named in a step of the guide */
+.rf-tour-ui {
+    font-weight: 700;
+    color: var(--rf-orange-primary, #ff8c00);
+}
+
 .rf-tour-try {
     display: flex;
     gap: 8px;
@@ -30427,11 +30648,17 @@ html.rf-hidden *::after {
     color: var(--rf-text-primary) !important;
 }
 
+/* Back and Next always in sight: a card cut to the room round the lit part scrolls its text under them */
 .rf-tour-actions {
+    position: sticky;
+    bottom: -16px;
     display: flex;
     justify-content: space-between;
     gap: 8px;
-    margin-top: 16px;
+    margin-top: 8px;
+    padding: 8px 0 16px;
+    margin-bottom: -16px;
+    background: var(--rf-bg-surface);
 }
 
 /* The Wrapped: the year told card by card like stories, each card in its own colours, on a grid with a poster frame */
@@ -31042,4 +31269,51 @@ html.rf-hidden *::after {
     text-align: center;
     font-size: .8rem;
     color: var(--rf-text-muted);
+}
+
+/* The words in the pills of a token (how it moves, how high it goes) and in the badges on the map sit in the middle
+   of their box, whatever the font's own line height */
+.rf-hud-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    line-height: 1;
+}
+
+.rf-hud-height .rf-hud-pill {
+    gap: 2px;
+    line-height: 1;
+}
+
+.rf-hud-pill > span,
+.rf-hud-pill > small {
+    display: block;
+    line-height: 1;
+}
+
+.rf-hud-height-value {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    line-height: 1;
+}
+
+.rf-vtt-height {
+    justify-content: center;
+    gap: 2px;
+    line-height: 1;
+}
+
+.rf-vtt-prop-badge,
+.rf-vtt-aim-tag {
+    line-height: 1;
+}
+
+.rf-vtt-aim-tag {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: calc(20px / var(--rf-zoom, 1));
 }

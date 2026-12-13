@@ -157,7 +157,7 @@ namespace RealmForge.Api.Controllers
 			var characters = await _context.Characters.AsNoTracking()
 				.Include(c => c.Species).ThenInclude(s => s.Translations)
 				.Include(c => c.Background).ThenInclude(b => b.Translations)
-				.Where(c => c.OwnerId == UserId)
+				.Where(c => c.OwnerId == UserId && !c.IsTutorialDemo)
 				.OrderByDescending(c => c.UpdatedAt)
 				.ToListAsync();
 			var summaries = await SummariesAsync(characters, lang);
@@ -334,7 +334,7 @@ namespace RealmForge.Api.Controllers
 		public async Task<ActionResult<CharacterDto>> CreateCharacter([FromBody] SaveCharacterDto dto)
 		{
 			dto.Build ??= new CharacterBuild();
-			if (await _context.Characters.CountAsync(c => c.OwnerId == UserId) >= MaxCharactersPerUser)
+			if (await _context.Characters.CountAsync(c => c.OwnerId == UserId && !c.IsTutorialDemo) >= MaxCharactersPerUser)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {MaxCharactersPerUser} characters per account.");
 			}
@@ -577,7 +577,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The file has no character in it.", detail: "empty");
 			}
-			if (await _context.Characters.CountAsync(c => c.OwnerId == UserId) >= MaxCharactersPerUser)
+			if (await _context.Characters.CountAsync(c => c.OwnerId == UserId && !c.IsTutorialDemo) >= MaxCharactersPerUser)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {MaxCharactersPerUser} characters per account.", detail: "full");
 			}

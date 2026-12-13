@@ -76,7 +76,7 @@ namespace RealmForge.Api.Wrapped
 			{
 				ApplyRoll(stats, roll, zone);
 			}
-			stats.CharactersCreated = await context.Characters.CountAsync(c => c.OwnerId == userId && c.CreatedAt >= from && c.CreatedAt < to, cancel);
+			stats.CharactersCreated = await context.Characters.CountAsync(c => c.OwnerId == userId && !c.IsTutorialDemo && c.CreatedAt >= from && c.CreatedAt < to, cancel);
 			stats.CampaignsJoined = await context.CampaignMembers.CountAsync(m => m.UserId == userId && m.JoinedAt >= from && m.JoinedAt < to && !m.Campaign.IsTutorial, cancel);
 			stats.SessionsPlayed = await context.CampaignSessions.CountAsync(s => s.Status == CampaignSessionStatus.Played && s.ScheduledAt >= from && s.ScheduledAt < to
 				&& !s.Campaign.IsTutorial && s.Campaign.Members.Any(m => m.UserId == userId), cancel);

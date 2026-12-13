@@ -45,6 +45,34 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		//	The guide at the table: a demo hero of the account and an allied NPC on that map of the tutorial campaign
+		public async Task<bool> AddDemoAsync(Guid mapId, LanguageCode language)
+		{
+			try
+			{
+				return (await _http.PostAsync($"api/tutorial/demo?mapId={mapId}&lang={(int)language}", null)).IsSuccessStatusCode;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Failed to add the tutorial demo");
+				return false;
+			}
+		}
+
+		//	The guide leaves the table: the demo hero and its tokens go away
+		public async Task<bool> RemoveDemoAsync()
+		{
+			try
+			{
+				return (await _http.DeleteAsync("api/tutorial/demo")).IsSuccessStatusCode;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Failed to remove the tutorial demo");
+				return false;
+			}
+		}
+
 		public async Task<bool> HideAsync(bool hidden)
 		{
 			try
