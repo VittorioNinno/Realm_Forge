@@ -57,19 +57,7 @@ namespace RealmForge.Api
 
 			//	Passkeys are created and used on the client's page, so the relying party is the client's domain (not the API's):
 			//	Passkeys:ServerDomain, or the host of the first allowed origin; the browser's origin must be an allowed one
-			builder.Services.AddOptions<IdentityPasskeyOptions>().Configure<IConfiguration>((options, configuration) =>
-			{
-				var origins = PasskeyOrigins.Allowed(configuration);
-				options.ServerDomain = configuration["Passkeys:ServerDomain"] is { Length: > 0 } domain
-					? domain
-					: origins.Select(o => Uri.TryCreate(o, UriKind.Absolute, out var uri) ? uri.Host : null).FirstOrDefault(h => h is not null);
-				//	Every device and browser: a discoverable passkey (the sign-in lists the ones the device has, with no e-mail
-				//	typed first), the device's lock (Face ID, Touch ID, Windows Hello, PIN) asked where the device has one
-				//	instead of refusing the security keys and phones without it
-				options.ResidentKeyRequirement = "required";
-				options.UserVerificationRequirement = "preferred";
-				options.ValidateOrigin = context => ValueTask.FromResult(!context.CrossOrigin && origins.Contains(context.Origin.TrimEnd('/'), StringComparer.OrdinalIgnoreCase));
-			});
+			builder.Services.AddOptions<IdentityPasskeyOptions>().Configure<IConfiguration>(PasskeyOrigins.Configure);
 
 			//	Keys for bearer tokens and e-mail links live in the database: a restarted or redeployed container
 			//	(e.g. on a free hosting plan) keeps users signed in and the links already sent still work
