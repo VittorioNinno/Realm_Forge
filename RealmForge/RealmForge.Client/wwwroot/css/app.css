@@ -32614,3 +32614,535 @@ html.rf-hidden *::after {
         display: none !important;
     }
 }
+
+/* ===== The phone as the player's board (TableController): the map on the shared screen, the phone a board of big
+   tabs. Only on a phone: a wide screen keeps the usual table ===== */
+.rf-vtt-mctrl {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    overflow: hidden;
+    border: 1px solid #2c2c2c;
+    border-radius: 6px;
+    background: #181818;
+    color: #d4d4d8;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+    .rf-vtt-mctrl span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .rf-vtt-mctrl.accent {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-vtt-mctrl:focus-visible,
+    .rf-ctrl button:focus-visible,
+    .rf-ctrl input:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+.rf-ctrl {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 640px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #121212;
+    color: var(--rf-text-primary);
+    overscroll-behavior: contain;
+}
+
+.rf-ctrl-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    min-width: 0;
+}
+
+.rf-ctrl-face {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border: 2px solid var(--rf-token, var(--rf-orange-primary));
+    border-radius: 50%;
+    background: #1e1e1e;
+    font-weight: 800;
+}
+
+    .rf-ctrl-face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.rf-ctrl-name {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}
+
+    .rf-ctrl-name strong {
+        overflow: hidden;
+        font-family: var(--rf-font-display);
+        font-size: 18px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+.rf-ctrl-kicker {
+    color: var(--rf-text-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+}
+
+.rf-ctrl-hp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid rgba(239, 68, 68, .45);
+    border-radius: 16px;
+    background: rgba(239, 68, 68, .12);
+    color: #fca5a5;
+    font-weight: 800;
+}
+
+.rf-ctrl-pick {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-ctrl-empty {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    color: var(--rf-text-secondary);
+}
+
+/* The tabs: big, under the thumb */
+.rf-ctrl-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 64px;
+    padding: 8px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #1e1e1e;
+    color: #d4d4d8;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+    .rf-ctrl-tab span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .rf-ctrl-tab svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .rf-ctrl-tab.active {
+        border-color: var(--rf-orange-primary);
+        background: rgba(255, 140, 0, .12);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-ctrl-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.rf-ctrl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #1e1e1e;
+}
+
+.rf-ctrl-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--rf-font-display);
+    font-size: 16px;
+}
+
+.rf-ctrl-note {
+    margin: 0;
+    color: var(--rf-text-muted);
+    font-size: 13px;
+}
+
+.rf-ctrl-error {
+    margin: 0;
+    color: #fca5a5;
+    font-size: 13px;
+}
+
+/* The dice */
+.rf-ctrl-dice {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-die {
+    min-height: 48px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #121212;
+    color: #e4e4e7;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+    .rf-ctrl-die.active {
+        border-color: var(--rf-orange-primary);
+        background: rgba(255, 140, 0, .16);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-ctrl-steppers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-stepper {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    grid-template-rows: auto 48px;
+    align-items: center;
+    gap: 8px 0;
+    min-width: 0;
+}
+
+    .rf-ctrl-stepper .rf-ctrl-kicker {
+        grid-column: 1 / -1;
+    }
+
+    .rf-ctrl-stepper button {
+        height: 48px;
+        border: 1px solid #2c2c2c;
+        border-radius: 8px;
+        background: #121212;
+        color: #e4e4e7;
+    }
+
+        .rf-ctrl-stepper button:disabled {
+            opacity: .4;
+        }
+
+    .rf-ctrl-stepper strong {
+        text-align: center;
+        font-size: 18px;
+    }
+
+.rf-ctrl-roll,
+.rf-ctrl-big {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-orange-primary);
+    color: #121212;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+    .rf-ctrl-roll:disabled,
+    .rf-ctrl-big:disabled {
+        opacity: .5;
+    }
+
+.rf-ctrl-last {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 8px 16px;
+    border-left: 4px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: #121212;
+}
+
+.rf-ctrl-total {
+    grid-row: span 2;
+    color: var(--rf-orange-primary);
+    font-family: var(--rf-font-display);
+    font-size: 40px;
+    line-height: 1;
+}
+
+.rf-ctrl-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-ctrl-face-die {
+    min-width: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: #2a2a2a;
+    text-align: center;
+    font-weight: 700;
+}
+
+    .rf-ctrl-face-die.dropped {
+        opacity: .45;
+        text-decoration: line-through;
+    }
+
+/* The quick sheet of the board: the name and the face are on top already */
+.rf-ctrl-sheet .rf-qs-top,
+.rf-ctrl-sheet .rf-qs-hero {
+    display: none;
+}
+
+.rf-ctrl-sheet .rf-qs {
+    min-width: 0;
+}
+
+/* Hit points */
+.rf-ctrl-life {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-ctrl-life-text {
+    font-family: var(--rf-font-display);
+    font-size: 32px;
+    line-height: 1;
+}
+
+.rf-ctrl-bar {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #2a2a2a;
+}
+
+    .rf-ctrl-bar span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #ef4444, var(--rf-orange-primary));
+    }
+
+.rf-ctrl-amount {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+    gap: 8px;
+}
+
+.rf-ctrl-amount-input,
+.rf-ctrl-temp input {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 8px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #121212;
+    color: #ffffff;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.rf-ctrl-hp-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-big.damage {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.rf-ctrl-big.heal {
+    border-color: #10b981;
+    background: #10b981;
+    color: #052e1f;
+}
+
+.rf-ctrl-temp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--rf-text-secondary);
+    font-weight: 700;
+}
+
+.rf-ctrl-chip {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid #2c2c2c;
+    border-radius: 24px;
+    background: #121212;
+    color: #e4e4e7;
+    font-weight: 700;
+}
+
+    .rf-ctrl-chip.active {
+        border-color: var(--rf-orange-primary);
+        background: rgba(255, 140, 0, .16);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-ctrl-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-ctrl-resources {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .rf-ctrl-resources li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px solid #2a2a2a;
+    }
+
+    .rf-ctrl-resources strong.none {
+        color: var(--rf-text-muted);
+    }
+
+/* The handouts and the chest, on the board's width */
+.rf-ctrl-panel .rf-treasure,
+.rf-ctrl-panel .rf-ho {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* The ability used from a board, over its token on the shared screen and the masters' table */
+.rf-vtt-emote.kind-ability {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-color: var(--rf-orange-primary);
+    background-color: #2a1a05;
+    color: #ffd08a;
+    white-space: nowrap;
+}
+
+/* Sideways: the name and the tabs in a column on the left, the panel scrolls on the right */
+@media (max-height: 500px) and (max-width: 1023.98px) and (orientation: landscape) {
+    .rf-ctrl {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        align-content: start;
+        max-width: none;
+        overflow: hidden;
+    }
+
+    .rf-ctrl-who {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .rf-ctrl-tabs {
+        grid-column: 1;
+        grid-row: 2;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+    }
+
+    .rf-ctrl-tab {
+        flex-direction: row;
+        justify-content: flex-start;
+        min-height: 48px;
+    }
+
+    .rf-ctrl-panel {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .rf-ctrl-hp-pill {
+        display: none;
+    }
+
+    .rf-ctrl-dice {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
+@media print {
+    .rf-ctrl {
+        background: #ffffff;
+        color: #000000;
+    }
+}

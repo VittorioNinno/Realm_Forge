@@ -30,6 +30,7 @@ namespace RealmForge.Client.Localization
 			EmoteKind.Alert => T(lang, "Allarme", "Alert"),
 			EmoteKind.Question => T(lang, "Dubbio", "Question"),
 			EmoteKind.Sleep => T(lang, "Dorme", "Asleep"),
+			EmoteKind.Ability => T(lang, "Capacità usata", "Ability used"),
 			_ => T(lang, "Fumetto", "Speech bubble")
 		};
 

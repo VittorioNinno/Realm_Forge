@@ -15,14 +15,16 @@ public enum PingKind
 }
 
 ///	<summary>
-///	A short sign shown for a few seconds over a token by whoever moves it: an alarm, a doubt, sleep, a few words.
+///	A short sign shown for a few seconds over a token by whoever moves it: an alarm, a doubt, sleep, a few words, an
+///	ability just used (its name, sent by the phone used as a controller).
 ///	</summary>
 public enum EmoteKind
 {
 	Alert = 1,
 	Question = 2,
 	Sleep = 3,
-	Text = 4
+	Text = 4,
+	Ability = 5
 }
 
 //	An emote over a token, kept on the map for the few seconds it is shown
@@ -121,7 +123,10 @@ public static class MapSignals
 			.ToList();
 	}
 
-	//	Whether the sign is a valid emote: a known kind, and words only (and always) for a text emote
+	//	The kinds that carry words: a text emote, the name of an ability used
+	public static bool HasWords(EmoteKind kind) => kind is EmoteKind.Text or EmoteKind.Ability;
+
+	//	Whether the sign is a valid emote: a known kind, and words only (and always) for the kinds with words
 	public static bool Valid(EmoteKind kind, string? cleanText) =>
-		Enum.IsDefined(kind) && (kind == EmoteKind.Text) == (cleanText is not null);
+		Enum.IsDefined(kind) && HasWords(kind) == (cleanText is not null);
 }

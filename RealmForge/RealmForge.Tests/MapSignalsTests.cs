@@ -57,6 +57,8 @@ public class MapSignalsTests
 	[InlineData(EmoteKind.Sleep, "zz", false)]
 	[InlineData(EmoteKind.Text, "Ciao", true)]
 	[InlineData(EmoteKind.Text, null, false)]
+	[InlineData(EmoteKind.Ability, "Second Wind", true)]
+	[InlineData(EmoteKind.Ability, null, false)]
 	[InlineData((EmoteKind)9, null, false)]
 	public void Valid_WordsOnlyForATextEmote(EmoteKind kind, string? text, bool expected) =>
 		Assert.Equal(expected, MapSignals.Valid(kind, text));

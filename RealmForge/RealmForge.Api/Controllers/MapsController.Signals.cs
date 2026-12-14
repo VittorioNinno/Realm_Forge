@@ -25,7 +25,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			var text = dto.Kind == EmoteKind.Text ? MapSignals.CleanText(dto.Text) : null;
+			var text = MapSignals.HasWords(dto.Kind) ? MapSignals.CleanText(dto.Text) : null;
 			if (!MapSignals.Valid(dto.Kind, text))
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown emote, or a text emote without words.");

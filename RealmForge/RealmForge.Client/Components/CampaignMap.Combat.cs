@@ -52,7 +52,8 @@ namespace RealmForge.Client.Components
 		private int GapOf(MapTokenDto a, MapTokenDto b) => MapHeight.Gap(TableCombat.Gap(gridType, a.X, a.Y, a.Size, b.X, b.Y, b.Size), a.Elevation, b.Elevation);
 
 		//	A target can be aimed at: by a master always, by a player in a fight
-		private bool CanAim(MapTokenDto t) => Table && map is not null && tokens.Any(k => k.Id == t.Id) && CanRoll(t) && (RunsTheTable || combat is not null) && !KnockedOut(t);
+		//	Aiming needs the map: not on the phone used as a board
+		private bool CanAim(MapTokenDto t) => Table && !ControllerShown && map is not null && tokens.Any(k => k.Id == t.Id) && CanRoll(t) && (RunsTheTable || combat is not null) && !KnockedOut(t);
 
 		//	An enemy: a token no player controls, whose hits put damage and conditions on the target by themselves (a
 		//	character's attack is only rolled and told)

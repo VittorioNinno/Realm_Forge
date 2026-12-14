@@ -28,7 +28,7 @@
     {
         <HandoutView Handout="popupHandout" CampaignId="CampaignId" OnClose="() => popupHandout = null" />
     }
-    <div class="rf-vtt-table @(Screen ? "rf-vtt-screen" : null) @(Screen && touchMode ? "rf-vtt-touch" : null)" @ref="tableElement" data-test="vtt" data-screen="@(Screen ? "table" : null)">
+    <div class="rf-vtt-table @(Screen ? "rf-vtt-screen" : null) @(Screen && touchMode ? "rf-vtt-touch" : null) @(ControllerShown ? "rf-vtt-controller" : null)" @ref="tableElement" data-test="vtt" data-screen="@(Screen ? "table" : null)">
         @Overlay
         <DiceTray @ref="tray" AutoHideMs="1800" ShowHistory="false" />
         <EquipmentInfoModal Item="groundInfo" OnClose="() => groundInfo = null" />
@@ -93,6 +93,18 @@
             <div class="rf-vtt-top-actions">
                 @TopActions
             </div>
+            @if (phone && ControllerOffered)
+            {
+                @* At the table in person: the phone as the player's board, or back to the map *@
+                @if (ControllerShown)
+                {
+                    <button type="button" class="rf-vtt-mctrl" title="@UiText.ControllerMapHint(Lang)" aria-label="@UiText.ControllerMapHint(Lang)" @onclick="() => SetControllerAsync(false)" data-test="vtt-controller-off"><Icon Name="map" /> <span>@UiText.ControllerMap(Lang)</span></button>
+                }
+                else
+                {
+                    <button type="button" class="rf-vtt-mctrl accent" title="@UiText.ControllerUseHint(Lang)" aria-label="@UiText.ControllerUse(Lang)" @onclick="() => SetControllerAsync(true)" data-test="vtt-controller-on"><Icon Name="joystick" /> <span>@UiText.ControllerUse(Lang)</span></button>
+                }
+            }
             @if (phone)
             {
                 @* On a phone the controls of the table wait in a panel of their own: the status of the table opens it *@
@@ -108,6 +120,13 @@
                 <button type="button" class="rf-vtt-micon" title="@UiText.VttFullscreen(Lang)" aria-label="@UiText.VttFullscreen(Lang)" @onclick="FullscreenAsync" data-test="vtt-mfullscreen"><Icon Name="fullscreen" /></button>
             }
         </header>
+        @if (ControllerShown)
+        {
+            @* The phone as the player's board: the map stays on the shared screen *@
+            @ControllerBoard
+        }
+        else
+        {
         <div class="rf-vtt-body">
             <nav class="rf-vtt-tools" aria-label="@UiText.VttTitle(Lang)" data-test="vtt-tools">
                 <button type="button" class="@ToolButton("select")" title="@UiText.VttToolSelect(Lang)" aria-label="@UiText.VttToolSelect(Lang)" @onclick="@(() => SetToolAsync("select"))" data-test="vtt-tool-select"><Icon Name="cursor" /></button>
@@ -364,6 +383,7 @@
                 </aside>
             }
         </div>
+        }
         @RestDialog
     </div>
 }
@@ -1217,7 +1237,13 @@ else
                             @if (EmoteOn(t.Id) is { } emote)
                             {
                                 @* A quick sign of whoever moves it, for a few seconds *@
-                                <span class="rf-vtt-emote kind-@emote.Kind.ToString().ToLowerInvariant()" @key="emote.At" role="status" aria-label="@UiText.EmoteName(emote.Kind, Lang)" data-test="map-token-emote" data-kind="@emote.Kind">@(emote.Kind == EmoteKind.Text ? emote.Text : UiText.EmoteMark(emote.Kind))</span>
+                                <span class="rf-vtt-emote kind-@emote.Kind.ToString().ToLowerInvariant()" @key="emote.At" role="status" aria-label="@UiText.EmoteName(emote.Kind, Lang)" data-test="map-token-emote" data-kind="@emote.Kind">
+                                    @if (emote.Kind == EmoteKind.Ability)
+                                    {
+                                        <Icon Name="lightning" />
+                                    }
+                                    @(MapSignals.HasWords(emote.Kind) ? emote.Text : UiText.EmoteMark(emote.Kind))
+                                </span>
                             }
                             @if (t.Layer == TokenLayer.Tokens && t.Kind != TokenKind.Marker)
                             {
@@ -2437,6 +2463,7 @@ else
             return;
         }
         hpAmount = null;
+        NoteHpHere(t.Id);
         _ = ShowStrikeAsync(t.Id, sign > 0 ? "heal" : "hit", sign > 0 ? $"+{amount}" : $"−{amount}");
         if (t.CharacterId is not null)
         {
@@ -4684,6 +4711,235 @@ else
         </section>
     };
 
+    // ===== The phone as the player's board (see CampaignMap.Controller.cs) =====
+
+    private RenderFragment ControllerBoard => __builder =>
+    {
+        var me = ControllerToken;
+        var mine = MyTokens.Where(t => t.PropType is null && t.Kind != TokenKind.Marker).ToList();
+        var life = me is null ? null : LifeOf(me);
+        <div class="rf-ctrl" data-test="vtt-controller">
+            <section class="rf-ctrl-who" aria-label="@UiText.ControllerTitle(Lang)">
+                @if (me is null)
+                {
+                    <p class="rf-ctrl-empty" data-test="vtt-controller-no-token"><Icon Name="info" /> <span>@UiText.ControllerNoToken(Lang)</span></p>
+                }
+                else
+                {
+                    var face = PortraitOf(me);
+                    <span class="rf-ctrl-face" style="--rf-token: @me.Color;">
+                        @if (face is not null)
+                        {
+                            <img src="@face" alt="" draggable="false" />
+                        }
+                        else
+                        {
+                            @Initials(me.Label)
+                        }
+                    </span>
+                    <div class="rf-ctrl-name">
+                        <span class="rf-ctrl-kicker">@UiText.ControllerPlaying(Lang)</span>
+                        <strong data-test="vtt-controller-name">@me.Label</strong>
+                    </div>
+                    @if (life is not null)
+                    {
+                        <span class="rf-ctrl-hp-pill" data-test="vtt-controller-hp-pill"><Icon Name="heart" /> @life.Text</span>
+                    }
+                }
+                @if (mine.Count > 1)
+                {
+                    <div class="rf-ctrl-pick" role="group" aria-label="@UiText.ControllerPlaying(Lang)">
+                        @foreach (var t in mine)
+                        {
+                            var pick = t;
+                            <button type="button" class="rf-ctrl-chip @(me?.Id == pick.Id ? "active" : null)" aria-pressed="@(me?.Id == pick.Id ? "true" : "false")" @onclick="() => PickControllerToken(pick.Id)" data-test="vtt-controller-pick">@pick.Label</button>
+                        }
+                    </div>
+                }
+            </section>
+            <nav class="rf-ctrl-tabs" role="tablist" aria-label="@UiText.ControllerTitle(Lang)">
+                @foreach (var tab in Enum.GetValues<ControllerTab>())
+                {
+                    var tb = tab;
+                    <button type="button" role="tab" class="rf-ctrl-tab @(controllerTab == tb ? "active" : null)" aria-selected="@(controllerTab == tb ? "true" : "false")"
+                            title="@UiText.ControllerTabHint(tb, Lang)" @onclick="() => controllerTab = tb" data-test="vtt-controller-tab" data-tab="@tb.ToString().ToLowerInvariant()">
+                        <Icon Name="@(tb switch { ControllerTab.Vitals => "heart", ControllerTab.Loot => "gem", _ => "lightning" })" />
+                        <span>@UiText.ControllerTabName(tb, Lang)</span>
+                    </button>
+                }
+            </nav>
+            <div class="rf-ctrl-panel" role="tabpanel" data-test="vtt-controller-panel" data-tab="@controllerTab.ToString().ToLowerInvariant()">
+                @switch (controllerTab)
+                {
+                    case ControllerTab.Vitals:
+                        @ControllerVitals(me)
+                        break;
+                    case ControllerTab.Loot:
+                        <CampaignHandouts CampaignId="CampaignId" Role="Role" Compact="true" />
+                        <CampaignTreasure CampaignId="CampaignId" Role="Role" />
+                        break;
+                    default:
+                        @ControllerDice
+                        @if (me is not null && (CanRoll(me) || HasSheet(me)))
+                        {
+                            @if (StatsOf(me)?.Sheet is null)
+                            {
+                                <p class="rf-ctrl-note">@UiText.ControllerSheetLoading(Lang)</p>
+                            }
+                            else
+                            {
+                                <div class="rf-ctrl-sheet">@QuickSheetPanel(me)</div>
+                            }
+                        }
+                        break;
+                }
+            </div>
+            @if (map is not null && MySaveCalls.Count > 0)
+            {
+                @SavesPanel
+            }
+        </div>
+    };
+
+    private RenderFragment ControllerDice => __builder =>
+    {
+        <section class="rf-ctrl-card" data-test="vtt-controller-dice">
+            <h3 class="rf-ctrl-card-title"><Icon Name="dice" /> @UiText.ControllerDice(Lang)</h3>
+            <p class="rf-ctrl-note">@UiText.ControllerDiceHint(Lang)</p>
+            <div class="rf-ctrl-dice" role="group" aria-label="@UiText.ControllerDice(Lang)">
+                @foreach (var d in TableController.Dice)
+                {
+                    var sides = d;
+                    <button type="button" class="rf-ctrl-die @(ctrlSides == sides ? "active" : null)" aria-pressed="@(ctrlSides == sides ? "true" : "false")" @onclick="() => ctrlSides = sides" data-test="vtt-controller-die" data-sides="@sides">d@(sides)</button>
+                }
+            </div>
+            <div class="rf-ctrl-steppers">
+                <div class="rf-ctrl-stepper" role="group" aria-label="@UiText.ControllerCount(Lang)">
+                    <span class="rf-ctrl-kicker">@UiText.ControllerCount(Lang)</span>
+                    <button type="button" disabled="@(ctrlCount <= 1)" aria-label="@UiText.ControllerLess(Lang)" @onclick="() => StepCount(-1)" data-test="vtt-controller-count-less"><Icon Name="dash" /></button>
+                    <strong data-test="vtt-controller-count">@ctrlCount</strong>
+                    <button type="button" disabled="@(ctrlCount >= TableController.MaxCount)" aria-label="@UiText.ControllerMore(Lang)" @onclick="() => StepCount(1)" data-test="vtt-controller-count-more"><Icon Name="plus" /></button>
+                </div>
+                <div class="rf-ctrl-stepper" role="group" aria-label="@UiText.ControllerModifier(Lang)">
+                    <span class="rf-ctrl-kicker">@UiText.ControllerModifier(Lang)</span>
+                    <button type="button" disabled="@(ctrlModifier <= -TableController.MaxModifier)" aria-label="@UiText.ControllerLess(Lang)" @onclick="() => StepModifier(-1)" data-test="vtt-controller-mod-less"><Icon Name="dash" /></button>
+                    <strong data-test="vtt-controller-mod">@(ctrlModifier > 0 ? $"+{ctrlModifier}" : ctrlModifier.ToString(CultureInfo.InvariantCulture))</strong>
+                    <button type="button" disabled="@(ctrlModifier >= TableController.MaxModifier)" aria-label="@UiText.ControllerMore(Lang)" @onclick="() => StepModifier(1)" data-test="vtt-controller-mod-more"><Icon Name="plus" /></button>
+                </div>
+            </div>
+            <button type="button" class="rf-ctrl-roll" disabled="@ctrlRolling" @onclick="ControllerRollAsync" data-test="vtt-controller-roll"><Icon Name="dice" /> @UiText.ControllerRoll(CtrlExpression, Lang)</button>
+            @if (ctrlError is not null)
+            {
+                <p class="rf-ctrl-error" role="alert">@ctrlError</p>
+            }
+            @if (ctrlLast is { } last)
+            {
+                <div class="rf-ctrl-last" role="status" aria-live="polite" data-test="vtt-controller-last">
+                    <span class="rf-ctrl-kicker">@UiText.ControllerRolled(Lang) · @last.Expression</span>
+                    <strong class="rf-ctrl-total" data-test="vtt-controller-total">@last.Total</strong>
+                    <span class="rf-ctrl-faces">
+                        @foreach (var die in last.Dice)
+                        {
+                            <span class="rf-ctrl-face-die @(die.Dropped ? "dropped" : null)">@die.Value</span>
+                        }
+                    </span>
+                </div>
+            }
+        </section>
+    };
+
+    private RenderFragment ControllerVitals(MapTokenDto? me) => __builder =>
+    {
+        if (me is null)
+        {
+            <p class="rf-ctrl-empty"><Icon Name="info" /> <span>@UiText.ControllerNoToken(Lang)</span></p>
+            return;
+        }
+        var character = CharacterOf(me);
+        var life = LifeOf(me);
+        var stats = StatsOf(me);
+        <section class="rf-ctrl-card" data-test="vtt-controller-vitals">
+            <h3 class="rf-ctrl-card-title"><Icon Name="heart" /> @UiText.ControllerHp(Lang)</h3>
+            @if (life is not null)
+            {
+                <div class="rf-ctrl-life">
+                    <strong class="rf-ctrl-life-text" data-test="vtt-controller-hp">@life.Text</strong>
+                    <span class="rf-ctrl-bar" role="presentation"><span style="width: @(N(life.Fraction * 100))%;"></span></span>
+                </div>
+            }
+            @if (CanChangeHp(me, character))
+            {
+                <div class="rf-ctrl-amount" role="group" aria-label="@UiText.ControllerAmount(Lang)">
+                    @foreach (var q in TableController.QuickAmounts)
+                    {
+                        var add = q;
+                        <button type="button" class="rf-ctrl-chip" @onclick="() => hpAmount = Math.Min(10000, (hpAmount ?? 0) + add)" data-test="vtt-controller-amount-add" data-amount="@add">+@add</button>
+                    }
+                    <input type="number" class="rf-ctrl-amount-input" min="0" max="10000" inputmode="numeric" placeholder="—" @bind="hpAmount" @bind:event="oninput" aria-label="@UiText.ControllerAmount(Lang)" data-test="vtt-controller-amount" />
+                </div>
+                <div class="rf-ctrl-hp-actions">
+                    <button type="button" class="rf-ctrl-big damage" disabled="@(hpAmount is null or <= 0 || busy)" @onclick="() => HealAsync(me, -1)" data-test="vtt-controller-damage"><Icon Name="dash" /> @UiText.ToolDamage(Lang)</button>
+                    <button type="button" class="rf-ctrl-big heal" disabled="@(hpAmount is null or <= 0 || busy)" @onclick="() => HealAsync(me, 1)" data-test="vtt-controller-heal"><Icon Name="plus" /> @UiText.ToolHeal(Lang)</button>
+                </div>
+                <label class="rf-ctrl-temp">
+                    <span>@UiText.ToolTempHp(Lang)</span>
+                    <input type="number" min="0" max="10000" inputmode="numeric" value="@TempOf(me)" @onchange="e => SetTempHpAsync(me, e.Value?.ToString())" data-test="vtt-controller-temp" />
+                </label>
+            }
+            @if (message is not null)
+            {
+                <p class="rf-ctrl-error" role="alert">@message</p>
+            }
+        </section>
+        @if (KnockedOut(me))
+        {
+            @DeathCard(me, CanRoll(me))
+        }
+        @InspirationCoin(me, "sheet")
+        <section class="rf-ctrl-card" data-test="vtt-controller-resources">
+            <h3 class="rf-ctrl-card-title"><Icon Name="lightning" /> @UiText.ControllerResources(Lang)</h3>
+            @if (stats?.Resources is { Count: > 0 } resources)
+            {
+                <ul class="rf-ctrl-resources">
+                    @foreach (var r in resources)
+                    {
+                        var left = Math.Max(0, r.Maximum - (stats.Spent?.GetValueOrDefault(r.Key) ?? 0));
+                        <li data-test="vtt-controller-resource" data-key="@r.Key">
+                            <span>@r.Name</span>
+                            <strong class="@(left == 0 ? "none" : null)">@UiText.ControllerResourceLeft(left, r.Maximum, Lang)</strong>
+                        </li>
+                    }
+                </ul>
+            }
+            else
+            {
+                <p class="rf-ctrl-note mb-0">@UiText.ControllerNoResources(Lang)</p>
+            }
+            @if (me.CharacterId is not null && stats?.Uses is { Count: > 0 } uses)
+            {
+                @FeaturesCard(me, uses, CanRoll(me))
+            }
+        </section>
+        <section class="rf-ctrl-card" data-test="vtt-controller-conditions">
+            <h3 class="rf-ctrl-card-title"><Icon Name="shield" /> @UiText.ControllerConditions(Lang)</h3>
+            @if (CanChangeConditions(me, character))
+            {
+                <div class="rf-ctrl-pills">
+                    @foreach (var key in EncounterRules.Conditions)
+                    {
+                        var k = key;
+                        var on = me.Conditions?.Contains(k) == true;
+                        <button type="button" class="rf-ctrl-chip @(on ? "active" : null)" aria-pressed="@(on ? "true" : "false")" @onclick="() => ToggleConditionAsync(me, k)" data-test="vtt-controller-condition" data-key="@k">@UiText.ConditionName(k, Lang)</button>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="rf-ctrl-note mb-0">@(me.Conditions is { Count: > 0 } cs ? string.Join(", ", cs.Select(k => UiText.ConditionName(k, Lang))) : UiText.ToolNoConditions(Lang))</p>
+            }
+        </section>
+    };
+
     // ===== Loading and polling =====
 
     protected override void OnParametersSet()
@@ -4760,12 +5016,18 @@ else
         {
             await LoadLayoutAsync();
             await WatchPhoneAsync();
+            await LoadControllerAsync();
+            if (controllerChosen)
+            {
+                StateHasChanged();
+            }
             if (Screen)
             {
                 await LoadTouchAsync();
                 StateHasChanged();
             }
         }
+        LoadControllerData();
         await BloomAreasAsync();
         //	The turn that just came is brought into view in a long order
         if (combat?.CurrentId is { } currentId && currentId != revealedTurn)
@@ -4778,6 +5040,12 @@ else
             catch (JSException)
             {
             }
+        }
+        //	The phone used as a board draws no map: nothing to attach (the stage may be gone already)
+        if (ControllerShown)
+        {
+            attachedTo = null;
+            return;
         }
         if (map is null || self is null || string.IsNullOrEmpty(stageElement.Id))
         {
@@ -4914,6 +5182,8 @@ else
                 if (state.UpdatedAt != map.UpdatedAt)
                 {
                     map = map with { UpdatedAt = state.UpdatedAt, GridType = state.GridType, GridSize = state.GridSize, GridOffsetX = state.GridOffsetX, GridOffsetY = state.GridOffsetY, Shown = state.Shown, Name = state.Name };
+                    var hpBefore = TableController.Snapshot(tokens);
+                    var strikeBefore = strikeSeen;
                     tokens = state.Tokens;
                     TakeSheetLife();
                     TakeTerrain(state.Terrain);
@@ -4921,6 +5191,7 @@ else
                     shapes = state.Shapes ?? new();
                     ApplyTable(state.Table, first: false);
                     ApplyCombat(state.Combat);
+                    ShowHpChanges(hpBefore, strikeSeen != strikeBefore ? state.Table?.Strike?.TokenId : null);
                     _ = PreloadStatsAsync();
                     if (!RunsTheTable || Table)
                     {
