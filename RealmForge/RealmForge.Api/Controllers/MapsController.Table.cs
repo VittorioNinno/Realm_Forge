@@ -89,8 +89,19 @@ namespace RealmForge.Api.Controllers
 
 			//	How far: the nearest cells of the two tokens
 			//	…and the height between them
-			var gap = MapHeight.Gap(TableCombat.Gap(map.GridType, attacker.X, attacker.Y, attacker.Size, targetX, targetY, target.Size), attacker.Elevation, target.Elevation);
-			var (can, far) = new AttackReach(dto.Reach, dto.Range, Math.Max(dto.Range, dto.LongRange)).At(gap);
+			//	…and the cover along the line between their middles: a wall or a closed door, a low wall or an arrow slit, a
+			//	creature in the way (one the players can see: the hidden ones do not give themselves away)
+			var closedDoors = map.Tokens.Where(t => t.Kind == TokenKind.Prop && t.PropType is { } door && MapTerrain.Closes(door, t.PropState))
+				.SelectMany(t => MapTerrain.Footprint(map.GridType, t.X, t.Y, t.Size)).ToHashSet();
+			var shot = LineOfFire.Preview(map.GridType, map.GridSize, map.GridOffsetX, map.GridOffsetY, MapTerrain.Read(map.Terrain), closedDoors,
+				(attacker.X, attacker.Y, attacker.Size, attacker.Elevation), (targetX, targetY, target.Size, target.Elevation),
+				new AttackReach(dto.Reach, dto.Range, Math.Max(dto.Range, dto.LongRange)),
+				map.Tokens.Where(t => t.Id != attacker.Id && t.Id != target.Id && !t.Hidden && t.Kind is TokenKind.Character or TokenKind.Npc or TokenKind.Monster)
+					.Select(t => (t.X, t.Y, t.Size)));
+			var gap = shot.Gap;
+			var can = shot.Can;
+			//	The long range waived: no disadvantage from it
+			var far = shot.LongDisadvantage(dto.IgnoreLongRange);
 			if (!can)
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio è fuori portata.", "The target is out of reach."));
@@ -133,13 +144,9 @@ namespace RealmForge.Api.Controllers
 
 			var armorClass = await ArmorClassOfAsync(target, targetCombatant, characters);
 
-			//	Cover from the terrain between the two: a wall or a closed door in the way stops the attack, a low wall adds 2 to
-			//	the armour class, an arrow slit 5
-			var closedDoors = map.Tokens.Where(t => t.Kind == TokenKind.Prop && t.PropType is { } door && MapTerrain.Closes(door, t.PropState))
-				.SelectMany(t => MapTerrain.Footprint(map.GridType, t.X, t.Y, t.Size)).ToHashSet();
-			var cover = MapTerrain.Cover(map.GridType, map.GridSize, map.GridOffsetX, map.GridOffsetY, MapTerrain.Read(map.Terrain), closedDoors,
-				(attacker.X, attacker.Y, attacker.Size), (targetX, targetY, target.Size));
-			if (cover >= MapTerrain.TotalCover)
+			//	Cover between the two: a wall or a closed door in the way stops the attack, a low wall or a creature adds 2 to the
+			//	armour class, an arrow slit 5 (unless waived)
+			if (shot.Blocked)
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio è dietro un muro: copertura totale.", "The target is behind a wall: total cover."));
 			}
@@ -159,6 +166,7 @@ namespace RealmForge.Api.Controllers
 				dice.Add(new RollDieDto(20, second, keepFirst));
 			}
 			var total = die + dto.Bonus;
+			var cover = shot.ArmorBonus(dto.IgnoreCover);
 			armorClass += cover;
 			var hit = die == 20 || (die != 1 && total >= armorClass);
 			var critical = hit && (die == 20 || effect.AutoCritical);
@@ -168,7 +176,17 @@ namespace RealmForge.Api.Controllers
 			var notes = new List<string>();
 			if (cover > 0)
 			{
-				notes.Add(cover >= 5 ? T(italian, "copertura tre quarti (+5 CA)", "three-quarters cover (+5 AC)") : T(italian, "mezza copertura (+2 CA)", "half cover (+2 AC)"));
+				notes.Add(cover >= 5 ? T(italian, "copertura tre quarti (+5 CA)", "three-quarters cover (+5 AC)")
+					: shot.ByCreature ? T(italian, "mezza copertura da una creatura (+2 CA)", "half cover from a creature (+2 AC)")
+					: T(italian, "mezza copertura (+2 CA)", "half cover (+2 AC)"));
+			}
+			else if (dto.IgnoreCover && shot.Cover > 0)
+			{
+				notes.Add(T(italian, "copertura ignorata", "cover waived"));
+			}
+			if (dto.IgnoreLongRange && shot.Far)
+			{
+				notes.Add(T(italian, "svantaggio della gittata lunga ignorato", "long range disadvantage waived"));
 			}
 			if (hit && damageText is not null)
 			{

@@ -266,6 +266,11 @@ namespace RealmForge.Shared.DTOs
 
 		//	Seeking Spell: the d20 of a spell attack that missed rolled again (the turn is not spent twice)
 		public bool Reroll { get; set; }
+
+		//	The preview waived by the master or the attacker: the cover of the target (half or three-quarters; total cover
+		//	still stops the attack) and the disadvantage of the long range
+		public bool IgnoreCover { get; set; }
+		public bool IgnoreLongRange { get; set; }
 	}
 
 	///	<summary>

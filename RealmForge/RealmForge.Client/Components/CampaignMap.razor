@@ -1132,11 +1132,14 @@ else
                     {
                         var (cx, cy) = MapGeometry.Center(gridType, grid, offsetX, offsetY, t.X, t.Y, t.Size);
                         var side = grid * t.Size;
+                        var tokenId = t.Id;
                         var portrait = PortraitOf(t);
                         var summary = Summary(t);
                         <div class="rf-vtt-token @(t.Hidden ? "hidden-token" : null) @(t.Layer == TokenLayer.Below ? "below" : null) @(t.CanMove ? "movable" : null) @(infoToken == t.Id ? "selected" : null) @(IsCurrent(t) ? "current" : null) @(t.Kind == TokenKind.Prop ? $"prop state-{t.PropState.ToString().ToLowerInvariant()}" : null) @(t.Health is { } hl ? $"health-{hl.ToString().ToLowerInvariant()}" : null) @AimClass(t) @(t.PropType == PropType.Item ? "item" : null) @(t.Elevation > 0 ? "airborne" : t.Elevation < 0 ? "sunken" : null)"
                              style="left: @(N(cx - side / 2.0))px; top: @(N(cy - side / 2.0))px; width: @(side)px; height: @(side)px; --rf-token: @t.Color; --rf-lift: @(Math.Min(Math.Abs(t.Elevation) / 5, 8) * 2)px;"
-                             data-token="@t.Id" data-col="@t.X" data-row="@t.Y" data-movable="@(t.CanMove ? "1" : "0")" data-cx="@N(cx)" data-cy="@N(cy)" data-speed="@SpeedCells(t)" data-moved="@MovedOf(t)" data-size="@t.Size" data-test="map-token" data-label="@t.Label">
+                             data-token="@t.Id" data-col="@t.X" data-row="@t.Y" data-movable="@(t.CanMove ? "1" : "0")" data-cx="@N(cx)" data-cy="@N(cy)" data-speed="@SpeedCells(t)" data-moved="@MovedOf(t)" data-size="@t.Size" data-test="map-token" data-label="@t.Label"
+                             @onpointerenter="@(aim is null ? default : EventCallback.Factory.Create<PointerEventArgs>(this, () => AimHover(tokenId)))"
+                             @onpointerleave="@(aim is null && aimHover is null ? default : EventCallback.Factory.Create<PointerEventArgs>(this, () => AimLeave(tokenId)))">
                             @if (t.Kind == TokenKind.Prop && t.PropType is { } propType)
                             {
                                 <span class="rf-vtt-token-face" data-test="map-prop" data-state="@t.PropState">
@@ -1295,6 +1298,17 @@ else
                     @if (InfoToken is { } selected && !PhoneSheet)
                     {
                         @Toolbar(selected)
+                    }
+                    @if (aim is not null || pending is { Kind: "attack" })
+                    {
+                        @* The line of fire, from the middle of the attacker to the middle of the target, coloured as its badge *@
+                        <svg class="rf-vtt-fire" width="@map.Width" height="@map.Height" viewBox="0 0 @map.Width @map.Height" aria-label="@UiText.VttLineOfFire(Lang)" role="img" data-test="map-fire">
+                            @foreach (var line in FireLines())
+                            {
+                                <line class="rf-vtt-fire-line @line.Css" x1="@N(line.X1)" y1="@N(line.Y1)" x2="@N(line.X2)" y2="@N(line.Y2)" data-test="map-fire-line" data-css="@line.Css" />
+                                <circle class="rf-vtt-fire-end @line.Css" cx="@N(line.X2)" cy="@N(line.Y2)" r="@N(grid / 8.0)" />
+                            }
+                        </svg>
                     }
                     <svg class="rf-vtt-ruler" width="@map.Width" height="@map.Height" viewBox="0 0 @map.Width @map.Height" data-ruler aria-hidden="true"></svg>
                 </div>
@@ -1499,6 +1513,15 @@ else
             }
             <button type="button" class="btn btn-sm btn-rf-orange align-self-end" disabled="@busy" @onclick="() => SaveTrapAsync(it)" data-test="map-trap-save">@UiText.BtnConfirm(Lang)</button>
         </div>
+    };
+
+    //	The waivers of the line of fire preview, one click each: the cover of the target, the long range disadvantage
+    private RenderFragment WaiveChips(bool cover, bool longRange, Action<bool> setCover, Action<bool> setLong, string test) => __builder =>
+    {
+        <span class="rf-vtt-chips" role="group">
+            <button type="button" class="rf-vtt-chip @(cover ? "active" : null)" aria-pressed="@(cover ? "true" : "false")" title="@UiText.VttIgnoreCoverHint(Lang)" @onclick="() => setCover(!cover)" data-test="@($"{test}-ignore-cover")"><Icon Name="shield" /> @UiText.VttIgnoreCover(Lang)</button>
+            <button type="button" class="rf-vtt-chip @(longRange ? "active" : null)" aria-pressed="@(longRange ? "true" : "false")" title="@UiText.VttIgnoreLongHint(Lang)" @onclick="() => setLong(!longRange)" data-test="@($"{test}-ignore-long")"><Icon Name="crosshair" /> @UiText.VttIgnoreLong(Lang)</button>
+        </span>
     };
 
     private RenderFragment EmoteDrawer(MapTokenDto it) => __builder =>
@@ -3972,6 +3995,7 @@ else
                             <button type="button" class="rf-vtt-chip @(p.Mode == mode ? "active" : null)" @onclick="() => p.Mode = mode" data-test="vtt-confirm-mode" data-mode="@mode">@UiText.VttAimMode(mode, Lang)</button>
                         }
                     </span>
+                    @WaiveChips(p.IgnoreCover, p.IgnoreLong, v => p.IgnoreCover = v, v => p.IgnoreLong = v, "vtt-confirm")
                 }
             </div>
             <div class="rf-vtt-confirm-row" role="group" aria-label="@UiText.VttTargets(Lang)">
@@ -3982,6 +4006,11 @@ else
                     var who = tokens.FirstOrDefault(t => t.Id == targetId);
                     <span class="rf-vtt-confirm-target" data-test="vtt-confirm-target">
                         @(who?.Label ?? "?")
+                        @if (p.Kind == "attack" && p.Aim is { } waiting && caster is not null && who is not null)
+                        {
+                            var shotTag = TagOf(ShotAt(caster, who, waiting.Attack.Reach ?? AttackReach.Melee), p.IgnoreCover, p.IgnoreLong);
+                            <span class="rf-vtt-aim-tag rf-vtt-confirm-shot @shotTag.Css" title="@shotTag.Title" data-test="vtt-confirm-shot">@shotTag.Text</span>
+                        }
                         @if (protect > 0)
                         {
                             <label class="rf-vtt-confirm-check" title="@UiText.VttProtect(protect, Lang)">
@@ -4148,6 +4177,10 @@ else
                         <button type="button" class="rf-vtt-chip @(aimMode == mode ? "active" : null)" @onclick="() => aimMode = mode" data-test="vtt-aim-mode" data-mode="@mode">@UiText.VttAimMode(mode, Lang)</button>
                     }
                 </span>
+                }
+                @if (AimWaivable)
+                {
+                    @WaiveChips(aimIgnoreCover, aimIgnoreLong, v => aimIgnoreCover = v, v => aimIgnoreLong = v, "vtt-aim")
                 }
 @if (AimHurts)
                 {

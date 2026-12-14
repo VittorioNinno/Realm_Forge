@@ -655,6 +655,10 @@ namespace RealmForge.Client.Components
 			public HashSet<Guid> Careful { get; } = new();
 			public Guid? Heightened { get; set; }
 			public string? Transmute { get; set; }
+
+			//	The waivers of the line of fire preview (an attack): the target's cover, the long range disadvantage
+			public bool IgnoreCover { get; set; }
+			public bool IgnoreLong { get; set; }
 			public bool Sculpt { get; set; }
 		}
 

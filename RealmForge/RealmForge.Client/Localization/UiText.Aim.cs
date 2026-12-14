@@ -8,13 +8,15 @@ namespace RealmForge.Client.Localization
 		public static string VttAimDistance(string distance, LanguageCode lang) => T(lang, $"Distanza {distance}", $"Distance {distance}");
 		public static string VttAimTagOut(LanguageCode lang) => T(lang, "fuori portata", "out of reach");
 		public static string VttAimOutHint(LanguageCode lang) => T(lang, "troppo lontano per questo attacco", "too far for this attack");
-		public static string VttAimLong(LanguageCode lang) => T(lang, "gittata lunga", "long range");
+		public static string VttAimLong(LanguageCode lang) => T(lang, "Gittata lunga (Svantaggio)", "Long range (Disadvantage)");
 		public static string VttAimLongHint(LanguageCode lang) => T(lang, "gittata lunga: tiro con svantaggio", "long range: the roll has disadvantage");
-		public static string VttAimCover(int cover, LanguageCode lang) => cover >= 5 ? T(lang, "copertura ¾", "¾ cover") : T(lang, "copertura ½", "½ cover");
+		public static string VttAimCover(int cover, LanguageCode lang) => cover >= 5
+			? T(lang, "Tre quarti di copertura (+5 CA)", "Three-quarters cover (+5 AC)")
+			: T(lang, "Mezza copertura (+2 CA)", "Half cover (+2 AC)");
 		public static string VttAimCoverHint(int cover, LanguageCode lang) => cover >= 5
 			? T(lang, "copertura tre quarti: +5 alla CA e ai TS di Destrezza", "three-quarters cover: +5 to AC and Dexterity saves")
 			: T(lang, "mezza copertura: +2 alla CA e ai TS di Destrezza", "half cover: +2 to AC and Dexterity saves");
-		public static string VttAimCoverTotal(LanguageCode lang) => T(lang, "copertura totale", "total cover");
+		public static string VttAimCoverTotal(LanguageCode lang) => T(lang, "Copertura totale", "Total cover");
 		public static string VttAimCoverTotalHint(LanguageCode lang) => T(lang, "dietro un muro o una porta chiusa: non può essere bersagliato", "behind a wall or a closed door: it cannot be targeted");
 
 		public static string VttConcentrationAsk(string caster, string? previous, LanguageCode lang) => previous is { Length: > 0 }

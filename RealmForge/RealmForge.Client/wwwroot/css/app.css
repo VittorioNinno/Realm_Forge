@@ -32540,3 +32540,77 @@ html.rf-hidden *::after {
         display: none !important;
     }
 }
+
+/* ===== The line of fire: from the middle of the attacker to the middle of the target, coloured as the badge of the shot ===== */
+.rf-vtt-fire {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 24;
+    max-width: none;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.rf-vtt-fire-line,
+.rf-vtt-fire-end {
+    --aim: #4ade80;
+    stroke: var(--aim);
+}
+
+.rf-vtt-fire-line {
+    stroke-width: calc(3px / var(--rf-zoom, 1));
+    stroke-dasharray: calc(16px / var(--rf-zoom, 1)) calc(8px / var(--rf-zoom, 1));
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9));
+}
+
+.rf-vtt-fire-end {
+    fill: rgba(10, 10, 10, .6);
+    stroke-width: calc(2px / var(--rf-zoom, 1));
+}
+
+.rf-vtt-fire-line.far,
+.rf-vtt-fire-end.far {
+    --aim: #facc15;
+}
+
+.rf-vtt-fire-line.cover,
+.rf-vtt-fire-end.cover {
+    --aim: #7cc4ff;
+}
+
+.rf-vtt-fire-line.out,
+.rf-vtt-fire-end.out {
+    --aim: #f87171;
+}
+
+/* The badge of the shot inside the confirmation bar: in the flow, not under a token */
+.rf-vtt-aim-tag.rf-vtt-confirm-shot {
+    position: static;
+    margin: 0 0 0 8px;
+    padding: 0 8px;
+    border-radius: 8px;
+    opacity: 1;
+    transform: none;
+    font-size: 12px;
+    line-height: 24px;
+    white-space: normal;
+}
+
+.rf-vtt-chip[aria-pressed="true"] {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-fire-line {
+        stroke-dasharray: none;
+    }
+}
+
+@media print {
+    .rf-vtt-fire {
+        display: none !important;
+    }
+}
