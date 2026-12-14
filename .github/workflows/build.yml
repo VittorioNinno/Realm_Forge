@@ -1903,7 +1903,7 @@ jobs:
           sscheck "vault: never a player's, the table screen's or a linked device's" "$vt_player|$vt_player_up|$vt_screen|$vt_key" '404|404|404|403'
           sscheck "vault: removed" "$vt_clear|$vt_after" '204|0'
           sscheck "player moves a marker" "$mp_player_move" "403"
-          sscheck "master moves a marker" "$mp_master_move" "204"
+          sscheck "master moves a marker" "$mp_master_move" "200"
           sscheck "tokens for the master" "$mp_master_state" '[{"label":"Lich","x":5,"hidden":true},{"label":"Porta","x":3,"hidden":false}]'
           sscheck "delete map" "$mp_delete" "204"
           sscheck "player displays a hidden map (not even seen)" "$mp_display_player" "404"
@@ -1930,7 +1930,7 @@ jobs:
           sscheck "master assigns a marker" "$ctl_assign" "204"
           sscheck "assigned marker seen by the player (its hit points too)" "$ctl_seen" '[{"canMove":true,"hp":5,"maxHp":12,"controlled":true,"controlledBy":null}]'
           sscheck "assigned marker seen by the master" "$ctl_master" '[{"hp":5,"maxHp":12,"n":1}]'
-          sscheck "player moves the assigned marker" "$ctl_after" "204"
+          sscheck "player moves the assigned marker" "$ctl_after" "200"
           sscheck "table told of the move" "$lp_result" '[{"x":8,"y":6}]'
           sscheck "terrain: six walls painted" "$tr_walls" "18"
           sscheck "terrain: a door added" "$tr_door" "21"
@@ -1939,12 +1939,12 @@ jobs:
           sscheck "terrain: the players see the walls, not the door" "$tr_seen" '{"n":18,"block":true}'
           sscheck "terrain: a player cannot step onto a wall" "$tr_onto" "409"
           sscheck "terrain: a player cannot walk out of a ring of walls" "$tr_out" "409"
-          sscheck "terrain: the master moves freely" "$tr_master" "204"
+          sscheck "terrain: the master moves freely" "$tr_master" "200"
           sscheck "terrain: cleared" "$tr_clear" "0"
-          sscheck "terrain: without walls the player walks back" "$tr_back" "204"
+          sscheck "terrain: without walls the player walks back" "$tr_back" "200"
           sscheck "conditions: a restrained marker stays put for its player" "$cl_held" '{"status":409,"detail":"restrained"}'
-          sscheck "conditions: the master moves it anyway" "$cl_master" "204"
-          sscheck "conditions: freed, the player moves it" "$cl_free" "204"
+          sscheck "conditions: the master moves it anyway" "$cl_master" "200"
+          sscheck "conditions: freed, the player moves it" "$cl_free" "200"
           sscheck "told at once, not at the next poll" "$lp_fast" "yes"
           sscheck "image of another type" "$img_bad" "400"
           sscheck "image file" "$img_file" "200|image/png"
