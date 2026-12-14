@@ -258,6 +258,21 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		//	Null: not identified (not at that table any more, or no network)
+		public async Task<SheetVitalsDto?> IdentifyItemAsync(Guid id, Guid entryId, LanguageCode lang)
+		{
+			try
+			{
+				var response = await _http.PostAsync($"api/characters/{id}/inventory/{entryId}/identify?lang={(int)lang}", null);
+				return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<SheetVitalsDto>() : null;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Failed to identify an item of character {CharacterId}", id);
+				return null;
+			}
+		}
+
 		public async Task<bool> DeleteCharacterAsync(Guid id)
 		{
 			try

@@ -340,6 +340,24 @@ namespace RealmForge.Domain.Entities
 	}
 
 	///	<summary>
+	///	What an item that left the party's chest unidentified really is. The inventory entry (or the entry on a token) keeps
+	///	only its Id; this stays on the server until someone identifies it. Kept afterwards too: a dropped or imported copy
+	///	of the entry may point to it. No foreign key to the campaign, so a campaign restored from the bin still has them.
+	///	</summary>
+	public class CampaignUnidentifiedItem
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public Guid? EquipmentId { get; set; }
+		public Guid? MagicItemId { get; set; }
+
+		//	The real name of a free item (a compendium item takes it from the compendium)
+		public string Name { get; set; } = string.Empty;
+		public string Secret { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
 	///	A sound of the soundboard: a link to an audio file or stream hosted elsewhere, a track that loops (music,
 	///	ambience) or a one-shot effect, with its volume.
 	///	</summary>

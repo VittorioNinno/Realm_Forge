@@ -34,6 +34,8 @@ namespace RealmForge.Client.Localization
 		public static string TreasureAddUnidentified(LanguageCode lang) => T(lang, "Da identificare", "To be identified");
 		public static string TreasureUnknownName(LanguageCode lang) => T(lang, "Oggetto sconosciuto", "Unknown item");
 		public static string TreasureIdentify(LanguageCode lang) => T(lang, "Identifica", "Identify");
+		public static string SheetIdentifyFailed(LanguageCode lang) => T(lang, "Non è stato possibile identificare l'oggetto: serve la connessione e un posto al tavolo da cui viene.",
+			"The item could not be identified: you need a connection and a seat at the table it came from.");
 		public static string TreasureTrueName(string name, LanguageCode lang) => T(lang, $"in realtà: {name}", $"truly: {name}");
 		public static string TreasureGive(LanguageCode lang) => T(lang, "Dai a", "Give to");
 		public static string TreasureTake(LanguageCode lang) => T(lang, "Prendi", "Take");

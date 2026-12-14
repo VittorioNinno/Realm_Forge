@@ -1658,7 +1658,7 @@ namespace RealmForge.Api.Controllers
 				entry.Id = Guid.NewGuid();
 				entry.Equipped = equip;
 				entry.Attuned = false;
-				var same = !equip && entry.Magic is null && entry.EquipmentId is { } eid ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == eid && i.Magic is null && !i.Equipped) : null;
+				var same = !equip && entry.Magic is null && entry.EquipmentId is { } eid ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == eid && i.Magic is null && !i.Equipped && i.Lore == entry.Lore) : null;
 				if (same is not null)
 				{
 					same.Quantity += Math.Max(1, entry.Quantity);
@@ -1669,7 +1669,7 @@ namespace RealmForge.Api.Controllers
 				}
 				return;
 			}
-			var existing = !equip && item.EquipmentId is { } id ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == id && i.Magic is null && !i.Equipped) : null;
+			var existing = !equip && item.EquipmentId is { } id ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == id && i.Magic is null && !i.Equipped && i.Lore is null) : null;
 			if (existing is not null)
 			{
 				existing.Quantity += Math.Max(1, item.Quantity);

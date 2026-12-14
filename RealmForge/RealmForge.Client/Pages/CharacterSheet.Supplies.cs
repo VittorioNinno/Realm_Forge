@@ -70,6 +70,33 @@ namespace RealmForge.Client.Pages
 			Changed();
 		}
 
+		private bool identifying;
+		private bool identifyFailed;
+
+		//	An unidentified item becomes what it is: the server knows what, and answers with the inventory
+		private async Task IdentifyAsync(InventoryItem item)
+		{
+			if (character is null || identifying)
+			{
+				return;
+			}
+			identifying = true;
+			identifyFailed = false;
+			//	What waits to be saved goes first: the answer replaces the inventory
+			saveDelay?.Cancel();
+			await SaveNowAsync();
+			var vitals = saveStatus == SaveStatus.Saved ? await Characters.IdentifyItemAsync(character.Id, item.Id, Lang) : null;
+			if (vitals is null)
+			{
+				identifyFailed = true;
+			}
+			else
+			{
+				ApplyStore(vitals);
+			}
+			identifying = false;
+		}
+
 		//	The inventory and the purse changed at the table (a shop, the rations of a journey, loot)
 		private void ApplyStore(SheetVitalsDto vitals)
 		{

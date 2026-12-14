@@ -1,3 +1,4 @@
+using RealmForge.Shared.Characters;
 using RealmForge.Shared.DTOs;
 
 namespace RealmForge.Shared.Campaigns;
@@ -69,6 +70,21 @@ public static class LootCards
 			item.WeightInPounds,
 			back ? details : null,
 			runs ? item.Secret : null);
+	}
+
+	///	<summary>
+	///	An identified inventory entry becomes the real item: compendium equipment (named by the compendium), a magic item
+	///	with its rules, or a free item with its real name; what only the identification tells goes in Lore.
+	///	</summary>
+	public static void Reveal(InventoryItem entry, Guid? equipmentId, string trueName, MagicItemProperties? magic, string secret)
+	{
+		entry.UnidentifiedId = null;
+		entry.EquipmentId = equipmentId;
+		entry.Name = equipmentId is null ? trueName : null;
+		entry.Magic = magic;
+		entry.Equipped = false;
+		entry.Attuned = false;
+		entry.Lore = secret.Length > 0 ? secret : null;
 	}
 
 	///	<summary>A master hands items to any character at the table, a player to their own.</summary>

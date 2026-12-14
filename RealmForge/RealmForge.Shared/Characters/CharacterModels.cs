@@ -264,6 +264,12 @@ public sealed class InventoryItem
 
 	//	Magic properties (a +1 sword, a Ring of Protection, a potion…): null for an ordinary item
 	public MagicItemProperties? Magic { get; set; }
+
+	//	An item not identified yet: the key of what it really is, which stays on the server until someone identifies it
+	public Guid? UnidentifiedId { get; set; }
+
+	//	What identifying it told
+	public string? Lore { get; set; }
 }
 
 public enum ItemRarity

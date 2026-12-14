@@ -1748,6 +1748,41 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("CampaignTokens");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignUnidentifiedItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MagicItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Secret")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("CampaignUnidentifiedItems");
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignVaultFile", b =>
                 {
                     b.Property<Guid>("Id")

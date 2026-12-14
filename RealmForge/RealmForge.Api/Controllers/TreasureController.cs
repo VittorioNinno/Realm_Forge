@@ -282,10 +282,10 @@ namespace RealmForge.Api.Controllers
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not that many in the chest.");
 			}
 			var sheet = CharactersController.ReadSheet(character.Sheet);
-			//	Not identified yet: a free entry with what it looks like (the master tells the rest)
+			//	Not identified yet: a free entry with what it looks like; what it really is stays on the server
 			var facts = Facts(item, await NamesAsync(new[] { item }, lang));
 			var stowed = await InventoryStow.StowAsync(_context, sheet, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null,
-				LootCards.CarriedName(facts, Unknown(lang)), dto.Quantity, item.Appearance.Length > 0 ? item.Appearance : null);
+				LootCards.CarriedName(facts, Unknown(lang)), dto.Quantity, item.Appearance.Length > 0 ? item.Appearance : null, Remember(item), Told(item));
 			if (!stowed)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {InventoryStow.MaxInventory} entries in the inventory.");
@@ -336,7 +336,8 @@ namespace RealmForge.Api.Controllers
 			var shown = LootCards.CarriedName(Facts(item, await NamesAsync(new[] { item }, lang)), Unknown(lang));
 			var look = item.Appearance.Length > 0 ? item.Appearance : null;
 			var scratch = new CharacterSheetState();
-			await InventoryStow.StowAsync(_context, scratch, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null, shown, dto.Quantity, look);
+			await InventoryStow.StowAsync(_context, scratch, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null, shown, dto.Quantity, look,
+				Remember(item), Told(item));
 			var entry = scratch.Inventory[0];
 			gear.Items.Add(new TokenItem
 			{
@@ -393,6 +394,29 @@ namespace RealmForge.Api.Controllers
 			{
 				//	The reader left the chest
 			}
+		}
+
+		//	The secret goes with an identified item; an unidentified one tells it when identified
+		private static string? Told(CampaignLoot item) => item.Identified && item.Description.Length > 0 ? item.Description : null;
+
+		//	The identity of an item leaving the chest unidentified, saved with the change that takes it out; null once
+		//	identified (the entry is the item itself)
+		private Guid? Remember(CampaignLoot item)
+		{
+			if (item.Identified)
+			{
+				return null;
+			}
+			var kept = new CampaignUnidentifiedItem
+			{
+				CampaignId = item.CampaignId,
+				EquipmentId = item.EquipmentId,
+				MagicItemId = item.MagicItemId,
+				Name = item.Name,
+				Secret = item.Description
+			};
+			_context.CampaignUnidentifiedItems.Add(kept);
+			return kept.Id;
 		}
 
 		private static string Unknown(LanguageCode lang) => lang == LanguageCode.En ? "Unknown item" : "Oggetto sconosciuto";

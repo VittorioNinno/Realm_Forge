@@ -83,6 +83,7 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
 		public DbSet<CampaignSoundScene> CampaignSoundScenes => Set<CampaignSoundScene>();
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
+		public DbSet<CampaignUnidentifiedItem> CampaignUnidentifiedItems => Set<CampaignUnidentifiedItem>();
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
 		public DbSet<CampaignBond> CampaignBonds => Set<CampaignBond>();
@@ -728,6 +729,14 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(l => l.WeightInPounds).HasPrecision(8, 2);
 				entity.HasIndex(l => l.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(l => l.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignUnidentifiedItem>(entity =>
+			{
+				entity.HasKey(i => i.Id);
+				entity.Property(i => i.Name).IsRequired().HasMaxLength(120);
+				entity.Property(i => i.Secret).IsRequired().HasMaxLength(4000);
+				entity.HasIndex(i => i.CampaignId);
 			});
 
 			modelBuilder.Entity<UserDiceSkin>(entity =>

@@ -16,13 +16,16 @@ namespace RealmForge.Api.Campaigns
 		private static readonly JsonSerializerOptions MechanicsJson = new(JsonSerializerDefaults.Web);
 
 		public static async Task<bool> StowAsync(RealmForgeDbContext context, CharacterSheetState sheet, Guid? equipmentId, Guid? magicItemId, string name, int quantity,
-			string? notes = null)
+			string? notes = null, Guid? unidentifiedId = null, string? lore = null)
 		{
-			InventoryItem? existing = equipmentId is { } id
-				? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == id && i.Magic is null)
-				: magicItemId is null
-					? sheet.Inventory.FirstOrDefault(i => i.EquipmentId is null && i.Magic is null && i.Name == name)
-					: null;
+			//	An unidentified item never joins another entry: it would take its identity, or give it away. One with a
+			//	secret joins only the entry that tells the same
+			InventoryItem? existing = unidentifiedId is not null ? null
+				: equipmentId is { } id
+					? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == id && i.Magic is null && i.UnidentifiedId is null && i.Lore == lore)
+					: magicItemId is null
+						? sheet.Inventory.FirstOrDefault(i => i.EquipmentId is null && i.Magic is null && i.UnidentifiedId is null && i.Lore == lore && i.Name == name)
+						: null;
 			if (existing is not null)
 			{
 				existing.Quantity += quantity;
@@ -32,19 +35,26 @@ namespace RealmForge.Api.Campaigns
 			{
 				return false;
 			}
-			var entry = new InventoryItem { EquipmentId = equipmentId, Name = equipmentId is null ? name : null, Quantity = quantity, Notes = notes };
-			if (magicItemId is { } magicId && await context.MagicItems.AsNoTracking().FirstOrDefaultAsync(m => m.Id == magicId) is { } magic)
+			var entry = new InventoryItem { EquipmentId = equipmentId, Name = equipmentId is null ? name : null, Quantity = quantity, Notes = notes, UnidentifiedId = unidentifiedId, Lore = lore };
+			if (magicItemId is { } magicId)
 			{
-				entry.Magic = ReadMechanics(magic.Mechanics) ?? new MagicItemProperties();
-				entry.Magic.Rarity = magic.Rarity ?? entry.Magic.Rarity;
-				entry.Magic.RequiresAttunement = magic.RequiresAttunement;
-			}
-			else if (magicItemId is not null)
-			{
-				entry.Magic = new MagicItemProperties();
+				entry.Magic = await MagicAsync(context, magicId);
 			}
 			sheet.Inventory.Add(entry);
 			return true;
+		}
+
+		///	<summary>The rules of a magic item as an inventory entry carries them.</summary>
+		public static async Task<MagicItemProperties> MagicAsync(RealmForgeDbContext context, Guid magicItemId)
+		{
+			if (await context.MagicItems.AsNoTracking().FirstOrDefaultAsync(m => m.Id == magicItemId) is not { } magic)
+			{
+				return new MagicItemProperties();
+			}
+			var properties = ReadMechanics(magic.Mechanics) ?? new MagicItemProperties();
+			properties.Rarity = magic.Rarity ?? properties.Rarity;
+			properties.RequiresAttunement = magic.RequiresAttunement;
+			return properties;
 		}
 
 		public static MagicItemProperties? ReadMechanics(string? json)

@@ -1152,6 +1152,10 @@
                 <button type="button" class="rf-mini-btn" @onclick="() => equipError = null" aria-label="@UiText.BtnClose(Lang)"><Icon Name="close" /></button>
             </div>
         }
+        @if (identifyFailed)
+        {
+            <div class="rf-cast-warning soft mb-2" role="alert" data-test="sheet-identify-error">@UiText.SheetIdentifyFailed(Lang)</div>
+        }
 
         <div data-test="sheet-inventory">
             @foreach (var group in new[] { true, false })
@@ -1183,7 +1187,15 @@
                                 {
                                     <span>@item.Name</span>
                                 }
+                                @if (item.UnidentifiedId is not null)
+                                {
+                                    <span class="rf-shop-tag rf-treasure-tag" data-test="sheet-item-unidentified">@UiText.TreasureUnidentified(Lang)</span>
+                                }
                             </div>
+                            @if (item.Lore is { Length: > 0 } lore)
+                            {
+                                <div class="small rf-item-lore" data-test="sheet-item-lore">@lore</div>
+                            }
                             @if (item.Magic is { } magic)
                             {
                                 <div class="rf-item-magic" data-test="sheet-item-magic-line">
@@ -1239,7 +1251,14 @@
                                 <button type="button" class="rf-mini-btn @(item.Attuned ? "on" : null)" title="@(item.Attuned ? UiText.BtnEndAttunement(Lang) : UiText.BtnAttune(Lang))"
                                         aria-pressed="@item.Attuned" @onclick="() => ToggleAttuned(item)" data-test="sheet-item-attune"><Icon Name="attune" /></button>
                             }
-                            <button type="button" class="rf-mini-btn @(item.Magic is not null ? "on" : null)" title="@UiText.BtnMagicProperties(Lang)" aria-label="@UiText.BtnMagicProperties(Lang)" @onclick="() => OpenMagic(item)" data-test="sheet-item-magic"><Icon Name="magic-items" /></button>
+                            @if (item.UnidentifiedId is null)
+                            {
+                                <button type="button" class="rf-mini-btn @(item.Magic is not null ? "on" : null)" title="@UiText.BtnMagicProperties(Lang)" aria-label="@UiText.BtnMagicProperties(Lang)" @onclick="() => OpenMagic(item)" data-test="sheet-item-magic"><Icon Name="magic-items" /></button>
+                            }
+                            else if (!ReadOnly)
+                            {
+                                <button type="button" class="rf-item-equip" disabled="@identifying" @onclick="() => IdentifyAsync(item)" data-test="sheet-item-identify">@UiText.TreasureIdentify(Lang)</button>
+                            }
                             <button type="button" class="rf-mini-btn" @onclick="() => RemoveItem(item)" title="@UiText.BtnDeleteItem(Lang)" aria-label="@UiText.BtnDeleteItem(Lang)" data-test="sheet-item-remove"><Icon Name="close" /></button>
                         </div>
                     </div>

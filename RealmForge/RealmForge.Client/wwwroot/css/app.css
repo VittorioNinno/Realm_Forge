@@ -5555,6 +5555,16 @@ button.rf-stat-card {
     gap: 8px;
 }
 
+.rf-item-name .rf-treasure-tag {
+	margin-left: 8px;
+}
+
+.rf-item-lore {
+	margin: 8px 0;
+	color: var(--rf-text-muted);
+	white-space: pre-line;
+}
+
 .rf-item-magic {
     display: flex;
     flex-wrap: wrap;
