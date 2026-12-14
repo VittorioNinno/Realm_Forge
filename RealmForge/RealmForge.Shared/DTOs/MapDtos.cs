@@ -84,7 +84,12 @@ namespace RealmForge.Shared.DTOs
 
 		//	Its height in feet and how it moves (flying, climbing, swimming, burrowing)
 		int Elevation = 0,
-		TokenMovement Movement = TokenMovement.Walk);
+		TokenMovement Movement = TokenMovement.Walk,
+
+		//	A character's Inspiration token from its sheet (everyone at the table sees it), and whether it is lit up for
+		//	the next d20 test
+		bool Inspired = false,
+		bool InspirationArmed = false);
 
 	//	The stairs and portals of the campaign, for the masters to link them
 	public record MapLinkDto(Guid TokenId, Guid MapId, string MapName, string Label, PropType Type);
@@ -416,7 +421,10 @@ namespace RealmForge.Shared.DTOs
 		int Undo = 0, HandoutShownDto? Handout = null, Guid? Scene = null, long? Clock = null, MapSoundDto? Sound = null,
 
 		//	The optional rule of the high ground is on for this map
-		bool HighGround = false);
+		bool HighGround = false,
+
+		//	The last move of an Inspiration token, for its effect on every screen
+		MapInspirationDto? Inspiration = null);
 
 	//	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
 	public record MapSaveCallDto(Guid Id, Guid CasterTokenId, string Caster, string Spell, int Ability, int Dc, int? Damage, string? DamageType, bool Half,
@@ -455,6 +463,22 @@ namespace RealmForge.Shared.DTOs
 	///	damage dealt.
 	///	</summary>
 	public record MapStrikeDto(Guid TokenId, int Kind, int? Damage, DateTimeOffset At, string? DamageType = null);
+
+	///	<summary>
+	///	The last move of an Inspiration token on the map, for its effect on every screen: the token it left (given,
+	///	taken, spent) and the one it reached (given, granted).
+	///	</summary>
+	public record MapInspirationDto(Guid? FromTokenId, Guid? ToTokenId, RealmForge.Shared.Characters.InspirationMove Kind, DateTimeOffset At);
+
+	///	<summary>
+	///	What is done with a character's Inspiration token at the table: lit up or put down by its owner, given by its
+	///	owner to another character's token (ToTokenId), given or taken by a master.
+	///	</summary>
+	public class InspirationActionDto
+	{
+		public RealmForge.Shared.Characters.InspirationAction Action { get; set; }
+		public Guid? ToTokenId { get; set; }
+	}
 
 	//	A monster of a group, and how many (MonsterGroups.MaxCount at most)
 	public class MonsterGroupEntryDto

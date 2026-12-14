@@ -172,6 +172,9 @@ public sealed class CharacterSheetState
 	public int Exhaustion { get; set; }
 	public bool Inspiration { get; set; }
 
+	//	The Inspiration token lit up at the table: the next d20 test is made with advantage and spends it (InspirationRules)
+	public bool InspirationArmed { get; set; }
+
 	//	Spell the character is concentrating on (ends on its own at 0 hit points)
 	public Guid? Concentration { get; set; }
 

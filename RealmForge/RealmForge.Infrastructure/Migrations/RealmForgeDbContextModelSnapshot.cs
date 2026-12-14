@@ -18,7 +18,7 @@ namespace RealmForge.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -842,6 +842,18 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("InspirationAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("InspirationFromTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("InspirationKind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("InspirationToTokenId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Lighting")
                         .HasColumnType("integer");
 
@@ -1170,6 +1182,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("character varying(80)");
 
                     b.Property<bool>("Hidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Inspired")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Label")

@@ -1681,6 +1681,10 @@ namespace RealmForge.Api.Controllers
 							SheetTempHp = life.Sheet.TemporaryHitPoints > 0 ? life.Sheet.TemporaryHitPoints : null
 						};
 					}
+					if (t.CharacterId is { } inspiredId && sheets.TryGetValue(inspiredId, out var inspired) && inspired.Sheet.Inspiration)
+					{
+						dto = dto with { Inspired = true, InspirationArmed = inspired.Sheet.InspirationArmed };
+					}
 					if (combatant is null && t.CharacterId is null && t.MaxHp is { } tokenMax && tokenMax > 0)
 					{
 						var tokenHp = t.Hp ?? tokenMax;
@@ -1850,7 +1854,10 @@ namespace RealmForge.Api.Controllers
 			scene,
 			gameMinutes,
 			sound,
-			map.HighGround);
+			map.HighGround,
+			map.InspirationAt is { } inspiredAt && map.InspirationKind != 0
+				? new MapInspirationDto(map.InspirationFromTokenId, map.InspirationToTokenId, (RealmForge.Shared.Characters.InspirationMove)map.InspirationKind, inspiredAt)
+				: null);
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them

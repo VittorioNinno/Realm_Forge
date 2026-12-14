@@ -128,6 +128,13 @@ namespace RealmForge.Domain.Entities
 		//	The saving throws a spell asks for, waiting for their rolls (JSON of MapSaveCall)
 		public string? SaveCalls { get; set; }
 		public DateTimeOffset? StrikeAt { get; set; }
+
+		//	The last move of an Inspiration token, for its effect on every screen: the tokens it left and reached (none
+		//	when a master gives or takes it, or when it is spent) and what happened (InspirationMove)
+		public Guid? InspirationFromTokenId { get; set; }
+		public Guid? InspirationToTokenId { get; set; }
+		public int InspirationKind { get; set; }
+		public DateTimeOffset? InspirationAt { get; set; }
 		public double? FocusX { get; set; }
 		public double? FocusY { get; set; }
 		public double? FocusZoom { get; set; }
@@ -498,6 +505,9 @@ namespace RealmForge.Domain.Entities
 		public int Total { get; set; }
 		public string? Note { get; set; }
 		public bool Hidden { get; set; }
+
+		//	Made with the advantage of an Inspiration token, which it spent
+		public bool Inspired { get; set; }
 
 		//	A roll on a random table: the result is the note (no reference: the table may go, the roll stays)
 		public Guid? RandomTableId { get; set; }

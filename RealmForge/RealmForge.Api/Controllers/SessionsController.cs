@@ -388,8 +388,15 @@ namespace RealmForge.Api.Controllers
 			}
 			else
 			{
-				//	The shared roller: the server rolls the expression
-				if (!DiceNotation.TryParse(dto.Expression, out var parsed))
+				//	The shared roller: the server rolls the expression; a d20 test of a character whose Inspiration token is lit
+				//	up gets its advantage and spends it
+				var expression = dto.Expression;
+				if (dto.CharacterId is { } inspiredId && await SpendInspirationAsync(campaignId, inspiredId, expression) is { } advantaged)
+				{
+					expression = advantaged;
+					roll.Inspired = true;
+				}
+				if (!DiceNotation.TryParse(expression, out var parsed))
 				{
 					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid dice expression.");
 				}
@@ -417,6 +424,36 @@ namespace RealmForge.Api.Controllers
 			}
 
 			return Ok(ToDto(roll, CampaignRules.RunsTheTable(role)));
+		}
+
+		//	The character's Inspiration token, if lit up and the expression a d20 test: spent on its sheet (saved with the roll),
+		//	and its burst shown on the maps where the character stands. The expression with advantage, or null.
+		private async Task<string?> SpendInspirationAsync(Guid campaignId, Guid characterId, string? expression)
+		{
+			var character = await _context.Characters.FirstOrDefaultAsync(c => c.Id == characterId);
+			if (character is null)
+			{
+				return null;
+			}
+			var sheet = CharactersController.ReadSheet(character.Sheet);
+			if (RealmForge.Shared.Characters.InspirationRules.SpendOnRoll(sheet, expression) is not { } advantaged)
+			{
+				return null;
+			}
+			var now = DateTimeOffset.UtcNow;
+			character.Sheet = JsonSerializer.Serialize(sheet, CharactersController.Json);
+			character.UpdatedAt = now;
+			var tokens = await _context.CampaignTokens.Include(t => t.Map)
+				.Where(t => t.CharacterId == characterId && t.Map.CampaignId == campaignId)
+				.ToListAsync();
+			foreach (var token in tokens)
+			{
+				token.Map.InspirationFromTokenId = token.Id;
+				token.Map.InspirationToTokenId = null;
+				token.Map.InspirationKind = (int)RealmForge.Shared.Characters.InspirationMove.Spent;
+				token.Map.InspirationAt = token.Map.UpdatedAt = now;
+			}
+			return advantaged;
 		}
 
 		//	POST: api/campaigns/{campaignId}/rolls/{rollId}/reveal — a master shows a roll made behind the screen to the
@@ -461,7 +498,7 @@ namespace RealmForge.Api.Controllers
 
 		private CampaignRollDto ToDto(CampaignRoll r, bool byMaster) =>
 			new(r.Id, r.Roller, r.Color, r.CharacterId is not null, r.Label, r.Expression, Read(r.Dice), r.Modifier, r.Total,
-				r.Note, r.Hidden, r.UserId == UserId, r.CreatedAt, string.IsNullOrEmpty(r.UserId), byMaster, r.RandomTableId);
+				r.Note, r.Hidden, r.UserId == UserId, r.CreatedAt, string.IsNullOrEmpty(r.UserId), byMaster, r.RandomTableId, r.Inspired);
 
 		private static List<RollDieDto> Read(string json)
 		{

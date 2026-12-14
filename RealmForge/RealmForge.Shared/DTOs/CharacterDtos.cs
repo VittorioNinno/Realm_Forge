@@ -115,6 +115,10 @@ namespace RealmForge.Shared.DTOs
 		public CoinPurse? Coins { get; init; }
 		public List<SpentAmmunition>? SpentAmmunition { get; init; }
 
+		//	The Inspiration token: given, taken, lit up or spent at the table
+		public bool Inspiration { get; init; }
+		public bool InspirationArmed { get; init; }
+
 		public static SheetVitalsDto From(CharacterSheetState s, int maxHitPoints, DateTimeOffset updatedAt, string? updatedBy = null) =>
 			new(s.VitalsStamp, s.CurrentHitPoints, s.TemporaryHitPoints, s.Conditions.ToList(), s.Exhaustion, s.Concentration,
 				s.DeathSaveSuccesses, s.DeathSaveFailures, maxHitPoints, updatedAt, updatedBy)
@@ -123,7 +127,9 @@ namespace RealmForge.Shared.DTOs
 				StoreStamp = s.StoreStamp,
 				Inventory = s.Inventory.ToList(),
 				Coins = s.Coins,
-				SpentAmmunition = s.SpentAmmunition.ToList()
+				SpentAmmunition = s.SpentAmmunition.ToList(),
+				Inspiration = s.Inspiration,
+				InspirationArmed = s.InspirationArmed
 			};
 
 		//	The inventory, the purse and the ammunition to pick up, as the server keeps them
@@ -154,6 +160,8 @@ namespace RealmForge.Shared.DTOs
 			s.Concentration = Concentration;
 			s.DeathSaveSuccesses = DeathSaveSuccesses;
 			s.DeathSaveFailures = DeathSaveFailures;
+			s.Inspiration = Inspiration;
+			s.InspirationArmed = Inspiration && InspirationArmed;
 			if (Effects is not null)
 			{
 				s.TimedEffects = Effects.ToList();

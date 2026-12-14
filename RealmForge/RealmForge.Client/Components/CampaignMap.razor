@@ -190,6 +190,10 @@
                     @* On a phone the card of the token opens as a sheet at the bottom of the table, over the whole width *@
                     <div class="rf-vtt-phone-sheet" data-test="vtt-phone-sheet">@Toolbar(onPhone)</div>
                 }
+                @if (inspirationNotice is not null)
+                {
+                    <div class="rf-insp-notice @(inspirationNoticeError ? "error" : null)" role="status" aria-live="polite" data-test="vtt-inspiration-notice"><Icon Name="@(inspirationNoticeError ? "warning" : "stars")" /> <span>@inspirationNotice</span></div>
+                }
                 @DiceCluster
             </div>
             @if (phone)
@@ -1143,6 +1147,11 @@ else
                                 @* A readied action waits on the token (alight once its trigger came) *@
                                 <span class="rf-vtt-ready @(readied.Fired ? "fired" : null)" title="@UiText.VttReadyBadge(readied.What, readied.Trigger, Lang)" data-test="map-token-ready"><Icon Name="hourglass-split" /></span>
                             }
+                            @if (t.Inspired)
+                            {
+                                @* The Inspiration token on the board (lit up: advantage on the next d20 test) *@
+                                <span class="rf-vtt-insp @(t.InspirationArmed ? "armed" : null)" title="@(t.InspirationArmed ? UiText.VttInspirationArmed(Lang) : UiText.VttInspirationHeld(Lang))" data-test="map-token-inspiration" data-armed="@(t.InspirationArmed ? "1" : "0")"><Icon Name="star-fill" /></span>
+                            }
                             @if (t.Layer == TokenLayer.Tokens && t.Kind != TokenKind.Marker)
                             {
                                 <span class="rf-vtt-token-name" data-test="map-token-name">@t.Label</span>
@@ -1463,6 +1472,7 @@ else
                 }
                 <button type="button" class="rf-vtt-card-close rf-vtt-icon-button" @onclick="CloseToolbar" aria-label="@UiText.TokenClose(Lang)" title="@UiText.TokenClose(Lang)"><Icon Name="close" /></button>
             </header>
+            @InspirationCoin(it, "hud")
             @if (it.PropType is null && ConditionLimits.Limiting(it.Conditions) is { Count: > 0 } limits)
             {
                 @* What the conditions stop, before a player tries: the heaviest first *@
@@ -2604,6 +2614,89 @@ else
             : null;
     }
 
+    //	The Inspiration token of a character: in the token's pop-up ("hud"), on its quick sheet ("sheet"), in the initiative
+    //	order ("init", the coin alone). Its owner lights it up and gives it; a master gives or takes it
+    private RenderFragment InspirationCoin(MapTokenDto t, string place) => __builder =>
+    {
+        if (t.CharacterId is null || t.PropType is not null)
+        {
+            return;
+        }
+        var owns = OwnsInspiration(t);
+        var arms = owns && t.Inspired;
+        var grants = CanGrantInspiration(t) && !arms;
+        var title = arms ? (t.InspirationArmed ? UiText.VttInspirationDisarm(Lang) : UiText.VttInspirationArm(Lang))
+            : grants ? (t.Inspired ? UiText.VttInspirationTake(Lang) : UiText.VttInspirationGrant(Lang))
+            : t.Inspired ? (t.InspirationArmed ? UiText.VttInspirationArmed(Lang) : UiText.VttInspirationHeld(Lang)) : UiText.VttInspirationNone(Lang);
+        if (!arms && !grants && !t.Inspired && place == "init")
+        {
+            return;
+        }
+        <div class="rf-insp place-@place" data-test="vtt-inspiration" data-place="@place">
+            @if (arms || grants)
+            {
+                <button type="button" class="rf-insp-coin @(t.Inspired ? "on" : null) @(t.InspirationArmed ? "armed" : null) @(grants ? "master" : null)" disabled="@busy"
+                        title="@title" aria-label="@title" aria-pressed="@(arms ? (t.InspirationArmed ? "true" : "false") : (t.Inspired ? "true" : "false"))"
+                        @onclick="@(() => arms ? ToggleArmAsync(t) : ToggleGrantAsync(t))" @onclick:stopPropagation="true"
+                        data-test="vtt-inspiration-coin" data-state="@(t.InspirationArmed ? "armed" : t.Inspired ? "on" : "off")">
+                    <Icon Name="@(t.Inspired ? "star-fill" : "star")" />
+                </button>
+            }
+            else
+            {
+                <span class="rf-insp-coin static @(t.Inspired ? "on" : null) @(t.InspirationArmed ? "armed" : null)" title="@title" role="img" aria-label="@title"
+                      data-test="vtt-inspiration-coin" data-state="@(t.InspirationArmed ? "armed" : t.Inspired ? "on" : "off")"><Icon Name="@(t.Inspired ? "star-fill" : "star")" /></span>
+            }
+            @if (place != "init")
+            {
+                <span class="rf-insp-text">
+                    <strong>@UiText.VttInspiration(Lang)</strong>
+                    <small>@(t.InspirationArmed ? UiText.VttInspirationArmed(Lang) : t.Inspired ? UiText.VttInspirationHeld(Lang) : UiText.VttInspirationNone(Lang))</small>
+                </span>
+                @if (arms)
+                {
+                    <button type="button" class="rf-insp-give @(givingFrom == t.Id ? "active" : null)" disabled="@busy" title="@UiText.VttInspirationGive(Lang)" aria-label="@UiText.VttInspirationGive(Lang)"
+                            aria-expanded="@(givingFrom == t.Id ? "true" : "false")" @onclick="() => ToggleGiving(t)" data-test="vtt-inspiration-give"><Icon Name="send" /></button>
+                }
+                @if (arms && CanGrantInspiration(t))
+                {
+                    @* A master playing their own character still gives or takes the token at will *@
+                    <button type="button" class="rf-insp-give" disabled="@busy" title="@(t.Inspired ? UiText.VttInspirationTake(Lang) : UiText.VttInspirationGrant(Lang))"
+                            aria-label="@(t.Inspired ? UiText.VttInspirationTake(Lang) : UiText.VttInspirationGrant(Lang))" @onclick="() => ToggleGrantAsync(t)" data-test="vtt-inspiration-grant"><Icon Name="@(t.Inspired ? "dash" : "plus")" /></button>
+                }
+            }
+        </div>
+        @if (place != "init" && givingFrom == t.Id && t.Inspired)
+        {
+            var receivers = InspirationReceivers(t).ToList();
+            <div class="rf-insp-receivers" role="group" aria-label="@UiText.VttInspirationGiveTo(Lang)" data-test="vtt-inspiration-receivers">
+                <span class="rf-insp-receivers-title">@UiText.VttInspirationGiveTo(Lang)</span>
+                @if (receivers.Count == 0)
+                {
+                    <small>@UiText.VttInspirationNoReceivers(Lang)</small>
+                }
+                @foreach (var r in receivers)
+                {
+                    var to = r;
+                    var face = PortraitOf(to);
+                    <button type="button" class="rf-insp-receiver" disabled="@busy" @onclick="() => GiveInspirationAsync(t, to)" data-test="vtt-inspiration-receiver" data-token="@to.Id" style="--rf-token: @to.Color;">
+                        <span class="rf-insp-receiver-face">
+                            @if (face is not null)
+                            {
+                                <img src="@face" alt="" draggable="false" />
+                            }
+                            else
+                            {
+                                @Initials(to.Label)
+                            }
+                        </span>
+                        <span class="rf-insp-receiver-name">@to.Label</span>
+                    </button>
+                }
+            </div>
+        }
+    };
+
     private RenderFragment QuickSheetPanel(MapTokenDto t) => __builder =>
     {
         var sheet = StatsOf(t)?.Sheet;
@@ -2656,6 +2749,7 @@ else
                     </div>
                 }
             </div>
+            @InspirationCoin(t, "sheet")
             @if (sheet.Vitals.Count > 0)
             {
                 <div class="rf-qs-vitals">
@@ -5178,6 +5272,7 @@ else
                                 var who = c;
                                 var token = TokenOf(who);
                                 var life = BarLifeOf(token);
+                                <span class="rf-init-slot">
                                 <button type="button" class="rf-init-card @(combat.CurrentId == who.Id ? "current" : null) @(who.Hidden ? "hidden-token" : null)" title="@who.Name"
                                         @onclick="() => FocusTokenAsync(token)" data-test="vtt-combatant" data-id="@who.Id" data-current="@(combat.CurrentId == who.Id ? "1" : "0")">
                                     <span class="rf-init-badge">@(who.Initiative?.ToString() ?? "–")</span>
@@ -5193,6 +5288,11 @@ else
                                         }
                                     </span>
                                 </button>
+                                @if (token is not null)
+                                {
+                                    @InspirationCoin(token, "init")
+                                }
+                                </span>
                             }
                         </div>
                         @if (RunsTheTable)
@@ -6365,6 +6465,7 @@ else
         if (result is not null)
         {
             rollLog?.Add(result);
+            _ = NoteInspiredRollAsync(result);
         }
         if (result is not null && tray is not null)
         {
@@ -6418,6 +6519,7 @@ else
                 ShowPing(ping);
             }
         }
+        ApplyInspiration(table.Inspiration, first);
         if (table.Strike is { } hit && hit.At != strikeSeen)
         {
             strikeSeen = hit.At;

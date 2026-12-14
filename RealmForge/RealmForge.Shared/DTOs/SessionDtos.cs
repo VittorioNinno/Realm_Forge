@@ -66,7 +66,10 @@ namespace RealmForge.Shared.DTOs
 		bool ByMaster = false,
 
 		//	A roll on a random table: the note is its result, rolling again rolls the table again
-		Guid? TableId = null);
+		Guid? TableId = null,
+
+		//	Made with the advantage of an Inspiration token, which it spent
+		bool Inspired = false);
 
 	///	<summary>
 	///	A new roll. With Expression and no Dice the server rolls it (the shared roller of the campaign page); a roll made on

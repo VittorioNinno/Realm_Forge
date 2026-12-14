@@ -687,6 +687,10 @@ namespace RealmForge.Client.Services
 		public Task<(bool Value, string? Error)> TurnActionAsync(Guid id, Guid mapId, Guid tokenId, TurnActionDto dto, LanguageCode lang) =>
 			TableAsync<bool>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/turn?lang={(int)lang}", dto), "turn action");
 
+		//	The Inspiration token of a character at the table: lit up, given to another token, given or taken by a master
+		public Task<(MapInspirationDto? Value, string? Error)> InspirationAsync(Guid id, Guid mapId, Guid tokenId, InspirationActionDto dto, LanguageCode lang) =>
+			TableAsync<MapInspirationDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/inspiration?lang={(int)lang}", dto), "inspiration");
+
 		public Task<(MapTokenDto? Value, string? Error)> DropItemAsync(Guid id, Guid mapId, Guid tokenId, DropItemDto dto) =>
 			TableAsync<MapTokenDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/drop", dto), "drop item");
 

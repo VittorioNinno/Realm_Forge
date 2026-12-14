@@ -143,6 +143,12 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio è dietro un muro: copertura totale.", "The target is behind a wall: total cover."));
 			}
+			//	The attacker's Inspiration token lit up: advantage, and the token is spent
+			var inspired = SpendInspiration(map, attacker, characters.FirstOrDefault(c => c.Id == attacker.CharacterId), effect.Advantage, DateTimeOffset.UtcNow);
+			if (inspired)
+			{
+				effect = effect with { Advantage = true };
+			}
 			var first = RealmForge.Shared.Rules.DiceRandom.D20();
 			var second = effect.Mode != 0 ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
 			var keepFirst = effect.Mode == 0 || (effect.Mode > 0 ? first >= second : first <= second);
@@ -251,7 +257,8 @@ namespace RealmForge.Api.Controllers
 				Modifier = dto.Bonus,
 				Total = total,
 				Note = Cut(note, 200),
-				Hidden = runs && attacker.Hidden
+				Hidden = runs && attacker.Hidden,
+				Inspired = inspired
 			};
 			_context.CampaignRolls.Add(log);
 			if (fight is not null)
@@ -1230,6 +1237,8 @@ namespace RealmForge.Api.Controllers
 
 			//	The roll: a d20 (two with disadvantage, the lower kept) and the bonus; a careful target succeeds by itself
 			var dice = new List<RollDieDto>();
+			var inspired = false;
+			var saveCharacters = token.CharacterId is { } savingId ? await _context.Characters.Where(c => c.Id == savingId).ToListAsync() : new List<Character>();
 			int total;
 			bool saved;
 			if (target.Careful)
@@ -1244,11 +1253,15 @@ namespace RealmForge.Api.Controllers
 			}
 			else
 			{
+				//	The target's Inspiration token lit up: advantage (a disadvantage cancels it out), and the token is spent
+				inspired = SpendInspiration(map, token, saveCharacters.FirstOrDefault(c => c.Id == token.CharacterId), false, DateTimeOffset.UtcNow);
+				var disadvantage = target.Disadvantage && !inspired;
+				var advantage = inspired && !target.Disadvantage;
 				var first = RealmForge.Shared.Rules.DiceRandom.D20();
-				var second = target.Disadvantage ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
-				var keepFirst = !target.Disadvantage || first <= second;
+				var second = disadvantage || advantage ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
+				var keepFirst = disadvantage ? first <= second : !advantage || first >= second;
 				dice.Add(new RollDieDto(20, first, !keepFirst));
-				if (target.Disadvantage)
+				if (disadvantage || advantage)
 				{
 					dice.Add(new RollDieDto(20, second, keepFirst));
 				}
@@ -1308,7 +1321,8 @@ namespace RealmForge.Api.Controllers
 				Modifier = dice.Count == 0 ? 0 : dto.Bonus,
 				Total = total,
 				Note = Cut(outcome, 200),
-				Hidden = runs && token.Hidden
+				Hidden = runs && token.Hidden,
+				Inspired = inspired
 			});
 
 			//	Done for every target: the call goes

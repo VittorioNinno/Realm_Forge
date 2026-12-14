@@ -296,6 +296,10 @@
                                     {
                                         <span class="rf-dice-badge @(m == 1 ? "adv" : "dis")">@(m == 1 ? UiText.RollAdvantage(Lang) : UiText.RollDisadvantage(Lang))</span>
                                     }
+                                    @if (r.Inspired)
+                                    {
+                                        <span class="rf-dice-badge insp" title="@UiText.VttInspirationArmed(Lang)" data-test="roll-inspired"><Icon Name="star-fill" /> @UiText.VttInspirationRolled(Lang)</span>
+                                    }
                                     @if (outcome == "crit")
                                     {
                                         <span class="rf-dice-badge crit">@UiText.DiceNatural20(Lang)</span>

@@ -714,6 +714,8 @@ namespace RealmForge.Api.Controllers
 
 			sheet.CurrentHitPoints = sheet.CurrentHitPoints is { } hp ? Clamp(hp, 0, 9999) : null;
 			sheet.TemporaryHitPoints = Clamp(sheet.TemporaryHitPoints, 0, 9999);
+			//	A token lit up needs a token
+			sheet.InspirationArmed = sheet.Inspiration && sheet.InspirationArmed;
 			sheet.MaxHitPointsAdjustment = Clamp(sheet.MaxHitPointsAdjustment, -999, 999);
 			sheet.ArmorClassAdjustment = Clamp(sheet.ArmorClassAdjustment, -20, 20);
 			sheet.SpeedAdjustment = Clamp(sheet.SpeedAdjustment, -100, 200);
