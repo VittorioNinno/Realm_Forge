@@ -325,6 +325,15 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
 
+                    b.Property<DateTimeOffset?>("CurtainAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CurtainHandoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CurtainMapId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(8000)
@@ -352,6 +361,10 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<Guid?>("SceneHandoutId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("SoundBeforeFight")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
 
                     b.Property<DateTimeOffset?>("SoundCueAt")
                         .HasColumnType("timestamp with time zone");
@@ -909,6 +922,10 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<string>("StrikeType")
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
 
                     b.PrimitiveCollection<List<int>>("Terrain")
                         .IsRequired()
@@ -1470,6 +1487,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<Guid?>("CueId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("EncounterId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Layers")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1485,6 +1505,9 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<Guid?>("TrackId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Use")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 

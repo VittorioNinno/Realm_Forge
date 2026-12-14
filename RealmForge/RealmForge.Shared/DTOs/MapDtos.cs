@@ -420,7 +420,10 @@ namespace RealmForge.Shared.DTOs
 		List<MapShapeDto>? Shapes = null,
 		MapTableDto? Table = null,
 		MapCombatDto? Combat = null,
-		MapTerrainDto? Terrain = null);
+		MapTerrainDto? Terrain = null,
+
+		//	The atmospheric line under its name on the curtain raised when it is shown
+		string? Subtitle = null);
 
 	///	<summary>
 	///	What the table polls every few seconds: the grid and the tokens, without the picture.
@@ -461,9 +464,18 @@ namespace RealmForge.Shared.DTOs
 		MapInspirationDto? Inspiration = null,
 
 		//	The emotes shown over the tokens these few seconds (none over a token hidden from the account)
-		List<MapEmoteDto>? Emotes = null);
+		List<MapEmoteDto>? Emotes = null,
+
+		//	The curtain over a new location (see TableDirection), while it is to be raised
+		MapCurtainDto? Curtain = null);
 
 	//	An emote over a token: an alarm, a doubt, sleep or a few words (Text), sent at At
+	///	<summary>
+	///	The curtain raised on every screen when the masters show a new map or start a scene: the name of the location
+	///	and its atmospheric line (for a scene, the screens take its title from its handout).
+	///	</summary>
+	public record MapCurtainDto(DateTimeOffset At, string? Title, string? Subtitle, Guid? HandoutId);
+
 	public record MapEmoteDto(Guid TokenId, RealmForge.Shared.Campaigns.EmoteKind Kind, string? Text, DateTimeOffset At);
 
 	//	An emote sent over a token by whoever moves it (Text only for EmoteKind.Text)
@@ -595,6 +607,9 @@ namespace RealmForge.Shared.DTOs
 		public int GridOffsetX { get; set; }
 		public int GridOffsetY { get; set; }
 		public bool Shown { get; set; }
+
+		//	The atmospheric line of the curtain (null: kept as it is; empty: none)
+		public string? Subtitle { get; set; }
 	}
 
 	///	<summary>

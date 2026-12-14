@@ -154,9 +154,22 @@ namespace RealmForge.Api.Controllers
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: error);
 			}
 
+			var wasRunning = encounter.Status == EncounterStatus.Running;
 			await ApplyAsync(encounter, dto);
 			encounter.Version++;
 			encounter.UpdatedAt = DateTimeOffset.UtcNow;
+			//	The initiative starts or the fight ends in the tracker: the music of the fight follows it at the table
+			if (wasRunning != (encounter.Status == EncounterStatus.Running))
+			{
+				var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+				var changed = wasRunning
+					? SoundsController.EndFight(campaign)
+					: await SoundsController.StartFightAsync(_context, campaign, encounter.MapId, encounter.Id);
+				if (changed)
+				{
+					await SoundsController.WakeShownMapsAsync(_context, campaignId);
+				}
+			}
 			await _context.SaveChangesAsync();
 			return Ok(await ToDtoAsync(encounter, me));
 		}

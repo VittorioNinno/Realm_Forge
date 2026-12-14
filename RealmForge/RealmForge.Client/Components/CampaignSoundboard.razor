@@ -1,8 +1,10 @@
 ﻿@using RealmForge.Client.Localization
 @using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
 @using RealmForge.Shared.DTOs
 @using RealmForge.Shared.Enums
 @inject CampaignDataService Campaigns
+@inject EncounterDataService Encounters
 @inject LanguageStateService LanguageState
 @inject IJSRuntime JS
 @implements IDisposable
@@ -175,7 +177,11 @@
                         <Icon Name="collection-play" />
                         <span>@soundScene.Name</span>
                         <span class="rf-sound-scene-meta">@SceneSummary(soundScene)</span>
-                        @if (soundScene.MapId is not null)
+                        @if (soundScene.Use == SoundSceneUse.Fight)
+                        {
+                            <span class="rf-sound-scene-meta" title="@UiText.SoundSceneFightLinked(Lang)" data-test="scene-fight"><Icon Name="lightning" /></span>
+                        }
+                        else if (soundScene.MapId is not null)
                         {
                             <span class="rf-sound-scene-meta" title="@UiText.SoundSceneMapLinked(Lang)"><Icon Name="map" /></span>
                         }
@@ -224,12 +230,24 @@
                         }
                     </select>
                 </label>
-                @if (MapId is not null)
+                <label class="d-flex flex-column gap-1">
+                    <span class="small">@UiText.SoundSceneWhen(Lang)</span>
+                    <select class="rf-form-control" value="@sceneWhen" @onchange="PickWhen" data-test="scene-when">
+                        <option value="@WhenManual">@UiText.SoundSceneByHand(Lang)</option>
+                        @if (MapId is not null)
+                        {
+                            <option value="@WhenAmbience">@UiText.SoundSceneOnMap(Lang)</option>
+                            <option value="@WhenFightHere">@UiText.SoundSceneFightOnMap(Lang)</option>
+                        }
+                        @foreach (var encounterOption in sceneEncounters)
+                        {
+                            <option value="@($"{WhenFightOf}{encounterOption.Id}")">@UiText.SoundSceneFightOf(encounterOption.Name, Lang)</option>
+                        }
+                    </select>
+                </label>
+                @if (sceneWhen != WhenManual)
                 {
-                    <label class="form-check d-flex align-items-center gap-2 mb-0">
-                        <input type="checkbox" class="form-check-input" @bind="sceneOnMap" data-test="scene-map" />
-                        <span class="small">@UiText.SoundSceneOnMap(Lang)</span>
-                    </label>
+                    <span class="small" style="color: var(--rf-text-muted);">@(sceneWhen == WhenAmbience ? UiText.SoundSceneAmbienceHint(Lang) : UiText.SoundSceneFightHint(Lang))</span>
                 }
                 @if (sceneError is not null)
                 {
@@ -391,8 +409,15 @@
     }
 
     private SaveSoundSceneDto? scene;
-    private bool sceneOnMap;
     private string? sceneError;
+
+    //	When the scene plays: by hand, as the ambience of this map, as the music of a fight on it or of an encounter
+    private const string WhenManual = "manual";
+    private const string WhenAmbience = "ambience";
+    private const string WhenFightHere = "fight-map";
+    private const string WhenFightOf = "fight-encounter:";
+    private string sceneWhen = WhenManual;
+    private List<EncounterSummaryDto> sceneEncounters = new();
 
     private CampaignSoundboardDto? board;
     private SaveCampaignSoundDto draft = new();
@@ -409,12 +434,17 @@
 
     private string SceneSummary(SoundSceneDto s) => UiText.SoundSceneSummary(s.TrackId is not null, s.Layers.Count, s.CueId is not null, Lang);
 
-    private void NewScene()
+    private async Task NewScene()
     {
         scene = new SaveSoundSceneDto();
-        sceneOnMap = false;
+        sceneWhen = WhenManual;
         sceneError = null;
+        //	The encounters still to be fought (or under way) can have their own music
+        sceneEncounters = (await Encounters.GetEncountersAsync(CampaignId) ?? new())
+            .Where(e => e.Status != EncounterStatus.Finished).OrderBy(e => e.Name).ToList();
     }
+
+    private void PickWhen(ChangeEventArgs e) => sceneWhen = e.Value?.ToString() ?? WhenManual;
 
     private void PickTrack(ChangeEventArgs e)
     {
@@ -455,7 +485,10 @@
             sceneError = UiText.SoundSceneInvalid(Lang);
             return;
         }
-        scene.MapId = sceneOnMap ? MapId : null;
+        var fightOf = sceneWhen.StartsWith(WhenFightOf, StringComparison.Ordinal) && Guid.TryParse(sceneWhen[WhenFightOf.Length..], out var encounterId) ? encounterId : (Guid?)null;
+        scene.Use = sceneWhen == WhenAmbience ? SoundSceneUse.Ambience : sceneWhen == WhenFightHere || fightOf is not null ? SoundSceneUse.Fight : SoundSceneUse.Manual;
+        scene.MapId = sceneWhen is WhenAmbience or WhenFightHere ? MapId : null;
+        scene.EncounterId = fightOf;
         busy = true;
         var (added, failure) = await Campaigns.AddSoundSceneAsync(CampaignId, scene);
         busy = false;

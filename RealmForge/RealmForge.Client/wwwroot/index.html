@@ -383,10 +383,16 @@
                     });
                 },
                 playing: () => (track ? 1 : 0) + loops.size,
-                // The track of the table: the same key keeps playing (only the volume follows), a new one starts at its offset
+                // The track of the table: the same key keeps playing (only the volume follows), a new one starts at its offset.
+                // One track gives way to the next with a crossfade (the music of a fight taking over, the ambience coming back)
                 track(key, url, trackVolume, offsetSeconds) {
+                    const out = (a) => {
+                        if (!a) return;
+                        if (unlocked && !a.paused) fade(a, 0, 1500, () => { a.pause(); a.src = ''; });
+                        else { a.pause(); a.src = ''; }
+                    };
                     if (!url) {
-                        if (track) { track.pause(); track.src = ''; }
+                        out(track);
                         track = null; trackKey = null;
                         return;
                     }
@@ -395,18 +401,22 @@
                         track.volume = level(trackVolume);
                         return;
                     }
-                    if (track) { track.pause(); track.src = ''; }
+                    const crossfade = !!track && unlocked;
+                    out(track);
                     trackKey = key;
                     track = new Audio(url);
                     track.loop = true;
                     track._rfVolume = trackVolume;
-                    track.volume = level(trackVolume);
+                    track.volume = crossfade ? 0 : level(trackVolume);
                     track.addEventListener('loadedmetadata', () => {
                         if (isFinite(track.duration) && track.duration > 0 && offsetSeconds > 0) {
                             try { track.currentTime = offsetSeconds % track.duration; } catch { }
                         }
                     }, { once: true });
-                    if (unlocked) track.play().catch(() => { });
+                    if (unlocked) {
+                        const a = track;
+                        a.play().then(() => { if (crossfade) fade(a, level(a._rfVolume), 1500); }).catch(() => { a.volume = level(a._rfVolume); });
+                    }
                 },
                 cue(url, cueVolume) {
                     if (!url || !unlocked) return;

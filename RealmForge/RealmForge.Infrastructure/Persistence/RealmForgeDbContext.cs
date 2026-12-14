@@ -579,6 +579,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(c => c.Description).IsRequired().HasMaxLength(8000);
 				entity.Property(c => c.InviteCode).HasMaxLength(32);
 				entity.Property(c => c.CreatedById).IsRequired().HasMaxLength(450);
+				entity.Property(c => c.SoundBeforeFight).HasMaxLength(400);
 
 				//	The campaigns from before the clock start at 08:00 of day 1, as the new ones (0 is a real time: midnight)
 				entity.Property(c => c.GameMinutes).HasDefaultValue(480L).HasSentinel(-1L);
@@ -762,6 +763,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasKey(s => s.Id);
 				entity.Property(s => s.Name).IsRequired().HasMaxLength(80);
 				entity.Property(s => s.Layers).IsRequired().HasMaxLength(200);
+				entity.Property(s => s.Use).HasConversion<int>();
 				entity.HasIndex(s => s.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
@@ -833,6 +835,7 @@ namespace RealmForge.Infrastructure.Persistence
 			{
 				entity.HasKey(e => e.Id);
 				entity.Property(e => e.Name).IsRequired().HasMaxLength(120);
+				entity.Property(e => e.Subtitle).HasMaxLength(120);
 				entity.Property(e => e.Image).IsRequired();
 				entity.Property(e => e.CreatedById).IsRequired().HasMaxLength(450);
 				entity.Property(e => e.PingColor).HasMaxLength(9);

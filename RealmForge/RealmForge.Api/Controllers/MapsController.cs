@@ -62,7 +62,7 @@ namespace RealmForge.Api.Controllers
 			var tokens = await TokensAsync(map, role.Value, fight);
 			return Ok(new CampaignMapDto(map.Id, map.Name, map.Image, map.Width, map.Height, map.GridSize, map.GridOffsetX, map.GridOffsetY,
 				map.Shown, CampaignRules.RunsTheTable(role.Value), Latest(map, fight), tokens, map.GridType, ShapesOf(map, role.Value), TableOf(map, role.Value),
-				CombatOf(map, fight, role.Value), TerrainOf(map, role.Value)));
+				CombatOf(map, fight, role.Value), TerrainOf(map, role.Value), map.Subtitle));
 		}
 
 		//	The terrain as the account sees it: the masters all of it, the players the walls and the difficult cells (the
@@ -232,10 +232,18 @@ namespace RealmForge.Api.Controllers
 				other.Shown = false;
 				other.UpdatedAt = now;
 			}
+			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+			//	A map new to the players raises the curtain with its name on every screen
+			if (!map.Shown)
+			{
+				campaign.CurtainAt = now;
+				campaign.CurtainMapId = mapId;
+				campaign.CurtainHandoutId = null;
+			}
 			map.Shown = true;
 			map.UpdatedAt = now;
 			//	The sound scene tied to the map starts with it
-			await SoundsController.StartForMapAsync(_context, await _context.Campaigns.FirstAsync(c => c.Id == campaignId), mapId);
+			await SoundsController.StartForMapAsync(_context, campaign, mapId);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -1151,6 +1159,7 @@ namespace RealmForge.Api.Controllers
 			encounter.UpdatedAt = DateTimeOffset.UtcNow;
 			map.EncounterId = encounter.Id;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
+			await FightMusicAsync(map, encounter.Id);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -1192,6 +1201,7 @@ namespace RealmForge.Api.Controllers
 			_context.CampaignEncounters.Add(encounter);
 			map.EncounterId = encounter.Id;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
+			await FightMusicAsync(map, encounter.Id);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -1531,8 +1541,22 @@ namespace RealmForge.Api.Controllers
 			}
 			map.EncounterId = null;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
+			//	The music of the fight gives way to what played before it
+			if (SoundsController.EndFight(await _context.Campaigns.FirstAsync(c => c.Id == campaignId)))
+			{
+				await SoundsController.WakeShownMapsAsync(_context, campaignId);
+			}
 			await _context.SaveChangesAsync();
 			return NoContent();
+		}
+
+		//	A fight starts on the map: its music (of the encounter, else of the map) takes over on every screen
+		private async Task FightMusicAsync(CampaignMap map, Guid encounterId)
+		{
+			if (await SoundsController.StartFightAsync(_context, await _context.Campaigns.FirstAsync(c => c.Id == map.CampaignId), map.Id, encounterId))
+			{
+				await SoundsController.WakeShownMapsAsync(_context, map.CampaignId);
+			}
 		}
 
 		//	PUT: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/state — conditions and hit points of a token, written
@@ -1636,9 +1660,26 @@ namespace RealmForge.Api.Controllers
 		{
 			var runs = CampaignRules.RunsTheTable(role);
 			undoLeft = runs ? await _context.CampaignMapEdits.CountAsync(e => e.MapId == map.Id && e.UserId == UserId) : 0;
-			var campaignNow = await _context.Campaigns.AsNoTracking().Where(c => c.Id == map.CampaignId).Select(c => new { c.SceneHandoutId, c.GameMinutes }).FirstAsync();
+			var campaignNow = await _context.Campaigns.AsNoTracking().Where(c => c.Id == map.CampaignId)
+				.Select(c => new { c.SceneHandoutId, c.GameMinutes, c.CurtainAt, c.CurtainMapId, c.CurtainHandoutId }).FirstAsync();
 			scene = campaignNow.SceneHandoutId;
 			gameMinutes = campaignNow.GameMinutes;
+			//	The curtain of a new location, on every screen of the table while it is fresh: the map shown to the players
+			//	(still shown) or the scene started (still on)
+			curtain = null;
+			if (TableDirection.Fresh(campaignNow.CurtainAt, DateTimeOffset.UtcNow))
+			{
+				if (campaignNow.CurtainMapId is { } curtainMap)
+				{
+					var location = curtainMap == map.Id ? new { map.Name, map.Subtitle, map.Shown }
+						: await _context.CampaignMaps.AsNoTracking().Where(m => m.Id == curtainMap).Select(m => new { m.Name, m.Subtitle, m.Shown }).FirstOrDefaultAsync();
+					curtain = location is { Shown: true } ? new MapCurtainDto(campaignNow.CurtainAt!.Value, location.Name, location.Subtitle, null) : null;
+				}
+				else if (campaignNow.CurtainHandoutId is { } curtainScene && curtainScene == scene)
+				{
+					curtain = new MapCurtainDto(campaignNow.CurtainAt!.Value, null, null, curtainScene);
+				}
+			}
 			sound = await SoundsController.StateAsync(_context, map.CampaignId);
 			shownHandout = await _context.CampaignHandouts.AsNoTracking()
 				.Where(h => h.CampaignId == map.CampaignId && h.RevealedAt != null)
@@ -1889,7 +1930,8 @@ namespace RealmForge.Api.Controllers
 			map.InspirationAt is { } inspiredAt && map.InspirationKind != 0
 				? new MapInspirationDto(map.InspirationFromTokenId, map.InspirationToTokenId, (RealmForge.Shared.Characters.InspirationMove)map.InspirationKind, inspiredAt)
 				: null,
-			EmotesOf(map, CampaignRules.RunsTheTable(role)));
+			EmotesOf(map, CampaignRules.RunsTheTable(role)),
+			curtain);
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them
@@ -1957,6 +1999,10 @@ namespace RealmForge.Api.Controllers
 		private static void Apply(CampaignMap map, SaveMapDto dto)
 		{
 			map.Name = dto.Name.Trim();
+			if (dto.Subtitle is not null)
+			{
+				map.Subtitle = TableDirection.CleanSubtitle(dto.Subtitle);
+			}
 			if (dto.Image is { } image)
 			{
 				map.Image = image;

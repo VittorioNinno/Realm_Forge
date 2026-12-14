@@ -32314,3 +32314,155 @@ html.rf-hidden *::after {
         display: none !important;
     }
 }
+
+/* ===== Direction of the table: the curtain over a new location ===== */
+
+/* Over the map and the scene for a moment (TableDirection.CurtainShown), never in the way of the table: the clicks go
+   through it. Full effects: letterbox bands close in, the title rises; reduced: only a fade; off: never raised */
+.rf-curtain {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+    animation: rf-curtain-life 2.5s ease-in-out both;
+}
+
+.rf-curtain::before,
+.rf-curtain::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 16%;
+    background: #000;
+    animation: rf-curtain-band-top 2.5s ease-in-out both;
+}
+
+.rf-curtain::before {
+    top: 0;
+}
+
+.rf-curtain::after {
+    bottom: 0;
+    animation-name: rf-curtain-band-bottom;
+}
+
+.rf-curtain-band {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 24px 32px;
+    text-align: center;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .48) 55%, transparent 80%);
+    animation: rf-curtain-rise 2.5s ease-out both;
+}
+
+.rf-curtain-title {
+    margin: 0;
+    max-width: 100%;
+    font-family: var(--rf-font-display);
+    font-size: clamp(24px, 5vw, 48px);
+    font-weight: 600;
+    letter-spacing: .08em;
+    line-height: 1.2;
+    color: var(--rf-orange-primary);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
+    overflow-wrap: anywhere;
+}
+
+/* A thin orange rule between the name and its line */
+.rf-curtain-title::after {
+    content: '';
+    display: block;
+    width: 64px;
+    height: 2px;
+    margin: 8px auto 0;
+    background: var(--rf-orange-primary);
+    box-shadow: 0 0 8px var(--rf-orange-primary);
+}
+
+.rf-curtain-sub {
+    margin: 0;
+    max-width: 640px;
+    font-size: clamp(14px, 2.4vw, 18px);
+    font-style: italic;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, .88);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
+    overflow-wrap: anywhere;
+}
+
+@keyframes rf-curtain-life {
+    0% { opacity: 0; }
+    16% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes rf-curtain-band-top {
+    0% { transform: translateY(-100%); }
+    20%, 80% { transform: translateY(0); }
+    100% { transform: translateY(-100%); }
+}
+
+@keyframes rf-curtain-band-bottom {
+    0% { transform: translateY(100%); }
+    20%, 80% { transform: translateY(0); }
+    100% { transform: translateY(100%); }
+}
+
+@keyframes rf-curtain-rise {
+    0% { transform: translateY(16px) scale(.98); }
+    30% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* Reduced effects (chosen, a slow device or reduced motion): no bands, no movement, only the fade */
+.rf-fx-reduced .rf-curtain::before,
+.rf-fx-reduced .rf-curtain::after {
+    display: none;
+}
+
+.rf-fx-reduced .rf-curtain-band {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-curtain::before,
+    .rf-curtain::after {
+        display: none;
+    }
+
+    .rf-curtain-band {
+        animation: none;
+    }
+}
+
+.rf-fx-off .rf-curtain {
+    display: none;
+}
+
+/* Phones: thinner bands, so the name keeps the room it needs in portrait and in landscape */
+@media (max-width: 575.98px), (max-height: 480px) {
+    .rf-curtain::before,
+    .rf-curtain::after {
+        height: 8%;
+    }
+
+    .rf-curtain-band {
+        padding: 16px;
+    }
+}
+
+@media print {
+    .rf-curtain {
+        display: none !important;
+    }
+}

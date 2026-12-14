@@ -48,6 +48,13 @@ namespace RealmForge.Domain.Entities
 		//	they start with the track (SoundTrackAt)
 		public string? SoundLayers { get; set; }
 		public Guid? SoundSceneId { get; set; }
+		//	What played before the music of a fight took over (JSON of a SoundBeforeFight), to come back to when it ends
+		public string? SoundBeforeFight { get; set; }
+
+		//	The curtain raised on every screen over a new location: when, and the map shown or the scene (handout) started
+		public DateTimeOffset? CurtainAt { get; set; }
+		public Guid? CurtainMapId { get; set; }
+		public Guid? CurtainHandoutId { get; set; }
 
 		//	The tutorial campaign of an account: made for it alone from the same model as everyone's (nobody else joins),
 		//	hidden from its list once the account is done with it
@@ -75,6 +82,8 @@ namespace RealmForge.Domain.Entities
 		public Guid CampaignId { get; set; }
 		public Campaign Campaign { get; set; } = null!;
 		public string Name { get; set; } = string.Empty;
+		//	The atmospheric line under its name on the curtain raised when it is shown (see TableDirection)
+		public string? Subtitle { get; set; }
 		public string Image { get; set; } = string.Empty;
 
 		//	Who made it (empty for the maps made before this was kept, and for the copies, which are nobody's work)
@@ -292,6 +301,9 @@ namespace RealmForge.Domain.Entities
 		public string Layers { get; set; } = string.Empty;
 		public Guid? CueId { get; set; }
 		public Guid? MapId { get; set; }
+		//	What it is for (the ambience of its map, or the music of a fight on its map or of its encounter)
+		public SoundSceneUse Use { get; set; }
+		public Guid? EncounterId { get; set; }
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 

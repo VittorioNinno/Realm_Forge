@@ -1,4 +1,6 @@
-﻿namespace RealmForge.Shared.DTOs
+using RealmForge.Shared.Campaigns;
+
+namespace RealmForge.Shared.DTOs
 {
 	///	<summary>
 	///	The soundboard of a campaign (the masters') and the track playing at the table.
@@ -9,7 +11,8 @@
 	///	A sound scene: a track, ambience loops over it (Layers) and an effect at the start (Cue); MapId: the map that
 	///	starts it when shown.
 	///	</summary>
-	public record SoundSceneDto(Guid Id, string Name, Guid? TrackId, List<Guid> Layers, Guid? CueId, Guid? MapId);
+	public record SoundSceneDto(Guid Id, string Name, Guid? TrackId, List<Guid> Layers, Guid? CueId, Guid? MapId,
+		SoundSceneUse Use = SoundSceneUse.Manual, Guid? EncounterId = null);
 
 	public class SaveSoundSceneDto
 	{
@@ -18,6 +21,10 @@
 		public List<Guid> Layers { get; set; } = new();
 		public Guid? CueId { get; set; }
 		public Guid? MapId { get; set; }
+
+		//	What it is for: the ambience of MapId, or the music of a fight on MapId or of EncounterId
+		public SoundSceneUse Use { get; set; }
+		public Guid? EncounterId { get; set; }
 	}
 
 	//	An ambience loop playing at the table

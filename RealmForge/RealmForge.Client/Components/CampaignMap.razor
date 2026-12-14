@@ -156,6 +156,18 @@
                 {
                     @SceneView
                 }
+                @if (curtain is { } cu)
+                {
+                    <div class="rf-curtain" role="status" aria-live="polite" data-test="vtt-curtain" @key="cu.At">
+                        <div class="rf-curtain-band">
+                            <h2 class="rf-curtain-title" data-test="vtt-curtain-title">@cu.Title</h2>
+                            @if (!string.IsNullOrEmpty(cu.Subtitle))
+                            {
+                                <p class="rf-curtain-sub" data-test="vtt-curtain-subtitle">@cu.Subtitle</p>
+                            }
+                        </div>
+                    </div>
+                }
                 @if (map is not null && lightBar && RunsTheTable)
                 {
                     @LightBar
@@ -473,6 +485,10 @@ else
                                 <label class="rf-vtt-field">
                                     <span class="rf-vtt-label">@UiText.MapName(Lang)</span>
                                     <input class="rf-form-control" maxlength="120" @bind="mapName" data-test="map-name" />
+                                </label>
+                                <label class="rf-vtt-field">
+                                    <span class="rf-vtt-label">@UiText.MapSubtitle(Lang)</span>
+                                    <input class="rf-form-control" maxlength="@TableDirection.MaxSubtitle" placeholder="@UiText.MapSubtitleHint(Lang)" @bind="mapSubtitle" data-test="map-subtitle" />
                                 </label>
                                 <div class="rf-vtt-field">
                                     <span class="rf-vtt-label">@UiText.MapGridType(Lang)</span>
@@ -4657,6 +4673,7 @@ else
             ApplyCombat(map.Combat);
             _ = PreloadStatsAsync();
             mapName = map.Name;
+            mapSubtitle = map.Subtitle ?? string.Empty;
             gridType = map.GridType;
             grid = map.GridSize;
             offsetX = map.GridOffsetX;
@@ -6680,6 +6697,7 @@ else
         }
         ApplyInspiration(table.Inspiration, first);
         ApplyEmotes(table.Emotes, first);
+        ApplyCurtain(table.Curtain);
         if (table.Strike is { } hit && hit.At != strikeSeen)
         {
             strikeSeen = hit.At;
@@ -7322,6 +7340,7 @@ else
         var result = await Campaigns.UpdateMapAsync(CampaignId, map.Id, new SaveMapDto
         {
             Name = string.IsNullOrWhiteSpace(mapName) ? map.Name : mapName.Trim(),
+            Subtitle = mapSubtitle.Trim(),
             Width = map.Width,
             Height = map.Height,
             GridType = gridType,
