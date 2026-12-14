@@ -2638,7 +2638,8 @@ window.rfDice3d = (() => {
 
     // A natural 20 (high) or 1 of a special die; with the box and the die it is played where the die rests
     function critical(fx, high, b, die, skin) {
-        const c = fxLayer(), g = c.getContext('2d');
+        // Drawn at every frame: without its glow where the GPU is emulated, so it cannot queue minutes of painting (fx.js)
+        const c = fxLayer(), g = window.rfFx && window.rfFx.animated ? window.rfFx.animated(c.getContext('2d')) : c.getContext('2d');
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         c.width = Math.round(innerWidth * dpr);
         c.height = Math.round(innerHeight * dpr);
