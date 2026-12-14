@@ -202,6 +202,37 @@
                     @* On a phone the card of the token opens as a sheet at the bottom of the table, over the whole width *@
                     <div class="rf-vtt-phone-sheet" data-test="vtt-phone-sheet">@Toolbar(onPhone)</div>
                 }
+                @if (trapNotice is { } sprung)
+                {
+                    <div class="rf-insp-notice rf-trap-notice" role="status" aria-live="assertive" data-test="vtt-trap-notice">
+                        <Icon Name="warning" />
+                        <div class="rf-trap-notice-body">
+                            <strong>@UiText.TrapSprung(sprung.Trap, sprung.Token, Lang)</strong>
+                            @if (RunsTheTable)
+                            {
+                                @if (sprung.Save)
+                                {
+                                    <span>@UiText.TrapSaveWaiting(Lang)</span>
+                                }
+                                @if (sprung.SpotDc is { } spotDc)
+                                {
+                                    <span>@UiText.TrapSpotDc(spotDc, sprung.SpotSkill, Lang)</span>
+                                }
+                                @if (!string.IsNullOrEmpty(sprung.Notes))
+                                {
+                                    <span class="rf-trap-notice-notes">@sprung.Notes</span>
+                                }
+                                <span class="rf-trap-notice-actions">
+                                    @if (!sprung.Revealed)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="() => RevealTrapAsync(sprung)" data-test="vtt-trap-reveal"><Icon Name="eye" /> @UiText.TrapReveal(Lang)</button>
+                                    }
+                                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="CloseTrapNotice" data-test="vtt-trap-close">@UiText.BtnClose(Lang)</button>
+                                </span>
+                            }
+                        </div>
+                    </div>
+                }
                 @if (timerNotice is not null)
                 {
                     <div class="rf-insp-notice rf-timer-notice" role="status" aria-live="polite" data-test="vtt-timer-notice"><Icon Name="hourglass-split" /> <span>@timerNotice</span></div>
@@ -1378,6 +1409,98 @@ else
         </div>
     };
 
+    //	What a trap does (masters): its notes, the DC to find it, the save with its damage or condition, whether it stops
+    //	whoever springs it and is revealed then. Its name is the token's, its state (armed, sprung, disarmed) in State
+    private RenderFragment TrapDrawer(MapTokenDto it) => __builder =>
+    {
+        var draft = TrapDraftOf(it);
+        <div class="rf-vtt-toolbar-panel rf-hud-drawer rf-trap-drawer" data-test="map-trap-form">
+            <p class="rf-trap-hint">@UiText.TrapHint(Lang)</p>
+            <label class="rf-vtt-field">
+                <span class="rf-vtt-label">@UiText.TrapNotes(Lang)</span>
+                <textarea class="rf-form-control" rows="2" maxlength="@MapTraps.MaxNotes" @bind="draft.Notes" data-test="map-trap-notes"></textarea>
+            </label>
+            <div class="rf-trap-row">
+                <label class="rf-vtt-field">
+                    <span class="rf-vtt-label">@UiText.TrapSpotDcLabel(Lang)</span>
+                    <input type="number" class="rf-form-control" min="1" max="@MapTraps.MaxDc" placeholder="—" @bind="draft.SpotDc" data-test="map-trap-spot-dc" />
+                </label>
+                <label class="rf-vtt-field">
+                    <span class="rf-vtt-label">@UiText.TrapSpotSkillLabel(Lang)</span>
+                    <select class="rf-form-control" value="@draft.SpotSkill.ToString()" @onchange="e => SetTrapSpot(e.Value?.ToString())" data-test="map-trap-spot-skill">
+                        <option value="@nameof(TrapSpot.Perception)">@UiText.TrapSpotSkillName(TrapSpot.Perception, Lang)</option>
+                        <option value="@nameof(TrapSpot.Investigation)">@UiText.TrapSpotSkillName(TrapSpot.Investigation, Lang)</option>
+                    </select>
+                </label>
+            </div>
+            <div class="rf-trap-row">
+                <label class="rf-vtt-field">
+                    <span class="rf-vtt-label">@UiText.TrapSave(Lang)</span>
+                    <select class="rf-form-control" value="@draft.SaveAbility" @onchange="e => SetTrapAbility(e.Value?.ToString())" data-test="map-trap-ability">
+                        @foreach (var ability in SaveAbilities)
+                        {
+                            <option value="@ability">@(ability == 0 ? UiText.TrapNoSave(Lang) : UiText.AbilityShort((AbilityScore)ability, Lang))</option>
+                        }
+                    </select>
+                </label>
+                @if (draft.SaveAbility > 0)
+                {
+                    <label class="rf-vtt-field">
+                        <span class="rf-vtt-label">@UiText.TrapSaveDc(Lang)</span>
+                        <input type="number" class="rf-form-control" min="1" max="@MapTraps.MaxDc" @bind="draft.SaveDc" data-test="map-trap-save-dc" />
+                    </label>
+                }
+            </div>
+            @if (draft.SaveAbility > 0)
+            {
+                <div class="rf-trap-row">
+                    <label class="rf-vtt-field">
+                        <span class="rf-vtt-label">@UiText.TrapDamage(Lang)</span>
+                        <input class="rf-form-control" maxlength="@MapTraps.MaxDamage" placeholder="2d10" @bind="draft.Damage" data-test="map-trap-damage" />
+                    </label>
+                    <label class="rf-vtt-field">
+                        <span class="rf-vtt-label">@UiText.TrapDamageType(Lang)</span>
+                        <select class="rf-form-control" @bind="draft.DamageType" data-test="map-trap-damage-type">
+                            <option value="">—</option>
+                            @foreach (var damageType in Enum.GetValues<DamageType>())
+                            {
+                                var typeName = EquipmentTerms.DamageTypeName(damageType, Lang).ToLowerInvariant();
+                                <option value="@typeName">@typeName</option>
+                            }
+                        </select>
+                    </label>
+                </div>
+                <label class="rf-checkbox-wrapper small mb-0">
+                    <input type="checkbox" class="rf-checkbox" @bind="draft.Half" data-test="map-trap-half" />
+                    <span>@UiText.TrapHalf(Lang)</span>
+                </label>
+                <label class="rf-vtt-field">
+                    <span class="rf-vtt-label">@UiText.TrapCondition(Lang)</span>
+                    <select class="rf-form-control" @bind="draft.Condition" data-test="map-trap-condition">
+                        <option value="">—</option>
+                        @foreach (var key in EncounterRules.Conditions.Where(k => k != "concentrating"))
+                        {
+                            <option value="@key">@UiText.ConditionName(key, Lang)</option>
+                        }
+                    </select>
+                </label>
+            }
+            <label class="rf-checkbox-wrapper small mb-0">
+                <input type="checkbox" class="rf-checkbox" @bind="draft.Stops" data-test="map-trap-stops" />
+                <span>@UiText.TrapStops(Lang)</span>
+            </label>
+            <label class="rf-checkbox-wrapper small mb-0">
+                <input type="checkbox" class="rf-checkbox" @bind="draft.Reveal" data-test="map-trap-reveal" />
+                <span>@UiText.TrapRevealOnSpring(Lang)</span>
+            </label>
+            @if (trapError is not null)
+            {
+                <span class="small text-warning" data-test="map-trap-error">@trapError</span>
+            }
+            <button type="button" class="btn btn-sm btn-rf-orange align-self-end" disabled="@busy" @onclick="() => SaveTrapAsync(it)" data-test="map-trap-save">@UiText.BtnConfirm(Lang)</button>
+        </div>
+    };
+
     private RenderFragment EmoteDrawer(MapTokenDto it) => __builder =>
     {
         <div class="rf-vtt-toolbar-panel rf-hud-drawer rf-emote-drawer" data-test="map-token-emotes">
@@ -1654,6 +1777,10 @@ else
                     {
                         @DockButton("link", "link", UiText.ToolLink(Lang), "map-token-tab-link")
                     }
+                    @if (RunsTheTable && it.PropType == PropType.Trap)
+                    {
+                        @DockButton("trap", "warning", UiText.ToolTrap(Lang), "map-token-tab-trap")
+                    }
                     @if (RunsTheTable && Table && it.PropType == PropType.Chest)
                     {
                         @DockButton("treasure", "gem", UiText.ToolTreasure(Lang), "map-token-tab-treasure")
@@ -1801,6 +1928,9 @@ else
                             </label>
                         }
                     </div>
+                    break;
+                case "trap" when RunsTheTable && it.PropType == PropType.Trap:
+                    @TrapDrawer(it)
                     break;
                 case "state" when it.PropType is { } stateType:
                     <div class="rf-vtt-toolbar-panel rf-hud-drawer">
@@ -3930,6 +4060,10 @@ else
                         {
                             <span class="rf-vtt-chip">@UiText.VttSaveDamage(damage, call.DamageType, call.Half, Lang)</span>
                         }
+                        @if (call.Condition is { } failCondition)
+                        {
+                            <span class="rf-vtt-chip" data-test="map-save-condition">@UiText.TrapConditionOnFail(UiText.ConditionName(failCondition, Lang), Lang)</span>
+                        }
                     </div>
                     <ul class="rf-vtt-save-list">
                         @foreach (var tg in call.Targets)
@@ -4952,7 +5086,17 @@ else
         //	The cells moved in its turn grow at once (the server counts them too)
         Replace(t with { X = col, Y = row, Turn = t.Turn is { } turn && IsTurnOf(t) ? turn with { Moved = turn.Moved + cost } : t.Turn });
         StateHasChanged();
-        var result = await Campaigns.MoveTokenAsync(CampaignId, map.Id, t.Id, col, row);
+        var (result, moved) = await Campaigns.MoveTokenAsync(CampaignId, map.Id, t.Id, col, row, Lang);
+        //	A trap on the way stopped it short: it stands where it stopped
+        if (moved is { Sprung: true } && (moved.X != col || moved.Y != row))
+        {
+            var stoppedAt = MapGeometry.Distance(map.GridType, t.X, t.Y, moved.X, moved.Y);
+            Replace(t with { X = moved.X, Y = moved.Y, Turn = t.Turn is { } stoppedTurn && IsTurnOf(t) ? stoppedTurn with { Moved = stoppedTurn.Moved + stoppedAt } : t.Turn });
+            //	Nothing said here: the masters tell what happened, the notice reaches the players once the trap is revealed
+            message = null;
+            StateHasChanged();
+            return;
+        }
         message = result.Ok ? null : result.Status == System.Net.HttpStatusCode.Conflict
             ? OffTurn(t) ? UiText.VttNotYourTurn(Lang)
                 : HolderOf(t) is not null ? UiText.VttGrappledMove(Lang)
@@ -6698,6 +6842,7 @@ else
         ApplyInspiration(table.Inspiration, first);
         ApplyEmotes(table.Emotes, first);
         ApplyCurtain(table.Curtain);
+        ApplyTrap(table.Trap, first);
         if (table.Strike is { } hit && hit.At != strikeSeen)
         {
             strikeSeen = hit.At;

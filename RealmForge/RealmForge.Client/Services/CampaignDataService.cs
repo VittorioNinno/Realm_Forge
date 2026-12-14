@@ -507,8 +507,29 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> UpdateTokenAsync(Guid id, Guid mapId, Guid tokenId, SaveTokenDto token) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}", token), "update token");
 
-		public Task<CampaignResult> MoveTokenAsync(Guid id, Guid mapId, Guid tokenId, int x, int y) =>
-			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/move", new MoveTokenDto { X = x, Y = y }), "move token");
+		//	Where the token ended (a trap on the way may stop it short) with the result
+		public async Task<(CampaignResult Result, MoveTokenResultDto? Moved)> MoveTokenAsync(Guid id, Guid mapId, Guid tokenId, int x, int y, LanguageCode lang)
+		{
+			try
+			{
+				var response = await _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/move?lang={(int)lang}", new MoveTokenDto { X = x, Y = y });
+				if (!response.IsSuccessStatusCode)
+				{
+					return (new CampaignResult(false, response.StatusCode), null);
+				}
+				var moved = response.Content.Headers.ContentLength is 0 ? null : await response.Content.ReadFromJsonAsync<MoveTokenResultDto>();
+				return (new CampaignResult(true), moved);
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Campaign request {What} failed", "move token");
+				return (new CampaignResult(false), null);
+			}
+		}
+
+		//	What a trap does when sprung (masters)
+		public Task<CampaignResult> SaveTrapAsync(Guid id, Guid mapId, Guid tokenId, TrapSetup setup) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/trap", setup), "save trap");
 
 		public Task<CampaignResult> DeleteTokenAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}"), "delete token");

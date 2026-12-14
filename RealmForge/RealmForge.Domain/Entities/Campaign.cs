@@ -133,6 +133,12 @@ namespace RealmForge.Domain.Entities
 		//	The emotes shown over the tokens these few seconds (JSON of MapEmote, see MapSignals.Keep)
 		public string? Emotes { get; set; }
 
+		//	The last trap sprung on the map (the masters are told; the players too once it is revealed): when, which trap
+		//	(a prop of type Trap) and the creature that sprang it
+		public DateTimeOffset? TrapAt { get; set; }
+		public Guid? TrapTokenId { get; set; }
+		public Guid? TrapVictimId { get; set; }
+
 		//	The last attack, for its effect on every screen: the target, missed / hit / critical (0, 1, 2), the damage
 		public Guid? StrikeTokenId { get; set; }
 		public int StrikeKind { get; set; }

@@ -1298,11 +1298,18 @@ namespace RealmForge.Api.Controllers
 				}
 				down = ApplyDamage(token, combatant, characters, dealt, false, null, out concentration);
 			}
+			//	A failed save against a trap puts its condition on the target
+			var conditioned = !saved && call.Condition is { } condition && EncounterRules.Conditions.Contains(condition) ? condition : null;
+			if (conditioned is not null)
+			{
+				SetCondition(token, combatant, characters, conditioned, true);
+			}
 			var outcome = (saved ? T(italian, "superato", "made") : T(italian, "fallito", "failed"))
 				+ (target.Careful ? T(italian, " (protetto)", " (protected)") : string.Empty)
 				+ (defense is null ? string.Empty : $" · {defense}")
 				+ (target.Dealt is { } hurt ? T(italian, $" · {hurt} danni{(call.DamageType is { } dt ? " " + dt : string.Empty)}", $" · {hurt}{(call.DamageType is { } dt2 ? " " + dt2 : string.Empty)} damage") : string.Empty)
 				+ (down ? T(italian, " · a terra", " · down") : string.Empty)
+				+ (conditioned is not null ? $" · {conditioned}" : string.Empty)
 				+ (concentration is { } cdc ? T(italian, $" · TS Costituzione CD {cdc} per la concentrazione", $" · Constitution save DC {cdc} to keep concentration") : string.Empty);
 
 			var colors = await CampaignAccess.EnsureColorsAsync(_context, campaignId);
@@ -1344,7 +1351,7 @@ namespace RealmForge.Api.Controllers
 			map.StrikeAt = map.UpdatedAt;
 			await _context.SaveChangesAsync();
 			return Ok(new MapSaveCallDto(call.Id, call.CasterTokenId, call.Caster, call.Spell, call.Ability, call.Dc, call.Damage, call.DamageType, call.Half, call.At,
-				call.Targets.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList()));
+				call.Targets.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList(), call.Condition));
 		}
 
 		//	DELETE: api/campaigns/{campaignId}/maps/{mapId}/saves/{callId} — a master lets the saves still waiting go

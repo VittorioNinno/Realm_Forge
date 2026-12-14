@@ -92,7 +92,10 @@ namespace RealmForge.Shared.DTOs
 		bool InspirationArmed = false,
 
 		//	The short effects it carries in a fight, counted in rounds (everyone who sees the token sees them)
-		List<TokenTimerDto>? Timers = null);
+		List<TokenTimerDto>? Timers = null,
+
+		//	A trap: what it does when sprung (to the masters only)
+		TrapSetup? Trap = null);
 
 	///	<summary>
 	///	A short effect on a token in a fight (see RoundTimers): its name (a spell or a feature; for a condition its key in
@@ -467,7 +470,10 @@ namespace RealmForge.Shared.DTOs
 		List<MapEmoteDto>? Emotes = null,
 
 		//	The curtain over a new location (see TableDirection), while it is to be raised
-		MapCurtainDto? Curtain = null);
+		MapCurtainDto? Curtain = null,
+
+		//	The last trap sprung (see MapTrapSprungDto), while it is news
+		MapTrapSprungDto? Trap = null);
 
 	//	An emote over a token: an alarm, a doubt, sleep or a few words (Text), sent at At
 	///	<summary>
@@ -496,7 +502,7 @@ namespace RealmForge.Shared.DTOs
 
 	//	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
 	public record MapSaveCallDto(Guid Id, Guid CasterTokenId, string Caster, string Spell, int Ability, int Dc, int? Damage, string? DamageType, bool Half,
-		DateTimeOffset At, List<MapSaveTargetDto> Targets);
+		DateTimeOffset At, List<MapSaveTargetDto> Targets, string? Condition = null);
 
 	public record MapSaveTargetDto(Guid TokenId, string Label, bool Careful, bool Disadvantage, int? Roll, bool? Saved, int? Dealt);
 
@@ -642,6 +648,19 @@ namespace RealmForge.Shared.DTOs
 		public int X { get; set; }
 		public int Y { get; set; }
 	}
+
+	///	<summary>
+	///	Where a token ended its move: where it was going, or the first cell of a trap that stopped it (Sprung: a trap
+	///	sprang on the way).
+	///	</summary>
+	public record MoveTokenResultDto(int X, int Y, bool Sprung);
+
+	///	<summary>
+	///	The last trap sprung on the map, for the notice: to the masters with what they need to run it (its notes, the DC
+	///	to find it, whether a save waits); to the players only once it is revealed.
+	///	</summary>
+	public record MapTrapSprungDto(Guid TrapId, string Trap, Guid TokenId, string Token, DateTimeOffset At, bool Revealed,
+		string? Notes = null, int? SpotDc = null, TrapSpot SpotSkill = TrapSpot.Perception, bool Save = false);
 
 	//	A token's height and way of moving; Hard: it lacks the speed for it (climbing or swimming at half speed)
 	public class TokenHeightDto

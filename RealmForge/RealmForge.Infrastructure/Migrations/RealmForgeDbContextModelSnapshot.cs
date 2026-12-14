@@ -936,6 +936,15 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
 
+                    b.Property<DateTimeOffset?>("TrapAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TrapTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TrapVictimId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 

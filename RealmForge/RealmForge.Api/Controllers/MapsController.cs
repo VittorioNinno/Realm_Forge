@@ -388,7 +388,7 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/move — a master any token, a player their own
 		[HttpPost("{mapId:guid}/tokens/{tokenId:guid}/move")]
-		public async Task<IActionResult> MoveToken(Guid campaignId, Guid mapId, Guid tokenId, [FromBody] MoveTokenDto dto)
+		public async Task<IActionResult> MoveToken(Guid campaignId, Guid mapId, Guid tokenId, [FromBody] MoveTokenDto dto, [FromQuery] LanguageCode? lang)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			var token = map?.Tokens.FirstOrDefault(t => t.Id == tokenId);
@@ -406,6 +406,7 @@ namespace RealmForge.Api.Controllers
 			}
 			//	The cells the move costs: the way around the walls for a player, else the straight distance
 			var cost = MapGeometry.Distance(map.GridType, token.X, token.Y, dto.X, dto.Y);
+			List<(int Col, int Row)>? route = null;
 			//	A player's token goes around the walls and the closed doors: no way there, no move
 			if (!CampaignRules.RunsTheTable(role.Value) && map.TerrainBlocks && token.Kind != TokenKind.Prop
 				&& Math.Max(Math.Abs(dto.X - token.X), Math.Abs(dto.Y - token.Y)) <= MapTerrain.MaxPath)
@@ -418,6 +419,7 @@ namespace RealmForge.Api.Controllers
 					return Problem(statusCode: StatusCodes.Status409Conflict, title: "Walls or closed doors are in the way.");
 				}
 				cost = way.Cost;
+				route = way.Path;
 			}
 			//	In a fight a player moves a creature only on its own turn
 			if (!CampaignRules.RunsTheTable(role.Value) && token.Kind != TokenKind.Prop && token.CombatantId is { } moverId
@@ -439,8 +441,17 @@ namespace RealmForge.Api.Controllers
 			}
 			var before = TokensBefore(map, role.Value);
 			var from = (token.X, token.Y);
-			token.X = dto.X;
-			token.Y = dto.Y;
+			//	An armed trap on the way springs: the creature stops on its first cell (unless the trap lets it go on)
+			(int Col, int Row) to = (dto.X, dto.Y);
+			var traps = ArmedTraps(map, token);
+			var hits = traps.Count == 0 ? new List<TrapHit>() : MapTraps.Hits(map.GridType, from, WayOf(map, token, to, route), token.Size, traps);
+			var stop = MapTraps.StopAt(hits, traps, to);
+			if (stop != to)
+			{
+				cost = MapGeometry.Distance(map.GridType, token.X, token.Y, stop.Col, stop.Row);
+			}
+			token.X = stop.Col;
+			token.Y = stop.Row;
 			token.UpdatedAt = map.UpdatedAt = DateTimeOffset.UtcNow;
 			//	A rider moving by itself gets off its mount; the riders of a mount move with it
 			var riding = ReadGear(token.Gear);
@@ -456,9 +467,13 @@ namespace RealmForge.Api.Controllers
 				rider.UpdatedAt = map.UpdatedAt;
 			}
 			await AfterMoveAsync(map, token, from, cost);
+			await SpringTrapsAsync(map, token, hits, lang != LanguageCode.En);
 			await RememberTokensAsync(map, before);
 			await _context.SaveChangesAsync();
-			return NoContent();
+			//	A player hears of a hidden trap that let it go on only from the masters
+			var told = CampaignRules.RunsTheTable(role.Value) || stop != to
+				|| hits.Any(h => map.Tokens.FirstOrDefault(t => t.Id == h.TrapId) is { Hidden: false });
+			return Ok(new MoveTokenResultDto(token.X, token.Y, hits.Count > 0 && told));
 		}
 
 		//	A token that leaves the reach of a creature of the other side, in a fight and without Disengage, offers it an attack
@@ -1769,6 +1784,10 @@ namespace RealmForge.Api.Controllers
 						dto = dto with { Aura = new TokenAuraDto(aura.Name, aura.Radius, aura.Color, aura.Enemies, aura.Ability, aura.Dc, aura.Damage, aura.DamageType, aura.Half) };
 					}
 					dto = dto with { SummonedBy = carried.SummonedBy, MountedOn = carried.MountedOn };
+					if (runs && t.PropType == PropType.Trap)
+					{
+						dto = dto with { Trap = carried.Trap ?? new TrapSetup() };
+					}
 					if (links.TryGetValue(t.Id, out var link))
 					{
 						dto = dto with { LinkTo = link.Id, LinkLabel = link.Label };
@@ -1931,7 +1950,8 @@ namespace RealmForge.Api.Controllers
 				? new MapInspirationDto(map.InspirationFromTokenId, map.InspirationToTokenId, (RealmForge.Shared.Characters.InspirationMove)map.InspirationKind, inspiredAt)
 				: null,
 			EmotesOf(map, CampaignRules.RunsTheTable(role)),
-			curtain);
+			curtain,
+			TrapOf(map, CampaignRules.RunsTheTable(role)));
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them
@@ -1942,7 +1962,7 @@ namespace RealmForge.Api.Controllers
 				.Where(c => runs || !c.CasterHidden)
 				.Select(c => new MapSaveCallDto(c.Id, c.CasterTokenId, c.Caster, c.Spell, c.Ability, c.Dc, c.Damage, c.DamageType, c.Half, c.At,
 					c.Targets.Where(t => runs || !hidden.Contains(t.TokenId))
-						.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList()))
+						.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList(), c.Condition))
 				.Where(c => c.Targets.Count > 0)
 				.ToList();
 		}

@@ -32466,3 +32466,77 @@ html.rf-hidden *::after {
         display: none !important;
     }
 }
+
+/* ===== Traps: the masters' setup in the token toolbar and the notice when one springs ===== */
+
+.rf-trap-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-trap-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--rf-text-muted);
+}
+
+.rf-trap-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+/* Under the timers' notice; a danger edge, and room for the master's notes and buttons */
+.rf-trap-notice {
+    top: 176px;
+    align-items: flex-start;
+    max-width: min(480px, calc(100% - 32px));
+    border-color: #dc3545;
+    box-shadow: 0 0 0 1px rgba(220, 53, 69, .4), 0 8px 24px rgba(0, 0, 0, .5);
+}
+
+.rf-trap-notice > .bi,
+.rf-trap-notice > svg {
+    color: #ff6b6b;
+    flex-shrink: 0;
+}
+
+.rf-trap-notice-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-trap-notice-notes {
+    font-style: italic;
+    color: var(--rf-text-muted);
+    white-space: pre-line;
+}
+
+.rf-trap-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 575.98px), (max-height: 480px) {
+    .rf-trap-notice {
+        top: 152px;
+    }
+}
+
+@media (pointer: coarse) {
+    .rf-trap-notice-actions .btn,
+    .rf-trap-drawer .rf-form-control {
+        min-height: 48px;
+    }
+}
+
+@media print {
+    .rf-trap-notice {
+        display: none !important;
+    }
+}
