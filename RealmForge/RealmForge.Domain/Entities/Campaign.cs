@@ -61,6 +61,9 @@ namespace RealmForge.Domain.Entities
 		public bool IsTutorial { get; set; }
 		public bool TutorialHidden { get; set; }
 
+		//	The investigation board: bumped at every change of its cards and strings, what the long poll of the board waits on
+		public long BoardRevision { get; set; }
+
 		public ICollection<CampaignMember> Members { get; set; } = new List<CampaignMember>();
 		public ICollection<CampaignInvite> Invites { get; set; } = new List<CampaignInvite>();
 		public ICollection<CampaignCharacter> Characters { get; set; } = new List<CampaignCharacter>();
@@ -267,6 +270,44 @@ namespace RealmForge.Domain.Entities
 		public BondKind Kind { get; set; } = BondKind.Ally;
 		public string Note { get; set; } = string.Empty;
 		public bool Secret { get; set; }
+		public string CreatedById { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
+	///	A card pinned on the investigation board of a campaign (InvestigationBoard): a clue or a place written by hand, or
+	///	an NPC, a handout or a note of the campaign (RefId; Title keeps its name at the time, for when it is gone). Hidden:
+	///	for the masters' eyes only. X and Y: its top left corner on the board.
+	///	</summary>
+	public class CampaignBoardCard
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public BoardCardKind Kind { get; set; } = BoardCardKind.Clue;
+		public Guid? RefId { get; set; }
+		public string Title { get; set; } = string.Empty;
+		public string Body { get; set; } = string.Empty;
+		public int X { get; set; }
+		public int Y { get; set; }
+		public bool Hidden { get; set; }
+		public string CreatedById { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
+	///	A coloured, labelled string between two cards of the investigation board ("ally", "suspect", "crime scene"…);
+	///	Hidden: for the masters' eyes only. It goes with either of its cards.
+	///	</summary>
+	public class CampaignBoardString
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public Guid FromCardId { get; set; }
+		public Guid ToCardId { get; set; }
+		public string Label { get; set; } = string.Empty;
+		public BoardStringColor Color { get; set; } = BoardStringColor.Red;
+		public bool Hidden { get; set; }
 		public string CreatedById { get; set; } = string.Empty;
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}

@@ -1,0 +1,747 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject BoardDataService Boards
+@inject LanguageStateService LanguageState
+@implements IDisposable
+
+@* The investigation board: a corkboard shared by the group. Cards (NPCs, revealed handouts, places, clues, notes) are
+   dragged with the mouse or a finger and tied with coloured, labelled strings; every change reaches everyone looking at
+   the board through the long poll of the board (woken on the server by TableSignals). *@
+<section class="rf-board" data-test="campaign-board">
+    <div class="rf-bonds-head">
+        <div>
+            <span class="rf-ov-kicker">@UiText.BoardTitle(Lang)</span>
+            <p class="rf-ses-hint mb-0">@UiText.BoardHint(Lang)</p>
+        </div>
+        @if (data is not null)
+        {
+            <button type="button" class="btn btn-rf-orange" @onclick="NewCard" data-test="board-new-card"><Icon Name="plus" /> @UiText.BoardAddCard(Lang)</button>
+        }
+    </div>
+
+    @if (data is null)
+    {
+        <div class="text-center my-4"><div class="spinner-border" style="color: var(--rf-orange-primary);" role="status"></div></div>
+    }
+    else
+    {
+        @if (adding)
+        {
+            <div class="rf-bonds-form" data-test="board-card-form">
+                <div class="rf-board-kinds" role="radiogroup" aria-label="@UiText.BoardKindLabel(Lang)">
+                    @foreach (var k in Kinds)
+                    {
+                        var value = k;
+                        <button type="button" role="radio" aria-checked="@(newKind == value ? "true" : "false")"
+                                class="rf-board-kind @KindClass(value) @(newKind == value ? "active" : null)" @onclick="() => PickKind(value)"
+                                data-test="@($"board-kind-{value.ToString().ToLowerInvariant()}")">
+                            <Icon Name="@KindIcon(value)" /> @UiText.BoardKindName(value, Lang)
+                        </button>
+                    }
+                </div>
+                @if (InvestigationBoard.HasReference(newKind))
+                {
+                    @if (RefOptions.Count == 0)
+                    {
+                        <div class="rf-ses-empty" data-test="board-nothing">@UiText.BoardNothingToPin(Lang)</div>
+                    }
+                    else
+                    {
+                        <label class="rf-ses-field">
+                            <span class="rf-ses-label">@UiText.BoardKindName(newKind, Lang)</span>
+                            <RfSelect TValue="string" @bind-Value="newRef" Options="RefOptions" Placeholder="@UiText.BoardPickRef(Lang)" />
+                        </label>
+                    }
+                }
+                else
+                {
+                    <label class="rf-ses-field">
+                        <span class="rf-ses-label">@UiText.BoardCardTitle(Lang)</span>
+                        <input class="rf-form-control" maxlength="@InvestigationBoard.MaxTitle" @bind="newTitle" placeholder="@UiText.BoardCardTitlePlaceholder(Lang)" data-test="board-card-title" />
+                    </label>
+                }
+                <label class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.BoardCardBody(Lang)</span>
+                    <textarea class="rf-form-control" rows="2" maxlength="@InvestigationBoard.MaxBody" @bind="newBody" placeholder="@UiText.BoardCardBodyPlaceholder(Lang)" data-test="board-card-body"></textarea>
+                </label>
+                @if (data.RunsTheTable)
+                {
+                    <label class="rf-check-line">
+                        <input type="checkbox" @bind="newHidden" data-test="board-card-hidden" /> <Icon Name="eye-slash" /> @UiText.BoardHiddenCard(Lang)
+                    </label>
+                }
+                @if (error is not null)
+                {
+                    <div class="small text-warning" data-test="board-error">@error</div>
+                }
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-rf-outline" @onclick="() => adding = false">@UiText.BtnCancel(Lang)</button>
+                    <button type="button" class="btn btn-rf-orange" disabled="@saving" @onclick="SaveCardAsync" data-test="board-card-save">@UiText.BtnConfirm(Lang)</button>
+                </div>
+            </div>
+        }
+
+        @if (editingCard is not null)
+        {
+            <div class="rf-bonds-form" data-test="board-card-edit">
+                @if (!InvestigationBoard.HasReference(editingCard.Kind))
+                {
+                    <label class="rf-ses-field">
+                        <span class="rf-ses-label">@UiText.BoardCardTitle(Lang)</span>
+                        <input class="rf-form-control" maxlength="@InvestigationBoard.MaxTitle" @bind="newTitle" />
+                    </label>
+                }
+                <label class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.BoardCardBody(Lang)</span>
+                    <textarea class="rf-form-control" rows="3" maxlength="@InvestigationBoard.MaxBody" @bind="newBody"></textarea>
+                </label>
+                @if (data.RunsTheTable)
+                {
+                    <label class="rf-check-line">
+                        <input type="checkbox" @bind="newHidden" /> <Icon Name="eye-slash" /> @UiText.BoardHiddenCard(Lang)
+                    </label>
+                }
+                @if (error is not null)
+                {
+                    <div class="small text-warning">@error</div>
+                }
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-rf-outline" @onclick="() => editingCard = null">@UiText.BtnCancel(Lang)</button>
+                    <button type="button" class="btn btn-rf-orange" disabled="@saving" @onclick="UpdateCardAsync">@UiText.BtnConfirm(Lang)</button>
+                </div>
+            </div>
+        }
+
+        @if (linkTo is not null && CardOf(linkFrom) is { } fromCard && CardOf(linkTo) is { } toCard)
+        {
+            <div class="rf-bonds-form" data-test="board-string-form">
+                <div class="rf-board-tie">
+                    <strong>@fromCard.Title</strong> <Icon Name="link" /> <strong>@toCard.Title</strong>
+                </div>
+                <label class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.BoardStringLabel(Lang)</span>
+                    <input class="rf-form-control" maxlength="@InvestigationBoard.MaxLabel" list="rf-board-labels" @bind="stringLabel"
+                           placeholder="@UiText.BoardStringLabelPlaceholder(Lang)" data-test="board-string-label" />
+                    <datalist id="rf-board-labels">
+                        @foreach (var idea in UiText.BoardLabelIdeas(Lang))
+                        {
+                            <option value="@idea"></option>
+                        }
+                    </datalist>
+                </label>
+                <div class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.BoardStringColorLabel(Lang)</span>
+                    <div class="rf-board-colors" role="radiogroup" aria-label="@UiText.BoardStringColorLabel(Lang)">
+                        @foreach (var c in Enum.GetValues<BoardStringColor>())
+                        {
+                            var value = c;
+                            <button type="button" role="radio" aria-checked="@(stringColor == value ? "true" : "false")" title="@UiText.BoardColorName(value, Lang)"
+                                    aria-label="@UiText.BoardColorName(value, Lang)" class="rf-board-swatch @ColorClass(value) @(stringColor == value ? "active" : null)"
+                                    @onclick="() => stringColor = value" data-test="board-string-color"></button>
+                        }
+                    </div>
+                </div>
+                @if (data.RunsTheTable)
+                {
+                    <label class="rf-check-line">
+                        <input type="checkbox" @bind="stringHidden" /> <Icon Name="eye-slash" /> @UiText.BoardHiddenString(Lang)
+                    </label>
+                }
+                @if (error is not null)
+                {
+                    <div class="small text-warning" data-test="board-error">@error</div>
+                }
+                <div class="d-flex justify-content-end gap-2">
+                    <button type="button" class="btn btn-rf-outline" @onclick="CancelLink">@UiText.BtnCancel(Lang)</button>
+                    <button type="button" class="btn btn-rf-orange" disabled="@saving" @onclick="SaveStringAsync" data-test="board-string-save">@UiText.BtnConfirm(Lang)</button>
+                </div>
+            </div>
+        }
+        else if (CardOf(linkFrom) is { } source)
+        {
+            <div class="rf-board-banner" data-test="board-link-hint">
+                <Icon Name="link" /> <span>@UiText.BoardLinkFrom(source.Title, Lang)</span>
+                <button type="button" class="rf-ses-icon" title="@UiText.BtnCancel(Lang)" aria-label="@UiText.BtnCancel(Lang)" @onclick="CancelLink"><Icon Name="close" /></button>
+            </div>
+        }
+
+        <div class="rf-board-toolbar">
+            <span class="rf-board-live @(live ? "on" : null)" data-test="board-live"><Icon Name="@(live ? "wifi" : "wifi-off")" /> @(live ? UiText.BoardLive(Lang) : UiText.BoardOffline(Lang))</span>
+            <span class="rf-board-count">@UiText.BoardCardsCount(data.Cards.Count, Lang)</span>
+            <span class="rf-board-zoom">
+                <button type="button" class="rf-ses-icon" title="@UiText.BoardZoomOut(Lang)" aria-label="@UiText.BoardZoomOut(Lang)" disabled="@(zoomIndex == 0)" @onclick="() => Zoom(-1)" data-test="board-zoom-out"><Icon Name="dash" /></button>
+                <span>@($"{Scale * 100:0}%")</span>
+                <button type="button" class="rf-ses-icon" title="@UiText.BoardZoomIn(Lang)" aria-label="@UiText.BoardZoomIn(Lang)" disabled="@(zoomIndex == Zooms.Length - 1)" @onclick="() => Zoom(1)" data-test="board-zoom-in"><Icon Name="plus" /></button>
+            </span>
+        </div>
+
+        <div class="rf-board-viewport" data-test="board-viewport">
+            <div class="rf-board-stage" style="@($"width:{InvestigationBoard.Width * Scale:0}px;height:{InvestigationBoard.Height * Scale:0}px")">
+                <div class="rf-board-canvas" style="@($"width:{InvestigationBoard.Width}px;height:{InvestigationBoard.Height}px;transform:scale({Scale.ToString(System.Globalization.CultureInfo.InvariantCulture)})")"
+                     @onpointermove="PointerMove" @onpointerup="PointerUp" @onpointercancel="PointerUp" @onpointerleave="PointerUp">
+                    <svg class="rf-board-strings" width="@InvestigationBoard.Width" height="@InvestigationBoard.Height" aria-hidden="true">
+                        @foreach (var s in data.Strings)
+                        {
+                            if (CardOf(s.FromCardId) is not { } a || CardOf(s.ToCardId) is not { } b)
+                            {
+                                continue;
+                            }
+                            var (ax, ay) = Centre(a);
+                            var (bx, by) = Centre(b);
+                            <line x1="@ax" y1="@ay" x2="@bx" y2="@by" class="rf-board-string @ColorClass(s.Color) @(s.Hidden ? "secret" : null) @(fresh.Contains(s.Id) ? "fresh" : null)" data-test="board-string-line" />
+                        }
+                    </svg>
+                    @foreach (var s in data.Strings.Where(s => s.Label.Length > 0))
+                    {
+                        if (CardOf(s.FromCardId) is not { } a || CardOf(s.ToCardId) is not { } b)
+                        {
+                            continue;
+                        }
+                        var (ax, ay) = Centre(a);
+                        var (bx, by) = Centre(b);
+                        <span class="rf-board-label @ColorClass(s.Color)" style="@($"left:{(ax + bx) / 2}px;top:{(ay + by) / 2}px")" data-test="board-string-label-chip">@s.Label</span>
+                    }
+                    @foreach (var card in data.Cards)
+                    {
+                        var c = card;
+                        var (x, y) = PositionOf(c);
+                        <div class="rf-board-card @KindClass(c.Kind) @(selected == c.Id ? "selected" : null) @(dragId == c.Id ? "dragging" : null) @(nudged.Contains(c.Id) ? "nudged" : null) @(c.Hidden ? "hidden-card" : null) @(linkFrom == c.Id ? "link-source" : null)"
+                             style="@($"left:{x}px;top:{y}px;width:{InvestigationBoard.CardWidth}px;height:{InvestigationBoard.CardHeight}px")"
+                             @onpointerdown="e => PointerDown(e, c)" data-test="board-card" data-card="@c.Id" data-kind="@c.Kind.ToString().ToLowerInvariant()">
+                            <div class="rf-board-card-head">
+                                <Icon Name="@KindIcon(c.Kind)" />
+                                <span class="rf-board-card-kind">@UiText.BoardKindName(c.Kind, Lang)</span>
+                                @if (c.Hidden)
+                                {
+                                    <span class="rf-board-flag" title="@UiText.BoardHiddenCard(Lang)"><Icon Name="eye-slash" /></span>
+                                }
+                                @if (c.Missing)
+                                {
+                                    <span class="rf-board-flag warn" title="@UiText.BoardMissing(Lang)"><Icon Name="warning" /></span>
+                                }
+                            </div>
+                            <div class="rf-board-card-title" data-test="board-card-title-text">@c.Title</div>
+                            @if (c.Body.Length > 0)
+                            {
+                                <div class="rf-board-card-body">@c.Body</div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (data.Cards.Count == 0)
+        {
+            <div class="rf-ses-empty" data-test="board-empty">@UiText.BoardEmpty(Lang)</div>
+        }
+
+        @if (CardOf(selected) is { } focus)
+        {
+            <div class="rf-board-inspector" data-test="board-inspector">
+                <div class="rf-board-inspector-head">
+                    <span class="rf-board-kind @KindClass(focus.Kind) active"><Icon Name="@KindIcon(focus.Kind)" /> @UiText.BoardKindName(focus.Kind, Lang)</span>
+                    <strong class="rf-board-inspector-title">@focus.Title</strong>
+                    <button type="button" class="rf-ses-icon" title="@UiText.BoardDeselect(Lang)" aria-label="@UiText.BoardDeselect(Lang)" @onclick="() => selected = null"><Icon Name="close" /></button>
+                </div>
+                @if (focus.Body.Length > 0)
+                {
+                    <p class="rf-board-inspector-body">@focus.Body</p>
+                }
+                <div class="rf-board-inspector-meta">
+                    @if (focus.Author.Length > 0)
+                    {
+                        <span>@UiText.BoardPinnedBy(focus.Author, Lang)</span>
+                    }
+                    @if (focus.Hidden)
+                    {
+                        <span class="rf-ses-tag private"><Icon Name="eye-slash" /> @UiText.BoardHiddenShort(Lang)</span>
+                    }
+                    @if (focus.Missing)
+                    {
+                        <span class="rf-ses-tag private"><Icon Name="warning" /> @UiText.BoardMissing(Lang)</span>
+                    }
+                </div>
+                <div class="rf-board-inspector-actions">
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => StartLink(focus)" data-test="board-link"><Icon Name="link" /> @UiText.BoardLink(Lang)</button>
+                    @if (OpenHref(focus) is { } href)
+                    {
+                        <a class="btn btn-sm btn-rf-outline" href="@href"><Icon Name="external" /> @UiText.BoardOpen(Lang)</a>
+                    }
+                    @if (focus.CanEdit)
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => EditCard(focus)" data-test="board-card-edit-open"><Icon Name="pencil" /> @UiText.Edit(Lang)</button>
+                        @if (data.RunsTheTable)
+                        {
+                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => ToggleHiddenAsync(focus)" data-test="board-card-toggle-hidden">
+                                <Icon Name="@(focus.Hidden ? "eye" : "eye-slash")" /> @(focus.Hidden ? UiText.BoardShow(Lang) : UiText.BoardHide(Lang))
+                            </button>
+                        }
+                        <button type="button" class="btn btn-sm btn-rf-outline danger" @onclick="() => DeleteCardAsync(focus)" data-test="board-card-delete"><Icon Name="trash" /> @UiText.BtnRemove(Lang)</button>
+                    }
+                </div>
+            </div>
+        }
+
+        <div class="rf-board-threads">
+            <span class="rf-ses-label">@UiText.BoardStrings(Lang)</span>
+            @if (data.Strings.Count == 0)
+            {
+                <div class="rf-ses-empty">@UiText.BoardNoStrings(Lang)</div>
+            }
+            else
+            {
+                <ul class="rf-bonds-list" data-test="board-strings">
+                    @foreach (var s in data.Strings)
+                    {
+                        var thread = s;
+                        <li class="@(s.Hidden ? "secret" : null)" data-test="board-string">
+                            <span class="rf-board-label inline @ColorClass(s.Color)">@(s.Label.Length > 0 ? s.Label : UiText.BoardColorName(s.Color, Lang))</span>
+                            <span class="rf-bonds-who"><strong>@(CardOf(s.FromCardId)?.Title)</strong> <Icon Name="arrow-left-right" /> <strong>@(CardOf(s.ToCardId)?.Title)</strong></span>
+                            @if (s.Hidden)
+                            {
+                                <span class="rf-ses-tag private"><Icon Name="eye-slash" /> @UiText.BondsSecretShort(Lang)</span>
+                            }
+                            @if (s.CanEdit)
+                            {
+                                <span class="rf-bonds-actions">
+                                    <button type="button" class="rf-ses-icon danger" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => DeleteStringAsync(thread)" data-test="board-string-delete"><Icon Name="close" /></button>
+                                </span>
+                            }
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    private static readonly BoardCardKind[] Kinds = { BoardCardKind.Clue, BoardCardKind.Npc, BoardCardKind.Handout, BoardCardKind.Location, BoardCardKind.Note };
+    private static readonly double[] Zooms = { .4, .6, .8, 1 };
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private CampaignBoardDto? data;
+    private CancellationTokenSource? stop;
+    private bool live = true;
+
+    private int zoomIndex = 1;
+    private double Scale => Zooms[zoomIndex];
+
+    private Guid? selected;
+    private string? error;
+    private bool saving;
+
+    //	A new card being written
+    private bool adding;
+    private BoardCardKind newKind = BoardCardKind.Clue;
+    private string? newRef;
+    private string newTitle = string.Empty;
+    private string newBody = string.Empty;
+    private bool newHidden;
+    private BoardCardDto? editingCard;
+
+    //	A string being tied: from a card, to the next card tapped
+    private Guid? linkFrom;
+    private Guid? linkTo;
+    private string stringLabel = string.Empty;
+    private BoardStringColor stringColor = BoardStringColor.Red;
+    private bool stringHidden;
+
+    //	The card being dragged: where the pointer and the card were when it started, and whether it has moved yet
+    private Guid? dragId;
+    private double dragStartX;
+    private double dragStartY;
+    private int dragCardX;
+    private int dragCardY;
+    private bool dragMoved;
+
+    //	Where this screen put cards (dragged, or dropped and not yet confirmed by a newer revision of the board)
+    private readonly Dictionary<Guid, (int X, int Y, long Revision)> placed = new();
+
+    //	Cards moved by someone else and strings just tied: lit for a moment
+    private readonly HashSet<Guid> nudged = new();
+    private readonly HashSet<Guid> fresh = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        data = await Boards.GetAsync(CampaignId, Lang) ?? new CampaignBoardDto(0, new(), new(), new(), false);
+        stop = new CancellationTokenSource();
+        _ = PollAsync(stop.Token);
+    }
+
+    //	The board as soon as anyone changes it: the server answers the moment the revision moves on
+    private async Task PollAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                var (board, reached) = await Boards.WaitAsync(CampaignId, data?.Revision ?? 0, Lang, token);
+                if (!reached)
+                {
+                    live = false;
+                    await InvokeAsync(StateHasChanged);
+                    await Task.Delay(3000, token);
+                    continue;
+                }
+                if (board is null)
+                {
+                    return;
+                }
+                live = true;
+                if (board.Revision != data?.Revision)
+                {
+                    Merge(board);
+                }
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            //	Left the board
+        }
+    }
+
+    //	A newer board: the cards someone else moved light up, new strings are drawn; this screen's own drops stay where
+    //	they were put until the board has caught up with them
+    private void Merge(CampaignBoardDto board)
+    {
+        var before = data?.Cards.ToDictionary(c => c.Id, c => (c.X, c.Y)) ?? new();
+        var known = data?.Strings.Select(s => s.Id).ToHashSet() ?? new();
+        foreach (var id in placed.Where(p => p.Key != dragId && p.Value.Revision != 0 && p.Value.Revision <= board.Revision).Select(p => p.Key).ToList())
+        {
+            placed.Remove(id);
+        }
+        var moved = board.Cards.Where(c => before.TryGetValue(c.Id, out var was) && was != (c.X, c.Y) && !placed.ContainsKey(c.Id)).Select(c => c.Id).ToList();
+        var tied = data is null ? new List<Guid>() : board.Strings.Where(s => !known.Contains(s.Id)).Select(s => s.Id).ToList();
+        data = board;
+        if (selected is { } s && board.Cards.All(c => c.Id != s))
+        {
+            selected = null;
+        }
+        if (linkFrom is { } f && board.Cards.All(c => c.Id != f))
+        {
+            CancelLink();
+        }
+        Flash(nudged, moved);
+        Flash(fresh, tied);
+    }
+
+    private void Flash(HashSet<Guid> set, List<Guid> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return;
+        }
+        foreach (var id in ids)
+        {
+            set.Add(id);
+        }
+        _ = Task.Delay(1200).ContinueWith(_ => InvokeAsync(() =>
+        {
+            foreach (var id in ids)
+            {
+                set.Remove(id);
+            }
+            StateHasChanged();
+        }));
+    }
+
+    private async Task ReloadAsync()
+    {
+        if (await Boards.GetAsync(CampaignId, Lang) is { } board)
+        {
+            Merge(board);
+        }
+    }
+
+    private BoardCardDto? CardOf(Guid? id) => id is { } i ? data?.Cards.FirstOrDefault(c => c.Id == i) : null;
+
+    private (int X, int Y) PositionOf(BoardCardDto card) => placed.TryGetValue(card.Id, out var p) ? (p.X, p.Y) : (card.X, card.Y);
+
+    private (int X, int Y) Centre(BoardCardDto card)
+    {
+        var (x, y) = PositionOf(card);
+        return InvestigationBoard.Centre(x, y);
+    }
+
+    private void Zoom(int step) => zoomIndex = Math.Clamp(zoomIndex + step, 0, Zooms.Length - 1);
+
+    // ===== Dragging =====
+
+    private void PointerDown(PointerEventArgs e, BoardCardDto card)
+    {
+        if (e.PointerType == "mouse" && e.Button != 0)
+        {
+            return;
+        }
+        var (x, y) = PositionOf(card);
+        dragId = card.Id;
+        dragStartX = e.ClientX;
+        dragStartY = e.ClientY;
+        dragCardX = x;
+        dragCardY = y;
+        dragMoved = false;
+    }
+
+    private void PointerMove(PointerEventArgs e)
+    {
+        if (dragId is not { } id)
+        {
+            return;
+        }
+        var dx = (e.ClientX - dragStartX) / Scale;
+        var dy = (e.ClientY - dragStartY) / Scale;
+        if (!dragMoved && Math.Abs(dx) + Math.Abs(dy) < 6)
+        {
+            return;
+        }
+        dragMoved = true;
+        var (x, y) = InvestigationBoard.Clamp(dragCardX + dx, dragCardY + dy);
+        placed[id] = (x, y, 0);
+    }
+
+    //	The end of a drag: a card that moved is saved where it was dropped; a tap selects it (or ties it to the card
+    //	waiting for a string)
+    private async Task PointerUp(PointerEventArgs e)
+    {
+        if (dragId is not { } id)
+        {
+            return;
+        }
+        dragId = null;
+        if (!dragMoved)
+        {
+            Tap(id);
+            return;
+        }
+        if (!placed.TryGetValue(id, out var at))
+        {
+            return;
+        }
+        var (change, _) = await Boards.MoveCardAsync(CampaignId, id, at.X, at.Y);
+        if (change is null)
+        {
+            placed.Remove(id);
+            return;
+        }
+        //	Kept here until the board seen is at least as new as this move
+        placed[id] = (at.X, at.Y, change.Revision);
+        if (data is not null && change.Revision <= data.Revision)
+        {
+            placed.Remove(id);
+        }
+    }
+
+    private void Tap(Guid id)
+    {
+        if (linkFrom is { } from && linkTo is null)
+        {
+            if (from != id)
+            {
+                linkTo = id;
+                error = null;
+            }
+            return;
+        }
+        selected = selected == id ? null : id;
+    }
+
+    // ===== Cards =====
+
+    private List<RfSelect<string>.OptionItem> RefOptions => data is null ? new() : data.Choices
+        .Where(c => c.Kind == newKind && data.Cards.All(card => card.RefId != c.Id))
+        .Select(c => new RfSelect<string>.OptionItem(c.Id.ToString(), c.Name)).ToList();
+
+    private void NewCard()
+    {
+        adding = true;
+        editingCard = null;
+        error = null;
+        newKind = BoardCardKind.Clue;
+        newRef = null;
+        newTitle = newBody = string.Empty;
+        newHidden = false;
+    }
+
+    private void PickKind(BoardCardKind kind)
+    {
+        newKind = kind;
+        newRef = null;
+        error = null;
+    }
+
+    //	A new card lands on the first free place from the top left corner
+    private (int X, int Y) Landing() => InvestigationBoard.FreeSpot(data?.Cards.Select(PositionOf) ?? Enumerable.Empty<(int, int)>());
+
+    private async Task SaveCardAsync()
+    {
+        Guid? refId = InvestigationBoard.HasReference(newKind) && Guid.TryParse(newRef, out var r) ? r : null;
+        if ((InvestigationBoard.HasReference(newKind) && refId is null) || (!InvestigationBoard.HasReference(newKind) && string.IsNullOrWhiteSpace(newTitle)))
+        {
+            error = UiText.BoardInvalidCard(Lang);
+            return;
+        }
+        var (x, y) = Landing();
+        saving = true;
+        var (change, status) = await Boards.AddCardAsync(CampaignId, new SaveBoardCardDto
+        {
+            Kind = newKind,
+            RefId = refId,
+            Title = newTitle.Trim(),
+            Body = newBody.Trim(),
+            X = x,
+            Y = y,
+            Hidden = newHidden
+        });
+        saving = false;
+        if (change is null)
+        {
+            error = status switch
+            {
+                409 => UiText.BoardAlreadyPinned(Lang),
+                400 => UiText.BoardInvalidCard(Lang),
+                _ => UiText.BoardFailed(Lang)
+            };
+            return;
+        }
+        adding = false;
+        selected = change.Id;
+        await ReloadAsync();
+    }
+
+    private void EditCard(BoardCardDto card)
+    {
+        editingCard = card;
+        adding = false;
+        error = null;
+        newTitle = card.Title;
+        newBody = card.Body;
+        newHidden = card.Hidden;
+    }
+
+    private async Task UpdateCardAsync()
+    {
+        if (editingCard is not { } card)
+        {
+            return;
+        }
+        saving = true;
+        var (change, _) = await Boards.UpdateCardAsync(CampaignId, card.Id, new SaveBoardCardDto { Title = newTitle.Trim(), Body = newBody.Trim(), Hidden = newHidden });
+        saving = false;
+        if (change is null)
+        {
+            error = UiText.BoardInvalidCard(Lang);
+            return;
+        }
+        editingCard = null;
+        await ReloadAsync();
+    }
+
+    private async Task ToggleHiddenAsync(BoardCardDto card)
+    {
+        if ((await Boards.UpdateCardAsync(CampaignId, card.Id, new SaveBoardCardDto { Title = card.Title, Body = card.Body, Hidden = !card.Hidden })).Change is not null)
+        {
+            await ReloadAsync();
+        }
+    }
+
+    private async Task DeleteCardAsync(BoardCardDto card)
+    {
+        if ((await Boards.DeleteCardAsync(CampaignId, card.Id)).Change is not null)
+        {
+            selected = null;
+            placed.Remove(card.Id);
+            await ReloadAsync();
+        }
+    }
+
+    // ===== Strings =====
+
+    private void StartLink(BoardCardDto card)
+    {
+        linkFrom = card.Id;
+        linkTo = null;
+        stringLabel = string.Empty;
+        stringColor = BoardStringColor.Red;
+        stringHidden = false;
+        error = null;
+        selected = null;
+    }
+
+    private void CancelLink()
+    {
+        linkFrom = null;
+        linkTo = null;
+        error = null;
+    }
+
+    private async Task SaveStringAsync()
+    {
+        if (linkFrom is not { } from || linkTo is not { } to)
+        {
+            return;
+        }
+        saving = true;
+        var (change, status) = await Boards.AddStringAsync(CampaignId, new SaveBoardStringDto
+        {
+            FromCardId = from,
+            ToCardId = to,
+            Label = stringLabel.Trim(),
+            Color = stringColor,
+            Hidden = stringHidden
+        });
+        saving = false;
+        if (change is null)
+        {
+            error = status == 409 ? UiText.BoardAlreadyTied(Lang) : status == 400 ? UiText.BoardInvalidString(Lang) : UiText.BoardFailed(Lang);
+            return;
+        }
+        CancelLink();
+        await ReloadAsync();
+    }
+
+    private async Task DeleteStringAsync(BoardStringDto thread)
+    {
+        if ((await Boards.DeleteStringAsync(CampaignId, thread.Id)).Change is not null)
+        {
+            await ReloadAsync();
+        }
+    }
+
+    // ===== Looks =====
+
+    private static string KindClass(BoardCardKind kind) => "kind-" + kind.ToString().ToLowerInvariant();
+
+    private static string ColorClass(BoardStringColor color) => "color-" + color.ToString().ToLowerInvariant();
+
+    private static string KindIcon(BoardCardKind kind) => kind switch
+    {
+        BoardCardKind.Npc => "npcs",
+        BoardCardKind.Handout => "file-text",
+        BoardCardKind.Location => "geo-alt",
+        BoardCardKind.Note => "journal-text",
+        _ => "search"
+    };
+
+    //	Where the thing a card stands for is read
+    private string? OpenHref(BoardCardDto card) => card.Missing || card.RefId is not { } id ? null : card.Kind switch
+    {
+        BoardCardKind.Npc => $"npcs/{id}",
+        BoardCardKind.Handout => $"campaigns/{CampaignId}?tab=handouts",
+        BoardCardKind.Note => $"campaigns/{CampaignId}?tab=notes",
+        _ => null
+    };
+
+    public void Dispose()
+    {
+        stop?.Cancel();
+        stop?.Dispose();
+    }
+}

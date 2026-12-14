@@ -33146,3 +33146,461 @@ html.rf-hidden *::after {
         color: #000000;
     }
 }
+
+/* ===== Investigation board (next to the map of bonds) ===== */
+.rf-bonds-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.rf-bonds-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+    font-weight: 600;
+}
+
+    .rf-bonds-view.active {
+        border-color: var(--rf-orange-primary);
+        background: var(--rf-orange-dark);
+        color: var(--rf-text-primary);
+    }
+
+    .rf-bonds-view:focus-visible,
+    .rf-board-kind:focus-visible,
+    .rf-board-swatch:focus-visible,
+    .rf-board-card:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+.rf-board {
+    --rf-str-red: #ff4d4d;
+    --rf-str-orange: #ff8c00;
+    --rf-str-yellow: #ffd166;
+    --rf-str-green: #6fd3a1;
+    --rf-str-blue: #4fb3ff;
+    --rf-str-purple: #b69cff;
+    --rf-card-clue: #ffd166;
+    --rf-card-npc: #ab47bc;
+    --rf-card-handout: #4fb3ff;
+    --rf-card-location: #6fd3a1;
+    --rf-card-note: #b0b0b0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.rf-board-kinds,
+.rf-board-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-board-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-border-light);
+    border-left: 4px solid var(--rf-kind, var(--rf-border-light));
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+    color: var(--rf-text-secondary);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+    .rf-board-kind.active {
+        border-color: var(--rf-orange-primary);
+        border-left-color: var(--rf-kind, var(--rf-orange-primary));
+        color: var(--rf-text-primary);
+    }
+
+.kind-clue { --rf-kind: var(--rf-card-clue); }
+.kind-npc { --rf-kind: var(--rf-card-npc); }
+.kind-handout { --rf-kind: var(--rf-card-handout); }
+.kind-location { --rf-kind: var(--rf-card-location); }
+.kind-note { --rf-kind: var(--rf-card-note); }
+
+.color-red { --rf-str: var(--rf-str-red); }
+.color-orange { --rf-str: var(--rf-str-orange); }
+.color-yellow { --rf-str: var(--rf-str-yellow); }
+.color-green { --rf-str: var(--rf-str-green); }
+.color-blue { --rf-str: var(--rf-str-blue); }
+.color-purple { --rf-str: var(--rf-str-purple); }
+
+.rf-board-swatch {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--rf-border-light);
+    border-radius: 50%;
+    background: var(--rf-str);
+}
+
+    .rf-board-swatch.active {
+        border-color: var(--rf-text-primary);
+        box-shadow: 0 0 0 2px var(--rf-orange-primary);
+    }
+
+.rf-board-tie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.rf-board-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px dashed var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-orange-dark);
+    color: var(--rf-text-primary);
+    font-size: .9rem;
+}
+
+    .rf-board-banner span {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+.rf-board-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.rf-board-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--rf-text-muted);
+}
+
+    .rf-board-live.on {
+        color: var(--rf-str-green);
+    }
+
+.rf-board-count {
+    font-size: .8rem;
+    color: var(--rf-text-secondary);
+}
+
+.rf-board-zoom {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--rf-text-secondary);
+}
+
+/* The board scrolls inside its own frame: the page never gets wider than the screen (size containment keeps the wide
+   board from widening the flex layout around it) */
+.rf-board-viewport {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    contain: inline-size;
+    height: min(64vh, 640px);
+    min-height: 240px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background-color: #1a140d;
+    background-image: radial-gradient(rgba(255, 140, 0, .08) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.rf-board-stage {
+    position: relative;
+}
+
+.rf-board-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+}
+
+.rf-board-strings {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.rf-board-string {
+    stroke: var(--rf-str, var(--rf-str-red));
+    stroke-width: 3;
+    stroke-linecap: round;
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .6));
+}
+
+    .rf-board-string.secret {
+        stroke-dasharray: 8 8;
+    }
+
+.rf-board-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    max-width: 160px;
+    padding: 0 8px;
+    border: 2px solid var(--rf-str, var(--rf-str-red));
+    border-radius: 8px;
+    background: var(--rf-bg-main);
+    color: var(--rf-text-primary);
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+    .rf-board-label.inline {
+        position: static;
+        transform: none;
+        max-width: 100%;
+    }
+
+.rf-board-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--rf-border-light);
+    border-top: 4px solid var(--rf-kind, var(--rf-orange-primary));
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, .5);
+    color: var(--rf-text-primary);
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    overflow: hidden;
+}
+
+    .rf-board-card::before {
+        content: "";
+        position: absolute;
+        top: 4px;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        border-radius: 50%;
+        background: var(--rf-kind, var(--rf-orange-primary));
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+    }
+
+    .rf-board-card.selected {
+        border-color: var(--rf-orange-primary);
+        box-shadow: 0 0 0 2px var(--rf-orange-primary), 0 4px 8px rgba(0, 0, 0, .5);
+    }
+
+    .rf-board-card.link-source {
+        border-style: dashed;
+        border-color: var(--rf-orange-primary);
+    }
+
+    .rf-board-card.dragging {
+        cursor: grabbing;
+        z-index: 2;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .7);
+    }
+
+    .rf-board-card.hidden-card {
+        opacity: .75;
+        border-style: dashed;
+    }
+
+.rf-board-card-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--rf-kind, var(--rf-text-secondary));
+}
+
+.rf-board-card-kind {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rf-board-flag {
+    color: var(--rf-text-secondary);
+}
+
+    .rf-board-flag.warn {
+        color: var(--rf-str-yellow);
+    }
+
+.rf-board-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: .85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.rf-board-card-body {
+    overflow: hidden;
+    font-size: .75rem;
+    color: var(--rf-text-secondary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rf-board-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    min-width: 0;
+}
+
+.rf-board-inspector-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-board-inspector-title {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-board-inspector-body {
+    margin: 0;
+    color: var(--rf-text-secondary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.rf-board-inspector-meta,
+.rf-board-inspector-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    color: var(--rf-text-muted);
+}
+
+.rf-board-threads {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-board-threads .rf-bonds-who {
+        flex-wrap: wrap;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+/* Moves of the others and new strings: a glow and a drawn line (full effects); a plain outline (reduced); nothing (off) */
+@keyframes rf-board-nudge {
+    from { box-shadow: 0 0 0 4px var(--rf-orange-primary), 0 0 24px var(--rf-orange-glow); }
+    to { box-shadow: 0 4px 8px rgba(0, 0, 0, .5); }
+}
+
+@keyframes rf-board-draw {
+    from { stroke-dashoffset: 1200; }
+    to { stroke-dashoffset: 0; }
+}
+
+html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-board-card.nudged {
+    animation: rf-board-nudge 1.2s ease-out;
+}
+
+html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-board-string.fresh:not(.secret) {
+    stroke-dasharray: 1200;
+    animation: rf-board-draw 1s ease-out;
+}
+
+html.rf-fx-reduced .rf-board-card.nudged {
+    outline: 2px solid var(--rf-orange-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-board-card.nudged,
+    .rf-board-string.fresh {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rf-board-viewport {
+        height: 56vh;
+    }
+
+    .rf-bonds-view {
+        flex: 1 1 0;
+        justify-content: center;
+        min-width: 0;
+        padding: 0 8px;
+        font-size: .85rem;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .rf-board-viewport {
+        height: 70vh;
+        min-height: 200px;
+    }
+}
+
+@media print {
+    .rf-board-viewport {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .rf-board-toolbar,
+    .rf-board-inspector-actions,
+    .rf-bonds-views {
+        display: none !important;
+    }
+}

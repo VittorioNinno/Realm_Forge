@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Identity;
+using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Infrastructure.Persistence
 {
@@ -85,6 +86,8 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
 		public DbSet<CampaignBond> CampaignBonds => Set<CampaignBond>();
+		public DbSet<CampaignBoardCard> CampaignBoardCards => Set<CampaignBoardCard>();
+		public DbSet<CampaignBoardString> CampaignBoardStrings => Set<CampaignBoardString>();
 		public DbSet<ContentCollection> ContentCollections => Set<ContentCollection>();
 		public DbSet<CampaignShopItem> CampaignShopItems => Set<CampaignShopItem>();
 		public DbSet<CampaignEncounter> CampaignEncounters => Set<CampaignEncounter>();
@@ -691,6 +694,29 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(b => b.CreatedById).IsRequired().HasMaxLength(450);
 				entity.HasIndex(b => b.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(b => b.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignBoardCard>(entity =>
+			{
+				entity.HasKey(c => c.Id);
+				entity.Property(c => c.Title).IsRequired().HasMaxLength(InvestigationBoard.MaxTitle);
+				entity.Property(c => c.Body).IsRequired().HasMaxLength(InvestigationBoard.MaxBody);
+				entity.Property(c => c.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(c => c.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(c => c.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignBoardString>(entity =>
+			{
+				entity.HasKey(s => s.Id);
+				entity.Property(s => s.Label).IsRequired().HasMaxLength(InvestigationBoard.MaxLabel);
+				entity.Property(s => s.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(s => s.CampaignId);
+				entity.HasIndex(s => s.FromCardId);
+				entity.HasIndex(s => s.ToCardId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne<CampaignBoardCard>().WithMany().HasForeignKey(s => s.FromCardId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne<CampaignBoardCard>().WithMany().HasForeignKey(s => s.ToCardId).OnDelete(DeleteBehavior.Cascade);
 			});
 
 			modelBuilder.Entity<CampaignLoot>(entity =>
