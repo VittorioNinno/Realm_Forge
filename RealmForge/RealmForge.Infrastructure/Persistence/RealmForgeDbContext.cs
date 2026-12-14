@@ -724,6 +724,8 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasKey(l => l.Id);
 				entity.Property(l => l.Name).IsRequired().HasMaxLength(120);
 				entity.Property(l => l.Appearance).IsRequired().HasMaxLength(1000);
+				entity.Property(l => l.Description).IsRequired().HasMaxLength(4000);
+				entity.Property(l => l.WeightInPounds).HasPrecision(8, 2);
 				entity.HasIndex(l => l.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(l => l.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});

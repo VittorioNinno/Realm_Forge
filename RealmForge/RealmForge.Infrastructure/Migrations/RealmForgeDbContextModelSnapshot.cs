@@ -396,6 +396,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<string>("TreasureCoins")
                         .HasColumnType("text");
 
+                    b.Property<long>("TreasureRevision")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("TutorialHidden")
                         .HasColumnType("boolean");
 
@@ -864,6 +867,11 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
                     b.Property<Guid?>("EquipmentId")
                         .HasColumnType("uuid");
 
@@ -883,6 +891,10 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<int?>("ValueInCopper")
                         .HasColumnType("integer");
+
+                    b.Property<decimal?>("WeightInPounds")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
 
                     b.HasKey("Id");
 

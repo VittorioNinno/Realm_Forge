@@ -33604,3 +33604,269 @@ html.rf-fx-reduced .rf-board-card.nudged {
         display: none !important;
     }
 }
+
+/* The table's side panel is narrow whether or not a map is shown: the coins and the items stay one under the other */
+.rf-vtt-campaign-panel .rf-treasure .rf-tr-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Loot Cards of the party's chest: the front (look, weight) and the back (what it is), stacked in one cell so the card
+   is as tall as the taller one, turned over in 3D only at full effects and when motion is welcome */
+.rf-loot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+    align-items: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rf-loot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    perspective: 1200px;
+}
+
+.rf-loot-flip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    transform-style: preserve-3d;
+}
+
+.rf-loot-face {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 288px;
+    padding: 16px;
+    border: 1px solid #2e2e2e;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #222 0%, #161616 100%);
+    overflow-wrap: anywhere;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
+.rf-loot-front {
+    align-items: center;
+    text-align: center;
+}
+
+.rf-loot.unidentified .rf-loot-front {
+    border-style: dashed;
+    border-color: var(--rf-orange-primary);
+}
+
+.rf-loot-back {
+    border-color: var(--rf-orange-primary);
+    visibility: hidden;
+    transform: rotateY(180deg);
+}
+
+    .rf-loot-back.rarity-common { border-color: #9ca3af; }
+    .rf-loot-back.rarity-uncommon { border-color: #22c55e; }
+    .rf-loot-back.rarity-rare { border-color: #3b82f6; }
+    .rf-loot-back.rarity-veryrare { border-color: #a855f7; }
+    .rf-loot-back.rarity-legendary { border-color: var(--rf-orange-primary); }
+    .rf-loot-back.rarity-artifact { border-color: #ef4444; }
+
+.rf-loot.flipped .rf-loot-flip {
+    transform: rotateY(180deg);
+}
+
+.rf-loot.flipped .rf-loot-front {
+    visibility: hidden;
+}
+
+.rf-loot.flipped .rf-loot-back {
+    visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-loot-flip {
+        transition: transform .6s cubic-bezier(.4, .2, .2, 1);
+    }
+
+    /* The face that leaves stays until the card is edge on */
+    html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-loot-face {
+        transition: visibility 0s .3s;
+    }
+}
+
+.rf-loot-art {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    margin: 8px 0;
+    border: 1px solid #3a2a12;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 140, 0, .24) 0%, rgba(255, 140, 0, 0) 72%);
+    color: var(--rf-orange-primary);
+    font-size: 48px;
+}
+
+.rf-loot-name {
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.rf-loot-look {
+    margin: 0;
+    color: var(--rf-text-muted);
+    font-size: .85rem;
+    font-style: italic;
+}
+
+.rf-loot-weight {
+    margin-top: auto;
+    color: var(--rf-text-muted);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.rf-loot-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-loot-subtitle {
+    color: var(--rf-text-muted);
+    font-size: .8rem;
+    font-style: italic;
+}
+
+.rf-loot-props {
+    margin: 0;
+    padding-left: 16px;
+    font-size: .85rem;
+}
+
+.rf-loot-charges {
+    color: var(--rf-orange-primary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.rf-loot-text {
+    max-height: 240px;
+    overflow-y: auto;
+    font-size: .85rem;
+}
+
+    .rf-loot-text > :last-child {
+        margin-bottom: 0;
+    }
+
+.rf-loot-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-loot-meta,
+.rf-loot-actions,
+.rf-loot-give {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-loot-meta:empty {
+        display: none;
+    }
+
+.rf-loot-truth {
+    color: var(--rf-text-muted);
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+}
+
+.rf-loot-qty {
+    width: 72px;
+}
+
+.rf-loot-to {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--rf-orange-primary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+    .rf-loot-to span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .rf-loot-to:hover:not(:disabled),
+    .rf-loot-to:focus-visible {
+        background: var(--rf-orange-primary);
+        color: #121212;
+    }
+
+    .rf-loot-to:disabled {
+        opacity: .5;
+    }
+
+/* On paper: both sides one under the other, black on white, no buttons */
+@media print {
+    .rf-loot {
+        break-inside: avoid;
+    }
+
+    .rf-loot-flip,
+    .rf-loot.flipped .rf-loot-flip {
+        display: block;
+        transform: none;
+        transition: none !important;
+    }
+
+    .rf-loot-face,
+    .rf-loot-back,
+    .rf-loot.flipped .rf-loot-front {
+        visibility: visible;
+        transform: none;
+        transition: none !important;
+        min-height: 0;
+        margin-bottom: 8px;
+        border: 1px solid #000;
+        background: #fff;
+        color: #000;
+    }
+
+    .rf-loot-face * {
+        color: #000 !important;
+    }
+
+    .rf-loot-art,
+    .rf-loot-actions,
+    .rf-loot-give {
+        display: none !important;
+    }
+
+    .rf-loot-text {
+        max-height: none;
+        overflow: visible;
+    }
+}

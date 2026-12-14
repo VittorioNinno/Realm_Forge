@@ -273,6 +273,33 @@ namespace RealmForge.Client.Services
 		public Task<CampaignTreasureDto?> GetTreasureAsync(Guid id, LanguageCode lang) =>
 			GetAsync<CampaignTreasureDto>($"api/campaigns/{id}/treasure?lang={(int)lang}");
 
+		//	The chest as soon as it moves past a revision (the API waits up to 20 seconds). Reached false: the API did not
+		//	answer (try again a bit later); a null chest that was reached: the campaign is gone for the reader.
+		public async Task<(CampaignTreasureDto? Chest, bool Reached)> WaitTreasureAsync(Guid id, long after, LanguageCode lang, CancellationToken cancel)
+		{
+			try
+			{
+				var response = await _http.GetAsync($"api/campaigns/{id}/treasure?after={after}&lang={(int)lang}", cancel);
+				if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+				{
+					return (null, true);
+				}
+				return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<CampaignTreasureDto>(cancel), true) : (null, false);
+			}
+			catch (OperationCanceledException)
+			{
+				throw;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogWarning(ex, "Waiting for the chest of {Campaign} failed", id);
+				return (null, false);
+			}
+		}
+
+		public Task<CampaignResult> SaveTreasureLookAsync(Guid id, Guid itemId, SaveTreasureLookDto dto) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}/look", dto), "save treasure look");
+
 		public Task<CampaignResult> SetTreasureCoinsAsync(Guid id, CoinPurse coins) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/coins", coins), "treasure coins");
 

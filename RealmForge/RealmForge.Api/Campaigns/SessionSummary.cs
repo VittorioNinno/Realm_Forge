@@ -125,7 +125,10 @@ namespace RealmForge.Api.Campaigns
 				md.AppendLine(T("### Tesoro trovato", "### Treasure found"));
 				foreach (var item in loot.OrderBy(l => l.CreatedAt))
 				{
-					md.AppendLine(item.Quantity > 1 ? $"- {item.Name} ×{item.Quantity}" : $"- {item.Name}");
+					//	An unidentified free item is told by its look: its name is what it really is
+					var name = item.Identified || item.EquipmentId is not null || item.MagicItemId is not null ? item.Name
+						: item.Appearance.Length > 0 ? item.Appearance : T("Oggetto sconosciuto", "Unknown item");
+					md.AppendLine(item.Quantity > 1 ? $"- {name} ×{item.Quantity}" : $"- {name}");
 				}
 				md.AppendLine();
 			}

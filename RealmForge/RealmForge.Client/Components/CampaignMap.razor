@@ -1931,7 +1931,7 @@ else
                                 @foreach (var t in chestTreasure)
                                 {
                                     var item = t;
-                                    var name = item.Name.Length > 0 ? item.Name : UiText.TreasureUnknownName(Lang);
+                                    var name = item.Name.Length > 0 ? item.Name : item.TrueName ?? UiText.TreasureUnknownName(Lang);
                                     <div class="rf-hud-treasure-row" data-test="map-token-treasure-item">
                                         <span class="rf-hud-treasure-name" title="@name">@name@(item.Identified ? null : " (?)")</span>
                                         @if (item.Quantity > 1)
@@ -2638,7 +2638,7 @@ else
         var result = await Campaigns.PlaceTreasureItemAsync(CampaignId, item.Id, new PlaceTreasureDto { MapId = map.Id, TokenId = chest.Id, Quantity = quantity }, Lang);
         busy = false;
         chestNote = result.Ok
-            ? UiText.TreasurePlaced(item.Name.Length > 0 ? item.Name : UiText.TreasureUnknownName(Lang), chest.Label, Lang)
+            ? UiText.TreasurePlaced(item.Name.Length > 0 ? item.Name : item.TrueName ?? UiText.TreasureUnknownName(Lang), chest.Label, Lang)
             : UiText.TreasureFailed(Lang);
         if (result.Ok)
         {

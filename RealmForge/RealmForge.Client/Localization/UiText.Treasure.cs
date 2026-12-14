@@ -45,5 +45,15 @@ namespace RealmForge.Client.Localization
 		public static string TreasureNoCharacters(LanguageCode lang) => T(lang, "Nessun personaggio al tavolo.", "No characters at the table.");
 		public static string TreasureFailed(LanguageCode lang) => T(lang, "Non è stato possibile.", "That did not work.");
 		public static string TreasureInactive(LanguageCode lang) => T(lang, "inattivo", "inactive");
+		public static string TreasureTurnCard(LanguageCode lang) => T(lang, "Gira la carta", "Turn the card");
+		public static string TreasureWeight(decimal pounds, LanguageCode lang) => T(lang, $"Peso: {FormatWeight(pounds, lang)}", $"Weight: {FormatWeight(pounds, lang)}");
+		public static string TreasureWeightUnknown(LanguageCode lang) => T(lang, "Peso: —", "Weight: —");
+		public static string TreasureWeightInput(LanguageCode lang) => T(lang, "Peso (kg)", "Weight (lb.)");
+		public static string TreasureNoLook(LanguageCode lang) => T(lang, "Nessun segno particolare.", "Nothing stands out.");
+		public static string TreasureSecret(LanguageCode lang) => T(lang, "Descrizione segreta (dopo l'identificazione)", "Secret description (told once identified)");
+		public static string TreasureNoDescription(LanguageCode lang) => T(lang, "Nient'altro da sapere.", "Nothing more to know.");
+		public static string TreasureChargeCount(int charges, LanguageCode lang) => T(lang, $"Cariche: {charges}", $"Charges: {charges}");
+		public static string TreasureEditCard(LanguageCode lang) => T(lang, "Modifica la carta", "Edit the card");
+		public static string TreasureMoveTo(string item, string character, LanguageCode lang) => T(lang, $"Metti {item} nell'inventario di {character}", $"Put {item} in {character}'s inventory");
 	}
 }

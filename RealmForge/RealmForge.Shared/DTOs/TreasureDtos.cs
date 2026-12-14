@@ -6,11 +6,17 @@ namespace RealmForge.Shared.DTOs
 	///	The party's chest: the coins not shared out, the items (unidentified ones as the players see them) and the
 	///	characters at the table who can receive them (CanTake: the reader can give to them).
 	///	</summary>
-	public record CampaignTreasureDto(CoinPurse Coins, List<TreasureItemDto> Items, List<TreasureCharacterDto> Characters);
+	//	Revision: moves on at every change of the chest (the readers wait for it, see ?after=)
+	public record CampaignTreasureDto(CoinPurse Coins, List<TreasureItemDto> Items, List<TreasureCharacterDto> Characters, long Revision = 0);
 
-	//	Name: the real one once identified (for the masters always); Appearance: what it looks like
+	//	Name: what the table calls it (the real name once identified, see LootCards); Appearance: what it looks like;
+	//	TrueName and Secret (the master's own words about it): for the masters only; Details: the back of its card, only for who may know it
 	public record TreasureItemDto(Guid Id, string Kind, Guid? EntryId, string Name, string Appearance, bool Identified, int Quantity, int? ValueInCopper,
-		string? TrueName = null);
+		string? TrueName = null, decimal? WeightInPounds = null, TreasureDetailsDto? Details = null, string? Secret = null);
+
+	//	What an item really is: rarity, subtitle and rules text, the effects and charges of a magic item
+	public record TreasureDetailsDto(ItemRarity? Rarity, bool RequiresAttunement, string Subtitle, string Description, List<MagicEffect> Effects,
+		int Charges, ItemRecharge Recharge, string? RechargeDice, string? HealDice, List<string> Spells);
 
 	public record TreasureCharacterDto(Guid Id, string Name, bool Active, bool CanTake);
 
@@ -23,6 +29,20 @@ namespace RealmForge.Shared.DTOs
 		public bool Identified { get; set; } = true;
 		public int Quantity { get; set; } = 1;
 		public int? ValueInCopper { get; set; }
+
+		//	Null: the weight of the compendium entry, when it has one
+		public decimal? WeightInPounds { get; set; }
+
+		//	What only an identified item tells (a free item has no compendium text of its own)
+		public string? Description { get; set; }
+	}
+
+	//	The card of an item as the masters write it: its look, its weight and the secret of a free item
+	public class SaveTreasureLookDto
+	{
+		public string? Appearance { get; set; }
+		public decimal? WeightInPounds { get; set; }
+		public string? Description { get; set; }
 	}
 
 	public class GiveTreasureDto

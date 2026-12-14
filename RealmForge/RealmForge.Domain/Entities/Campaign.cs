@@ -39,6 +39,9 @@ namespace RealmForge.Domain.Entities
 		//	The soundboard: the track the table plays (from when) and the last effect played (when)
 		public Guid? SoundTrackId { get; set; }
 		public DateTimeOffset? SoundTrackAt { get; set; }
+
+		//	Moves on at every change of the party's chest: who has it open waits for it
+		public long TreasureRevision { get; set; }
 		public Guid? SoundCueId { get; set; }
 
 		//	The party's chest: the coins not shared out yet (JSON of a CoinPurse)
@@ -327,6 +330,12 @@ namespace RealmForge.Domain.Entities
 		public bool Identified { get; set; } = true;
 		public int Quantity { get; set; } = 1;
 		public int? ValueInCopper { get; set; }
+
+		//	Set by the masters; null: the weight of the compendium entry
+		public decimal? WeightInPounds { get; set; }
+
+		//	The masters' secret, told to the players once identified
+		public string Description { get; set; } = string.Empty;
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 

@@ -5,13 +5,16 @@
 @using RealmForge.Shared.DTOs
 @using RealmForge.Shared.Enums
 @using RealmForge.Shared.Localization
+@implements IDisposable
 @using System.Globalization
 @inject CampaignDataService Campaigns
 @inject AdminDataService Compendium
 @inject LanguageStateService LanguageState
 
 @* The party's chest: coins shared out among the characters, items given or taken into their inventories, the
-   unidentified ones known only by their look until someone identifies them *@
+   unidentified ones known only by their look until someone identifies them. Each item is a Loot Card: the front is
+   its look and weight, the back what it is (the server sends it only to who may know), turned with a CSS flip (only
+   at full visual effects). The chest is long-polled, so an identification turns the players' card at once. *@
 <section class="rf-treasure @(MapId is not null ? "at-table" : null)" data-test="campaign-treasure">
     <div class="rf-tr-head">
         <span class="rf-tr-kicker">@UiText.VttToolTreasure(Lang)</span>
@@ -100,106 +103,182 @@
             }
             else
             {
-                <ul class="rf-shop-items">
+                <ul class="rf-loot-grid">
                     @foreach (var i in data.Items)
                     {
                         var item = i;
-                        <li class="rf-shop-item @(item.Identified ? null : "unidentified")" data-test="treasure-item">
-                            <span class="rf-shop-item-name">
-                                <strong>@(item.Name.Length > 0 ? item.Name : UiText.TreasureUnknownName(Lang))</strong>
-                                @if (item.Quantity > 1)
+                        var back = ShowsBack(item);
+                        var name = DisplayName(item);
+                        <li @key="item.Id" class="rf-loot @(back ? "flipped" : null) @(item.Identified ? null : "unidentified")" data-test="treasure-item" data-face="@(back ? "back" : "front")">
+                            <div class="rf-loot-flip">
+                                <div class="rf-loot-face rf-loot-front" aria-hidden="@(back ? "true" : "false")" inert="@back" data-test="treasure-front">
+                                    <span class="rf-loot-art"><Icon Name="@(item.Identified ? "gem" : "question-diamond")" /></span>
+                                    <strong class="rf-loot-name">@(item.Name.Length > 0 ? item.Name : UiText.TreasureUnknownName(Lang))</strong>
+                                    @if (!item.Identified)
+                                    {
+                                        <span class="rf-shop-tag rf-treasure-tag" data-test="treasure-unidentified">@UiText.TreasureUnidentified(Lang)</span>
+                                    }
+                                    <p class="rf-loot-look">@(item.Appearance.Length > 0 ? item.Appearance : UiText.TreasureNoLook(Lang))</p>
+                                    <span class="rf-loot-weight" data-test="treasure-weight">@(item.WeightInPounds is { } pounds ? UiText.TreasureWeight(pounds, Lang) : UiText.TreasureWeightUnknown(Lang))</span>
+                                </div>
+                                @if (item.Details is { } details)
                                 {
-                                    <span class="small">×@item.Quantity</span>
+                                    <div class="rf-loot-face rf-loot-back @RarityClass(details.Rarity)" aria-hidden="@(back ? "false" : "true")" inert="@(!back)" data-test="treasure-back">
+                                        <strong class="rf-loot-name">@(item.TrueName ?? item.Name)</strong>
+                                        @if (details.Rarity is not null || details.RequiresAttunement || item.Kind == LootCards.MagicItemKind)
+                                        {
+                                            <span class="rf-loot-tags">
+                                                @if (details.Rarity is { } rarity)
+                                                {
+                                                    <span class="rf-shop-tag rf-loot-rarity" data-test="treasure-rarity">@UiText.RarityName(rarity, Lang)</span>
+                                                }
+                                                else if (item.Kind == LootCards.MagicItemKind)
+                                                {
+                                                    <span class="rf-shop-tag">@UiText.ShopKindMagic(Lang)</span>
+                                                }
+                                                @if (details.RequiresAttunement)
+                                                {
+                                                    <span class="rf-shop-tag">@UiText.MagicRequiresAttunement(Lang)</span>
+                                                }
+                                            </span>
+                                        }
+                                        @if (details.Subtitle.Length > 0)
+                                        {
+                                            <span class="rf-loot-subtitle">@details.Subtitle</span>
+                                        }
+                                        @if (details.Effects.Count > 0 || details.HealDice is not null || details.Spells.Count > 0)
+                                        {
+                                            <ul class="rf-loot-props" data-test="treasure-properties">
+                                                @foreach (var effect in details.Effects)
+                                                {
+                                                    <li>@UiText.MagicEffectText(effect, Lang)</li>
+                                                }
+                                                @if (details.HealDice is { Length: > 0 } heal)
+                                                {
+                                                    <li>@UiText.MagicHeals(heal, Lang)</li>
+                                                }
+                                                @foreach (var spell in details.Spells)
+                                                {
+                                                    <li>@spell</li>
+                                                }
+                                            </ul>
+                                        }
+                                        @if (details.Charges > 0)
+                                        {
+                                            <span class="rf-loot-charges" data-test="treasure-charges">
+                                                @UiText.TreasureChargeCount(details.Charges, Lang) · @UiText.RechargeName(details.Recharge, Lang)@(string.IsNullOrEmpty(details.RechargeDice) ? null : $" ({details.RechargeDice})")
+                                            </span>
+                                        }
+                                        @if (details.Description.Length > 0)
+                                        {
+                                            <div class="rf-markdown-container rf-loot-text" tabindex="0" data-test="treasure-description">@((MarkupString)MarkdownText.ToHtml(details.Description, null))</div>
+                                        }
+                                        else
+                                        {
+                                            <p class="rf-loot-look">@UiText.TreasureNoDescription(Lang)</p>
+                                        }
+                                    </div>
                                 }
-                                @if (!item.Identified)
-                                {
-                                    <span class="rf-shop-tag rf-treasure-tag" data-test="treasure-unidentified">@UiText.TreasureUnidentified(Lang)</span>
-                                }
-                                else if (item.Kind == "magic-item")
-                                {
-                                    <span class="rf-shop-tag">@UiText.ShopKindMagic(Lang)</span>
-                                }
-                                @if (Runs && !item.Identified && item.TrueName is { Length: > 0 } trueName && trueName != item.Name)
-                                {
-                                    <span class="small">@UiText.TreasureTrueName(trueName, Lang)</span>
-                                }
-                                @if (item.Appearance.Length > 0)
-                                {
-                                    <span class="rf-treasure-look small">@item.Appearance</span>
-                                }
-                            </span>
-                            <span class="rf-shop-item-buy">
-                                @if (item.ValueInCopper is { } value)
-                                {
-                                    <span class="rf-shop-price">@EquipmentTerms.FormatCost(value, Lang)</span>
-                                }
-                                @if (!item.Identified)
-                                {
-                                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="() => IdentifyAsync(item)" data-test="treasure-identify"><Icon Name="magic" /> @UiText.TreasureIdentify(Lang)</button>
-                                }
+                            </div>
+
+                            <div class="rf-loot-foot">
+                                <div class="rf-loot-meta">
+                                    @if (item.Quantity > 1)
+                                    {
+                                        <span data-test="treasure-count">×@item.Quantity</span>
+                                    }
+                                    @if (item.ValueInCopper is { } value)
+                                    {
+                                        <span class="rf-shop-price">@EquipmentTerms.FormatCost(value, Lang)</span>
+                                    }
+                                    @if (Runs && !item.Identified && item.TrueName is { Length: > 0 } trueName && trueName != item.Name)
+                                    {
+                                        <span class="rf-loot-truth">@UiText.TreasureTrueName(trueName, Lang)</span>
+                                    }
+                                </div>
+                                <div class="rf-loot-actions">
+                                    @if (!item.Identified)
+                                    {
+                                        <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="() => IdentifyAsync(item)" data-test="treasure-identify"><Icon Name="magic" /> @UiText.TreasureIdentify(Lang)</button>
+                                    }
+                                    @if (item.Details is not null)
+                                    {
+                                        <button type="button" class="rf-vtt-row-action" title="@UiText.TreasureTurnCard(Lang)" aria-label="@UiText.TreasureTurnCard(Lang)" @onclick="() => Turn(item)" data-test="treasure-turn"><Icon Name="arrow-counterclockwise" /></button>
+                                    }
+                                    @if (Runs && MapId is not null && PlaceTargets is { Count: > 0 })
+                                    {
+                                        <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" title="@UiText.TreasurePlaceHint(Lang)" @onclick="() => StartPlace(item)" data-test="treasure-place"><Icon Name="geo-alt" /> @UiText.TreasurePlace(Lang)</button>
+                                    }
+                                    @if (Runs)
+                                    {
+                                        <button type="button" class="rf-vtt-row-action" disabled="@busy" title="@UiText.TreasureEditCard(Lang)" aria-label="@UiText.TreasureEditCard(Lang)" @onclick="() => StartEdit(item)" data-test="treasure-edit"><Icon Name="pencil" /></button>
+                                        <button type="button" class="rf-vtt-row-action" disabled="@busy" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => DeleteAsync(item)" data-test="treasure-delete"><Icon Name="trash" /></button>
+                                    }
+                                </div>
+
                                 @if (Givable.Count > 0)
                                 {
-                                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="() => StartGive(item)" data-test="treasure-give">@(Runs ? UiText.TreasureGive(Lang) : UiText.TreasureTake(Lang))</button>
+                                    <div class="rf-loot-give" role="group" aria-label="@(Runs ? UiText.TreasureGive(Lang) : UiText.TreasureTake(Lang))">
+                                        <span class="rf-tr-label">@(Runs ? UiText.TreasureGive(Lang) : UiText.TreasureTake(Lang))</span>
+                                        @if (item.Quantity > 1)
+                                        {
+                                            <input type="number" min="1" max="@item.Quantity" class="rf-form-control rf-loot-qty" value="@QuantityOf(item)" @onchange="e => SetQuantity(item, e.Value?.ToString())" aria-label="@UiText.TreasureQuantity(Lang)" data-test="treasure-give-quantity" />
+                                        }
+                                        @foreach (var c in Givable)
+                                        {
+                                            var character = c;
+                                            <button type="button" class="rf-loot-to" disabled="@busy" title="@UiText.TreasureMoveTo(name, character.Name, Lang)" @onclick="() => GiveAsync(item, character)" data-test="treasure-give"><Icon Name="backpack" /> <span>@character.Name</span></button>
+                                        }
+                                    </div>
                                 }
-                                @if (Runs && MapId is not null && PlaceTargets is { Count: > 0 })
+
+                                @if (placing is { } p && p.Item.Id == item.Id)
                                 {
-                                    <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" title="@UiText.TreasurePlaceHint(Lang)" @onclick="() => StartPlace(item)" data-test="treasure-place"><Icon Name="geo-alt" /> @UiText.TreasurePlace(Lang)</button>
+                                    <div class="rf-shop-buy" data-test="treasure-place-panel">
+                                        <label class="rf-shop-mini">
+                                            <span>@UiText.TreasurePlaceOn(Lang)</span>
+                                            <select class="rf-form-control" @onchange="PickToken" data-test="treasure-place-token">
+                                                @foreach (var target in PlaceTargets!)
+                                                {
+                                                    <option value="@target.Id" selected="@(target.Id == p.TokenId)">@target.Label</option>
+                                                }
+                                            </select>
+                                        </label>
+                                        @if (item.Quantity > 1)
+                                        {
+                                            <label class="rf-shop-mini">
+                                                <span>@UiText.TreasureQuantity(Lang)</span>
+                                                <input type="number" min="1" max="@item.Quantity" class="rf-form-control" @bind="p.Quantity" data-test="treasure-place-quantity" />
+                                            </label>
+                                        }
+                                        <span class="d-flex gap-2 ms-auto">
+                                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => placing = null">@UiText.BtnCancel(Lang)</button>
+                                            <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="PlaceAsync" data-test="treasure-place-confirm">@UiText.BtnConfirm(Lang)</button>
+                                        </span>
+                                    </div>
                                 }
-                                @if (Runs)
+                                @if (editing is { } edit && edit.Id == item.Id)
                                 {
-                                    <button type="button" class="rf-vtt-row-action" disabled="@busy" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => DeleteAsync(item)" data-test="treasure-delete"><Icon Name="trash" /></button>
+                                    <div class="rf-tr-free" data-test="treasure-edit-form">
+                                        <label class="rf-tr-field">
+                                            <span class="rf-tr-label">@UiText.TreasureAppearance(Lang)</span>
+                                            <textarea class="rf-form-control" rows="2" maxlength="1000" @bind="edit.Appearance" data-test="treasure-edit-look"></textarea>
+                                        </label>
+                                        <label class="rf-tr-field">
+                                            <span class="rf-tr-label">@UiText.TreasureWeightInput(Lang)</span>
+                                            <input type="number" min="0" step="0.1" class="rf-form-control" @bind="edit.Weight" data-test="treasure-edit-weight" />
+                                        </label>
+                                        <label class="rf-tr-field">
+                                            <span class="rf-tr-label">@UiText.TreasureSecret(Lang)</span>
+                                            <textarea class="rf-form-control" rows="3" maxlength="@LootCards.MaxDescription" @bind="edit.Secret" data-test="treasure-edit-secret"></textarea>
+                                        </label>
+                                        <div class="rf-tr-free-foot">
+                                            <button type="button" class="rf-tr-btn" @onclick="() => editing = null">@UiText.BtnCancel(Lang)</button>
+                                            <button type="button" class="rf-tr-btn primary" disabled="@busy" @onclick="SaveEditAsync" data-test="treasure-edit-save">@UiText.BtnConfirm(Lang)</button>
+                                        </div>
+                                    </div>
                                 }
-                            </span>
-                            @if (giving is { Placing: true } p && p.Item.Id == item.Id)
-                            {
-                                <div class="rf-shop-buy" data-test="treasure-place-panel">
-                                    <label class="rf-shop-mini">
-                                        <span>@UiText.TreasurePlaceOn(Lang)</span>
-                                        <select class="rf-form-control" @onchange="PickToken" data-test="treasure-place-token">
-                                            @foreach (var target in PlaceTargets!)
-                                            {
-                                                <option value="@target.Id" selected="@(target.Id == p.TokenId)">@target.Label</option>
-                                            }
-                                        </select>
-                                    </label>
-                                    @if (item.Quantity > 1)
-                                    {
-                                        <label class="rf-shop-mini">
-                                            <span>@UiText.TreasureQuantity(Lang)</span>
-                                            <input type="number" min="1" max="@item.Quantity" class="rf-form-control" @bind="p.Quantity" data-test="treasure-place-quantity" />
-                                        </label>
-                                    }
-                                    <span class="d-flex gap-2 ms-auto">
-                                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => giving = null">@UiText.BtnCancel(Lang)</button>
-                                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="PlaceAsync" data-test="treasure-place-confirm">@UiText.BtnConfirm(Lang)</button>
-                                    </span>
-                                </div>
-                            }
-                            else if (giving is { } g && g.Item.Id == item.Id)
-                            {
-                                <div class="rf-shop-buy" data-test="treasure-give-panel">
-                                    <label class="rf-shop-mini">
-                                        <span>@UiText.TreasureGive(Lang)</span>
-                                        <select class="rf-form-control" @onchange="PickReceiver" data-test="treasure-give-character">
-                                            @foreach (var c in Givable)
-                                            {
-                                                <option value="@c.Id" selected="@(c.Id == g.CharacterId)">@c.Name</option>
-                                            }
-                                        </select>
-                                    </label>
-                                    @if (item.Quantity > 1)
-                                    {
-                                        <label class="rf-shop-mini">
-                                            <span>@UiText.TreasureQuantity(Lang)</span>
-                                            <input type="number" min="1" max="@item.Quantity" class="rf-form-control" @bind="g.Quantity" data-test="treasure-give-quantity" />
-                                        </label>
-                                    }
-                                    <span class="d-flex gap-2 ms-auto">
-                                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => giving = null">@UiText.BtnCancel(Lang)</button>
-                                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="GiveAsync" data-test="treasure-give-confirm">@UiText.BtnConfirm(Lang)</button>
-                                    </span>
-                                </div>
-                            }
+                            </div>
                         </li>
                     }
                 </ul>
@@ -253,10 +332,18 @@
                                     <span class="rf-tr-label">@UiText.TreasureValueGp(Lang)</span>
                                     <input type="number" min="0" step="0.01" class="rf-form-control" placeholder="0" @bind="freeValue" data-test="treasure-free-value" />
                                 </label>
+                                <label class="rf-tr-field">
+                                    <span class="rf-tr-label">@UiText.TreasureWeightInput(Lang)</span>
+                                    <input type="number" min="0" step="0.1" class="rf-form-control" placeholder="0" @bind="freeWeight" data-test="treasure-free-weight" />
+                                </label>
                             </div>
                             <label class="rf-tr-field">
                                 <span class="rf-tr-label">@UiText.TreasureAppearance(Lang)</span>
                                 <textarea class="rf-form-control" rows="2" maxlength="1000" @bind="freeAppearance" data-test="treasure-free-look"></textarea>
+                            </label>
+                            <label class="rf-tr-field">
+                                <span class="rf-tr-label">@UiText.TreasureSecret(Lang)</span>
+                                <textarea class="rf-form-control" rows="2" maxlength="@LootCards.MaxDescription" @bind="freeSecret" data-test="treasure-free-secret"></textarea>
                             </label>
                             <div class="rf-tr-free-foot">
                                 <button type="button" class="rf-tr-btn" @onclick="() => freeOpen = false">@UiText.BtnCancel(Lang)</button>
@@ -264,11 +351,11 @@
                             </div>
                         </div>
                     }
-                    @if (error is not null)
-                    {
-                        <div class="small text-warning w-100">@error</div>
-                    }
                 </div>
+            }
+            @if (error is not null)
+            {
+                <div class="small text-warning w-100" role="alert" data-test="treasure-error">@error</div>
             }
         </article>
         </div>
@@ -287,13 +374,20 @@
 
     public sealed record PlaceTarget(Guid Id, string Label);
 
-    private sealed class Giving
+    private sealed class Placing
     {
         public required TreasureItemDto Item { get; init; }
-        public Guid CharacterId { get; set; }
         public int Quantity { get; set; } = 1;
-        public bool Placing { get; init; }
         public Guid TokenId { get; set; }
+    }
+
+    //	The card being written by a master; Weight in the reader's unit
+    private sealed class Editing
+    {
+        public required Guid Id { get; init; }
+        public string? Appearance { get; set; }
+        public decimal? Weight { get; set; }
+        public string? Secret { get; set; }
     }
 
     private static readonly CoinType[] CoinTypes = { CoinType.Pp, CoinType.Gp, CoinType.Ep, CoinType.Sp, CoinType.Cp };
@@ -302,7 +396,13 @@
     private CampaignTreasureDto? data;
     private CoinPurse coins = new();
     private HashSet<Guid> splitAmong = new();
-    private Giving? giving;
+    private Placing? placing;
+    private Editing? editing;
+    private CancellationTokenSource? stop;
+    //	Cards turned by hand: away from the side they show on their own
+    private readonly HashSet<Guid> turned = new();
+    //	How many of a stack the next click moves
+    private readonly Dictionary<Guid, int> quantities = new();
     private bool busy;
     private string? notice;
     private string? error;
@@ -317,24 +417,153 @@
     private decimal? freeValue;
     private int? freeQuantity;
     private string? freeAppearance;
+    private decimal? freeWeight;
+    private string? freeSecret;
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private bool Runs => CampaignRules.RunsTheTable(Role);
     private List<TreasureCharacterDto> Givable => data?.Characters.Where(c => c.CanTake).ToList() ?? new();
 
-    protected override async Task OnParametersSetAsync()
+    protected override async Task OnInitializedAsync()
     {
-        if (data is null)
-        {
-            await LoadAsync();
-        }
+        await LoadAsync();
+        stop = new CancellationTokenSource();
+        _ = PollAsync(stop.Token);
     }
 
     private async Task LoadAsync()
     {
-        data = await Campaigns.GetTreasureAsync(CampaignId, Lang) ?? new CampaignTreasureDto(new CoinPurse(), new(), new());
-        coins = TreasureRules.Copy(data.Coins);
-        splitAmong = data.Characters.Where(c => c.Active).Select(c => c.Id).ToHashSet();
+        Show(await Campaigns.GetTreasureAsync(CampaignId, Lang) ?? data ?? new CampaignTreasureDto(new CoinPurse(), new(), new()));
+    }
+
+    //	The chest as soon as anyone changes it: the server answers the moment its revision moves on
+    private async Task PollAsync(CancellationToken token)
+    {
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                var (chest, reached) = await Campaigns.WaitTreasureAsync(CampaignId, data?.Revision ?? 0, Lang, token);
+                if (!reached)
+                {
+                    await Task.Delay(3000, token);
+                    continue;
+                }
+                if (chest is null)
+                {
+                    return;
+                }
+                if (chest.Revision != data?.Revision)
+                {
+                    Show(chest);
+                    await InvokeAsync(StateHasChanged);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            //	Left the chest
+        }
+    }
+
+    //	A newer chest: what this reader is typing or has ticked stays, unless what it is about changed
+    private void Show(CampaignTreasureDto next)
+    {
+        if (data is not null && next.Revision < data.Revision)
+        {
+            return;
+        }
+        if (data is null || data.Coins.Cp != next.Coins.Cp || data.Coins.Sp != next.Coins.Sp || data.Coins.Ep != next.Coins.Ep
+            || data.Coins.Gp != next.Coins.Gp || data.Coins.Pp != next.Coins.Pp)
+        {
+            coins = TreasureRules.Copy(next.Coins);
+        }
+        var known = data?.Characters.Select(c => c.Id).ToHashSet() ?? new();
+        foreach (var character in next.Characters.Where(c => c.Active && !known.Contains(c.Id)))
+        {
+            splitAmong.Add(character.Id);
+        }
+        splitAmong.IntersectWith(next.Characters.Select(c => c.Id));
+
+        //	A card just identified shows its back, whatever was turned before
+        foreach (var item in data?.Items ?? new())
+        {
+            if (next.Items.FirstOrDefault(i => i.Id == item.Id) is not { } now || now.Identified != item.Identified)
+            {
+                turned.Remove(item.Id);
+            }
+        }
+        if (placing is not null && next.Items.All(i => i.Id != placing.Item.Id))
+        {
+            placing = null;
+        }
+        if (editing is not null && next.Items.All(i => i.Id != editing.Id))
+        {
+            editing = null;
+        }
+        data = next;
+    }
+
+    public void Dispose()
+    {
+        stop?.Cancel();
+        stop?.Dispose();
+        searchCts?.Cancel();
+    }
+
+    // ----- Cards -----
+
+    //	Identified: the back; unidentified: the front (a master may turn it to read what it is)
+    private bool ShowsBack(TreasureItemDto item) => item.Details is not null && item.Identified != turned.Contains(item.Id);
+
+    private void Turn(TreasureItemDto item)
+    {
+        if (!turned.Remove(item.Id))
+        {
+            turned.Add(item.Id);
+        }
+    }
+
+    private string DisplayName(TreasureItemDto item) =>
+        item.Name.Length > 0 ? item.Name : item.TrueName is { Length: > 0 } real ? real : UiText.TreasureUnknownName(Lang);
+
+    private static string? RarityClass(ItemRarity? rarity) => rarity is { } r ? $"rarity-{r.ToString().ToLowerInvariant()}" : null;
+
+    //	Kilograms in Italian (the books count two pounds to one), pounds in English
+    private decimal? ToShownWeight(decimal? pounds) => pounds is { } p ? (Lang == LanguageCode.It ? p / 2 : p) : null;
+    private decimal? ToPounds(decimal? shown) => shown is { } w && w >= 0 ? Math.Round(Lang == LanguageCode.It ? w * 2 : w, 2) : null;
+
+    private void StartEdit(TreasureItemDto item)
+    {
+        notice = null;
+        placing = null;
+        editing = editing?.Id == item.Id ? null : new Editing
+        {
+            Id = item.Id,
+            Appearance = item.Appearance,
+            //	The weight of the compendium entry is shown too: saved as it is, it stays the same
+            Weight = ToShownWeight(item.WeightInPounds),
+            Secret = item.Secret
+        };
+    }
+
+    private async Task SaveEditAsync()
+    {
+        if (editing is not { } e)
+        {
+            return;
+        }
+        busy = true;
+        var result = await Campaigns.SaveTreasureLookAsync(CampaignId, e.Id, new SaveTreasureLookDto { Appearance = e.Appearance, WeightInPounds = ToPounds(e.Weight), Description = e.Secret });
+        busy = false;
+        if (!result.Ok)
+        {
+            error = UiText.TreasureFailed(Lang);
+            return;
+        }
+        error = null;
+        editing = null;
+        await LoadAsync();
     }
 
     private int Get(CoinType type) => type switch
@@ -447,13 +676,15 @@
             Appearance = freeAppearance?.Trim(),
             Quantity = Math.Clamp(freeQuantity ?? 1, 1, 9999),
             ValueInCopper = freeValue is { } gp && gp >= 0 ? (int)Math.Round(gp * 100) : null,
+            WeightInPounds = ToPounds(freeWeight),
+            Description = freeSecret?.Trim(),
             Identified = !addUnidentified
         };
         if (await AddAsync(dto))
         {
             freeOpen = false;
-            freeName = freeAppearance = null;
-            freeValue = null;
+            freeName = freeAppearance = freeSecret = null;
+            freeValue = freeWeight = null;
             freeQuantity = null;
         }
     }
@@ -487,30 +718,25 @@
         await LoadAsync();
     }
 
-    private void StartGive(TreasureItemDto item)
-    {
-        notice = null;
-        giving = new Giving { Item = item, CharacterId = Givable.FirstOrDefault()?.Id ?? Guid.Empty };
-    }
-
     private void StartPlace(TreasureItemDto item)
     {
         notice = null;
-        giving = new Giving { Item = item, Placing = true, TokenId = PlaceTargets?.FirstOrDefault()?.Id ?? Guid.Empty };
+        editing = null;
+        placing = new Placing { Item = item, TokenId = PlaceTargets?.FirstOrDefault()?.Id ?? Guid.Empty };
     }
 
     private void PickToken(ChangeEventArgs e)
     {
-        if (giving is not null && Guid.TryParse(e.Value?.ToString(), out var id))
+        if (placing is not null && Guid.TryParse(e.Value?.ToString(), out var id))
         {
-            giving.TokenId = id;
+            placing.TokenId = id;
         }
     }
 
     //	On the token chosen, for whoever opens or loots it
     private async Task PlaceAsync()
     {
-        if (giving is not { Placing: true } g || MapId is not { } mapId)
+        if (placing is not { } g || MapId is not { } mapId)
         {
             return;
         }
@@ -523,39 +749,37 @@
             return;
         }
         var on = PlaceTargets?.FirstOrDefault(t => t.Id == g.TokenId)?.Label ?? string.Empty;
-        notice = UiText.TreasurePlaced(g.Item.Name.Length > 0 ? g.Item.Name : UiText.TreasureUnknownName(Lang), on, Lang);
+        notice = UiText.TreasurePlaced(DisplayName(g.Item), on, Lang);
         error = null;
-        giving = null;
+        placing = null;
         await LoadAsync();
         await OnPlaced.InvokeAsync();
     }
 
-    private void PickReceiver(ChangeEventArgs e)
-    {
-        if (giving is not null && Guid.TryParse(e.Value?.ToString(), out var id))
-        {
-            giving.CharacterId = id;
-        }
-    }
+    private int QuantityOf(TreasureItemDto item) => Math.Clamp(quantities.GetValueOrDefault(item.Id, 1), 1, item.Quantity);
 
-    private async Task GiveAsync()
+    private void SetQuantity(TreasureItemDto item, string? text) => quantities[item.Id] = int.TryParse(text, out var q) ? q : 1;
+
+    //	One click: into the inventory of the character named on the button
+    private async Task GiveAsync(TreasureItemDto item, TreasureCharacterDto character)
     {
-        if (giving is not { } g)
+        if (busy)
         {
             return;
         }
         busy = true;
-        var result = await Campaigns.GiveTreasureItemAsync(CampaignId, g.Item.Id, new GiveTreasureDto { CharacterId = g.CharacterId, Quantity = Math.Clamp(g.Quantity, 1, g.Item.Quantity) }, Lang);
+        var result = await Campaigns.GiveTreasureItemAsync(CampaignId, item.Id, new GiveTreasureDto { CharacterId = character.Id, Quantity = QuantityOf(item) }, Lang);
         busy = false;
         if (!result.Ok)
         {
             error = UiText.TreasureFailed(Lang);
+            notice = null;
+            await LoadAsync();
             return;
         }
-        var who = data?.Characters.FirstOrDefault(c => c.Id == g.CharacterId)?.Name ?? string.Empty;
-        notice = UiText.TreasureGiven(g.Item.Name.Length > 0 ? g.Item.Name : UiText.TreasureUnknownName(Lang), who, Lang);
+        notice = UiText.TreasureGiven(DisplayName(item), character.Name, Lang);
         error = null;
-        giving = null;
+        quantities.Remove(item.Id);
         await LoadAsync();
     }
 }
