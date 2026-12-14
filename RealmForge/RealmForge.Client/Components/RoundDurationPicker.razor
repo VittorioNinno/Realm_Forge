@@ -1,0 +1,23 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.Enums
+
+@* How long a condition or an effect lasts in a fight: until removed (0), 1 round, 1 minute (10 rounds) or a number of rounds *@
+<div class="rf-duration @Class" role="group" aria-label="@UiText.TimerDuration(Lang)" data-test="round-duration">
+    <span class="rf-duration-label">@UiText.TimerDuration(Lang)</span>
+    <button type="button" class="rf-duration-pill @(Value == 0 ? "active" : null)" aria-pressed="@(Value == 0 ? "true" : "false")" title="@UiText.TimerLasting(Lang)" aria-label="@UiText.TimerLasting(Lang)" @onclick="() => SetAsync(0)" data-test="round-duration-lasting">@UiText.TimerLastingShort(Lang)</button>
+    <button type="button" class="rf-duration-pill @(Value == 1 ? "active" : null)" aria-pressed="@(Value == 1 ? "true" : "false")" @onclick="() => SetAsync(1)" data-test="round-duration-round">@UiText.TimerOneRound(Lang)</button>
+    <button type="button" class="rf-duration-pill @(Value == Minute ? "active" : null)" aria-pressed="@(Value == Minute ? "true" : "false")" title="@UiText.TimerOneMinuteHint(Lang)" @onclick="() => SetAsync(Minute)" data-test="round-duration-minute">@UiText.TimerOneMinute(Lang)</button>
+    <NumberStepper Value="@(Value > 0 ? Value : 2)" ValueChanged="SetAsync" Min="1" Max="RoundTimers.MaxRounds" AriaLabel="@UiText.TimerCustomLabel(Lang)" Class="@($"rf-duration-custom {(Value is > 1 and not Minute ? "active" : null)}")" InputTest="round-duration-custom" />
+</div>
+
+@code {
+    private const int Minute = RoundTimers.RoundsPerMinute;
+
+    [Parameter] public int Value { get; set; }
+    [Parameter] public EventCallback<int> ValueChanged { get; set; }
+    [Parameter] public LanguageCode Lang { get; set; }
+    [Parameter] public string? Class { get; set; }
+
+    private Task SetAsync(int rounds) => ValueChanged.InvokeAsync(Math.Clamp(rounds, 0, RoundTimers.MaxRounds));
+}

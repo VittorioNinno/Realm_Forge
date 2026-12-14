@@ -1130,6 +1130,11 @@ namespace RealmForge.Api.Controllers
 				_context.CampaignTokens.Add(added);
 				map.Tokens.Add(added);
 			}
+			//	A fight that starts from the initiative has no effects in rounds left from an earlier run
+			if (rolling)
+			{
+				RoundTimers.Clear(combatants);
+			}
 			var order = EncounterRules.Order(combatants);
 			encounter.Status = EncounterStatus.Running;
 			encounter.Shown = true;
@@ -1223,8 +1228,9 @@ namespace RealmForge.Api.Controllers
 		//	DELETE: api/campaigns/{campaignId}/maps/{mapId}/combat/tokens/{tokenId} — a token leaves the fight (it keeps its
 		//	hit points and conditions)
 		[HttpDelete("{mapId:guid}/combat/tokens/{tokenId:guid}")]
-		public async Task<IActionResult> LeaveFight(Guid campaignId, Guid mapId, Guid tokenId)
+		public async Task<IActionResult> LeaveFight(Guid campaignId, Guid mapId, Guid tokenId, [FromQuery] LanguageCode? lang)
 		{
+			var italian = lang != LanguageCode.En;
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			var token = map?.Tokens.FirstOrDefault(t => t.Id == tokenId);
 			if (map is null || role is null || token is null)
@@ -1243,6 +1249,8 @@ namespace RealmForge.Api.Controllers
 					var next = order.SkipWhile(c => c.Id != id).Skip(1).FirstOrDefault() ?? order.FirstOrDefault(c => c.Id != id);
 					fight.Encounter.CurrentId = next?.Id;
 				}
+				//	The effects it carries go with it (their conditions taken off); those tied to its turn go on by rounds
+				EndTimers(map, fight, await TableCharactersAsync(map), RoundTimers.Leave(combatant, fight.Combatants), italian, replaced: true);
 				fight.Combatants.Remove(combatant);
 				KeepState(token, combatant);
 				Save(fight, fight.Combatants);
@@ -1334,9 +1342,9 @@ namespace RealmForge.Api.Controllers
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/begin — the initiative phase is over: whoever has not rolled
 		//	gets a roll, and the first round starts from the top of the order
 		[HttpPost("{mapId:guid}/combat/begin")]
-		public async Task<IActionResult> BeginCombat(Guid campaignId, Guid mapId)
+		public async Task<IActionResult> BeginCombat(Guid campaignId, Guid mapId, [FromQuery] LanguageCode? lang)
 		{
-			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: false);
+			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			if (map is null || role is null)
 			{
 				return NotFound();
@@ -1353,6 +1361,7 @@ namespace RealmForge.Api.Controllers
 			{
 				c.Initiative = RealmForge.Shared.Rules.DiceRandom.D20() + c.InitiativeBonus;
 			}
+			var fromRound = fight.Encounter.Round;
 			fight.Encounter.Round = Math.Max(1, fight.Encounter.Round);
 			fight.Encounter.CurrentId = EncounterRules.Order(fight.Combatants).FirstOrDefault()?.Id;
 			foreach (var c in fight.Combatants)
@@ -1360,6 +1369,8 @@ namespace RealmForge.Api.Controllers
 				EncounterRules.StartTurn(c);
 				c.OpportunityOn = null;
 			}
+			//	The first turn starts: the effects tied to its start (cast before the fight) count it
+			AdvanceTimers(map, fight, ActingOf(fight), await TableCharactersAsync(map), fromRound, null, lang != LanguageCode.En);
 			Save(fight, fight.Combatants);
 			map.UpdatedAt = DateTimeOffset.UtcNow;
 			await _context.SaveChangesAsync();
@@ -1369,7 +1380,7 @@ namespace RealmForge.Api.Controllers
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/next — the next turn (a new round after the last one); the
 		//	monsters at 0 hit points are skipped
 		[HttpPost("{mapId:guid}/combat/next")]
-		public async Task<IActionResult> NextTurn(Guid campaignId, Guid mapId)
+		public async Task<IActionResult> NextTurn(Guid campaignId, Guid mapId, [FromQuery] LanguageCode? lang)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			if (map is null || role is null)
@@ -1384,12 +1395,13 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			var order = EncounterRules.Order(fight.Combatants).Where(c => c.Kind == CombatantKind.Character || c.Hp > 0 || c.MaxHp == 0).ToList();
+			var order = ActingOf(fight);
 			if (order.Count == 0)
 			{
 				return NoContent();
 			}
 			fight.Encounter.Round = Math.Max(1, fight.Encounter.Round);
+			var (fromRound, fromId) = (fight.Encounter.Round, fight.Encounter.CurrentId);
 			var index = order.FindIndex(c => c.Id == fight.Encounter.CurrentId);
 			var next = index + 1;
 			if (next >= order.Count)
@@ -1398,6 +1410,8 @@ namespace RealmForge.Api.Controllers
 				fight.Encounter.Round++;
 			}
 			fight.Encounter.CurrentId = order[next].Id;
+			//	The effects in rounds tied to the turn that ends and to the one that starts go down; those at 0 end
+			AdvanceTimers(map, fight, order, await TableCharactersAsync(map), fromRound, fromId, lang != LanguageCode.En);
 			//	Its turn starts: the action, the bonus action and the reaction are there again; the attacks of opportunity
 			//	not taken are gone
 			EncounterRules.StartTurn(order[next]);
@@ -1434,7 +1448,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			var order = EncounterRules.Order(fight.Combatants).Where(c => c.Kind == CombatantKind.Character || c.Hp > 0 || c.MaxHp == 0).ToList();
+			var order = ActingOf(fight);
 			if (order.Count == 0)
 			{
 				return NoContent();
@@ -1483,9 +1497,9 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/end — the encounter is over; the tokens stay
 		[HttpPost("{mapId:guid}/combat/end")]
-		public async Task<IActionResult> EndCombat(Guid campaignId, Guid mapId)
+		public async Task<IActionResult> EndCombat(Guid campaignId, Guid mapId, [FromQuery] LanguageCode? lang)
 		{
-			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: false);
+			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			if (map is null || role is null)
 			{
 				return NotFound();
@@ -1496,7 +1510,9 @@ namespace RealmForge.Api.Controllers
 			}
 			if (await FightAsync(map, track: true) is { } fight)
 			{
-				foreach (var token in await _context.CampaignTokens.Where(t => t.MapId == map.Id && t.CombatantId != null).ToListAsync())
+				//	The effects in rounds end with the fight: their conditions off the creatures and the sheets
+				ClearTimers(map, fight, await TableCharactersAsync(map), lang != LanguageCode.En);
+				foreach (var token in map.Tokens.Where(t => t.CombatantId != null))
 				{
 					if (fight.Combatants.FirstOrDefault(c => c.Id == token.CombatantId) is { } combatant)
 					{
@@ -1505,8 +1521,7 @@ namespace RealmForge.Api.Controllers
 					token.CombatantId = null;
 				}
 				fight.Encounter.Status = EncounterStatus.Finished;
-				fight.Encounter.Version++;
-				fight.Encounter.UpdatedAt = DateTimeOffset.UtcNow;
+				Save(fight, fight.Combatants);
 			}
 			map.EncounterId = null;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
@@ -1715,6 +1730,10 @@ namespace RealmForge.Api.Controllers
 					{
 						dto = dto with { Light = new TokenLightDto(light.Name, light.Bright, light.Dim) };
 					}
+					if (TimersOf(map, fight, combatant, conditions) is { } timers)
+					{
+						dto = dto with { Timers = timers };
+					}
 					if (combatant is not null)
 					{
 						dto = dto with
@@ -1764,8 +1783,13 @@ namespace RealmForge.Api.Controllers
 				.Select(c => new MapCombatantDto(c.Id, c.Name, c.Kind, c.Initiative, map.Tokens.FirstOrDefault(t => t.CombatantId == c.Id)?.Id, c.Hidden, c.InitiativeBonus))
 				.ToList();
 			var current = fight.Encounter.CurrentId is { } id && order.Any(c => c.Id == id) ? fight.Encounter.CurrentId : null;
-			return new MapCombatDto(fight.Encounter.Id, fight.Encounter.Name, fight.Encounter.Round, current, order, fight.Encounter.ShowHealth);
+			return new MapCombatDto(fight.Encounter.Id, fight.Encounter.Name, fight.Encounter.Round, current, order, fight.Encounter.ShowHealth,
+				EndedOf(map, fight, runs));
 		}
+
+		//	Who still takes turns: characters always, the others until they drop
+		private static List<EncounterCombatant> ActingOf(Fight fight) =>
+			EncounterRules.Order(fight.Combatants).Where(c => c.Kind == CombatantKind.Character || c.Hp > 0 || c.MaxHp == 0).ToList();
 
 		private static void Save(Fight fight, List<EncounterCombatant> combatants)
 		{

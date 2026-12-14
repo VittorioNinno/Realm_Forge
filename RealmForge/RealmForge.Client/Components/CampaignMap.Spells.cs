@@ -474,6 +474,8 @@ namespace RealmForge.Client.Components
 				await RefreshAsync();
 				return;
 			}
+			//	A spell that lasts some rounds (or a minute or two) counts them on its caster's turn
+			await StartSpellTimerAsync(t, spell, detail?.Duration, meta.Contains("extended"));
 			await CastEffectAsync(t, spell, level, detail, meta, options);
 		}
 

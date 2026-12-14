@@ -260,6 +260,18 @@
     //	The characters as their sheets are now (and the values a next save compares with)
     private void TakeSheets(EncounterDto from)
     {
+        //	The effects in rounds are the server's: their counters, and the conditions taken off by those that ended
+        foreach (var c in draft.Combatants)
+        {
+            if (from.Combatants.FirstOrDefault(s => s.Id == c.Id) is { } saved)
+            {
+                if (saved.Timers.Any(t => t.Ended && t.Condition is not null))
+                {
+                    c.Conditions = saved.Conditions.ToList();
+                }
+                c.Timers = saved.Timers.ToList();
+            }
+        }
         foreach (var c in draft.Combatants.Where(c => c.Kind == CombatantKind.Character))
         {
             if (from.Combatants.FirstOrDefault(s => s.Id == c.Id) is { } fresh)
@@ -310,7 +322,7 @@
         await saveLock.WaitAsync();
         try
         {
-            var result = await Encounters.SaveAsync(CampaignId, EncounterId, draft);
+            var result = await Encounters.SaveAsync(CampaignId, EncounterId, draft, Lang);
             if (result.Encounter is { } saved)
             {
                 encounter = saved;
@@ -544,6 +556,8 @@
         .Where(c => c.Kind == CombatantKind.Character || c.MaxHp == 0 || c.Hp > 0)
         .ToList();
 
+    private string TimerName(RoundTimer t) => t.Condition is { } key ? UiText.ConditionName(key, Lang) : t.Name;
+
     private async Task StartAsync()
     {
         RollMissingInitiative();
@@ -653,13 +667,26 @@
                 .OrderBy(o => o.Label, StringComparer.CurrentCultureIgnoreCase))
             .ToList();
 
+    //	The duration chosen for the next condition of each combatant, in rounds (0: until removed)
+    private readonly Dictionary<Guid, int> durations = new();
+
     private async Task AddConditionAsync(EncounterCombatant c, string? key)
     {
-        if (!string.IsNullOrEmpty(key) && !c.Conditions.Contains(key))
+        if (string.IsNullOrEmpty(key) || c.Conditions.Contains(key))
+        {
+            return;
+        }
+        //	In a fight under way a duration ties it to the combatant's own turn: it ends by itself (the server checks it)
+        if (draft.Status == EncounterStatus.Running && draft.Round > 0 && durations.GetValueOrDefault(c.Id) is > 0 and var rounds
+            && key != EncounterRules.Concentrating)
+        {
+            RoundTimers.Start(draft.Combatants, draft.Round, draft.CurrentId, c.Id, c.Id, key, rounds, RoundTick.TurnEnd, key);
+        }
+        else
         {
             c.Conditions.Add(key);
-            await SaveAsync();
         }
+        await SaveAsync();
     }
 
     private async Task RemoveConditionAsync(EncounterCombatant c, string key)
@@ -892,6 +919,12 @@
                                     }
                                 </div>
                                 <div class="rf-combatant-conditions">
+                                    @foreach (var timer in RoundTimers.Live(c))
+                                    {
+                                        <span class="rf-timer-chip" title="@UiText.TimerTitle(TimerName(timer), timer.Rounds, timer.Total, Lang)" data-test="combatant-timer" data-rounds="@timer.Rounds">
+                                            <Icon Name="hourglass-split" /> @TimerName(timer) <strong>@UiText.TimerRoundsShort(timer.Rounds, Lang)</strong>
+                                        </span>
+                                    }
                                     @foreach (var key in c.Conditions)
                                     {
                                         var k = key;
@@ -909,6 +942,10 @@
                                         <div class="rf-condition-add" data-test="combatant-condition">
                                             <RfSelect TValue="string" Value="@(string.Empty)" ValueChanged="v => AddConditionAsync(c, v)" Options="ConditionOptions(c)" />
                                         </div>
+                                        @if (draft.Status == EncounterStatus.Running && draft.Round > 0)
+                                        {
+                                            <RoundDurationPicker Value="@durations.GetValueOrDefault(c.Id)" ValueChanged="v => durations[c.Id] = v" Lang="Lang" Class="rf-duration-compact" />
+                                        }
                                     }
                                 </div>
                             </div>

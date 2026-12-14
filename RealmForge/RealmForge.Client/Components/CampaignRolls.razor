@@ -351,7 +351,11 @@
                                         }</button>
                                     }
                                 </div>
-                                <div class="rf-dice-card-total @(outcome)" data-test="roll-total">@r.Total</div>
+                                @* A line of the table without dice (an effect that ended) has no total *@
+                                @if (r.Dice.Count > 0 || r.Total != 0 || !string.IsNullOrEmpty(r.Expression))
+                                {
+                                    <div class="rf-dice-card-total @(outcome)" data-test="roll-total">@r.Total</div>
+                                }
                             </div>
                         </li>
                     }

@@ -89,7 +89,40 @@ namespace RealmForge.Shared.DTOs
 		//	A character's Inspiration token from its sheet (everyone at the table sees it), and whether it is lit up for
 		//	the next d20 test
 		bool Inspired = false,
-		bool InspirationArmed = false);
+		bool InspirationArmed = false,
+
+		//	The short effects it carries in a fight, counted in rounds (everyone who sees the token sees them)
+		List<TokenTimerDto>? Timers = null);
+
+	///	<summary>
+	///	A short effect on a token in a fight (see RoundTimers): its name (a spell or a feature; for a condition its key in
+	///	Condition), the rounds left of the rounds it started with, the token whose turn moves it and when.
+	///	</summary>
+	public record TokenTimerDto(Guid Id, string Name, string? Condition, int Rounds, int Total, Guid? AnchorTokenId, string AnchorName,
+		RealmForge.Shared.Campaigns.RoundTick Tick, bool Concentration);
+
+	///	<summary>
+	///	A short effect that ended at the last step of the initiative, for the notice on every table: on which token, and
+	///	whether it took off a condition.
+	///	</summary>
+	public record MapTimerEndDto(Guid Id, string Name, string? Condition, Guid? TokenId, string Carrier);
+
+	///	<summary>
+	///	A short effect started on a token in a fight: a condition (its key) or a named effect (a spell, a feature), for a
+	///	number of rounds (1 minute = 10), tied to the turn of the token itself or of another one (the caster; null:
+	///	the token itself). Tick: when the counter goes down (default: at the end of the turn for a condition tied to its
+	///	target, at the start for the rest).
+	///	</summary>
+	public class StartTimerDto
+	{
+		public string? Name { get; set; }
+		public string? Condition { get; set; }
+		public Guid? SpellId { get; set; }
+		public bool Concentration { get; set; }
+		public int Rounds { get; set; }
+		public Guid? AnchorTokenId { get; set; }
+		public RealmForge.Shared.Campaigns.RoundTick? Tick { get; set; }
+	}
 
 	//	The stairs and portals of the campaign, for the masters to link them
 	public record MapLinkDto(Guid TokenId, Guid MapId, string MapName, string Label, PropType Type);
@@ -154,7 +187,8 @@ namespace RealmForge.Shared.DTOs
 	///	<summary>
 	///	The fight on a map: the encounter, the round, whose turn it is and the initiative order (what the players see of it).
 	///	</summary>
-	public record MapCombatDto(Guid EncounterId, string Name, int Round, Guid? CurrentId, List<MapCombatantDto> Order, bool ShowHealth = false);
+	public record MapCombatDto(Guid EncounterId, string Name, int Round, Guid? CurrentId, List<MapCombatantDto> Order, bool ShowHealth = false,
+		List<MapTimerEndDto>? Ended = null);
 
 	public record MapCombatantDto(Guid Id, string Name, CombatantKind Kind, int? Initiative, Guid? TokenId, bool Hidden, int InitiativeBonus = 0);
 

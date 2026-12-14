@@ -36,7 +36,7 @@ namespace RealmForge.Client.Components
 		{
 			if (tourFight && combat is not null && map is not null)
 			{
-				await Campaigns.EndCombatAsync(CampaignId, map.Id);
+				await Campaigns.EndCombatAsync(CampaignId, map.Id, Lang);
 				combat = null;
 			}
 			tourFight = false;
@@ -174,7 +174,7 @@ namespace RealmForge.Client.Components
 			for (var i = 0; hero is not null && combat is not null && i < combat.Order.Count && combat.CurrentId is { } current
 				&& combat.Order.FirstOrDefault(o => o.Id == current)?.TokenId != hero.Id; i++)
 			{
-				await Campaigns.NextTurnAsync(CampaignId, map.Id);
+				await Campaigns.NextTurnAsync(CampaignId, map.Id, Lang);
 				await RefreshAsync();
 			}
 		}

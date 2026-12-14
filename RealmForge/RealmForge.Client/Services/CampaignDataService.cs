@@ -709,11 +709,21 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> StartCombatAsync(Guid id, Guid mapId, Guid encounterId) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat", new StartCombatDto { EncounterId = encounterId }), "start combat");
 
-		public Task<CampaignResult> NextTurnAsync(Guid id, Guid mapId) =>
-			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/next", null), "next turn");
+		//	The language names the effects in rounds that end in the shared log
+		public Task<CampaignResult> NextTurnAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/next{LangQuery(lang)}", null), "next turn");
 
-		public Task<CampaignResult> EndCombatAsync(Guid id, Guid mapId) =>
-			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/end", null), "end combat");
+		public Task<CampaignResult> EndCombatAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/end{LangQuery(lang)}", null), "end combat");
+
+		//	A short effect in rounds started on a token in a fight (a condition, a spell, a feature), or taken off
+		public Task<(TokenTimerDto? Value, string? Error)> StartTimerAsync(Guid id, Guid mapId, Guid tokenId, StartTimerDto dto, LanguageCode lang) =>
+			TableAsync<TokenTimerDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/timers?lang={(int)lang}", dto), "start timer");
+
+		public Task<CampaignResult> StopTimerAsync(Guid id, Guid mapId, Guid timerId, LanguageCode lang) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/timers/{timerId}?lang={(int)lang}"), "stop timer");
+
+		private static string LangQuery(LanguageCode? lang) => lang is { } l ? $"?lang={(int)l}" : string.Empty;
 
 		public Task<CampaignResult> SetTokenStateAsync(Guid id, Guid mapId, Guid tokenId, List<string> conditions, int? hp, int? tempHp = null, int? maxHp = null) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/state", new TokenStateDto { Conditions = conditions, Hp = hp, TempHp = tempHp, MaxHp = maxHp }), "token state");
@@ -721,8 +731,8 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> HideMapAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/display"), "hide map");
 
-		public Task<CampaignResult> BeginCombatAsync(Guid id, Guid mapId) =>
-			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/begin", null), "begin combat");
+		public Task<CampaignResult> BeginCombatAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/begin{LangQuery(lang)}", null), "begin combat");
 
 		public Task<CampaignResult> PreviousTurnAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/previous", null), "previous turn");
@@ -739,8 +749,8 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> JoinFightAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}", null), "join fight");
 
-		public Task<CampaignResult> LeaveFightAsync(Guid id, Guid mapId, Guid tokenId) =>
-			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}"), "leave fight");
+		public Task<CampaignResult> LeaveFightAsync(Guid id, Guid mapId, Guid tokenId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}{LangQuery(lang)}"), "leave fight");
 
 		public Task<CampaignResult> SetInitiativeAsync(Guid id, Guid mapId, Guid combatantId, int initiative) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat/initiative", new SetInitiativeDto { CombatantId = combatantId, Initiative = initiative }), "initiative");

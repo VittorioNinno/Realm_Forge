@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using RealmForge.Shared.DTOs;
+using RealmForge.Shared.Enums;
 
 namespace RealmForge.Client.Services
 {
@@ -55,12 +56,13 @@ namespace RealmForge.Client.Services
 			}
 		}
 
-		public async Task<EncounterSaveResult> SaveAsync(Guid campaignId, Guid? id, SaveEncounterDto dto)
+		//	The language names the effects in rounds that end in the shared log
+		public async Task<EncounterSaveResult> SaveAsync(Guid campaignId, Guid? id, SaveEncounterDto dto, LanguageCode? lang = null)
 		{
 			try
 			{
 				var response = id is { } existing
-					? await _http.PutAsJsonAsync($"api/campaigns/{campaignId}/encounters/{existing}", dto)
+					? await _http.PutAsJsonAsync($"api/campaigns/{campaignId}/encounters/{existing}{(lang is { } l ? $"?lang={(int)l}" : string.Empty)}", dto)
 					: await _http.PostAsJsonAsync($"api/campaigns/{campaignId}/encounters", dto);
 				if (response.IsSuccessStatusCode)
 				{

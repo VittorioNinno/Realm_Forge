@@ -190,6 +190,10 @@
                     @* On a phone the card of the token opens as a sheet at the bottom of the table, over the whole width *@
                     <div class="rf-vtt-phone-sheet" data-test="vtt-phone-sheet">@Toolbar(onPhone)</div>
                 }
+                @if (timerNotice is not null)
+                {
+                    <div class="rf-insp-notice rf-timer-notice" role="status" aria-live="polite" data-test="vtt-timer-notice"><Icon Name="hourglass-split" /> <span>@timerNotice</span></div>
+                }
                 @if (inspirationNotice is not null)
                 {
                     <div class="rf-insp-notice @(inspirationNoticeError ? "error" : null)" role="status" aria-live="polite" data-test="vtt-inspiration-notice"><Icon Name="@(inspirationNoticeError ? "warning" : "stars")" /> <span>@inspirationNotice</span></div>
@@ -730,6 +734,7 @@ else
 
     //	The fight: the initiative order, the encounters a master can start, the cells moved in the current turn
     private MapCombatDto? combat;
+    private bool combatSeen;
     private List<EncounterSummaryDto> encounters = new();
     private Guid? encounterId;
     //	The cells moved in its turn: counted by the server, in a fight only
@@ -1147,6 +1152,13 @@ else
                                 @* A readied action waits on the token (alight once its trigger came) *@
                                 <span class="rf-vtt-ready @(readied.Fired ? "fired" : null)" title="@UiText.VttReadyBadge(readied.What, readied.Trigger, Lang)" data-test="map-token-ready"><Icon Name="hourglass-split" /></span>
                             }
+                            @if (NextToEnd(t) is { } soonest)
+                            {
+                                @* The effects in rounds it carries: the rounds left of the one that ends first (how many more on hover) *@
+                                <span class="rf-vtt-timer @(soonest.Rounds <= 1 ? "last" : null)" title="@string.Join(" · ", t.Timers!.Select(TimerTitle))" data-test="map-token-timer" data-rounds="@soonest.Rounds">
+                                    <Icon Name="hourglass-split" />@soonest.Rounds@(t.Timers!.Count > 1 ? "+" : null)
+                                </span>
+                            }
                             @if (t.Inspired)
                             {
                                 @* The Inspiration token on the board (lit up: advantage on the next d20 test) *@
@@ -1166,6 +1178,10 @@ else
                                 @if (t.Health is { } health)
                                 {
                                     <span>@UiText.HealthName(health, Lang)</span>
+                                }
+                                @if (t.Timers is { Count: > 0 } running)
+                                {
+                                    <span>@string.Join(", ", running.Select(x => $"{TimerName(x)} {UiText.TimerRounds(x.Rounds, Lang)}"))</span>
                                 }
                             </span>
                         </div>
@@ -1756,6 +1772,42 @@ else
                     break;
                 case "conditions":
                     <div class="rf-vtt-toolbar-panel rf-hud-drawer">
+                        @if (it.Timers is { Count: > 0 } running)
+                        {
+                            <div class="rf-hud-timers" data-test="map-token-timer-list">
+                                <span class="rf-hud-timers-title">@UiText.TimerActive(Lang)</span>
+                                @foreach (var x in running)
+                                {
+                                    var timer = x;
+                                    <span class="rf-timer-chip @(timer.Rounds <= 1 ? "last" : null)" title="@TimerTitle(timer)" data-test="map-token-timer-row" data-rounds="@timer.Rounds">
+                                        <Icon Name="hourglass-split" /> @TimerName(timer) <strong>@UiText.TimerRounds(timer.Rounds, Lang)</strong>
+                                        @if (RunsTheTable || it.Controlled || character?.IsMine == true)
+                                        {
+                                            <button type="button" class="rf-timer-chip-x" disabled="@busy" title="@UiText.TimerStop(TimerName(timer), Lang)" aria-label="@UiText.TimerStop(TimerName(timer), Lang)" @onclick="() => StopTimerAsync(timer)" data-test="map-token-timer-stop"><Icon Name="close" /></button>
+                                        }
+                                    </span>
+                                }
+                            </div>
+                        }
+                        @if (CanChangeConditions(it, character) && InRoundFight(it))
+                        {
+                            <div class="rf-hud-timer-setup" data-test="map-token-timer-setup">
+                                <RoundDurationPicker @bind-Value="timerRounds" Lang="Lang" />
+                                @if (CasterFor(it) is { } caster)
+                                {
+                                    <div class="rf-duration" role="group" aria-label="@UiText.TimerTiedTo(Lang)">
+                                        <span class="rf-duration-label">@UiText.TimerTiedTo(Lang)</span>
+                                        <button type="button" class="rf-duration-pill @(!timerOnCaster ? "active" : null)" aria-pressed="@(!timerOnCaster ? "true" : "false")" @onclick="() => timerOnCaster = false" data-test="map-timer-tied-target">@UiText.TimerTiedTarget(Lang)</button>
+                                        <button type="button" class="rf-duration-pill @(timerOnCaster ? "active" : null)" aria-pressed="@(timerOnCaster ? "true" : "false")" @onclick="() => timerOnCaster = true" data-test="map-timer-tied-caster">@UiText.TimerTiedCaster(caster.Label, Lang)</button>
+                                    </div>
+                                }
+                                <p class="rf-hud-hint">@UiText.TimerConditionHint(Lang)</p>
+                                <div class="rf-hud-timer-name">
+                                    <input type="text" class="form-control form-control-sm" maxlength="@RoundTimers.MaxNameLength" placeholder="@UiText.TimerEffectName(Lang)" aria-label="@UiText.TimerEffectName(Lang)" @bind="timerName" @bind:event="oninput" data-test="map-timer-name" />
+                                    <button type="button" class="rf-hud-pill active" disabled="@(busy || timerName.Trim().Length == 0 || timerRounds <= 0)" @onclick="() => StartNamedTimerAsync(it)" data-test="map-timer-start">@UiText.TimerEffectAdd(Lang)</button>
+                                </div>
+                            </div>
+                        }
                         @if (CanChangeConditions(it, character))
                         {
                             <div class="rf-hud-pills" data-test="map-token-condition-list">
@@ -4966,6 +5018,8 @@ else
     private void ApplyCombat(MapCombatDto? fight)
     {
         var turn = combat?.CurrentId;
+        ApplyTimerEnds(fight, !combatSeen);
+        combatSeen = true;
         combat = fight;
         //	On the table screen the player whose turn it is acts
         if (Screen && fight?.CurrentId is { } current && current != turn
@@ -5277,6 +5331,11 @@ else
                                         @onclick="() => FocusTokenAsync(token)" data-test="vtt-combatant" data-id="@who.Id" data-current="@(combat.CurrentId == who.Id ? "1" : "0")">
                                     <span class="rf-init-badge">@(who.Initiative?.ToString() ?? "–")</span>
                                     @Avatar(who, token)
+                                    @if (token is not null && NextToEnd(token) is { } soonest)
+                                    {
+                                        @* Folded cards of the strip across the top: the rounds left of the effect that ends first *@
+                                        <span class="rf-init-timer-mini @(soonest.Rounds <= 1 ? "last" : null)" title="@string.Join(" · ", token.Timers!.Select(TimerTitle))" data-test="vtt-combatant-timer-mini">@soonest.Rounds</span>
+                                    }
                                     <span class="rf-init-meta">
                                         <strong>@who.Name</strong>
                                         @if (life is { } l)
@@ -5284,6 +5343,19 @@ else
                                             <span class="rf-init-hp" data-test="vtt-combatant-life">
                                                 <span class="rf-vtt-hpbar"><span class="@(l.Fraction <= .5 ? "low" : "ok")" style="width: @N(l.Fraction * 100)%;"></span></span>
                                                 <span>@l.Text</span>
+                                            </span>
+                                        }
+                                        @if (token?.Timers is { Count: > 0 } running)
+                                        {
+                                            <span class="rf-init-timers" data-test="vtt-combatant-timers">
+                                                @foreach (var x in running.Take(3))
+                                                {
+                                                    <span class="rf-init-timer @(x.Rounds <= 1 ? "last" : null)" title="@TimerTitle(x)" data-test="vtt-combatant-timer" data-rounds="@x.Rounds"><strong>@x.Rounds</strong><span class="rf-init-timer-name">@TimerName(x)</span></span>
+                                                }
+                                                @if (running.Count > 3)
+                                                {
+                                                    <span class="rf-init-timer">+@(running.Count - 3)</span>
+                                                }
                                             </span>
                                         }
                                     </span>
@@ -5417,7 +5489,7 @@ else
         }
     }
 
-    private Task BeginCombatAsync() => map is null ? Task.CompletedTask : CombatCallAsync(() => Campaigns.BeginCombatAsync(CampaignId, map.Id));
+    private Task BeginCombatAsync() => map is null ? Task.CompletedTask : CombatCallAsync(() => Campaigns.BeginCombatAsync(CampaignId, map.Id, Lang));
 
     private Task PreviousTurnAsync() => map is null ? Task.CompletedTask : CombatCallAsync(() => Campaigns.PreviousTurnAsync(CampaignId, map.Id));
 
@@ -5777,7 +5849,7 @@ else
         await CombatCallAsync(() => Campaigns.QuickCombatAsync(CampaignId, map.Id, chosen));
     }
 
-    private Task LeaveFightAsync(MapTokenDto t) => map is null ? Task.CompletedTask : CombatCallAsync(() => Campaigns.LeaveFightAsync(CampaignId, map.Id, t.Id));
+    private Task LeaveFightAsync(MapTokenDto t) => map is null ? Task.CompletedTask : CombatCallAsync(() => Campaigns.LeaveFightAsync(CampaignId, map.Id, t.Id, Lang));
 
     //	From the token's toolbar: into the fight, out of it, or a fight with this token alone
     private Task ToggleFightAsync(MapTokenDto t)
@@ -5850,7 +5922,7 @@ else
             return;
         }
         busy = true;
-        await Campaigns.NextTurnAsync(CampaignId, map.Id);
+        await Campaigns.NextTurnAsync(CampaignId, map.Id, Lang);
         await RefreshAsync();
         busy = false;
     }
@@ -5862,7 +5934,7 @@ else
             return;
         }
         busy = true;
-        await Campaigns.EndCombatAsync(CampaignId, map.Id);
+        await Campaigns.EndCombatAsync(CampaignId, map.Id, Lang);
         combat = null;
         await LoadEncountersAsync();
         await RefreshAsync();
@@ -5917,6 +5989,11 @@ else
     {
         var list = (t.Conditions ?? new()).ToList();
         var adding = !list.Remove(key);
+        //	With a duration chosen, in a fight: the server puts it on with its counter of rounds
+        if (adding && await StartTimedConditionAsync(t, key))
+        {
+            return;
+        }
         if (adding)
         {
             list.Add(key);

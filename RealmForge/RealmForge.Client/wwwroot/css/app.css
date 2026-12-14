@@ -31688,3 +31688,307 @@ html.rf-hidden *::after {
         display: none !important;
     }
 }
+
+/* ===== Effects counted in rounds (RoundTimers): the badge on the board, the chips of the initiative order and of the
+   token pop-up, the duration picker, the notice when one ends ===== */
+.rf-vtt-timer {
+    position: absolute;
+    left: -6px;
+    bottom: -6px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid #ff8c00;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    font-size: .625rem;
+    font-weight: 800;
+    line-height: 1;
+    /* Never bigger than the token when zoomed out, the same size on screen when zoomed in */
+    transform: scale(min(1, calc(1 / var(--rf-zoom, 1))));
+    transform-origin: 0 100%;
+    pointer-events: none;
+}
+
+    .rf-vtt-timer svg {
+        width: 10px;
+        height: 10px;
+        color: #ff8c00;
+    }
+
+    .rf-vtt-timer.last {
+        background-color: #ff8c00;
+        color: #121212;
+    }
+
+        .rf-vtt-timer.last svg {
+            color: #121212;
+        }
+
+.rf-init-timers {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+}
+
+/* A card with effects grows to show them under the hit points */
+.rf-init-card:has(.rf-init-timers),
+.rf-init-widget .rf-init-card:has(.rf-init-timers) {
+    height: auto;
+    min-height: 40px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.rf-init-timer-mini {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border: 1px solid #ff8c00;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #ff8c00;
+    font-size: .625rem;
+    font-weight: 800;
+}
+
+    .rf-init-timer-mini.last {
+        background-color: #ff8c00;
+        color: #121212;
+    }
+
+.rf-init-widget:not(.vertical) .rf-init-card:not(.current) .rf-init-timer-mini {
+    display: inline-flex;
+}
+
+.rf-init-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 0 4px;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    background-color: #1a1a1a;
+    color: #d4d4d8;
+    font-size: .625rem;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+    .rf-init-timer strong {
+        color: #ff8c00;
+    }
+
+    .rf-init-timer.last {
+        border-color: #ff8c00;
+    }
+
+    .rf-init-timer {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .rf-init-timer-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+.rf-timer-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-height: 24px;
+    padding: 0 8px;
+    border: 1px solid #ff8c00;
+    border-radius: 999px;
+    background-color: rgba(255, 140, 0, .1);
+    color: #ffffff;
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+}
+
+    .rf-timer-chip svg {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        color: #ff8c00;
+    }
+
+    .rf-timer-chip strong {
+        color: #ff8c00;
+        white-space: nowrap;
+    }
+
+    .rf-timer-chip.last {
+        background-color: rgba(255, 140, 0, .25);
+    }
+
+.rf-timer-chip-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-right: -8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #d4d4d8;
+}
+
+    .rf-timer-chip-x:hover,
+    .rf-timer-chip-x:focus-visible {
+        color: #ff8c00;
+        outline: 1px solid #ff8c00;
+    }
+
+.rf-hud-timers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rf-hud-timers-title {
+    width: 100%;
+    color: #a1a1aa;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.rf-hud-timer-setup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #303030;
+}
+
+.rf-hud-hint {
+    margin: 0;
+    color: #a1a1aa;
+    font-size: .75rem;
+}
+
+.rf-hud-timer-name {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-hud-timer-name input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .rf-hud-timer-name .rf-hud-pill {
+        flex: none;
+    }
+
+.rf-duration {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-duration-label {
+    color: #a1a1aa;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.rf-duration-pill {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #303030;
+    border-radius: 16px;
+    background-color: #1a1a1a;
+    color: #d4d4d8;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+    .rf-duration-pill:hover {
+        border-color: #555555;
+    }
+
+    .rf-duration-pill.active {
+        border-color: #ff8c00;
+        background-color: rgba(255, 140, 0, .15);
+        color: #ffffff;
+    }
+
+    .rf-duration-pill:focus-visible {
+        outline: 2px solid #ff8c00;
+        outline-offset: 2px;
+    }
+
+.rf-duration-custom.active {
+    outline: 1px solid #ff8c00;
+    border-radius: 8px;
+}
+
+.rf-duration-compact {
+    gap: 4px;
+}
+
+    .rf-duration-compact .rf-duration-label {
+        display: none;
+    }
+
+    .rf-duration-compact .rf-duration-pill {
+        height: 24px;
+    }
+
+.rf-timer-notice {
+    top: 128px;
+}
+
+@media (max-width: 575.98px), (max-height: 480px) {
+    .rf-init-timers {
+        max-width: 120px;
+    }
+
+    .rf-timer-notice {
+        top: 104px;
+    }
+}
+
+@media print {
+    .rf-vtt-timer,
+    .rf-timer-notice,
+    .rf-hud-timer-setup,
+    .rf-timer-chip-x {
+        display: none !important;
+    }
+
+    .rf-timer-chip,
+    .rf-init-timer {
+        border-color: #000000;
+        background: #ffffff;
+        color: #000000;
+    }
+}
