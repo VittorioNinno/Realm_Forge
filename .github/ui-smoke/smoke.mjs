@@ -2327,8 +2327,23 @@ try {
   // The ping tool, then the players' areas and pings stopped and allowed again
   await page.waitForTimeout(3200);
   await page.locator('[data-test=vtt-tool-ping]').click();
-  await page.mouse.click(hx + cellPx * 2, hy + cellPx * 2);
-  fogUi.pingTool = await page.locator('[data-test=map-ping]').count();
+  // On the hero: the bar of the ping tool covers the bottom of the map
+  await page.mouse.click(hx, hy);
+  fogUi.pingTool = await page.locator('[data-test=map-ping]').waitFor({ state: 'attached', timeout: 3000 }).then(() => 1, () => 0);
+  // A typed ping: "danger" picked in the tool's bar, then the radial menu (Alt+Shift+click) with "point of interest"
+  await page.waitForTimeout(3200);
+  await page.locator('[data-test=vtt-ping-kind-danger]').click();
+  await page.mouse.click(hx, hy);
+  fogUi.pingDanger = await page.locator('[data-test=map-ping][data-kind=Danger]').waitFor({ state: 'attached', timeout: 3000 }).then(() => 1, () => 0);
+  await page.waitForTimeout(3200);
+  await page.locator('[data-test=vtt-tool-select]').click();
+  await page.keyboard.down('Alt');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(hx, hy);
+  await page.keyboard.up('Shift');
+  await page.keyboard.up('Alt');
+  await page.locator('[data-test=vtt-ping-pick-interest]').click();
+  fogUi.pingMenu = await page.locator('[data-test=map-ping][data-kind=Interest]').waitFor({ state: 'attached', timeout: 3000 }).then(() => 1, () => 0);
   await page.locator('[data-test=vtt-tool-select]').click();
   await page.locator('[data-test=vtt-lock-players]').click();
   await page.waitForFunction(() => document.querySelector('[data-test=vtt-lock-players]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 15000 }).catch(() => {});
@@ -2342,7 +2357,7 @@ try {
   await page.locator('[data-test=map-fog]').waitFor({ state: 'detached', timeout: 15000 });
   results.push(`INFO vtt fog: ${JSON.stringify(fogUi)}`);
   if (fogUi.revealed !== 2 || fogUi.sizes !== '1×1,3×3,5×5,7×7' || fogUi.preview !== 1 || fogUi.brushRects < 1 || fogUi.circles !== 0
-    || fogUi.ping !== 1 || fogUi.pingTool !== 1 || fogUi.locked !== 'true' || fogUi.message !== 0) throw new Error(`unexpected fog: ${JSON.stringify(fogUi)}`);
+    || fogUi.ping !== 1 || fogUi.pingTool !== 1 || fogUi.pingDanger !== 1 || fogUi.pingMenu !== 1 || fogUi.locked !== 'true' || fogUi.message !== 0) throw new Error(`unexpected fog: ${JSON.stringify(fogUi)}`);
   ok('virtual tabletop fog of war: turned on over the whole map, a box revealed around the hero, the brush covering whole cells (3×3) along a stroke, a ping with Alt+click and with its tool, the players\' areas and pings stopped and allowed again, the players\' view brought to the master\'s, fog turned off');
   // The fight on the map: the encounter with three goblins starts here (their tokens placed, the hero's reused), the
   // turn goes on, a goblin is knocked prone and hurt, it rolls its initiative from its card; the hero's move shows

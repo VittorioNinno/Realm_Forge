@@ -160,7 +160,7 @@
                 {
                     @LightBar
                 }
-                else if (map is not null && tool is "area" or "draw" or "text" or "erase" or "fog" && (tool != "text" || textAt is not null || RunsTheTable))
+                else if (map is not null && tool is "area" or "draw" or "text" or "erase" or "fog" or "ping" && (tool != "text" || textAt is not null || RunsTheTable))
                 {
                     @ToolOptionsBar
                 }
@@ -1164,6 +1164,11 @@ else
                                 @* The Inspiration token on the board (lit up: advantage on the next d20 test) *@
                                 <span class="rf-vtt-insp @(t.InspirationArmed ? "armed" : null)" title="@(t.InspirationArmed ? UiText.VttInspirationArmed(Lang) : UiText.VttInspirationHeld(Lang))" data-test="map-token-inspiration" data-armed="@(t.InspirationArmed ? "1" : "0")"><Icon Name="star-fill" /></span>
                             }
+                            @if (EmoteOn(t.Id) is { } emote)
+                            {
+                                @* A quick sign of whoever moves it, for a few seconds *@
+                                <span class="rf-vtt-emote kind-@emote.Kind.ToString().ToLowerInvariant()" @key="emote.At" role="status" aria-label="@UiText.EmoteName(emote.Kind, Lang)" data-test="map-token-emote" data-kind="@emote.Kind">@(emote.Kind == EmoteKind.Text ? emote.Text : UiText.EmoteMark(emote.Kind))</span>
+                            }
                             @if (t.Layer == TokenLayer.Tokens && t.Kind != TokenKind.Marker)
                             {
                                 <span class="rf-vtt-token-name" data-test="map-token-name">@t.Label</span>
@@ -1233,7 +1238,12 @@ else
                     }
                     @if (pingShown is { } pg)
                     {
-                        <span class="rf-vtt-ping" @key="pg.At" style="left: @(N(pg.X))px; top: @(N(pg.Y))px; --rf-token: @pg.Color;" data-test="map-ping"><span class="rf-vtt-ping-dot"></span></span>
+                        <span class="rf-vtt-ping kind-@pg.Kind.ToString().ToLowerInvariant()" @key="pg.At" style="left: @(N(pg.X))px; top: @(N(pg.Y))px; --rf-token: @pg.Color; --rf-ping-angle: @(N(pg.Angle ?? 90))deg;"
+                              title="@UiText.PingKindName(pg.Kind, Lang)" data-test="map-ping" data-kind="@pg.Kind"><span class="rf-vtt-ping-dot">@PingGlyph(pg)</span></span>
+                    }
+                    @if (pingMenu is { } pm)
+                    {
+                        @PingMenu(pm.X, pm.Y)
                     }
                     @if (InfoToken is { } selected && !PhoneSheet)
                     {
@@ -1314,10 +1324,74 @@ else
         </div>
     };
 
+    // ===== Quick signs: kinds of ping, the radial menu, emotes (see CampaignMap.Signals.cs) =====
+
+    private RenderFragment PingKindChips => __builder =>
+    {
+        <span class="rf-vtt-chips" role="group" aria-label="@UiText.PingKinds(Lang)" data-test="vtt-ping-kinds">
+            @foreach (var kind in PingKinds)
+            {
+                var k = kind;
+                <button type="button" class="rf-vtt-chip rf-ping-chip kind-@k.ToString().ToLowerInvariant() @(pingKind == k ? "active" : null)" aria-pressed="@(pingKind == k ? "true" : "false")"
+                        @onclick="() => SetPingKind(k)" data-test="vtt-ping-kind-@k.ToString().ToLowerInvariant()"><Icon Name="@PingIcon(k)" /> @UiText.PingKindName(k, Lang)</button>
+            }
+        </span>
+        <span class="rf-vtt-options-hint rf-ping-hint">@UiText.PingHint(Lang)</span>
+    };
+
+    private RenderFragment PingGlyph(MapPingDto ping) => __builder =>
+    {
+        @if (ping.Kind != PingKind.Look)
+        {
+            <span class="rf-vtt-ping-glyph"><Icon Name="@PingIcon(ping.Kind)" /></span>
+        }
+    };
+
+    //	Four kinds around the point, big enough for a finger; a tap outside closes it
+    private RenderFragment PingMenu(double x, double y) => __builder =>
+    {
+        <div class="rf-ping-menu" data-ui role="menu" aria-label="@UiText.PingMenu(Lang)" style="left: @(N(x))px; top: @(N(y))px;" data-test="vtt-ping-menu"
+             @onkeydown="@(e => { if (e.Key == "Escape") ClosePingMenu(); })">
+            <button type="button" class="rf-ping-menu-close" aria-label="@UiText.PingMenuClose(Lang)" title="@UiText.PingMenuClose(Lang)" @onclick="ClosePingMenu" data-test="vtt-ping-menu-close"><Icon Name="close" /></button>
+            @foreach (var kind in PingKinds)
+            {
+                var k = kind;
+                <button type="button" role="menuitem" class="rf-ping-petal kind-@k.ToString().ToLowerInvariant()" title="@UiText.PingKindName(k, Lang)" aria-label="@UiText.PingKindName(k, Lang)"
+                        @onclick="() => PickPingAsync(k)" data-test="vtt-ping-pick-@k.ToString().ToLowerInvariant()"><Icon Name="@PingIcon(k)" /></button>
+            }
+        </div>
+    };
+
+    private RenderFragment EmoteDrawer(MapTokenDto it) => __builder =>
+    {
+        <div class="rf-vtt-toolbar-panel rf-hud-drawer rf-emote-drawer" data-test="map-token-emotes">
+            <span class="rf-vtt-label">@UiText.EmoteOpen(Lang)</span>
+            <div class="rf-emote-quick">
+                @foreach (var kind in QuickEmotes)
+                {
+                    var k = kind;
+                    <button type="button" class="rf-emote-pick kind-@k.ToString().ToLowerInvariant()" title="@UiText.EmoteName(k, Lang)" aria-label="@UiText.EmoteName(k, Lang)"
+                            @onclick="() => SendEmoteAsync(it, k)" data-test="map-token-emote-@k.ToString().ToLowerInvariant()">@UiText.EmoteMark(k)</button>
+                }
+            </div>
+            <div class="rf-emote-text">
+                <input class="rf-form-control" maxlength="@MapSignals.MaxEmoteText" placeholder="@UiText.EmoteTextPlaceholder(Lang)" aria-label="@UiText.EmoteName(EmoteKind.Text, Lang)"
+                       @bind="emoteText" @bind:event="oninput" @onkeydown="e => EmoteKeyAsync(e, it)" data-test="map-token-emote-input" />
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(MapSignals.CleanText(emoteText) is null)" @onclick="() => SendEmoteAsync(it, EmoteKind.Text)" data-test="map-token-emote-send">
+                    <Icon Name="send" /> @UiText.EmoteSend(Lang)
+                </button>
+            </div>
+        </div>
+    };
+
     private RenderFragment ToolOptionsBar => __builder =>
     {
         <div class="rf-vtt-options" data-test="vtt-options">
-            @if (tool == "area")
+            @if (tool == "ping")
+            {
+                @PingKindChips
+            }
+            else if (tool == "area")
             {
                 @foreach (var kind in new[] { ShapeKind.Cone, ShapeKind.Sphere, ShapeKind.Line, ShapeKind.Cube })
                 {
@@ -1486,6 +1560,11 @@ else
                         }
                     </button>
                 }
+                @if (CanEmote(it))
+                {
+                    <button type="button" class="rf-vtt-icon-button rf-hud-emote @(toolTab == "emote" ? "active" : null)" title="@UiText.EmoteOpen(Lang)" aria-label="@UiText.EmoteOpen(Lang)"
+                            aria-expanded="@(toolTab == "emote" ? "true" : "false")" @onclick="@(() => Tab("emote"))" data-test="map-token-emote-open"><Icon Name="chat" /></button>
+                }
                 <button type="button" class="rf-vtt-card-close rf-vtt-icon-button" @onclick="CloseToolbar" aria-label="@UiText.TokenClose(Lang)" title="@UiText.TokenClose(Lang)"><Icon Name="close" /></button>
             </header>
             @InspirationCoin(it, "hud")
@@ -1613,6 +1692,9 @@ else
             }
             @switch (toolTab)
             {
+                case "emote" when CanEmote(it):
+                    @EmoteDrawer(it)
+                    break;
                 case "drop":
                     var weapons = Droppable(it);
                     <div class="rf-vtt-toolbar-panel rf-hud-drawer" data-test="map-token-drop">
@@ -6597,6 +6679,7 @@ else
             }
         }
         ApplyInspiration(table.Inspiration, first);
+        ApplyEmotes(table.Emotes, first);
         if (table.Strike is { } hit && hit.At != strikeSeen)
         {
             strikeSeen = hit.At;
@@ -6721,24 +6804,6 @@ else
             playersLocked = !playersLocked;
             message = UiText.MapSaveFailed(Lang);
         }
-    }
-
-    [JSInvokable]
-    public async Task Pinged(double x, double y)
-    {
-        if (map is null || PlayersStopped)
-        {
-            return;
-        }
-        //	A player pings once every few seconds
-        if (!RunsTheTable && DateTimeOffset.UtcNow - lastPing < MapRules.PingEvery)
-        {
-            return;
-        }
-        lastPing = DateTimeOffset.UtcNow;
-        ShowPing(new MapPingDto(x, y, RunsTheTable ? PlayerColors.Master : MyColor, DateTimeOffset.UtcNow));
-        StateHasChanged();
-        await Campaigns.PingAsync(CampaignId, map.Id, x, y);
     }
 
     private async Task FocusAsync()

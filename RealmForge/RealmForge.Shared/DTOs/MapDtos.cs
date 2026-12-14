@@ -458,7 +458,29 @@ namespace RealmForge.Shared.DTOs
 		bool HighGround = false,
 
 		//	The last move of an Inspiration token, for its effect on every screen
-		MapInspirationDto? Inspiration = null);
+		MapInspirationDto? Inspiration = null,
+
+		//	The emotes shown over the tokens these few seconds (none over a token hidden from the account)
+		List<MapEmoteDto>? Emotes = null);
+
+	//	An emote over a token: an alarm, a doubt, sleep or a few words (Text), sent at At
+	public record MapEmoteDto(Guid TokenId, RealmForge.Shared.Campaigns.EmoteKind Kind, string? Text, DateTimeOffset At);
+
+	//	An emote sent over a token by whoever moves it (Text only for EmoteKind.Text)
+	public class SendEmoteDto
+	{
+		public RealmForge.Shared.Campaigns.EmoteKind Kind { get; set; }
+		public string? Text { get; set; }
+	}
+
+	//	A ping: the point, what it says and, for a "go there" ping, the way in degrees (0 = right, 90 = down)
+	public class SendPingDto
+	{
+		public double X { get; set; }
+		public double Y { get; set; }
+		public RealmForge.Shared.Campaigns.PingKind Kind { get; set; }
+		public double? Angle { get; set; }
+	}
 
 	//	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
 	public record MapSaveCallDto(Guid Id, Guid CasterTokenId, string Caster, string Spell, int Ability, int Dc, int? Damage, string? DamageType, bool Half,
@@ -542,7 +564,7 @@ namespace RealmForge.Shared.DTOs
 	//	A master's edit taken back: what it was about (MapUndoKinds) and how many are left to take back
 	public record MapUndoDto(string Kind, int Left);
 
-	public record MapPingDto(double X, double Y, string Color, DateTimeOffset At);
+	public record MapPingDto(double X, double Y, string Color, DateTimeOffset At, RealmForge.Shared.Campaigns.PingKind Kind = RealmForge.Shared.Campaigns.PingKind.Look, double? Angle = null);
 
 	public record MapFocusDto(double X, double Y, double Zoom, DateTimeOffset At);
 

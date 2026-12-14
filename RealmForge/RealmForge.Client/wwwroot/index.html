@@ -851,16 +851,19 @@
                     // The token's toolbar and the other controls drawn on the map work as a normal page
                     if (e.target.closest('[data-ui]')) return;
                     const token = e.target.closest('[data-token]');
+                    // Alt+click: the plain ping at once; Alt+Shift+click: the menu of the kinds of ping
                     if (e.altKey) {
                         const p = toMap(e);
                         e.preventDefault();
-                        dotnet.invokeMethodAsync('Pinged', p[0], p[1]);
+                        if (e.shiftKey) dotnet.invokeMethodAsync('PingMenuAt', p[0], p[1]);
+                        else dotnet.invokeMethodAsync('Pinged', p[0], p[1], 0, null, null);
                         return;
                     }
+                    // The ping tool: the kind chosen in its bar, sent when the pointer leaves (a drag gives a "go there"
+                    // ping its way, from where it started)
                     if (st.tool === 'ping') {
-                        const p = toMap(e);
+                        st.pingFrom = toMap(e);
                         e.preventDefault();
-                        dotnet.invokeMethodAsync('Pinged', p[0], p[1]);
                         return;
                     }
                     if (st.tool === 'cast') {
@@ -948,13 +951,13 @@
                         // Only the "move the view" tool drags the map; the selection clicks on it (or pings, held still)
                         st.pan = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false, drag: st.tool === 'pan' || !st.options.wheelZoom };
                         if (st.pan.drag) stage.classList.add('panning');
-                        // Holding still for half a second with the selection, at the table: a ping for the whole table (never
-                        // while moving the view)
+                        // Holding still for half a second with the selection, at the table: the menu of the kinds of ping
+                        // (never while moving the view)
                         if (st.tool === 'select' && st.options.wheelZoom) st.pan.timer = setTimeout(() => {
                             if (st.pan && !st.pan.moved) {
                                 st.pan = null;
                                 stage.classList.remove('panning');
-                                dotnet.invokeMethodAsync('Pinged', p[0], p[1]);
+                                dotnet.invokeMethodAsync('PingMenuAt', p[0], p[1]);
                             }
                         }, 500);
                     }
@@ -1035,6 +1038,13 @@
                             if (st.touches.size < 2) st.pinch = st.touches.size === 0 ? null : st.pinch;
                             return;
                         }
+                    }
+                    if (st.pingFrom) {
+                        const from = st.pingFrom;
+                        st.pingFrom = null;
+                        const to = e && e.clientX !== undefined ? toMap(e) : from;
+                        await dotnet.invokeMethodAsync('Pinged', to[0], to[1], -1, from[0], from[1]);
+                        return;
                     }
                     if (st.eraseBox) {
                         const b = st.eraseBox;
@@ -1333,6 +1343,7 @@
                 st.area = null;
                 st.fog = null;
                 st.eraseBox = null;
+                st.pingFrom = null;
                 if (name !== 'ruler') st.ruler = null;
                 st.box = null;
                 st.drawRuler();

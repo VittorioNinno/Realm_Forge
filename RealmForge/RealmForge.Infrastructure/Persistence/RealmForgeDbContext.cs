@@ -836,6 +836,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(e => e.Image).IsRequired();
 				entity.Property(e => e.CreatedById).IsRequired().HasMaxLength(450);
 				entity.Property(e => e.PingColor).HasMaxLength(9);
+				entity.Property(e => e.Emotes).HasMaxLength(8000);
 				entity.Property(e => e.StrikeType).HasMaxLength(20);
 				entity.Property(e => e.TerrainBlocks).HasDefaultValue(true).HasSentinel(true);
 				entity.HasIndex(e => e.CampaignId);

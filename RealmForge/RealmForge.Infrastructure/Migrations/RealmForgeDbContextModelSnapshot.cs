@@ -798,6 +798,10 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<bool>("DynamicVision")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("Emotes")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
+
                     b.Property<Guid?>("EncounterId")
                         .HasColumnType("uuid");
 
@@ -862,12 +866,18 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<double?>("PingAngle")
+                        .HasColumnType("double precision");
+
                     b.Property<DateTimeOffset?>("PingAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PingColor")
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)");
+
+                    b.Property<int>("PingKind")
+                        .HasColumnType("integer");
 
                     b.Property<double?>("PingX")
                         .HasColumnType("double precision");

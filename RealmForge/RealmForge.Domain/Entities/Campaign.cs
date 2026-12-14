@@ -117,6 +117,13 @@ namespace RealmForge.Domain.Entities
 		public string? PingColor { get; set; }
 		public DateTimeOffset? PingAt { get; set; }
 
+		//	What the last ping says (PingKind), and for a "go there" ping the way to go in degrees
+		public int PingKind { get; set; }
+		public double? PingAngle { get; set; }
+
+		//	The emotes shown over the tokens these few seconds (JSON of MapEmote, see MapSignals.Keep)
+		public string? Emotes { get; set; }
+
 		//	The last attack, for its effect on every screen: the target, missed / hit / critical (0, 1, 2), the damage
 		public Guid? StrikeTokenId { get; set; }
 		public int StrikeKind { get; set; }

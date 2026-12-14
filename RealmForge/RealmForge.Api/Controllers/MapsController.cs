@@ -960,7 +960,7 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/ping — anyone at the table points at something
 		[HttpPost("{mapId:guid}/ping")]
-		public async Task<IActionResult> Ping(Guid campaignId, Guid mapId, [FromBody] MapPointDto dto)
+		public async Task<IActionResult> Ping(Guid campaignId, Guid mapId, [FromBody] SendPingDto dto)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: false);
 			if (map is null || role is null)
@@ -970,6 +970,10 @@ namespace RealmForge.Api.Controllers
 			if (dto.X < 0 || dto.Y < 0 || dto.X > map.Width || dto.Y > map.Height)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The point is outside the map.");
+			}
+			if (!Enum.IsDefined(dto.Kind))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown kind of ping.");
 			}
 			//	A player: not while the masters keep the pings for themselves, and one every few seconds
 			if (!CampaignRules.RunsTheTable(role.Value))
@@ -994,6 +998,8 @@ namespace RealmForge.Api.Controllers
 			map.PingX = Math.Round(dto.X, 1);
 			map.PingY = Math.Round(dto.Y, 1);
 			map.PingColor = CampaignRules.RunsTheTable(role.Value) ? PlayerColors.Master : colors.TryGetValue(UserId, out var mine) ? mine : PlayerColors.Master;
+			map.PingKind = (int)dto.Kind;
+			map.PingAngle = dto.Kind == PingKind.Move ? MapSignals.Angle(dto.Angle) : null;
 			map.PingAt = map.UpdatedAt = DateTimeOffset.UtcNow;
 			await _context.SaveChangesAsync();
 			return NoContent();
@@ -1865,7 +1871,8 @@ namespace RealmForge.Api.Controllers
 		private MapTableDto TableOf(CampaignMap map, CampaignRole role) => new(
 			map.FogEnabled,
 			map.FogEnabled || CampaignRules.RunsTheTable(role) ? map.Fog : new List<double>(),
-			map.PingAt is { } pingAt ? new MapPingDto(map.PingX ?? 0, map.PingY ?? 0, map.PingColor ?? PlayerColors.Master, pingAt) : null,
+			map.PingAt is { } pingAt ? new MapPingDto(map.PingX ?? 0, map.PingY ?? 0, map.PingColor ?? PlayerColors.Master, pingAt,
+				Enum.IsDefined((PingKind)map.PingKind) ? (PingKind)map.PingKind : PingKind.Look, map.PingAngle) : null,
 			map.FocusAt is { } focusAt ? new MapFocusDto(map.FocusX ?? 0, map.FocusY ?? 0, map.FocusZoom ?? 1, focusAt) : null,
 			map.PlayersLocked,
 			map.StrikeAt is { } strikeAt && map.StrikeTokenId is { } struck ? new MapStrikeDto(struck, map.StrikeKind, map.StrikeDamage, strikeAt, map.StrikeType) : null,
@@ -1881,7 +1888,8 @@ namespace RealmForge.Api.Controllers
 			map.HighGround,
 			map.InspirationAt is { } inspiredAt && map.InspirationKind != 0
 				? new MapInspirationDto(map.InspirationFromTokenId, map.InspirationToTokenId, (RealmForge.Shared.Characters.InspirationMove)map.InspirationKind, inspiredAt)
-				: null);
+				: null,
+			EmotesOf(map, CampaignRules.RunsTheTable(role)));
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them

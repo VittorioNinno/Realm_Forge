@@ -31992,3 +31992,325 @@ html.rf-hidden *::after {
         color: #000000;
     }
 }
+
+/* ===== Quick signs at the table: typed pings, their radial menu, emotes over the tokens ===== */
+
+/* Danger: a red pulse turning amber, faster than the plain ping */
+.rf-vtt-ping.kind-danger::before,
+.rf-vtt-ping.kind-danger::after {
+    border-color: #dc3545;
+    animation: rf-vtt-ping-danger .8s ease-out infinite;
+}
+
+.rf-vtt-ping.kind-danger::after {
+    animation-delay: .4s;
+}
+
+@keyframes rf-vtt-ping-danger {
+    from {
+        opacity: 1;
+        border-color: #dc3545;
+        transform: scale(calc(.2 / var(--rf-zoom, 1)));
+    }
+
+    to {
+        opacity: 0;
+        border-color: #f59e0b;
+        transform: scale(calc(2 / var(--rf-zoom, 1)));
+    }
+}
+
+/* Move: dashed rings, an arrow turned the way to go */
+.rf-vtt-ping.kind-move::before,
+.rf-vtt-ping.kind-move::after {
+    border-style: dashed;
+}
+
+/* Point of interest: a slow glow, as if seen through a lens */
+.rf-vtt-ping.kind-interest::before,
+.rf-vtt-ping.kind-interest::after {
+    border-width: 2px;
+    animation-duration: 1.6s;
+}
+
+.rf-vtt-ping.kind-interest::after {
+    animation-delay: .8s;
+}
+
+.rf-vtt-ping.kind-danger .rf-vtt-ping-dot,
+.rf-vtt-ping.kind-move .rf-vtt-ping-dot,
+.rf-vtt-ping.kind-interest .rf-vtt-ping-dot {
+    top: -16px;
+    left: -16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #ffffff;
+    color: #ffffff;
+    font-size: 16px;
+    animation: none;
+}
+
+.rf-vtt-ping.kind-danger .rf-vtt-ping-dot {
+    background-color: #dc3545;
+    box-shadow: 0 0 16px #dc3545, 0 0 0 4px var(--rf-token, #ff8c00);
+}
+
+.rf-vtt-ping.kind-interest .rf-vtt-ping-dot {
+    box-shadow: 0 0 24px var(--rf-token, #ff8c00), 0 0 8px #ffffff;
+    animation: rf-vtt-ping-shine 1.6s ease-in-out infinite;
+}
+
+.rf-vtt-ping.kind-move .rf-vtt-ping-glyph {
+    transform: rotate(var(--rf-ping-angle, 90deg));
+    animation: rf-vtt-ping-nudge .8s ease-in-out infinite;
+}
+
+.rf-vtt-ping-glyph {
+    display: inline-flex;
+    line-height: 1;
+}
+
+@keyframes rf-vtt-ping-shine {
+    50% {
+        filter: brightness(1.4);
+    }
+}
+
+@keyframes rf-vtt-ping-nudge {
+    50% {
+        translate: calc(cos(var(--rf-ping-angle, 90deg)) * 4px) calc(sin(var(--rf-ping-angle, 90deg)) * 4px);
+    }
+}
+
+/* The kinds in the ping tool's bar */
+.rf-ping-chip.kind-danger.active {
+    border-color: #dc3545;
+    color: #ffffff;
+    background-color: rgba(220, 53, 69, .3);
+}
+
+.rf-ping-hint {
+    font-size: .75rem;
+}
+
+/* The radial menu: four petals of 48px around the point, the same size whatever the zoom */
+.rf-ping-menu {
+    position: absolute;
+    z-index: 40;
+    width: 0;
+    height: 0;
+    transform: scale(calc(1 / var(--rf-zoom, 1)));
+}
+
+.rf-ping-menu-close,
+.rf-ping-petal {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ff8c00;
+    border-radius: 50%;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+    cursor: pointer;
+    animation: rf-ping-menu-in .16s ease-out both;
+}
+
+.rf-ping-menu-close {
+    top: -16px;
+    left: -16px;
+    width: 32px;
+    height: 32px;
+    border-color: #5a5a5a;
+    font-size: 16px;
+}
+
+.rf-ping-petal {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+}
+
+.rf-ping-petal:hover,
+.rf-ping-petal:focus-visible {
+    background-color: #ff8c00;
+    color: #121212;
+    outline: none;
+}
+
+.rf-ping-petal.kind-look {
+    top: -88px;
+    left: -24px;
+}
+
+.rf-ping-petal.kind-danger {
+    top: -24px;
+    left: 40px;
+    border-color: #dc3545;
+}
+
+.rf-ping-petal.kind-move {
+    top: 40px;
+    left: -24px;
+}
+
+.rf-ping-petal.kind-interest {
+    top: -24px;
+    left: -88px;
+}
+
+@keyframes rf-ping-menu-in {
+    from {
+        opacity: 0;
+        scale: .6;
+    }
+}
+
+/* An emote over a token: a small bubble that pops, floats and fades in about four seconds and a half */
+.rf-vtt-emote {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    z-index: 6;
+    max-width: 240px;
+    padding: 4px 8px;
+    border: 2px solid var(--rf-token, #ff8c00);
+    border-radius: 16px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    transform: translateX(-50%) scale(calc(1 / var(--rf-zoom, 1)));
+    animation: rf-vtt-emote 4.5s ease-out both;
+}
+
+.rf-vtt-emote.kind-alert {
+    min-width: 32px;
+    border-color: #dc3545;
+    color: #ffb4bc;
+    text-align: center;
+    font-size: 24px;
+}
+
+.rf-vtt-emote.kind-question {
+    min-width: 32px;
+    color: #ffd08a;
+    text-align: center;
+    font-size: 24px;
+}
+
+.rf-vtt-emote.kind-sleep {
+    color: #b6c3ff;
+    font-style: italic;
+}
+
+@keyframes rf-vtt-emote {
+    0% {
+        opacity: 0;
+        translate: 0 8px;
+        scale: .5;
+    }
+
+    8% {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1.15;
+    }
+
+    14% {
+        scale: 1;
+    }
+
+    85% {
+        opacity: 1;
+        translate: 0 -8px;
+    }
+
+    100% {
+        opacity: 0;
+        translate: 0 -16px;
+    }
+}
+
+/* The emotes in the token's toolbar: three quick ones of 48px, then a few words */
+.rf-hud-emote.active {
+    color: #ff8c00;
+}
+
+.rf-emote-quick {
+    display: flex;
+    gap: 8px;
+}
+
+.rf-emote-pick {
+    width: 48px;
+    height: 48px;
+    border: 2px solid #3a3a3a;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 24px;
+}
+
+.rf-emote-pick.kind-sleep {
+    font-size: 16px;
+    font-style: italic;
+}
+
+.rf-emote-pick:hover,
+.rf-emote-pick:focus-visible {
+    border-color: #ff8c00;
+    outline: none;
+}
+
+.rf-emote-text {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.rf-emote-text .rf-form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+}
+
+@media (pointer: coarse) {
+    /* The keyboard shortcuts mean nothing on a touch screen */
+    .rf-ping-hint {
+        display: none;
+    }
+
+    .rf-emote-text .rf-form-control,
+    .rf-emote-text .btn {
+        min-height: 48px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-emote,
+    .rf-ping-menu-close,
+    .rf-ping-petal,
+    .rf-vtt-ping.kind-move .rf-vtt-ping-glyph,
+    .rf-vtt-ping.kind-interest .rf-vtt-ping-dot {
+        animation: none;
+    }
+}
+
+@media print {
+    .rf-vtt-emote,
+    .rf-ping-menu {
+        display: none !important;
+    }
+}

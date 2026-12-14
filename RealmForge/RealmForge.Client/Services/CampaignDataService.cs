@@ -700,8 +700,12 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> SaveLootAsync(Guid id, Guid mapId, Guid tokenId, SaveLootDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/loot", dto), "save loot");
 
-		public Task<CampaignResult> PingAsync(Guid id, Guid mapId, double x, double y) =>
-			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/ping", new MapPointDto { X = x, Y = y }), "ping");
+		public Task<CampaignResult> PingAsync(Guid id, Guid mapId, double x, double y, PingKind kind = PingKind.Look, double? angle = null) =>
+			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/ping", new SendPingDto { X = x, Y = y, Kind = kind, Angle = angle }), "ping");
+
+		//	An emote shown for a few seconds over a token of the account (any token for the masters)
+		public Task<CampaignResult> EmoteAsync(Guid id, Guid mapId, Guid tokenId, EmoteKind kind, string? text) =>
+			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/emote", new SendEmoteDto { Kind = kind, Text = text }), "emote");
 
 		public Task<CampaignResult> FocusAsync(Guid id, Guid mapId, double x, double y, double zoom) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/focus", new MapPointDto { X = x, Y = y, Zoom = zoom }), "focus");
