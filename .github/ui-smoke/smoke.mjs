@@ -3104,7 +3104,7 @@ try {
       newSeen.set(title, await page.locator('.rf-tour-spot').count());
     }
   };
-  for (let i = 0; i < 40 && !page.url().includes('/vtt'); i++) {
+  for (let i = 0; i < 80 && !page.url().includes('/vtt'); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
     await noteNewStep();
@@ -3115,7 +3115,7 @@ try {
   const tableTourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
   let tableDrawer = 0;
   let demoTokens = 0;
-  for (let i = 0; i < 60 && await page.locator('[data-test=tour-next]').count(); i++) {
+  for (let i = 0; i < 140 && await page.locator('[data-test=tour-next]').count(); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
     await noteNewStep();
