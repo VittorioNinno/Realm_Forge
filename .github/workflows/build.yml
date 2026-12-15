@@ -927,6 +927,11 @@ jobs:
           snap_big=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" --data-binary "@$RUNNER_TEMP/snap-big.json")
           snap_delete=$(code -X DELETE "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" -H "Authorization: Bearer $B")
           snap_gone=$(code "$api/api/campaigns/$cp_id/session-snapshots/$snap_id/file")
+          # The master's snapshot opened a played session: take it away, so this campaign leaves no played session behind (the
+          # dice checks below need someone who has played none)
+          for sid in $(curl -s "$api/api/campaigns/$cp_id/sessions" -H "Authorization: Bearer $B" | jq -r '.[].id'); do
+            code -X DELETE "$api/api/campaigns/$cp_id/sessions/$sid" -H "Authorization: Bearer $B" > /dev/null
+          done
           # Quick generators: a tavern with its menu and a blacksmith stocked from the compendium, both closed
           gn_player=$(code -X POST "$api/api/campaigns/$cp_id/shops/generate" $json -H "Authorization: Bearer $A" -d '{"kind":6}')
           gn_bad=$(code -X POST "$api/api/campaigns/$cp_id/shops/generate" $json -H "Authorization: Bearer $B" -d '{"kind":99}')
