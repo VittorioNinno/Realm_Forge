@@ -91,3 +91,40 @@ namespace RealmForge.Shared.DTOs
 		public bool Hidden { get; set; }
 	}
 }
+
+namespace RealmForge.Shared.DTOs
+{
+	///	<summary>
+	///	A snapshot of the map kept with a session (no picture: the thumbnail and the file are fetched by id). Caption may be
+	///	empty. CanEdit: the caption can be changed and the snapshot removed by whoever asks.
+	///	</summary>
+	public record SessionSnapshotDto(
+		Guid Id,
+		Guid SessionId,
+		string Caption,
+		string MapName,
+		int Width,
+		int Height,
+		string Author,
+		DateTimeOffset CreatedAt,
+		bool Mine,
+		bool CanEdit);
+
+	///	<summary>
+	///	A new snapshot: the picture and its thumbnail as WebP or JPEG data URLs, already reduced by the browser.
+	///	</summary>
+	public class NewSessionSnapshotDto
+	{
+		public string Image { get; set; } = string.Empty;
+		public string Thumb { get; set; } = string.Empty;
+		public int Width { get; set; }
+		public int Height { get; set; }
+		public string? Caption { get; set; }
+		public string? MapName { get; set; }
+	}
+
+	public class SaveSnapshotCaptionDto
+	{
+		public string? Caption { get; set; }
+	}
+}

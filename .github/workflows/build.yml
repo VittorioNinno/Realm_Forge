@@ -910,6 +910,23 @@ jobs:
           tr_split=$(curl -s -X POST "$api/api/campaigns/$cp_id/treasure/split" $json -H "Authorization: Bearer $B" -d "{\"characterIds\":[\"$sp_ch\"]}" | jq -c '{gp: .each.gp, sp: .each.sp, cp: .each.cp, characters}')
           tr_purse=$(get "$api/api/characters/$sp_ch" -H "Authorization: Bearer $A" | jq -c '.sheet.coins | {gp, sp, cp}')
           tr_emptied=$(curl -s "$api/api/campaigns/$cp_id/treasure" -H "Authorization: Bearer $A" | jq -c '.coins | {gp, sp, cp}')
+          # Snapshots of the map kept with the sessions: no session to keep them in (a player is told, a master opens one), the list
+          # carries no picture, the picture is served by id, edits and removals follow the roles, bad pictures are refused
+          webp='UklGRgEAAABXRUJQVlA4IAAAAAA='
+          snap_body="{\"image\":\"data:image/webp;base64,$webp\",\"thumb\":\"data:image/webp;base64,$webp\",\"width\":800,\"height\":600,\"caption\":\"Il drago\"}"
+          snap_player_none=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $A" -d "$snap_body")
+          snap_id=$(curl -s -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" -d "$snap_body" | jq -r .id)
+          snap_player=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $A" -d "$snap_body")
+          snap_list=$(curl -s "$api/api/campaigns/$cp_id/session-snapshots" -H "Authorization: Bearer $A" | jq -c --arg id "$snap_id" '[length, (.[] | select(.id == $id) | (has("image"), has("thumb"), .caption, .canEdit))]')
+          snap_file=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$api/api/campaigns/$cp_id/session-snapshots/$snap_id/file")
+          snap_player_edit=$(code -X PUT "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" $json -H "Authorization: Bearer $A" -d '{"caption":"x"}')
+          snap_edit=$(curl -s -X PUT "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" $json -H "Authorization: Bearer $B" -d '{"caption":"Il portone"}' | jq -r .caption)
+          snap_long=$(code -X PUT "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" $json -H "Authorization: Bearer $B" -d "{\"caption\":\"$(printf 'a%.0s' $(seq 1 141))\"}")
+          snap_bad_type=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" -d '{"image":"data:image/png;base64,iVBORw0KGgo=","thumb":"data:image/png;base64,iVBORw0KGgo=","width":800,"height":600}')
+          { printf '{"image":"data:image/webp;base64,'; head -c 700000 /dev/zero | tr '\0' 'A'; printf '","thumb":"data:image/webp;base64,%s","width":800,"height":600}' "$webp"; } > "$RUNNER_TEMP/snap-big.json"
+          snap_big=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" --data-binary "@$RUNNER_TEMP/snap-big.json")
+          snap_delete=$(code -X DELETE "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" -H "Authorization: Bearer $B")
+          snap_gone=$(code "$api/api/campaigns/$cp_id/session-snapshots/$snap_id/file")
           # Quick generators: a tavern with its menu and a blacksmith stocked from the compendium, both closed
           gn_player=$(code -X POST "$api/api/campaigns/$cp_id/shops/generate" $json -H "Authorization: Bearer $A" -d '{"kind":6}')
           gn_bad=$(code -X POST "$api/api/campaigns/$cp_id/shops/generate" $json -H "Authorization: Bearer $B" -d '{"kind":99}')
@@ -1063,6 +1080,10 @@ jobs:
           mdcheck "treasure: identified by a player" "$tr_identify|$tr_known" '204|{"name":"Pozione di guarigione superiore","kind":"magic-item"}'
           mdcheck "treasure: taken for the player's own character, with its magic" "$tr_give_other|$tr_give|$tr_inventory|$tr_left" '400|204|[{"name":"Pozione di guarigione superiore","heal":"8d4+8"}]|0'
           mdcheck "treasure: the coins shared out by the masters" "$tr_split_player|$tr_split|$tr_purse|$tr_emptied" '403|{"gp":10,"sp":5,"cp":2,"characters":["Cliente"]}|{"gp":19,"sp":14,"cp":6}|{"gp":0,"sp":0,"cp":0}'
+          mdcheck "snapshots: with no session a player is refused, a master's opens one, and a player may then take their own" "$snap_player_none|$snap_player" "409|200"
+          mdcheck "snapshots: the list has no picture, the file is served by id" "$snap_list|$snap_file" '[2,false,false,"Il drago",false]|200 image/webp'
+          mdcheck "snapshots: only the masters edit others' captions, which stay short" "$snap_player_edit|$snap_edit|$snap_long" '403|Il portone|400'
+          mdcheck "snapshots: wrong type or too big is refused, removal leaves nothing" "$snap_bad_type|$snap_big|$snap_delete|$snap_gone" '400|400|204|404'
           mdcheck "collections: only the author's own entries" "$cl_not_mine" "400"
           mdcheck "collections: read through the link" "$cl_view" '{"name":"Ambientazione","author":"Bob","isMine":false,"entries":["Raccolta Due","Raccolta Uno"]}'
           mdcheck "collections: all added to the reader's collection" "$cl_before|$cl_collect|$cl_after" "404|2|200"

@@ -166,8 +166,11 @@ namespace RealmForge.Api.Controllers
 			var journal = await _context.CampaignNotes.AsNoTracking()
 				.Where(n => n.CampaignId == campaignId && n.Kind == CampaignNoteKind.Journal && n.UpdatedAt >= start && n.UpdatedAt <= end.AddHours(1)).ToListAsync();
 
+			var shots = await _context.CampaignSessionSnapshots.AsNoTracking().Where(s => s.SessionId == id)
+				.Select(s => new SnapshotInfo(s.Id, s.SessionId, s.AuthorId, s.Caption, s.CreatedAt)).ToListAsync();
+
 			var zone = await ZoneAsync(tz);
-			var markdown = RealmForge.Api.Campaigns.SessionSummary.Write(session, start, end, zone, lang, rolls, encounters, loot, journal);
+			var markdown = RealmForge.Api.Campaigns.SessionSummary.Write(session, start, end, zone, lang, rolls, encounters, loot, journal, SessionSnapshots.RecapLines(shots, id, lang));
 			return Ok(new SessionSummaryDto(markdown, start, end, rolls.Count(r => !r.Hidden), encounters.Count(e => e.Status != EncounterStatus.Planned || e.Round > 0)));
 		}
 

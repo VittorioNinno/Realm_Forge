@@ -21,7 +21,7 @@ namespace RealmForge.Api.Campaigns
 		public sealed record Roll(string Name, string Label, int Total, bool Twenty, bool One, DateTimeOffset At);
 
 		public static string Write(CampaignSession session, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone, LanguageCode lang,
-			IReadOnlyList<CampaignRoll> rolls, IReadOnlyList<CampaignEncounter> encounters, IReadOnlyList<CampaignLoot> loot, IReadOnlyList<CampaignNote> journal)
+			IReadOnlyList<CampaignRoll> rolls, IReadOnlyList<CampaignEncounter> encounters, IReadOnlyList<CampaignLoot> loot, IReadOnlyList<CampaignNote> journal, IReadOnlyList<string>? snapshots = null)
 		{
 			string T(string it, string en) => lang == LanguageCode.En ? en : it;
 			var culture = CultureInfo.GetCultureInfo(lang == LanguageCode.En ? "en-GB" : "it-IT");
@@ -139,6 +139,17 @@ namespace RealmForge.Api.Campaigns
 				foreach (var note in journal.OrderBy(n => n.UpdatedAt))
 				{
 					md.AppendLine($"- {(string.IsNullOrWhiteSpace(note.Title) ? T("(senza titolo)", "(untitled)") : note.Title)}");
+				}
+				md.AppendLine();
+			}
+
+			if (snapshots is { Count: > 0 })
+			{
+				//	The pictures themselves show in the session history and in the "previously on" of the next game
+				md.AppendLine(T("### Istantanee del tavolo", "### Table snapshots"));
+				foreach (var caption in snapshots)
+				{
+					md.AppendLine($"- {caption}");
 				}
 				md.AppendLine();
 			}

@@ -408,6 +408,34 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> DeleteSessionAsync(Guid id, Guid sessionId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sessions/{sessionId}"), "delete session");
 
+		// ===== Snapshots of the map, kept with the sessions =====
+
+		public Task<List<SessionSnapshotDto>?> GetSnapshotsAsync(Guid id) => GetAsync<List<SessionSnapshotDto>>($"api/campaigns/{id}/session-snapshots");
+
+		//	The thumbnail or the picture of a snapshot, served by id (an <img> cannot carry the token)
+		public string SnapshotUrl(Guid id, Guid snapshotId, bool thumb) =>
+			new Uri(_http.BaseAddress!, $"api/campaigns/{id}/session-snapshots/{snapshotId}/{(thumb ? "thumb" : "file")}").ToString();
+
+		public async Task<(SessionSnapshotDto? Snapshot, HttpStatusCode? Status)> AddSnapshotAsync(Guid id, NewSessionSnapshotDto snapshot)
+		{
+			try
+			{
+				var response = await _http.PostAsJsonAsync($"api/campaigns/{id}/session-snapshots", snapshot);
+				return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<SessionSnapshotDto>(), null) : (null, response.StatusCode);
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Campaign request add snapshot failed");
+				return (null, null);
+			}
+		}
+
+		public Task<CampaignResult> SaveSnapshotCaptionAsync(Guid id, Guid snapshotId, string caption) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/session-snapshots/{snapshotId}", new SaveSnapshotCaptionDto { Caption = caption }), "save snapshot caption");
+
+		public Task<CampaignResult> DeleteSnapshotAsync(Guid id, Guid snapshotId) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/session-snapshots/{snapshotId}"), "delete snapshot");
+
 		// ===== Dice log =====
 
 		public Task<List<CampaignRollDto>?> GetRollsAsync(Guid id, DateTimeOffset? after = null, bool wait = false) =>

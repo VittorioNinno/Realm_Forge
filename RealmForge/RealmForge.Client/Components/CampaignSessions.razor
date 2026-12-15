@@ -57,7 +57,7 @@
                     </div>
                     @if (!recapTab)
                     {
-                        <PreviouslyOn CampaignName="@CampaignName" Previous="PreviousOf(editingNumber)" OnUse="AddPreviously" />
+                        <PreviouslyOn CampaignId="CampaignId" CampaignName="@CampaignName" Previous="PreviousOf(editingNumber)" Snapshots="SnapshotsOf(PreviousOf(editingNumber))" OnUse="AddPreviously" OnSnapshotsChanged="ReloadSnapshotsAsync" />
                     }
                     <textarea class="rf-form-control rf-ses-text" rows="6" maxlength="8000" placeholder="@UiText.SessionPlanHint(Lang)" @bind="draft.Plan" @bind:event="oninput" hidden="@recapTab" data-test="session-plan"></textarea>
                     @if (recapTab && editing is { } sessionId && sessionId != Guid.Empty)
@@ -185,6 +185,12 @@
                             <div class="rf-markdown-container" data-test="session-master-notes-text">@((MarkupString)MarkdownText.ToHtml(s.MasterNotes, null))</div>
                         </details>
                     }
+                    <SnapshotGallery CampaignId="CampaignId" Items="SnapshotsOf(s)" OnChanged="ReloadSnapshotsAsync" />
+                    @if (isNext && PreviousOf(s.Number) is { } before && SnapshotsOf(before) is { Count: > 0 } lastTime)
+                    {
+                        @* The next game opens on the pictures of the last one *@
+                        <SnapshotGallery CampaignId="CampaignId" Items="lastTime" Title="@($"{UiText.PreviouslyTitle(Lang)} · {UiText.SessionNumber(before.Number, Lang)}")" OnChanged="ReloadSnapshotsAsync" />
+                    }
                     <span class="rf-ses-by">@UiText.SessionUpdatedBy(s.UpdatedBy, s.UpdatedAt, Lang)</span>
                 </div>
                 <div class="rf-ses-actions">
@@ -292,9 +298,18 @@
     }
 
     //	"Nella puntata precedente…": from the last session before this one with a recap; it goes on top of the plan
+    //	(a session with pictures of the table counts even without a written recap)
     private CampaignSessionDto? PreviousOf(int number) => sessions?
-        .Where(s => s.Number < number && !string.IsNullOrWhiteSpace(s.Recap))
+        .Where(s => s.Number < number && (!string.IsNullOrWhiteSpace(s.Recap) || SnapshotsOf(s).Count > 0))
         .MaxBy(s => s.Number);
+
+    //	The snapshots of the table, kept with their sessions (no pictures here: thumbnails are fetched by the gallery)
+    private List<SessionSnapshotDto> snapshots = new();
+
+    private IReadOnlyList<SessionSnapshotDto> SnapshotsOf(CampaignSessionDto? session) =>
+        session is null ? Array.Empty<SessionSnapshotDto>() : snapshots.Where(x => x.SessionId == session.Id).ToList();
+
+    private async Task ReloadSnapshotsAsync() => snapshots = await Campaigns.GetSnapshotsAsync(CampaignId) ?? new List<SessionSnapshotDto>();
 
     private void AddPreviously(string narration)
     {
@@ -445,6 +460,7 @@
     private async Task LoadAsync()
     {
         sessions = await Campaigns.GetSessionsAsync(CampaignId) ?? new List<CampaignSessionDto>();
+        await ReloadSnapshotsAsync();
         await OnChanged.InvokeAsync(sessions);
     }
 

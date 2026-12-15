@@ -96,6 +96,7 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<CampaignRoll> CampaignRolls => Set<CampaignRoll>();
 		public DbSet<CampaignMap> CampaignMaps => Set<CampaignMap>();
 		public DbSet<CampaignToken> CampaignTokens => Set<CampaignToken>();
+		public DbSet<CampaignSessionSnapshot> CampaignSessionSnapshots => Set<CampaignSessionSnapshot>();
 		public DbSet<CampaignMapShape> CampaignMapShapes => Set<CampaignMapShape>();
 		public DbSet<CampaignMapEdit> CampaignMapEdits => Set<CampaignMapEdit>();
 		public DbSet<CampaignMonsterGroup> CampaignMonsterGroups => Set<CampaignMonsterGroup>();
@@ -895,6 +896,19 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasIndex(e => e.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
+			modelBuilder.Entity<CampaignSessionSnapshot>(entity =>
+			{
+				entity.HasKey(e => e.Id);
+				entity.Property(e => e.AuthorId).IsRequired().HasMaxLength(450);
+				entity.Property(e => e.Caption).IsRequired().HasMaxLength(140);
+				entity.Property(e => e.MapName).IsRequired().HasMaxLength(120);
+				entity.Property(e => e.Image).IsRequired();
+				entity.Property(e => e.Thumb).IsRequired();
+				entity.HasIndex(e => new { e.CampaignId, e.SessionId, e.CreatedAt });
+				entity.HasOne(e => e.Campaign).WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne(e => e.Session).WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.Cascade);
+			});
+
 
 			modelBuilder.Entity<UserImage>(entity =>
 			{

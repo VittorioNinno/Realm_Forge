@@ -576,6 +576,29 @@ namespace RealmForge.Domain.Entities
 	}
 
 	///	<summary>
+	///	A highlight of a session: a picture of the map as the table saw it (a WebP or JPEG data URL, already reduced by the
+	///	browser) with a small thumbnail for lists, and an optional caption. Kept with the session and told again in the
+	///	recap of the next one. Lists never load Image: it is served by its own endpoint.
+	///	</summary>
+	public class CampaignSessionSnapshot
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public Campaign Campaign { get; set; } = null!;
+		public Guid SessionId { get; set; }
+		public CampaignSession Session { get; set; } = null!;
+		public string AuthorId { get; set; } = string.Empty;
+		public string Caption { get; set; } = string.Empty;
+		public string MapName { get; set; } = string.Empty;
+		public string Image { get; set; } = string.Empty;
+		public string Thumb { get; set; } = string.Empty;
+		public int Width { get; set; }
+		public int Height { get; set; }
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
 	///	A roll of the shared dice log: made on the campaign page (rolled by the server) or on a character sheet. Dice is
 	///	the JSON of the dice (sides, value, dropped). Only the last SessionRules.MaxRolls of a campaign are kept.
 	///	</summary>

@@ -33947,3 +33947,184 @@ html.rf-fx-reduced .rf-board-card.nudged {
     background-color: rgba(239, 68, 68, .14);
     color: #f87171;
 }
+
+/* Snapshots of the map: the button's dialog, the shutter flash, the gallery of a session and its print layout */
+.rf-snap-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background-color: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    animation: rf-snap-flash .5s ease-out;
+}
+
+@keyframes rf-snap-flash {
+    0% { opacity: .55; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-snap-flash {
+        animation: none;
+        display: none;
+    }
+}
+
+.rf-snap-dialog {
+    max-width: 480px;
+}
+
+.rf-snap-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-snap-mode {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background-color: var(--rf-bg-card);
+    color: var(--rf-text-primary);
+    font-size: .8rem;
+}
+
+    .rf-snap-mode.active {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-snaps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-top: 8px;
+}
+
+.rf-snaps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+    gap: 8px;
+}
+
+.rf-snaps.compact .rf-snaps-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+}
+
+.rf-snap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--rf-border-subtle);
+    border-radius: 8px;
+    background-color: #1e1e1e;
+}
+
+.rf-snap-open {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    cursor: zoom-in;
+    overflow: hidden;
+}
+
+    .rf-snap-open:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+    .rf-snap-open img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        background-color: #050505;
+    }
+
+.rf-snap figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-snap-caption {
+    font-size: .85rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.rf-snap-by {
+    color: var(--rf-text-muted);
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+}
+
+.rf-snap-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.rf-snap-input {
+    min-width: 0;
+    width: 100%;
+}
+
+.rf-snap-view {
+    position: relative;
+    width: min(960px, 100%);
+    max-width: 100%;
+    text-align: center;
+}
+
+    .rf-snap-view img {
+        display: block;
+        max-width: 100%;
+        max-height: 70vh;
+        margin: 0 auto;
+        border-radius: 8px;
+    }
+
+    .rf-snap-view .rf-ses-close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 1;
+    }
+
+@media print {
+    .rf-snaps {
+        break-inside: avoid;
+    }
+
+    .rf-snap {
+        border-color: #999999;
+        background-color: #ffffff;
+        color: #111111;
+    }
+
+    .rf-snap-by {
+        color: #444444;
+    }
+
+    .rf-snap-actions,
+    .rf-snap-flash {
+        display: none !important;
+    }
+
+    .rf-snaps-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
