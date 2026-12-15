@@ -52,6 +52,8 @@ namespace RealmForge.Api.Controllers
 			{
 				existing[0].TutorialHidden = false;
 				await _context.SaveChangesAsync();
+				//	A copy made before the guide had loot and a board to show gets them now
+				await TutorialSamples.EnsureAsync(_context, existing[0], UserId, lang);
 				return Ok(new TutorialStateDto(existing[0].Id, false));
 			}
 			_context.Campaigns.RemoveRange(existing);
@@ -91,6 +93,8 @@ namespace RealmForge.Api.Controllers
 				return NoContent();
 			}
 			lang = Enum.IsDefined(lang) ? lang : LanguageCode.It;
+			var tutorial = await Mine.FirstAsync();
+			await TutorialSamples.EnsureAsync(_context, tutorial, UserId, lang);
 			var hero = await TutorialDemo.HeroAsync(_context, _builder, User, UserId, lang, _logger);
 			if (!await _context.CampaignCharacters.AnyAsync(cc => cc.CampaignId == campaign.Id && cc.CharacterId == hero.Id))
 			{

@@ -600,11 +600,23 @@
     private bool restarting;
     private bool finishedTour;
 
+    //	"Bonds:board" opens the bonds section on its investigation board; "Bonds", on the map of bonds
     private Task TourTab(string name)
     {
-        if (Enum.TryParse<Tab>(name, true, out var next) && next != tab)
+        var parts = name.Split(':', 2);
+        if (!Enum.TryParse<Tab>(parts[0], true, out var next))
         {
-            SelectTab(next);
+            return Task.CompletedTask;
+        }
+        var board = next == Tab.Bonds && parts.Length > 1 && parts[1] == "board";
+        if (next != tab || board != BoardView)
+        {
+            tab = next;
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["tab"] = next == Tab.Overview ? null : next.ToString().ToLowerInvariant(),
+                ["view"] = board ? "board" : null
+            }), replace: true);
         }
         return Task.CompletedTask;
     }

@@ -32,6 +32,32 @@
         @Overlay
         <DiceTray @ref="tray" AutoHideMs="1800" ShowHistory="false" />
         <EquipmentInfoModal Item="groundInfo" OnClose="() => groundInfo = null" />
+        @* Inside the table, so it stays on screen in full screen and under the guide's card *@
+        @if (snapOpen)
+        {
+            <div class="rf-modal-backdrop" @onclick="() => { if (!snapBusy) snapOpen = false; }">
+                <div class="rf-modal-dialog rf-snap-dialog" @onclick:stopPropagation="true" role="dialog" aria-label="@UiText.SnapTitle(Lang)" data-test="vtt-snapshot-dialog">
+                    <h2 class="h5 mb-2 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);"><Icon Name="images" /> @UiText.SnapTitle(Lang)</h2>
+                    <p class="rf-ses-hint mb-3">@UiText.SnapIntro(RunsTheTable, Lang)</p>
+                    <label class="rf-ses-field mb-3">
+                        <span class="rf-ses-label">@UiText.SnapCaption(Lang)</span>
+                        <input class="rf-form-control" maxlength="@SessionSnapshots.MaxCaption" placeholder="@UiText.SnapCaptionHint(Lang)" @bind="snapCaption" @bind:event="oninput" disabled="@snapBusy" data-test="vtt-snapshot-caption" />
+                    </label>
+                    <div class="rf-snap-modes mb-3" role="radiogroup" aria-label="@UiText.SnapTitle(Lang)">
+                        <button type="button" role="radio" class="rf-snap-mode @(snapWholeMap ? null : "active")" aria-checked="@(snapWholeMap ? "false" : "true")" disabled="@snapBusy" @onclick="() => snapWholeMap = false" data-test="vtt-snapshot-view">@UiText.SnapModeView(Lang)</button>
+                        <button type="button" role="radio" class="rf-snap-mode @(snapWholeMap ? "active" : null)" aria-checked="@(snapWholeMap ? "true" : "false")" disabled="@snapBusy" @onclick="() => snapWholeMap = true" data-test="vtt-snapshot-map">@UiText.SnapModeMap(Lang)</button>
+                    </div>
+                    @if (snapError is not null)
+                    {
+                        <div class="small text-warning mb-2" role="alert" data-test="vtt-snapshot-error">@snapError</div>
+                    }
+                    <div class="d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-sm btn-rf-outline" disabled="@snapBusy" @onclick="() => snapOpen = false">@UiText.BtnCancel(Lang)</button>
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@snapBusy" @onclick="TakeSnapshotAsync" data-test="vtt-snapshot-take">@(snapBusy ? UiText.SnapBusy(Lang) : UiText.SnapTake(Lang))</button>
+                    </div>
+                </div>
+            </div>
+        }
         @if (screenLinks is not null)
         {
             @* The devices linked as table screens: a new link with its QR code (shown once), the ones in use, revoked one by one *@
@@ -639,32 +665,6 @@ else
             <div class="d-flex justify-content-end gap-2">
                 <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => newMap = null">@UiText.BtnCancel(Lang)</button>
                 <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || string.IsNullOrEmpty(newMap.Image) || string.IsNullOrWhiteSpace(newMap.Name))" @onclick="CreateMapAsync" data-test="map-new-save">@UiText.MapSave(Lang)</button>
-            </div>
-        </div>
-    </div>
-}
-
-@if (snapOpen)
-{
-    <div class="rf-modal-backdrop" @onclick="() => { if (!snapBusy) snapOpen = false; }">
-        <div class="rf-modal-dialog rf-snap-dialog" @onclick:stopPropagation="true" role="dialog" aria-label="@UiText.SnapTitle(Lang)" data-test="vtt-snapshot-dialog">
-            <h2 class="h5 mb-2 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);"><Icon Name="images" /> @UiText.SnapTitle(Lang)</h2>
-            <p class="rf-ses-hint mb-3">@UiText.SnapIntro(RunsTheTable, Lang)</p>
-            <label class="rf-ses-field mb-3">
-                <span class="rf-ses-label">@UiText.SnapCaption(Lang)</span>
-                <input class="rf-form-control" maxlength="@SessionSnapshots.MaxCaption" placeholder="@UiText.SnapCaptionHint(Lang)" @bind="snapCaption" @bind:event="oninput" disabled="@snapBusy" data-test="vtt-snapshot-caption" />
-            </label>
-            <div class="rf-snap-modes mb-3" role="radiogroup" aria-label="@UiText.SnapTitle(Lang)">
-                <button type="button" role="radio" class="rf-snap-mode @(snapWholeMap ? null : "active")" aria-checked="@(snapWholeMap ? "false" : "true")" disabled="@snapBusy" @onclick="() => snapWholeMap = false" data-test="vtt-snapshot-view">@UiText.SnapModeView(Lang)</button>
-                <button type="button" role="radio" class="rf-snap-mode @(snapWholeMap ? "active" : null)" aria-checked="@(snapWholeMap ? "true" : "false")" disabled="@snapBusy" @onclick="() => snapWholeMap = true" data-test="vtt-snapshot-map">@UiText.SnapModeMap(Lang)</button>
-            </div>
-            @if (snapError is not null)
-            {
-                <div class="small text-warning mb-2" role="alert" data-test="vtt-snapshot-error">@snapError</div>
-            }
-            <div class="d-flex justify-content-end gap-2">
-                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@snapBusy" @onclick="() => snapOpen = false">@UiText.BtnCancel(Lang)</button>
-                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@snapBusy" @onclick="TakeSnapshotAsync" data-test="vtt-snapshot-take">@(snapBusy ? UiText.SnapBusy(Lang) : UiText.SnapTake(Lang))</button>
             </div>
         </div>
     </div>

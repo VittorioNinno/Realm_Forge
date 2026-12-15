@@ -3043,9 +3043,26 @@ try {
     return out ? `${document.querySelector('[data-test=tour-title]')?.innerText}: ${Math.round(r.left)}..${Math.round(r.right)}` : null;
   });
   const tourOut = [];
+  // The steps of the features added since (loot cards, the investigation board, sound scenes, typed pings, emotes,
+  // Inspiration, traps, frames, shot preview, round effects, snapshots…): each must be shown, and lit (the target found)
+  // once the step is ready. The titles are the Italian ones the run reads in
+  const newSteps = new Set(['scene sonore automatiche', 'carte del bottino', 'lavagna delle indagini', 'il sipario sul nuovo luogo',
+    'il telefono come controller', 'ping tipizzati', 'musica da combattimento', 'pulsante istantanea', 'istantanea della mappa',
+    'emote: il pulsante', 'emote sul gettone', 'ispirazione: la moneta', 'ispirazione: regalarla', 'trappole: il pulsante', 'trappole: cosa fanno',
+    'cornici: il pulsante', 'cornici dei trofei', 'anteprima di tiro', 'effetti a round: il pulsante', 'effetti a round', 'colpo di grazia e premi']);
+  const newSeen = new Map();
+  const noteNewStep = async () => {
+    await page.locator('[data-test=tour-next]:not([disabled]), [data-test=tour-finish]:not([disabled])').waitFor({ timeout: 20000 }).catch(() => {});
+    const title = (await page.locator('[data-test=tour-title]').innerText()).trim().toLowerCase();
+    if (newSteps.has(title)) {
+      await page.locator('.rf-tour-spot').waitFor({ timeout: 8000 }).catch(() => {});
+      newSeen.set(title, await page.locator('.rf-tour-spot').count());
+    }
+  };
   for (let i = 0; i < 40 && !page.url().includes('/vtt'); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
+    await noteNewStep();
     const out = await spotOut();
     if (out) tourOut.push(out);
   }
@@ -3056,6 +3073,7 @@ try {
   for (let i = 0; i < 60 && await page.locator('[data-test=tour-next]').count(); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
+    await noteNewStep();
     tableDrawer = Math.max(tableDrawer, await page.locator('[data-test=vtt-drawer]').count());
     // The guide's demo hero and NPC on the map while it shows the table
     demoTokens = Math.max(demoTokens, await page.locator('[data-test=map-token]', { hasText: 'Brunilde' }).count()
@@ -3069,10 +3087,12 @@ try {
   await page.locator('[data-test=campaign-tab-characters]').click();
   await page.waitForTimeout(500);
   const demoLeft = await page.getByText('Brunilde').count();
-  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft) {
-    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft}`);
+  const newMissing = [...newSteps].filter((t) => !newSeen.has(t));
+  const newUnlit = [...newSeen].filter(([, lit]) => !lit).map(([t]) => t);
+  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft || newMissing.length || newUnlit.length) {
+    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft} missing steps=${JSON.stringify(newMissing)} steps with no target=${JSON.stringify(newUnlit)}`);
   }
-  ok('tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them');
+  ok(`tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them; the ${newSteps.size} steps of the newer features all there and lit`);
 
 
   // A Homebrew random table: three results numbered automatically (1d3), saved, opened and rolled

@@ -63,7 +63,8 @@ namespace RealmForge.Api.Campaigns
 
 			var (inventory, coins) = StartingEquipment.Build(build, rules, background.Id);
 			StartingEquipment.Equip(inventory, rules.Items.ToDictionary(i => i.Id), null);
-			var sheet = new CharacterSheetState { Inventory = inventory, Coins = coins };
+			//	Holding Inspiration, so the guide can show the token on the hero and how it is spent or given
+			var sheet = new CharacterSheetState { Inventory = inventory, Coins = coins, Inspiration = true };
 			var name = lang == LanguageCode.It ? "Brunilde (eroina demo)" : "Brunhild (demo hero)";
 			var input = new CharacterInput { Name = name, Ruleset = ruleset, SpeciesId = species.Id, BackgroundId = background.Id, Build = build, Sheet = sheet };
 			var computed = CharacterCalculator.Compute(input, rules);
@@ -117,8 +118,29 @@ namespace RealmForge.Api.Campaigns
 					MapId = map.Id, Label = it ? "Sacerdotessa Mirela" : "Priestess Mirela", Kind = TokenKind.Npc, MonsterId = priest?.Id, X = 3, Y = 6,
 					Color = "#2e7d32", Hp = priest?.HitPoints ?? 27, MaxHp = priest?.HitPoints ?? 27, ArmorClass = priest is null ? 13 : null,
 					ShowHp = true, IsTutorialDemo = true
-				}
+				},
+				Trap(map.Id, it)
 			};
+		}
+
+		///	<summary>A hidden trap off to the right of the entrance: it springs when a creature steps on its cell.</summary>
+		private static CampaignToken Trap(Guid mapId, bool it)
+		{
+			var trap = new CampaignToken
+			{
+				MapId = mapId, Label = it ? "Trappola a scatto (demo)" : "Pressure plate (demo)", Kind = TokenKind.Prop, PropType = PropType.Trap, PropState = PropState.Closed,
+				Hidden = true, PlayersInteract = false, Layer = TokenLayer.Below, Color = "#8b5e3c", X = 8, Y = 5, IsTutorialDemo = true
+			};
+			Controllers.MapsController.WriteGear(trap, new TokenGear
+			{
+				Trap = new TrapSetup
+				{
+					Notes = it ? "Dardi dal muro: una lastra premuta li fa partire." : "Darts from the wall: a pressed slab fires them.",
+					SpotDc = 13, SpotSkill = TrapSpot.Perception, SaveAbility = 2, SaveDc = 12, Damage = "1d6", DamageType = it ? "perforante" : "piercing", Half = false,
+					Stops = true, Reveal = true
+				}
+			});
+			return trap;
 		}
 	}
 }
