@@ -33880,3 +33880,70 @@ html.rf-fx-reduced .rf-board-card.nudged {
         overflow: visible;
     }
 }
+
+/* ===== Finishing blows: the fallen token (a state, always on), its fall (an effect), the badge in the log ===== */
+.rf-vtt-token.fell-defeated .rf-vtt-token-face {
+    filter: grayscale(1) brightness(.7);
+    opacity: .55;
+    box-shadow: 0 0 0 2px #52525b;
+}
+
+.rf-vtt-token.fell-dying .rf-vtt-token-face {
+    box-shadow: 0 0 0 3px #ef4444, 0 0 16px 2px rgba(239, 68, 68, .55);
+    filter: saturate(.5);
+}
+
+.rf-vtt-token.fx-fall-defeated,
+.rf-vtt-token.fx-fall-dying {
+    animation: rf-fx-fall 1.2s ease-in both;
+}
+
+.rf-vtt-token.fx-fall-dying .rf-vtt-token-face {
+    animation: rf-fx-flash 1.2s ease-out;
+    --fx: rgba(239, 68, 68, .8);
+}
+
+@keyframes rf-fx-fall {
+    0% { transform: scale(1.18) rotate(0); filter: brightness(2); }
+    35% { transform: scale(1.05) rotate(-9deg); filter: brightness(1.4); }
+    100% { transform: scale(1) rotate(0); filter: brightness(1); }
+}
+
+.rf-fx-float.fall {
+    font-size: calc(14px / var(--rf-zoom, 1));
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+    .rf-fx-float.fall.defeated {
+        color: #d4d4d8;
+    }
+
+    .rf-fx-float.fall.dying {
+        color: #f87171;
+    }
+
+.rf-fx-reduced .rf-vtt-token.fx-fall-defeated,
+.rf-fx-reduced .rf-vtt-token.fx-fall-dying {
+    animation: none;
+}
+
+.rf-fx-off .rf-vtt-token.fx-fall-defeated,
+.rf-fx-off .rf-vtt-token.fx-fall-dying,
+.rf-fx-off .rf-vtt-token.fx-fall-dying .rf-vtt-token-face {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-token.fx-fall-defeated,
+    .rf-vtt-token.fx-fall-dying,
+    .rf-vtt-token.fx-fall-dying .rf-vtt-token-face {
+        animation: none;
+    }
+}
+
+.rf-dice-badge.finisher {
+    border: 1px solid #ef4444;
+    background-color: rgba(239, 68, 68, .14);
+    color: #f87171;
+}

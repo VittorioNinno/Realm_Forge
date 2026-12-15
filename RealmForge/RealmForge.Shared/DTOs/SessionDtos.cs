@@ -69,7 +69,11 @@ namespace RealmForge.Shared.DTOs
 		Guid? TableId = null,
 
 		//	Made with the advantage of an Inspiration token, which it spent
-		bool Inspired = false);
+		bool Inspired = false,
+
+		//	The damage the hit dealt (attacks and spells the table resolved), and whether it was the finishing blow: the hit that took the target to 0 hit points
+		int? Damage = null,
+		bool FinishingBlow = false);
 
 	///	<summary>
 	///	A new roll. With Expression and no Dice the server rolls it (the shared roller of the campaign page); a roll made on

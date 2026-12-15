@@ -300,6 +300,10 @@
                                     {
                                         <span class="rf-dice-badge insp" title="@UiText.VttInspirationArmed(Lang)" data-test="roll-inspired"><Icon Name="star-fill" /> @UiText.VttInspirationRolled(Lang)</span>
                                     }
+                                    @if (r.FinishingBlow)
+                                    {
+                                        <span class="rf-dice-badge finisher" data-test="roll-finishing-blow"><Icon Name="bullseye" /> @(r.Damage is { } dealt ? UiText.FinishingBlowDamage(dealt, Lang) : UiText.FinishingBlow(Lang))</span>
+                                    }
                                     @if (outcome == "crit")
                                     {
                                         <span class="rf-dice-badge crit">@UiText.DiceNatural20(Lang)</span>

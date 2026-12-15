@@ -1320,6 +1320,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("Damage")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Dice")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -1328,6 +1331,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
+
+                    b.Property<bool>("FinishingBlow")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("Hidden")
                         .HasColumnType("boolean");

@@ -1255,6 +1255,29 @@
                 }
             }
 
+            // A token that just went down (a creature defeated, a character dying): its state is already on the token (a
+            // class); this is the effect of the fall, a collapse and a label. With the effects off nothing moves.
+            function fall(stage, tokenId, kind, text) {
+                const el = stage && stage.querySelector(`.rf-vtt-token[data-token="${tokenId}"]`);
+                if (!el) return;
+                const level = window.rfFx && window.rfFx.level ? window.rfFx.level() : 'full';
+                if (level === 'off') return;
+                const cls = `fx-fall-${kind}`;
+                el.classList.remove('fx-fall-defeated', 'fx-fall-dying');
+                void el.offsetWidth;
+                el.classList.add(cls);
+                setTimeout(() => el.classList.remove(cls), 1400);
+                if (level === 'full' && window.rfFx) window.rfFx.burstOn(el, 'fumble', 1.2);
+                if (text) {
+                    const f = document.createElement('span');
+                    f.className = `rf-fx-float fall ${kind}`;
+                    f.textContent = text;
+                    f.setAttribute('data-test', 'map-fall');
+                    el.appendChild(f);
+                    setTimeout(() => f.remove(), 1700);
+                }
+            }
+
             // The Inspiration token moving on the board: it flies from a character to another (give), comes down on a token
             // (grant), rises and fades away (take) or bursts on the roller (spend); the token reached glows
             function inspire(stage, fromId, toId, kind) {
@@ -1420,7 +1443,7 @@
                 return el.requestFullscreen?.();
             }
 
-            return { attach, detach, tool, terrain, strike, inspire, reveal, fit, fullscreen, view, center: centerOn, keepVisible };
+            return { attach, detach, tool, terrain, strike, fall, inspire, reveal, fit, fullscreen, view, center: centerOn, keepVisible };
         })();
         window.rfCropImage = (src, x, y, zoom, size) => new Promise((resolve) => {
             const img = new Image();

@@ -1155,7 +1155,7 @@ else
                         var tokenId = t.Id;
                         var portrait = PortraitOf(t);
                         var summary = Summary(t);
-                        <div class="rf-vtt-token @(t.Hidden ? "hidden-token" : null) @(t.Layer == TokenLayer.Below ? "below" : null) @(t.CanMove ? "movable" : null) @(infoToken == t.Id ? "selected" : null) @(IsCurrent(t) ? "current" : null) @(t.Kind == TokenKind.Prop ? $"prop state-{t.PropState.ToString().ToLowerInvariant()}" : null) @(t.Health is { } hl ? $"health-{hl.ToString().ToLowerInvariant()}" : null) @AimClass(t) @(t.PropType == PropType.Item ? "item" : null) @(t.Elevation > 0 ? "airborne" : t.Elevation < 0 ? "sunken" : null)"
+                        <div class="rf-vtt-token @(t.Hidden ? "hidden-token" : null) @(t.Layer == TokenLayer.Below ? "below" : null) @(t.CanMove ? "movable" : null) @(infoToken == t.Id ? "selected" : null) @(IsCurrent(t) ? "current" : null) @(t.Kind == TokenKind.Prop ? $"prop state-{t.PropState.ToString().ToLowerInvariant()}" : null) @(t.Health is { } hl ? $"health-{hl.ToString().ToLowerInvariant()}" : null) @FallClass(t) @AimClass(t) @(t.PropType == PropType.Item ? "item" : null) @(t.Elevation > 0 ? "airborne" : t.Elevation < 0 ? "sunken" : null)"
                              style="left: @(N(cx - side / 2.0))px; top: @(N(cy - side / 2.0))px; width: @(side)px; height: @(side)px; --rf-token: @t.Color; --rf-lift: @(Math.Min(Math.Abs(t.Elevation) / 5, 8) * 2)px;"
                              data-token="@t.Id" data-col="@t.X" data-row="@t.Y" data-movable="@(t.CanMove ? "1" : "0")" data-cx="@N(cx)" data-cy="@N(cy)" data-speed="@SpeedCells(t)" data-moved="@MovedOf(t)" data-size="@t.Size" data-test="map-token" data-label="@t.Label"
                              @onpointerenter="@(aim is null ? default : EventCallback.Factory.Create<PointerEventArgs>(this, () => AimHover(tokenId)))"
@@ -5102,6 +5102,9 @@ else
         {
             tokens = map.Tokens;
             TakeSheetLife();
+            fallState.Clear();
+            fallKnown = false;
+            NoteFalls();
             TakeTerrain(map.Terrain);
             shapes = map.Shapes ?? new();
             ApplyTable(map.Table, first: true);
@@ -5186,6 +5189,7 @@ else
                     var strikeBefore = strikeSeen;
                     tokens = state.Tokens;
                     TakeSheetLife();
+                    NoteFalls();
                     TakeTerrain(state.Terrain);
                     NoteNewAreas(shapes, state.Shapes ?? new());
                     shapes = state.Shapes ?? new();
@@ -5417,6 +5421,7 @@ else
     private void Replace(MapTokenDto token)
     {
         tokens = tokens.Select(x => x.Id == token.Id ? token : x).ToList();
+        NoteFalls();
         localEdits++;
         SeeAgain();
     }
@@ -6499,6 +6504,7 @@ else
         localEdits++;
         tokens = state.Tokens;
         TakeSheetLife();
+        NoteFalls();
         TakeTerrain(state.Terrain);
         shapes = state.Shapes ?? new();
         ApplyTable(state.Table, first: false);

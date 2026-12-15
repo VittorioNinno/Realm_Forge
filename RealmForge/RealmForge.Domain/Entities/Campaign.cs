@@ -602,6 +602,10 @@ namespace RealmForge.Domain.Entities
 		//	Made with the advantage of an Inspiration token, which it spent
 		public bool Inspired { get; set; }
 
+		//	The damage a hit of this roll dealt to its target (after the target's defenses), and whether that hit took the target to 0 hit points
+		public int? Damage { get; set; }
+		public bool FinishingBlow { get; set; }
+
 		//	A roll on a random table: the result is the note (no reference: the table may go, the roll stays)
 		public Guid? RandomTableId { get; set; }
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;

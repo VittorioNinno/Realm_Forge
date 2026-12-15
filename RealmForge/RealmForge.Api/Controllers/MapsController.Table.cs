@@ -276,7 +276,9 @@ namespace RealmForge.Api.Controllers
 				Total = total,
 				Note = Cut(note, 200),
 				Hidden = runs && attacker.Hidden,
-				Inspired = inspired
+				Inspired = inspired,
+				Damage = hit ? damage : null,
+				FinishingBlow = hit && down
 			};
 			_context.CampaignRolls.Add(log);
 			if (fight is not null)
@@ -1347,7 +1349,9 @@ namespace RealmForge.Api.Controllers
 				Total = total,
 				Note = Cut(outcome, 200),
 				Hidden = runs && token.Hidden,
-				Inspired = inspired
+				Inspired = inspired,
+				Damage = target.Dealt is > 0 ? target.Dealt : null,
+				FinishingBlow = down
 			});
 
 			//	Done for every target: the call goes
