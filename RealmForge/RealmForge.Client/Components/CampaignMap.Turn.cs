@@ -148,6 +148,7 @@ namespace RealmForge.Client.Components
 			{
 				featureNote = UiText.VttFeatureUsed(use.Name, Lang);
 			}
+			await AnnounceAbilityAsync(t, use.Name);
 			if (TurnOf(t) is not null && IsTurnOf(t))
 			{
 				var kind = use.Effect == "surge" ? "surge" : use.Slot switch

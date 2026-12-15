@@ -474,6 +474,8 @@ namespace RealmForge.Client.Components
 				await RefreshAsync();
 				return;
 			}
+			//	A spell that lasts some rounds (or a minute or two) counts them on its caster's turn
+			await StartSpellTimerAsync(t, spell, detail?.Duration, meta.Contains("extended"));
 			await CastEffectAsync(t, spell, level, detail, meta, options);
 		}
 
@@ -653,6 +655,10 @@ namespace RealmForge.Client.Components
 			public HashSet<Guid> Careful { get; } = new();
 			public Guid? Heightened { get; set; }
 			public string? Transmute { get; set; }
+
+			//	The waivers of the line of fire preview (an attack): the target's cover, the long range disadvantage
+			public bool IgnoreCover { get; set; }
+			public bool IgnoreLong { get; set; }
 			public bool Sculpt { get; set; }
 		}
 

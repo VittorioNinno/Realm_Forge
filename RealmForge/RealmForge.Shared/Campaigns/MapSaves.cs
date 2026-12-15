@@ -19,6 +19,9 @@ public sealed class MapSaveCall
 	public int? Damage { get; set; }
 	public string? DamageType { get; set; }
 	public bool Half { get; set; }
+
+	//	The condition a failed save puts on the target (a trap's), if any
+	public string? Condition { get; set; }
 	public bool CasterHidden { get; set; }
 	public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
 	public List<MapSaveTarget> Targets { get; set; } = new();

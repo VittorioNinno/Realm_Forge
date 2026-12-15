@@ -337,6 +337,7 @@ namespace RealmForge.Client.Pages
 		private void ToggleInspiration()
 		{
 			Sheet.Inspiration = !Sheet.Inspiration;
+			Sheet.InspirationArmed = Sheet.InspirationArmed && Sheet.Inspiration;
 			Changed();
 		}
 

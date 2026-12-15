@@ -172,6 +172,9 @@ public sealed class CharacterSheetState
 	public int Exhaustion { get; set; }
 	public bool Inspiration { get; set; }
 
+	//	The Inspiration token lit up at the table: the next d20 test is made with advantage and spends it (InspirationRules)
+	public bool InspirationArmed { get; set; }
+
 	//	Spell the character is concentrating on (ends on its own at 0 hit points)
 	public Guid? Concentration { get; set; }
 
@@ -261,6 +264,12 @@ public sealed class InventoryItem
 
 	//	Magic properties (a +1 sword, a Ring of Protection, a potion…): null for an ordinary item
 	public MagicItemProperties? Magic { get; set; }
+
+	//	An item not identified yet: the key of what it really is, which stays on the server until someone identifies it
+	public Guid? UnidentifiedId { get; set; }
+
+	//	What identifying it told
+	public string? Lore { get; set; }
 }
 
 public enum ItemRarity

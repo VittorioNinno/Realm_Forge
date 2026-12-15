@@ -11,6 +11,11 @@ public class SessionAwardsTests
 	private static CampaignRollDto Roll(string who, int d20, int total = 0, bool hidden = false, string label = "Attacco") =>
 		new(Guid.NewGuid(), who, "#fff", true, label, "1d20", [new RollDieDto(20, d20)], 0, total == 0 ? d20 : total, null, hidden, false, Start.AddMinutes(minute++));
 
+	private static CampaignRollDto Hit(string who, int damage, bool finishing = false, string label = "Spadone", int d20 = 12) =>
+		new(Guid.NewGuid(), who, "#fff", true, label, "1d20", [new RollDieDto(20, d20)], 0, d20, null, false, false, Start.AddMinutes(minute++), Damage: damage, FinishingBlow: finishing);
+
+	private static List<CampaignRollDto> D20s(string who, params int[] values) => values.Select(v => Roll(who, v)).ToList();
+
 	[Fact]
 	public void NoRollsNoAwards() => Assert.Empty(SessionAwards.From([]));
 
@@ -19,8 +24,8 @@ public class SessionAwardsTests
 	{
 		var rolls = new List<CampaignRollDto>
 		{
-			Roll("Ilsa", 20), Roll("Ilsa", 20), Roll("Ilsa", 15),
-			Roll("Brann", 1), Roll("Brann", 2), Roll("Brann", 1), Roll("Brann", 4),
+			Roll("Ilsa", 20), Roll("Ilsa", 20), Roll("Ilsa", 15), Roll("Ilsa", 18), Roll("Ilsa", 14),
+			Roll("Brann", 1), Roll("Brann", 2), Roll("Brann", 1), Roll("Brann", 4), Roll("Brann", 3),
 			Roll("Brann", 12, total: 31, label: "Danno dello spadone"),
 			Roll("Master", 20, hidden: true), Roll("Master", 20, hidden: true)
 		};
@@ -28,18 +33,85 @@ public class SessionAwardsTests
 		Assert.Equal("Ilsa", awards["nat20"].Roller);
 		Assert.Equal(2, awards["nat20"].Value);
 		Assert.Equal("Brann", awards["nat1"].Roller);
-		Assert.Equal("Ilsa", awards["hot"].Roller);
-		Assert.Equal("Brann", awards["cold"].Roller);
+		Assert.Equal("Ilsa", awards["sniper"].Roller);
+		Assert.Equal(17.4, awards["sniper"].Value);
+		Assert.Equal("Brann", awards["jinx"].Roller);
 		Assert.Equal(31, awards["biggest"].Value);
 		Assert.Equal("Danno dello spadone", awards["biggest"].Detail);
 		Assert.Equal("Brann", awards["busiest"].Roller);
 	}
 
 	[Fact]
-	public void AveragesNeedTwoRollersWithThreeD20()
+	public void AveragesNeedFiveD20ForEachOfTwoRollers()
 	{
-		var awards = SessionAwards.From([Roll("Ilsa", 10), Roll("Ilsa", 11), Roll("Ilsa", 12), Roll("Brann", 3)]);
-		Assert.DoesNotContain(awards, a => a.Key is "hot" or "cold");
+		//	Four d20s are not a sample; a lone qualified roller has nobody to be compared with
+		Assert.DoesNotContain(SessionAwards.From([.. D20s("Ilsa", 10, 11, 12, 13), .. D20s("Brann", 3, 3, 3, 3)]), a => a.Key is "sniper" or "jinx");
+		Assert.DoesNotContain(SessionAwards.From([.. D20s("Ilsa", 10, 11, 12, 13, 14), .. D20s("Brann", 3, 3, 3, 3)]), a => a.Key is "sniper" or "jinx");
+		var both = SessionAwards.From([.. D20s("Ilsa", 10, 11, 12, 13, 14), .. D20s("Brann", 3, 3, 3, 3, 3)]);
+		Assert.Contains(both, a => a.Key == "sniper" && a.Roller == "Ilsa");
+		Assert.Contains(both, a => a.Key == "jinx" && a.Roller == "Brann");
+	}
+
+	[Fact]
+	public void IdenticalAveragesGiveNeitherAward()
+	{
+		var awards = SessionAwards.From([.. D20s("Ilsa", 10, 10, 10, 10, 10), .. D20s("Brann", 10, 10, 10, 10, 10)]);
+		Assert.DoesNotContain(awards, a => a.Key is "sniper" or "jinx");
+	}
+
+	[Fact]
+	public void TheDieDroppedByAdvantageDoesNotCountInTheAverage()
+	{
+		//	Brann rolled 1s with advantage, each time keeping the 15: his average is 15, not 8
+		var brann = Enumerable.Range(0, 5).Select(_ => new CampaignRollDto(Guid.NewGuid(), "Brann", "#fff", true, "Attacco", "1d20", [new RollDieDto(20, 1, true), new RollDieDto(20, 15)], 0, 15, null, false, false, Start.AddMinutes(minute++)));
+		var awards = SessionAwards.From([.. brann, .. D20s("Ilsa", 10, 10, 10, 10, 10)]).ToDictionary(a => a.Key);
+		Assert.Equal("Brann", awards["sniper"].Roller);
+		Assert.Equal(15, awards["sniper"].Value);
+		Assert.Equal("Ilsa", awards["jinx"].Roller);
+	}
+
+	[Fact]
+	public void HeavyHandNeedsThreeHitsAndGoesToTheBiggestOne()
+	{
+		var two = SessionAwards.From([Hit("Ilsa", 40), Hit("Ilsa", 5)]);
+		Assert.DoesNotContain(two, a => a.Key == "heavy");
+		var awards = SessionAwards.From([Hit("Ilsa", 12), Hit("Ilsa", 9), Hit("Ilsa", 14, label: "Colpo furtivo"), Hit("Brann", 30), Hit("Brann", 2)]);
+		var heavy = awards.Single(a => a.Key == "heavy");
+		Assert.Equal("Ilsa", heavy.Roller);
+		Assert.Equal(14, heavy.Value);
+		Assert.Equal("Colpo furtivo", heavy.Detail);
+	}
+
+	[Fact]
+	public void HeavyHandTieGoesToWhoGotThereFirst()
+	{
+		var awards = SessionAwards.From([Hit("Brann", 10), Hit("Ilsa", 10), Hit("Brann", 3), Hit("Ilsa", 3), Hit("Brann", 4), Hit("Ilsa", 4)]);
+		Assert.Equal("Brann", awards.Single(a => a.Key == "heavy").Roller);
+	}
+
+	[Fact]
+	public void HitsThatDealtNothingAreNotHits()
+	{
+		var awards = SessionAwards.From([Hit("Ilsa", 0), Hit("Ilsa", 0), Hit("Ilsa", 0)]);
+		Assert.DoesNotContain(awards, a => a.Key == "heavy");
+	}
+
+	[Fact]
+	public void FinishingBlowsNeedTwoAndGoToTheMost()
+	{
+		var one = SessionAwards.From([Hit("Ilsa", 10, finishing: true), Hit("Brann", 4)]);
+		Assert.DoesNotContain(one, a => a.Key == "finisher");
+		var awards = SessionAwards.From([Hit("Ilsa", 10, finishing: true), Hit("Brann", 8, finishing: true), Hit("Brann", 6, finishing: true), Hit("Ilsa", 3)]);
+		var finisher = awards.Single(a => a.Key == "finisher");
+		Assert.Equal("Brann", finisher.Roller);
+		Assert.Equal(2, finisher.Value);
+	}
+
+	[Fact]
+	public void HiddenRollsDoNotWinTheNewAwards()
+	{
+		var hidden = Enumerable.Range(0, 5).Select(_ => Hit("Master", 99, finishing: true) with { Hidden = true });
+		Assert.DoesNotContain(SessionAwards.From(hidden.Append(Roll("Ilsa", 5))), a => a.Key is "heavy" or "finisher");
 	}
 
 	[Fact]

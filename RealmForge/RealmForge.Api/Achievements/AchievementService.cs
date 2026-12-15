@@ -183,7 +183,7 @@ namespace RealmForge.Api.Achievements
 				var row = rows.FirstOrDefault(r => r.Key == a.Key);
 				var earned = row is { RevokedAt: null };
 				return new AchievementDto(a.Key, a.Skin, a.Hidden, earned, earned ? row!.EarnedAt : null, earned && row!.GrantedById is not null,
-					row?.RevokedAt is not null, earned ? a.Target : Math.Min(a.Target, values.GetValueOrDefault(a.Measure)), a.Target);
+					row?.RevokedAt is not null, earned ? a.Target : Math.Min(a.Target, values.GetValueOrDefault(a.Measure)), a.Target, TokenFrames.OfAccountTrophy(a.Key));
 			}).ToList();
 		}
 
@@ -193,7 +193,7 @@ namespace RealmForge.Api.Achievements
 			var rows = await EvaluateAsync(userId, full: false);
 			return rows.Where(r => r.RevokedAt is null && !r.Seen)
 				.Select(r => AchievementRules.Find(r.Key)).OfType<Achievement>()
-				.Select(a => new AchievementDto(a.Key, a.Skin, a.Hidden, true, rows.First(r => r.Key == a.Key).EarnedAt, false, false, a.Target, a.Target))
+				.Select(a => new AchievementDto(a.Key, a.Skin, a.Hidden, true, rows.First(r => r.Key == a.Key).EarnedAt, false, false, a.Target, a.Target, TokenFrames.OfAccountTrophy(a.Key)))
 				.ToList();
 		}
 
@@ -248,6 +248,11 @@ namespace RealmForge.Api.Achievements
 			if (achievement.Skin is { } skin)
 			{
 				_context.UserDiceSkins.RemoveRange(await _context.UserDiceSkins.Where(s => s.UserId == userId && s.Skin == skin).ToListAsync());
+			}
+			//	The frame this achievement unlocked is no longer the one picked
+			if (TokenFrames.OfAccountTrophy(achievement.Key) is { } frame)
+			{
+				_context.UserTokenFrames.RemoveRange(await _context.UserTokenFrames.Where(f => f.UserId == userId && f.Frame == frame).ToListAsync());
 			}
 			await _context.SaveChangesAsync();
 		}

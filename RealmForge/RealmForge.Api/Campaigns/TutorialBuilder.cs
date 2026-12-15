@@ -173,6 +173,7 @@ namespace RealmForge.Api.Campaigns
 			shop.Items.Add(new CampaignShopItem { Name = T("Acqua santa (ampolla)", "Holy water (flask)"), PriceInCopper = 2500, Stock = 2 });
 			context.CampaignShops.Add(shop);
 			await context.SaveChangesAsync();
+			await TutorialSamples.EnsureAsync(context, campaign, userId, lang);
 			return campaign;
 		}
 	}

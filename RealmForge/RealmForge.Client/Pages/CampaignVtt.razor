@@ -14,6 +14,8 @@
 @* The virtual tabletop of a campaign, on the whole window: the masters show a map and run it, the players play on it.
    ?screen=table: the table screen a master opens for the players round the table (a second monitor, a touch screen):
    the table as the players see it, every player's character playable on it.
+   ?mode=controller: a player's phone as their own board (actions and dice, hit points, handouts), the map projected on
+   the shared screen.
    /screen/{key}: the same table screen on another device (a TV, a tablet), opened from a link a master made, without
    signing in *@
 <PageTitle>RealmForge - @UiText.VttTitle(Lang)@(campaign is null ? null : $" · {campaign.Name}")</PageTitle>
@@ -31,7 +33,7 @@ else if (campaign is null)
 }
 else
 {
-    <CampaignMap @ref="table" CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)">
+    <CampaignMap @ref="table" CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" ControllerAsked="@TableController.Asked(Mode)" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)">
         <Overlay>
             @if (Touring)
             {
@@ -54,6 +56,9 @@ else
 
     //	?tour=1: the guide of the tutorial campaign, come from the campaign's page
     [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
+
+    //	?mode=controller: a player's phone as their board, the map on the shared screen
+    [SupplyParameterFromQuery(Name = "mode")] public string? Mode { get; set; }
 
     //	?screen=table: this window is the table screen
     [SupplyParameterFromQuery(Name = "screen")] public string? ScreenMode { get; set; }

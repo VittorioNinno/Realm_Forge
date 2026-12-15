@@ -7,12 +7,17 @@ public sealed record SessionAward(string Key, string Roller, string Color, doubl
 
 ///	<summary>
 ///	The awards of a session, from the rolls of its day that the whole table saw: the most natural 20s, the most natural 1s,
-///	the hottest and the coldest d20s (on average, from three d20s on), the biggest total, the most rolls. Hidden rolls
-///	do not count. A tie goes to whoever got there first.
+///	the best and the worst d20 average ("Cecchino", "Sfortuna Cronica"; from <see cref="MinD20ForAverage"/> d20s on, and only
+///	when two people got there), the heaviest single hit ("Mano Pesante"; from <see cref="MinHitsForHeavy"/> hits that dealt
+///	damage), the most finishing blows ("Colpo di Grazia"; from <see cref="MinFinishingBlows"/>), the biggest total, the most
+///	rolls. A roll with advantage or disadvantage counts the die it kept. Hidden rolls do not count. A tie goes to whoever got
+///	there first.
 ///	</summary>
 public static class SessionAwards
 {
-	public const int MinD20ForAverage = 3;
+	public const int MinD20ForAverage = 5;
+	public const int MinHitsForHeavy = 3;
+	public const int MinFinishingBlows = 2;
 
 	public static List<SessionAward> From(IEnumerable<CampaignRollDto> rolls)
 	{
@@ -28,7 +33,9 @@ public static class SessionAwards
 			Color = g.Last().Color,
 			First = g.First().CreatedAt,
 			Rolls = g.Count(),
-			D20 = g.SelectMany(r => r.Dice.Where(d => d.Sides == 20 && !d.Dropped)).Select(d => d.Value).ToList()
+			D20 = g.SelectMany(r => r.Dice.Where(d => d.Sides == 20 && !d.Dropped)).Select(d => d.Value).ToList(),
+			Hits = g.Where(r => r.Damage is > 0).ToList(),
+			Finishers = g.Count(r => r.FinishingBlow)
 		}).ToList();
 
 		void Best<T>(string key, Func<T, double> value, IEnumerable<T> who, Func<T, (string Roller, string Color, DateTimeOffset First)> id, bool lowest = false, Func<T, string?>? detail = null)
@@ -47,11 +54,14 @@ public static class SessionAwards
 		Best("nat20", r => r.D20.Count(v => v == 20), byRoller, r => (r.Roller, r.Color, r.First));
 		Best("nat1", r => r.D20.Count(v => v == 1), byRoller, r => (r.Roller, r.Color, r.First));
 		var averaged = byRoller.Where(r => r.D20.Count >= MinD20ForAverage).ToList();
-		if (averaged.Count >= 2)
+		if (averaged.Count >= 2 && averaged.Max(r => r.D20.Average()) > averaged.Min(r => r.D20.Average()))
 		{
-			Best("hot", r => r.D20.Average(), averaged, r => (r.Roller, r.Color, r.First));
-			Best("cold", r => r.D20.Average(), averaged, r => (r.Roller, r.Color, r.First), lowest: true);
+			Best("sniper", r => r.D20.Average(), averaged, r => (r.Roller, r.Color, r.First));
+			Best("jinx", r => r.D20.Average(), averaged, r => (r.Roller, r.Color, r.First), lowest: true);
 		}
+		Best("heavy", r => r.Hits.Max(h => h.Damage!.Value), byRoller.Where(r => r.Hits.Count >= MinHitsForHeavy), r => (r.Roller, r.Color, r.First),
+			detail: r => r.Hits.OrderByDescending(h => h.Damage).ThenBy(h => h.CreatedAt).First().Label);
+		Best("finisher", r => r.Finishers, byRoller.Where(r => r.Finishers >= MinFinishingBlows), r => (r.Roller, r.Color, r.First));
 		Best("biggest", r => r.Total, seen, r => (r.Roller, r.Color, r.CreatedAt), detail: r => r.Label);
 		Best("busiest", r => r.Rolls, byRoller, r => (r.Roller, r.Color, r.First));
 		return awards;

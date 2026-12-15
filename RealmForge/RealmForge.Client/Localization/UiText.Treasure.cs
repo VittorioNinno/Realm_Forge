@@ -34,6 +34,8 @@ namespace RealmForge.Client.Localization
 		public static string TreasureAddUnidentified(LanguageCode lang) => T(lang, "Da identificare", "To be identified");
 		public static string TreasureUnknownName(LanguageCode lang) => T(lang, "Oggetto sconosciuto", "Unknown item");
 		public static string TreasureIdentify(LanguageCode lang) => T(lang, "Identifica", "Identify");
+		public static string SheetIdentifyFailed(LanguageCode lang) => T(lang, "Non è stato possibile identificare l'oggetto: serve la connessione e un posto al tavolo da cui viene.",
+			"The item could not be identified: you need a connection and a seat at the table it came from.");
 		public static string TreasureTrueName(string name, LanguageCode lang) => T(lang, $"in realtà: {name}", $"truly: {name}");
 		public static string TreasureGive(LanguageCode lang) => T(lang, "Dai a", "Give to");
 		public static string TreasureTake(LanguageCode lang) => T(lang, "Prendi", "Take");
@@ -45,5 +47,15 @@ namespace RealmForge.Client.Localization
 		public static string TreasureNoCharacters(LanguageCode lang) => T(lang, "Nessun personaggio al tavolo.", "No characters at the table.");
 		public static string TreasureFailed(LanguageCode lang) => T(lang, "Non è stato possibile.", "That did not work.");
 		public static string TreasureInactive(LanguageCode lang) => T(lang, "inattivo", "inactive");
+		public static string TreasureTurnCard(LanguageCode lang) => T(lang, "Gira la carta", "Turn the card");
+		public static string TreasureWeight(decimal pounds, LanguageCode lang) => T(lang, $"Peso: {FormatWeight(pounds, lang)}", $"Weight: {FormatWeight(pounds, lang)}");
+		public static string TreasureWeightUnknown(LanguageCode lang) => T(lang, "Peso: —", "Weight: —");
+		public static string TreasureWeightInput(LanguageCode lang) => T(lang, "Peso (kg)", "Weight (lb.)");
+		public static string TreasureNoLook(LanguageCode lang) => T(lang, "Nessun segno particolare.", "Nothing stands out.");
+		public static string TreasureSecret(LanguageCode lang) => T(lang, "Descrizione segreta (dopo l'identificazione)", "Secret description (told once identified)");
+		public static string TreasureNoDescription(LanguageCode lang) => T(lang, "Nient'altro da sapere.", "Nothing more to know.");
+		public static string TreasureChargeCount(int charges, LanguageCode lang) => T(lang, $"Cariche: {charges}", $"Charges: {charges}");
+		public static string TreasureEditCard(LanguageCode lang) => T(lang, "Modifica la carta", "Edit the card");
+		public static string TreasureMoveTo(string item, string character, LanguageCode lang) => T(lang, $"Metti {item} nell'inventario di {character}", $"Put {item} in {character}'s inventory");
 	}
 }

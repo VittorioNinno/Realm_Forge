@@ -117,6 +117,9 @@ public class EncounterCombatant
 	//	The combatant holding it in a grapple: it moves with it, and is let go when that one is incapacitated or apart
 	public Guid? GrappledBy { get; set; }
 
+	//	The short effects it carries, counted in rounds (see RoundTimers)
+	public List<RoundTimer> Timers { get; set; } = new();
+
 	//	The cell it starts the fight on, on the encounter's map (null: the first free one)
 	public int? X { get; set; }
 	public int? Y { get; set; }

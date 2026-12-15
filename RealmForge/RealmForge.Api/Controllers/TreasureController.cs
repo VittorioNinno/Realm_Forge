@@ -18,6 +18,8 @@ namespace RealmForge.Api.Controllers
 	///	The party's chest after a fight: the masters put coins, gems and items in it (magic ones can stay unidentified:
 	///	the players see only what they look like until someone identifies them); the coins are shared out among the
 	///	characters at the table, the change in smaller coins, and the items given to a character go to its inventory.
+	///	The items are Loot Cards (LootCards decides what a reader gets); who has the chest open long-polls it
+	///	(?after=revision), so an identification turns their card over at once.
 	///	</summary>
 	[ApiController]
 	[Route("api/campaigns/{campaignId:guid}/treasure")]
@@ -31,33 +33,47 @@ namespace RealmForge.Api.Controllers
 
 		private readonly RealmForgeDbContext _context;
 		private readonly ShareService _shares;
+		private readonly Realtime.TableSignals? _signals;
 
-		public TreasureController(RealmForgeDbContext context, ShareService shares)
+		public TreasureController(RealmForgeDbContext context, ShareService shares, Realtime.TableSignals? signals = null)
 		{
 			_context = context;
 			_shares = shares;
+			_signals = signals;
 		}
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
-		//	GET: api/campaigns/{campaignId}/treasure?lang=2
+		//	GET: api/campaigns/{campaignId}/treasure?lang=2 — with after (a revision), the answer waits up to 20 seconds
+		//	for a change
 		[HttpGet]
-		public async Task<ActionResult<CampaignTreasureDto>> Get(Guid campaignId, [FromQuery] LanguageCode lang = LanguageCode.It)
+		public async Task<ActionResult<CampaignTreasureDto>> Get(Guid campaignId, [FromQuery] LanguageCode lang = LanguageCode.It, [FromQuery] long? after = null)
 		{
 			if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } role)
 			{
 				return NotFound();
 			}
+			if (after is { } since)
+			{
+				await WaitForChangeAsync(campaignId, since, HttpContext.RequestAborted);
+				//	The wait can be long: the reader's place at the table is read again
+				if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } still)
+				{
+					return NotFound();
+				}
+				role = still;
+			}
 			var runs = CampaignRules.RunsTheTable(role);
-			var coins = await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.TreasureCoins).FirstAsync();
+			//	The revision before the items: a change in between is seen again at the next wait
+			var chest = await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => new { c.TreasureCoins, c.TreasureRevision }).FirstAsync();
 			var items = await _context.CampaignLoot.AsNoTracking().Where(l => l.CampaignId == campaignId).OrderBy(l => l.CreatedAt).ToListAsync();
-			var names = await NamesAsync(items, lang);
+			var cards = await CardsAsync(items, runs, lang);
 			var characters = await (from cc in _context.CampaignCharacters.AsNoTracking()
 									join c in _context.Characters.AsNoTracking() on cc.CharacterId equals c.Id
 									where cc.CampaignId == campaignId
 									orderby c.Name
 									select new TreasureCharacterDto(c.Id, c.Name, !cc.Inactive, runs || c.OwnerId == UserId)).ToListAsync();
-			return Ok(new CampaignTreasureDto(ReadCoins(coins), items.Select(i => ToDto(i, names, runs)).ToList(), characters));
+			return Ok(new CampaignTreasureDto(ReadCoins(chest.TreasureCoins), cards, characters, chest.TreasureRevision));
 		}
 
 		//	PUT: api/campaigns/{campaignId}/treasure/coins — the masters set the coins of the chest
@@ -75,6 +91,7 @@ namespace RealmForge.Api.Controllers
 			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
 			campaign.TreasureCoins = JsonSerializer.Serialize(coins, Json);
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return NoContent();
 		}
 
@@ -106,6 +123,7 @@ namespace RealmForge.Api.Controllers
 			}
 			campaign.TreasureCoins = JsonSerializer.Serialize(left, Json);
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return Ok(new TreasureSplitDto(each, left, characters.Select(c => c.Name).ToList()));
 		}
 
@@ -157,7 +175,8 @@ namespace RealmForge.Api.Controllers
 			}
 			_context.CampaignLoot.Add(item);
 			await _context.SaveChangesAsync();
-			return Ok(ToDto(item, await NamesAsync(new[] { item }, lang), true));
+			await ChangedAsync(campaignId);
+			return Ok((await CardsAsync(new[] { item }, true, lang))[0]);
 		}
 
 		//	PUT: api/campaigns/{campaignId}/treasure/items/{id} — its name, look, quantity, value, identified
@@ -179,6 +198,26 @@ namespace RealmForge.Api.Controllers
 				return invalid;
 			}
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
+			return NoContent();
+		}
+
+		//	PUT: api/campaigns/{campaignId}/treasure/items/{id}/look — the card as the masters write it: what it looks like,
+		//	its weight and the secret told once identified
+		[HttpPut("items/{id:guid}/look")]
+		public async Task<IActionResult> UpdateLook(Guid campaignId, Guid id, [FromBody] SaveTreasureLookDto dto)
+		{
+			var (item, error) = await MastersItemAsync(campaignId, id);
+			if (item is null)
+			{
+				return error!;
+			}
+			if (ApplyLook(item, dto.Appearance, dto.WeightInPounds, dto.Description) is { } invalid)
+			{
+				return invalid;
+			}
+			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return NoContent();
 		}
 
@@ -193,6 +232,7 @@ namespace RealmForge.Api.Controllers
 			}
 			_context.CampaignLoot.Remove(item);
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return NoContent();
 		}
 
@@ -212,6 +252,7 @@ namespace RealmForge.Api.Controllers
 			}
 			item.Identified = true;
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return NoContent();
 		}
 
@@ -231,28 +272,20 @@ namespace RealmForge.Api.Controllers
 				return NotFound();
 			}
 			var character = await _context.Characters.FirstOrDefaultAsync(c => c.Id == dto.CharacterId
-				&& _context.CampaignCharacters.Any(cc => cc.CampaignId == campaignId && cc.CharacterId == c.Id) && (runs || c.OwnerId == UserId));
-			if (character is null)
+				&& _context.CampaignCharacters.Any(cc => cc.CampaignId == campaignId && cc.CharacterId == c.Id));
+			if (character is null || !LootCards.CanReceive(runs, character.OwnerId == UserId))
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not a character of yours at this table.");
 			}
-			if (dto.Quantity < 1 || dto.Quantity > item.Quantity)
+			if (!LootCards.CanTake(dto.Quantity, item.Quantity))
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not that many in the chest.");
 			}
 			var sheet = CharactersController.ReadSheet(character.Sheet);
-			bool stowed;
-			if (item.Identified)
-			{
-				var names = await NamesAsync(new[] { item }, lang);
-				stowed = await InventoryStow.StowAsync(_context, sheet, item.EquipmentId, item.MagicItemId, names.GetValueOrDefault(item.Id) ?? item.Name, dto.Quantity,
-					item.Appearance.Length > 0 ? item.Appearance : null);
-			}
-			else
-			{
-				//	Not identified yet: a free entry with what it looks like (the master tells the rest)
-				stowed = await InventoryStow.StowAsync(_context, sheet, null, null, item.Name, dto.Quantity, item.Appearance.Length > 0 ? item.Appearance : null);
-			}
+			//	Not identified yet: a free entry with what it looks like; what it really is stays on the server
+			var facts = Facts(item, await NamesAsync(new[] { item }, lang));
+			var stowed = await InventoryStow.StowAsync(_context, sheet, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null,
+				LootCards.CarriedName(facts, Unknown(lang)), dto.Quantity, item.Appearance.Length > 0 ? item.Appearance : null, Remember(item), Told(item));
 			if (!stowed)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {InventoryStow.MaxInventory} entries in the inventory.");
@@ -264,6 +297,7 @@ namespace RealmForge.Api.Controllers
 				_context.CampaignLoot.Remove(item);
 			}
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return NoContent();
 		}
 
@@ -288,7 +322,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "A character takes it from the chest; a door or a lever holds nothing.");
 			}
-			if (dto.Quantity < 1 || dto.Quantity > item.Quantity)
+			if (!LootCards.CanTake(dto.Quantity, item.Quantity))
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not that many in the chest.");
 			}
@@ -299,16 +333,15 @@ namespace RealmForge.Api.Controllers
 			}
 
 			//	The inventory entry it will be (as a gift from the chest would make it)
-			var names = await NamesAsync(new[] { item }, lang);
-			var trueName = names.GetValueOrDefault(item.Id) ?? item.Name;
-			var shown = item.Identified ? trueName : item.Name.Length > 0 ? item.Name : item.Appearance.Length > 0 ? item.Appearance : "?";
+			var shown = LootCards.CarriedName(Facts(item, await NamesAsync(new[] { item }, lang)), Unknown(lang));
 			var look = item.Appearance.Length > 0 ? item.Appearance : null;
 			var scratch = new CharacterSheetState();
-			await InventoryStow.StowAsync(_context, scratch, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null, item.Identified ? trueName : shown, dto.Quantity, look);
+			await InventoryStow.StowAsync(_context, scratch, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null, shown, dto.Quantity, look,
+				Remember(item), Told(item));
 			var entry = scratch.Inventory[0];
 			gear.Items.Add(new TokenItem
 			{
-				Name = shown.Length > 100 ? shown[..100] : shown,
+				Name = shown,
 				Quantity = dto.Quantity,
 				EquipmentId = item.Identified ? item.EquipmentId : null,
 				Entry = JsonSerializer.Serialize(entry, CharactersController.Json)
@@ -321,10 +354,72 @@ namespace RealmForge.Api.Controllers
 				_context.CampaignLoot.Remove(item);
 			}
 			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
 			return NoContent();
 		}
 
 		// ----- Helpers -----
+
+		//	The chest changed: the revision moves on and whoever waits for it looks again
+		private async Task ChangedAsync(Guid campaignId)
+		{
+			await _context.Campaigns.Where(c => c.Id == campaignId)
+				.ExecuteUpdateAsync(s => s.SetProperty(c => c.TreasureRevision, c => c.TreasureRevision + 1));
+			_signals?.Pulse();
+		}
+
+		private async Task WaitForChangeAsync(Guid campaignId, long since, CancellationToken aborted)
+		{
+			var until = DateTimeOffset.UtcNow.AddSeconds(20);
+			try
+			{
+				while (DateTimeOffset.UtcNow < until)
+				{
+					var now = await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.TreasureRevision).FirstOrDefaultAsync(aborted);
+					if (now != since)
+					{
+						return;
+					}
+					if (_signals is not null)
+					{
+						await _signals.WaitAsync(TimeSpan.FromMilliseconds(500), aborted);
+					}
+					else
+					{
+						await Task.Delay(400, aborted);
+					}
+				}
+			}
+			catch (OperationCanceledException)
+			{
+				//	The reader left the chest
+			}
+		}
+
+		//	The secret goes with an identified item; an unidentified one tells it when identified
+		private static string? Told(CampaignLoot item) => item.Identified && item.Description.Length > 0 ? item.Description : null;
+
+		//	The identity of an item leaving the chest unidentified, saved with the change that takes it out; null once
+		//	identified (the entry is the item itself)
+		private Guid? Remember(CampaignLoot item)
+		{
+			if (item.Identified)
+			{
+				return null;
+			}
+			var kept = new CampaignUnidentifiedItem
+			{
+				CampaignId = item.CampaignId,
+				EquipmentId = item.EquipmentId,
+				MagicItemId = item.MagicItemId,
+				Name = item.Name,
+				Secret = item.Description
+			};
+			_context.CampaignUnidentifiedItems.Add(kept);
+			return kept.Id;
+		}
+
+		private static string Unknown(LanguageCode lang) => lang == LanguageCode.En ? "Unknown item" : "Oggetto sconosciuto";
 
 		//	A sheet changed here: written back, its stamp moved (an open copy of the sheet takes the server's inventory)
 		private void Stored(Character character, CharacterSheetState sheet)
@@ -359,27 +454,83 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "A name up to 120 characters, a look up to 1000, a quantity from 1 to 9999.");
 			}
+			if (ApplyLook(item, dto.Appearance, dto.WeightInPounds, dto.Description) is { } invalid)
+			{
+				return invalid;
+			}
 			item.Name = name;
-			item.Appearance = appearance;
 			item.Identified = dto.Identified;
 			item.Quantity = dto.Quantity;
 			return null;
 		}
 
-		private TreasureItemDto ToDto(CampaignLoot i, Dictionary<Guid, string> names, bool runs)
+		private ActionResult? ApplyLook(CampaignLoot item, string? appearance, decimal? weight, string? description)
 		{
-			var trueName = names.GetValueOrDefault(i.Id) ?? i.Name;
-			var shown = i.Identified ? trueName : i.Name.Length > 0 ? i.Name : string.Empty;
-			return new TreasureItemDto(
-				i.Id,
-				i.EquipmentId is not null ? "equipment" : i.MagicItemId is not null ? "magic-item" : "free",
-				i.Identified || runs ? i.EquipmentId ?? i.MagicItemId : null,
-				shown,
-				i.Appearance,
-				i.Identified,
-				i.Quantity,
-				i.Identified || runs ? i.ValueInCopper : null,
-				runs ? trueName : null);
+			appearance = (appearance ?? string.Empty).Trim();
+			description = (description ?? string.Empty).Trim();
+			if (appearance.Length > 1000 || description.Length > LootCards.MaxDescription || weight is < 0 or > LootCards.MaxWeight)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"A look up to 1000 characters, a description up to {LootCards.MaxDescription}, a weight from 0 to {LootCards.MaxWeight}.");
+			}
+			item.Appearance = appearance;
+			item.WeightInPounds = weight;
+			item.Description = description;
+			return null;
+		}
+
+		private static LootFacts Facts(CampaignLoot i, Dictionary<Guid, string> names, decimal? entryWeight = null) =>
+			new(i.Id, i.EquipmentId, i.MagicItemId, i.Name, names.GetValueOrDefault(i.Id) ?? i.Name, i.Appearance, i.Identified, i.Quantity,
+				i.ValueInCopper, i.WeightInPounds ?? entryWeight, i.Description);
+
+		//	The items as cards: the compendium is read for the back only where the reader may see it
+		private async Task<List<TreasureItemDto>> CardsAsync(IEnumerable<CampaignLoot> items, bool runs, LanguageCode lang)
+		{
+			var list = items.ToList();
+			var names = await NamesAsync(list, lang);
+			var equipmentIds = list.Where(i => i.EquipmentId != null).Select(i => i.EquipmentId!.Value).Distinct().ToList();
+			var weights = equipmentIds.Count == 0 ? new() : await _context.Equipment.AsNoTracking()
+				.Where(e => equipmentIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.WeightInPounds);
+			var known = list.Where(i => LootCards.SeesBack(i.Identified, runs)).ToList();
+			var details = await DetailsAsync(known, lang);
+			return list.Select(i => LootCards.See(
+				Facts(i, names, i.EquipmentId is { } e ? weights.GetValueOrDefault(e) : null),
+				details.GetValueOrDefault(i.Id), runs)).ToList();
+		}
+
+		private async Task<Dictionary<Guid, TreasureDetailsDto>> DetailsAsync(List<CampaignLoot> items, LanguageCode lang)
+		{
+			var equipmentIds = items.Where(i => i.EquipmentId != null).Select(i => i.EquipmentId!.Value).Distinct().ToList();
+			var magicIds = items.Where(i => i.MagicItemId != null).Select(i => i.MagicItemId!.Value).Distinct().ToList();
+			var equipment = equipmentIds.Count == 0 ? new() : await _context.Equipment.AsNoTracking().Include(e => e.Translations)
+				.Where(e => equipmentIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id);
+			var magic = magicIds.Count == 0 ? new() : await _context.MagicItems.AsNoTracking()
+				.Include(m => m.Translations).Include(m => m.Parent!).ThenInclude(m => m.Translations)
+				.Where(m => magicIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
+			var details = new Dictionary<Guid, TreasureDetailsDto>();
+			foreach (var item in items)
+			{
+				if (item.MagicItemId is { } magicId && magic.TryGetValue(magicId, out var found))
+				{
+					//	A variant has no text of its own: the one of its item
+					var text = Pick(found.Translations, lang);
+					var parent = found.Parent is null ? null : Pick(found.Parent.Translations, lang);
+					var rules = InventoryStow.ReadMechanics(found.Mechanics);
+					details[item.Id] = new TreasureDetailsDto(found.Rarity, found.RequiresAttunement,
+						Text(text?.Subtitle, parent?.Subtitle),
+						Join(Text(text?.Description, parent?.Description), item.Description),
+						rules?.Effects ?? new(), rules?.Charges ?? 0, rules?.Recharge ?? ItemRecharge.None, rules?.RechargeDice, rules?.HealDice,
+						rules?.Spells.Where(s => !string.IsNullOrWhiteSpace(s.Name)).Select(s => s.Name!).ToList() ?? new());
+				}
+				else
+				{
+					var text = item.EquipmentId is { } e && equipment.TryGetValue(e, out var entry) ? Pick(entry.Translations, lang)?.Description : null;
+					details[item.Id] = new TreasureDetailsDto(null, false, string.Empty, Join(text, item.Description), new(), 0, ItemRecharge.None, null, null, new());
+				}
+			}
+			return details;
+
+			static string Text(string? own, string? parents) => string.IsNullOrWhiteSpace(own) ? parents ?? string.Empty : own;
+			static string Join(string? entry, string secret) => string.Join("\n\n", new[] { entry, secret }.Where(t => !string.IsNullOrWhiteSpace(t)));
 		}
 
 		//	The names of the compendium items in the language asked

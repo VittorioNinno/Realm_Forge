@@ -154,9 +154,22 @@ namespace RealmForge.Api.Controllers
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: error);
 			}
 
+			var wasRunning = encounter.Status == EncounterStatus.Running;
 			await ApplyAsync(encounter, dto);
 			encounter.Version++;
 			encounter.UpdatedAt = DateTimeOffset.UtcNow;
+			//	The initiative starts or the fight ends in the tracker: the music of the fight follows it at the table
+			if (wasRunning != (encounter.Status == EncounterStatus.Running))
+			{
+				var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+				var changed = wasRunning
+					? SoundsController.EndFight(campaign)
+					: await SoundsController.StartFightAsync(_context, campaign, encounter.MapId, encounter.Id);
+				if (changed)
+				{
+					await SoundsController.WakeShownMapsAsync(_context, campaignId);
+				}
+			}
 			await _context.SaveChangesAsync();
 			return Ok(await ToDtoAsync(encounter, me));
 		}
@@ -213,6 +226,7 @@ namespace RealmForge.Api.Controllers
 			var onField = dto.Combatants
 				.Where(c => c.Kind != CombatantKind.Character || (c.CharacterId is { } cid && characters.Contains(cid)))
 				.ToList();
+			await MoveTimersAsync(encounter, dto, onField);
 			await WriteSheetsAsync(onField);
 
 			var combatants = onField
@@ -235,7 +249,8 @@ namespace RealmForge.Api.Controllers
 					Note = string.IsNullOrWhiteSpace(c.Note) ? null : c.Note.Trim(),
 					Hidden = c.Hidden,
 					X = c.X is { } x && c.Y is not null ? Math.Clamp(x, 0, 500) : null,
-					Y = c.Y is { } y && c.X is not null ? Math.Clamp(y, 0, 500) : null
+					Y = c.Y is { } y && c.X is not null ? Math.Clamp(y, 0, 500) : null,
+					Timers = c.Timers
 				})
 				.ToList();
 
@@ -249,6 +264,113 @@ namespace RealmForge.Api.Controllers
 			encounter.PartyIds = dto.PartyIds.Where(characters.Contains).Distinct().ToList();
 			encounter.MapId = dto.MapId is { } mapId && await _context.CampaignMaps.AnyAsync(m => m.Id == mapId && m.CampaignId == encounter.CampaignId) ? mapId : null;
 		}
+
+		///	<summary>
+		///	The effects in rounds (see RoundTimers) are the server's: they come from the encounter as stored, not from the
+		///	copy sent. A step forward of the initiative moves them on (those at 0 end, with a line in the log); a fight
+		///	finished or taken back to its preparation clears them. Their conditions come off the combatants here, so
+		///	WriteSheetsAsync takes them off the characters' sheets too.
+		///	</summary>
+		private async Task MoveTimersAsync(CampaignEncounter encounter, SaveEncounterDto dto, List<EncounterCombatant> onField)
+		{
+			var stored = Read(encounter.Combatants).ToDictionary(c => c.Id, c => c.Timers);
+			var known = stored.Values.SelectMany(t => t).Select(t => t.Id).ToHashSet();
+			foreach (var c in onField)
+			{
+				//	The ones running as stored (those whose condition a master took off go), and the ones the tracker just
+				//	started (RoundTimers.Start on its copy), checked
+				var started = (c.Timers ?? new List<RoundTimer>())
+					.Where(t => !known.Contains(t.Id) && !t.Ended && (t.Condition is null ? t.Name.Trim().Length > 0 : EncounterRules.Conditions.Contains(t.Condition)))
+					.Select(t => new RoundTimer
+					{
+						Id = t.Id == Guid.Empty ? Guid.NewGuid() : t.Id,
+						Name = Cut(t.Name.Trim(), RoundTimers.MaxNameLength),
+						Condition = t.Condition,
+						SpellId = t.SpellId,
+						Concentration = t.Concentration,
+						AnchorId = t.AnchorId,
+						CasterId = t.CasterId,
+						Tick = Enum.IsDefined(t.Tick) ? t.Tick : RoundTick.TurnStart,
+						Rounds = Math.Clamp(t.Rounds, 1, RoundTimers.MaxRounds),
+						Total = Math.Clamp(t.Total, 1, RoundTimers.MaxRounds),
+						Ticks = t.Ticks.Take(2).ToList()
+					});
+				var kept = stored.TryGetValue(c.Id, out var timers)
+					? timers.Where(t => t.Ended || t.Condition is null || c.Conditions.Contains(t.Condition))
+					: Enumerable.Empty<RoundTimer>();
+				c.Timers = kept.Concat(started).Take(RoundTimers.MaxPerCombatant * 2).ToList();
+			}
+			if (onField.All(c => c.Timers.Count == 0))
+			{
+				return;
+			}
+			var italian = HttpContext?.Request.Query["lang"].ToString() != ((int)LanguageCode.En).ToString();
+			var running = dto.Status == EncounterStatus.Running && dto.Round > 0;
+			List<RoundTimerEnd> ended;
+			var fightOver = false;
+			if (!running)
+			{
+				ended = RoundTimers.Clear(onField);
+				fightOver = true;
+			}
+			else
+			{
+				var acting = EncounterRules.Order(onField).Where(c => c.Kind == CombatantKind.Character || c.MaxHp == 0 || c.Hp > 0).ToList();
+				var from = acting.FindIndex(c => c.Id == encounter.CurrentId);
+				var to = acting.FindIndex(c => c.Id == dto.CurrentId);
+				var forward = dto.Round > encounter.Round || (dto.Round == encounter.Round && to > from && dto.CurrentId != encounter.CurrentId);
+				ended = forward
+					? RoundTimers.Advance(onField, acting.Select(c => c.Id).ToHashSet(), encounter.Round, encounter.CurrentId, dto.Round, dto.CurrentId)
+					: new List<RoundTimerEnd>();
+			}
+			if (ended.Count == 0)
+			{
+				return;
+			}
+
+			//	The concentration of a character ends with the last spell it held it for
+			var casters = ended.Where(e => e.Timer.Concentration && e.Timer.CasterId is not null && !RoundTimers.Concentrates(onField, e.Timer.CasterId.Value))
+				.Select(e => (Caster: onField.FirstOrDefault(c => c.Id == e.Timer.CasterId), e.Timer.SpellId))
+				.Where(x => x.Caster?.CharacterId is not null)
+				.ToList();
+			if (casters.Count > 0)
+			{
+				var ids = casters.Select(x => x.Caster!.CharacterId!.Value).Distinct().ToList();
+				foreach (var character in await _context.Characters.Where(c => ids.Contains(c.Id)).ToListAsync())
+				{
+					var sheet = CharactersController.ReadSheet(character.Sheet);
+					if (sheet.Concentration is { } spell && casters.Any(x => x.Caster!.CharacterId == character.Id && (x.SpellId is null || x.SpellId == spell)))
+					{
+						sheet.Concentration = null;
+						sheet.VitalsStamp++;
+						character.Sheet = JsonSerializer.Serialize(sheet, CharactersController.Json);
+						character.UpdatedAt = DateTimeOffset.UtcNow;
+						character.UpdatedById = UserId;
+					}
+				}
+			}
+			var round = Math.Max(1, Math.Max(dto.Round, encounter.Round));
+			foreach (var end in ended)
+			{
+				var carrier = onField.FirstOrDefault(c => c.Id == end.CarrierId);
+				var what = end.Timer.Condition is { } key ? ConditionLimits.Name(key, italian) : end.Timer.Name;
+				var who = carrier?.Name ?? "?";
+				_context.CampaignRolls.Add(new CampaignRoll
+				{
+					CampaignId = encounter.CampaignId,
+					UserId = UserId,
+					Roller = Cut(encounter.Name.Length > 0 ? encounter.Name : dto.Name.Trim(), 100),
+					Color = PlayerColors.Master,
+					Label = Cut(italian ? $"{who}: {what} termina" : $"{who}: {what} ends", 120),
+					Note = fightOver
+						? (italian ? "fine del combattimento" : "the fight is over")
+						: (italian ? $"durata esaurita ({end.Timer.Total} round) · round {round}" : $"duration over ({end.Timer.Total} rounds) · round {round}"),
+					Hidden = carrier?.Hidden == true
+				});
+			}
+		}
+
+		private static string Cut(string text, int length) => text.Length > length ? text[..length] : text;
 
 		//	What a master changed on the characters goes to their sheets (only what differs from the values the encounter
 		//	was read with, so the changes made on the sheet meanwhile stay)

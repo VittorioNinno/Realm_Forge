@@ -64,6 +64,7 @@ namespace RealmForge.Client
 			builder.Services.AddScoped<WrappedDataService>();
 			builder.Services.AddScoped<TutorialDataService>();
 			builder.Services.AddScoped<BondDataService>();
+			builder.Services.AddScoped<BoardDataService>();
 			builder.Services.AddScoped<RandomTableDataService>();
 			builder.Services.AddScoped<EncounterDataService>();
 			builder.Services.AddScoped<CampaignDataService>();
@@ -78,6 +79,7 @@ namespace RealmForge.Client
 			//	Rules glossary: kept in memory for the whole session, it also links the terms in the other modules
 			builder.Services.AddScoped<GlossaryService>();
 			builder.Services.AddScoped<PinService>();
+			builder.Services.AddScoped<SiteTourService>();
 			builder.Services.AddScoped<Dice3dService>();
 			builder.Services.AddScoped<AchievementDataService>();
 			builder.Services.AddScoped<VaultDataService>();

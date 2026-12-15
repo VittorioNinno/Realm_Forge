@@ -18,7 +18,7 @@ namespace RealmForge.Infrastructure.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.13")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -317,6 +317,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<long>("BoardRevision")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -324,6 +327,15 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(450)
                         .HasColumnType("character varying(450)");
+
+                    b.Property<DateTimeOffset?>("CurtainAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CurtainHandoutId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CurtainMapId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -353,6 +365,10 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<Guid?>("SceneHandoutId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("SoundBeforeFight")
+                        .HasMaxLength(400)
+                        .HasColumnType("character varying(400)");
+
                     b.Property<DateTimeOffset?>("SoundCueAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -380,6 +396,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<string>("TreasureCoins")
                         .HasColumnType("text");
 
+                    b.Property<long>("TreasureRevision")
+                        .HasColumnType("bigint");
+
                     b.Property<bool>("TutorialHidden")
                         .HasColumnType("boolean");
 
@@ -392,6 +411,103 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Campaigns");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBoardCard", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Body")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("Kind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("RefId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("X")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Y")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("CampaignBoardCards");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBoardString", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("Color")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedById")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("FromCardId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Hidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid>("ToCardId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.HasIndex("FromCardId");
+
+                    b.HasIndex("ToCardId");
+
+                    b.ToTable("CampaignBoardStrings");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBond", b =>
@@ -751,6 +867,11 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
                     b.Property<Guid?>("EquipmentId")
                         .HasColumnType("uuid");
 
@@ -770,6 +891,10 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<int?>("ValueInCopper")
                         .HasColumnType("integer");
+
+                    b.Property<decimal?>("WeightInPounds")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
 
                     b.HasKey("Id");
 
@@ -797,6 +922,10 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<bool>("DynamicVision")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Emotes")
+                        .HasMaxLength(8000)
+                        .HasColumnType("character varying(8000)");
 
                     b.Property<Guid?>("EncounterId")
                         .HasColumnType("uuid");
@@ -842,6 +971,18 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("InspirationAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("InspirationFromTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("InspirationKind")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("InspirationToTokenId")
+                        .HasColumnType("uuid");
+
                     b.Property<int>("Lighting")
                         .HasColumnType("integer");
 
@@ -850,12 +991,18 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
 
+                    b.Property<double?>("PingAngle")
+                        .HasColumnType("double precision");
+
                     b.Property<DateTimeOffset?>("PingAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("PingColor")
                         .HasMaxLength(9)
                         .HasColumnType("character varying(9)");
+
+                    b.Property<int>("PingKind")
+                        .HasColumnType("integer");
 
                     b.Property<double?>("PingX")
                         .HasColumnType("double precision");
@@ -888,6 +1035,10 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("Subtitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
                     b.PrimitiveCollection<List<int>>("Terrain")
                         .IsRequired()
                         .HasColumnType("integer[]");
@@ -896,6 +1047,15 @@ namespace RealmForge.Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
                         .HasDefaultValue(true);
+
+                    b.Property<DateTimeOffset?>("TrapAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("TrapTokenId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("TrapVictimId")
+                        .HasColumnType("uuid");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -1160,6 +1320,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int?>("Damage")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Dice")
                         .IsRequired()
                         .HasColumnType("jsonb");
@@ -1169,7 +1332,13 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(80)
                         .HasColumnType("character varying(80)");
 
+                    b.Property<bool>("FinishingBlow")
+                        .HasColumnType("boolean");
+
                     b.Property<bool>("Hidden")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("Inspired")
                         .HasColumnType("boolean");
 
                     b.Property<string>("Label")
@@ -1261,6 +1430,62 @@ namespace RealmForge.Infrastructure.Migrations
                     b.HasIndex("CampaignId", "Number");
 
                     b.ToTable("CampaignSessions");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignSessionSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorId")
+                        .IsRequired()
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Caption")
+                        .IsRequired()
+                        .HasMaxLength(140)
+                        .HasColumnType("character varying(140)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Height")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Image")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MapName")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<Guid>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Thumb")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Width")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("SessionId");
+
+                    b.HasIndex("CampaignId", "SessionId", "CreatedAt");
+
+                    b.ToTable("CampaignSessionSnapshots");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignShop", b =>
@@ -1445,6 +1670,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<Guid?>("CueId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("EncounterId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Layers")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -1460,6 +1688,9 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<Guid?>("TrackId")
                         .HasColumnType("uuid");
+
+                    b.Property<int>("Use")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -1577,6 +1808,78 @@ namespace RealmForge.Infrastructure.Migrations
                     b.HasIndex("MapId");
 
                     b.ToTable("CampaignTokens");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignTrophyStat", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("BossesDefeated")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("FinishingBlows")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("NaturalTwenties")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("PartyWipes")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Rolls")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RollsSinceWipe")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "CampaignId");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("CampaignTrophyStats");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignUnidentifiedItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("EquipmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("MagicItemId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Secret")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("character varying(4000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("CampaignUnidentifiedItems");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignVaultFile", b =>
@@ -3478,6 +3781,32 @@ namespace RealmForge.Infrastructure.Migrations
                     b.ToTable("UserAchievements");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.UserCampaignTrophy", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("EarnedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Seen")
+                        .HasColumnType("boolean");
+
+                    b.HasKey("UserId", "CampaignId", "Key");
+
+                    b.HasIndex("CampaignId");
+
+                    b.ToTable("UserCampaignTrophies");
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.UserDiceSkin", b =>
                 {
                     b.Property<string>("UserId")
@@ -3575,6 +3904,25 @@ namespace RealmForge.Infrastructure.Migrations
                     b.HasIndex("OwnerId");
 
                     b.ToTable("UserImages");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.UserTokenFrame", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<string>("Frame")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("UserTokenFrames");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.UserYearStats", b =>
@@ -3857,6 +4205,36 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Navigation("Background");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBoardCard", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBoardString", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RealmForge.Domain.Entities.CampaignBoardCard", null)
+                        .WithMany()
+                        .HasForeignKey("FromCardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RealmForge.Domain.Entities.CampaignBoardCard", null)
+                        .WithMany()
+                        .HasForeignKey("ToCardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBond", b =>
                 {
                     b.HasOne("RealmForge.Domain.Entities.Campaign", null)
@@ -4038,6 +4416,25 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Navigation("Campaign");
                 });
 
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignSessionSnapshot", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.Campaign", "Campaign")
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RealmForge.Domain.Entities.CampaignSession", "Session")
+                        .WithMany()
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+
+                    b.Navigation("Session");
+                });
+
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignShop", b =>
                 {
                     b.HasOne("RealmForge.Domain.Entities.Campaign", null)
@@ -4094,6 +4491,15 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Map");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignTrophyStat", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignVaultFile", b =>
@@ -4406,6 +4812,15 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Trait");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.UserCampaignTrophy", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.Campaign", null)
+                        .WithMany()
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.Background", b =>

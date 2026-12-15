@@ -89,8 +89,19 @@ namespace RealmForge.Api.Controllers
 
 			//	How far: the nearest cells of the two tokens
 			//	…and the height between them
-			var gap = MapHeight.Gap(TableCombat.Gap(map.GridType, attacker.X, attacker.Y, attacker.Size, targetX, targetY, target.Size), attacker.Elevation, target.Elevation);
-			var (can, far) = new AttackReach(dto.Reach, dto.Range, Math.Max(dto.Range, dto.LongRange)).At(gap);
+			//	…and the cover along the line between their middles: a wall or a closed door, a low wall or an arrow slit, a
+			//	creature in the way (one the players can see: the hidden ones do not give themselves away)
+			var closedDoors = map.Tokens.Where(t => t.Kind == TokenKind.Prop && t.PropType is { } door && MapTerrain.Closes(door, t.PropState))
+				.SelectMany(t => MapTerrain.Footprint(map.GridType, t.X, t.Y, t.Size)).ToHashSet();
+			var shot = LineOfFire.Preview(map.GridType, map.GridSize, map.GridOffsetX, map.GridOffsetY, MapTerrain.Read(map.Terrain), closedDoors,
+				(attacker.X, attacker.Y, attacker.Size, attacker.Elevation), (targetX, targetY, target.Size, target.Elevation),
+				new AttackReach(dto.Reach, dto.Range, Math.Max(dto.Range, dto.LongRange)),
+				map.Tokens.Where(t => t.Id != attacker.Id && t.Id != target.Id && !t.Hidden && t.Kind is TokenKind.Character or TokenKind.Npc or TokenKind.Monster)
+					.Select(t => (t.X, t.Y, t.Size)));
+			var gap = shot.Gap;
+			var can = shot.Can;
+			//	The long range waived: no disadvantage from it
+			var far = shot.LongDisadvantage(dto.IgnoreLongRange);
 			if (!can)
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio è fuori portata.", "The target is out of reach."));
@@ -133,15 +144,17 @@ namespace RealmForge.Api.Controllers
 
 			var armorClass = await ArmorClassOfAsync(target, targetCombatant, characters);
 
-			//	Cover from the terrain between the two: a wall or a closed door in the way stops the attack, a low wall adds 2 to
-			//	the armour class, an arrow slit 5
-			var closedDoors = map.Tokens.Where(t => t.Kind == TokenKind.Prop && t.PropType is { } door && MapTerrain.Closes(door, t.PropState))
-				.SelectMany(t => MapTerrain.Footprint(map.GridType, t.X, t.Y, t.Size)).ToHashSet();
-			var cover = MapTerrain.Cover(map.GridType, map.GridSize, map.GridOffsetX, map.GridOffsetY, MapTerrain.Read(map.Terrain), closedDoors,
-				(attacker.X, attacker.Y, attacker.Size), (targetX, targetY, target.Size));
-			if (cover >= MapTerrain.TotalCover)
+			//	Cover between the two: a wall or a closed door in the way stops the attack, a low wall or a creature adds 2 to the
+			//	armour class, an arrow slit 5 (unless waived)
+			if (shot.Blocked)
 			{
 				return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Il bersaglio è dietro un muro: copertura totale.", "The target is behind a wall: total cover."));
+			}
+			//	The attacker's Inspiration token lit up: advantage, and the token is spent
+			var inspired = SpendInspiration(map, attacker, characters.FirstOrDefault(c => c.Id == attacker.CharacterId), effect.Advantage, DateTimeOffset.UtcNow);
+			if (inspired)
+			{
+				effect = effect with { Advantage = true };
 			}
 			var first = RealmForge.Shared.Rules.DiceRandom.D20();
 			var second = effect.Mode != 0 ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
@@ -153,6 +166,7 @@ namespace RealmForge.Api.Controllers
 				dice.Add(new RollDieDto(20, second, keepFirst));
 			}
 			var total = die + dto.Bonus;
+			var cover = shot.ArmorBonus(dto.IgnoreCover);
 			armorClass += cover;
 			var hit = die == 20 || (die != 1 && total >= armorClass);
 			var critical = hit && (die == 20 || effect.AutoCritical);
@@ -162,7 +176,17 @@ namespace RealmForge.Api.Controllers
 			var notes = new List<string>();
 			if (cover > 0)
 			{
-				notes.Add(cover >= 5 ? T(italian, "copertura tre quarti (+5 CA)", "three-quarters cover (+5 AC)") : T(italian, "mezza copertura (+2 CA)", "half cover (+2 AC)"));
+				notes.Add(cover >= 5 ? T(italian, "copertura tre quarti (+5 CA)", "three-quarters cover (+5 AC)")
+					: shot.ByCreature ? T(italian, "mezza copertura da una creatura (+2 CA)", "half cover from a creature (+2 AC)")
+					: T(italian, "mezza copertura (+2 CA)", "half cover (+2 AC)"));
+			}
+			else if (dto.IgnoreCover && shot.Cover > 0)
+			{
+				notes.Add(T(italian, "copertura ignorata", "cover waived"));
+			}
+			if (dto.IgnoreLongRange && shot.Far)
+			{
+				notes.Add(T(italian, "svantaggio della gittata lunga ignorato", "long range disadvantage waived"));
 			}
 			if (hit && damageText is not null)
 			{
@@ -251,7 +275,10 @@ namespace RealmForge.Api.Controllers
 				Modifier = dto.Bonus,
 				Total = total,
 				Note = Cut(note, 200),
-				Hidden = runs && attacker.Hidden
+				Hidden = runs && attacker.Hidden,
+				Inspired = inspired,
+				Damage = hit ? damage : null,
+				FinishingBlow = hit && down
 			};
 			_context.CampaignRolls.Add(log);
 			if (fight is not null)
@@ -1230,6 +1257,8 @@ namespace RealmForge.Api.Controllers
 
 			//	The roll: a d20 (two with disadvantage, the lower kept) and the bonus; a careful target succeeds by itself
 			var dice = new List<RollDieDto>();
+			var inspired = false;
+			var saveCharacters = token.CharacterId is { } savingId ? await _context.Characters.Where(c => c.Id == savingId).ToListAsync() : new List<Character>();
 			int total;
 			bool saved;
 			if (target.Careful)
@@ -1244,11 +1273,15 @@ namespace RealmForge.Api.Controllers
 			}
 			else
 			{
+				//	The target's Inspiration token lit up: advantage (a disadvantage cancels it out), and the token is spent
+				inspired = SpendInspiration(map, token, saveCharacters.FirstOrDefault(c => c.Id == token.CharacterId), false, DateTimeOffset.UtcNow);
+				var disadvantage = target.Disadvantage && !inspired;
+				var advantage = inspired && !target.Disadvantage;
 				var first = RealmForge.Shared.Rules.DiceRandom.D20();
-				var second = target.Disadvantage ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
-				var keepFirst = !target.Disadvantage || first <= second;
+				var second = disadvantage || advantage ? RealmForge.Shared.Rules.DiceRandom.D20() : 0;
+				var keepFirst = disadvantage ? first <= second : !advantage || first >= second;
 				dice.Add(new RollDieDto(20, first, !keepFirst));
-				if (target.Disadvantage)
+				if (disadvantage || advantage)
 				{
 					dice.Add(new RollDieDto(20, second, keepFirst));
 				}
@@ -1285,11 +1318,18 @@ namespace RealmForge.Api.Controllers
 				}
 				down = ApplyDamage(token, combatant, characters, dealt, false, null, out concentration);
 			}
+			//	A failed save against a trap puts its condition on the target
+			var conditioned = !saved && call.Condition is { } condition && EncounterRules.Conditions.Contains(condition) ? condition : null;
+			if (conditioned is not null)
+			{
+				SetCondition(token, combatant, characters, conditioned, true);
+			}
 			var outcome = (saved ? T(italian, "superato", "made") : T(italian, "fallito", "failed"))
 				+ (target.Careful ? T(italian, " (protetto)", " (protected)") : string.Empty)
 				+ (defense is null ? string.Empty : $" · {defense}")
 				+ (target.Dealt is { } hurt ? T(italian, $" · {hurt} danni{(call.DamageType is { } dt ? " " + dt : string.Empty)}", $" · {hurt}{(call.DamageType is { } dt2 ? " " + dt2 : string.Empty)} damage") : string.Empty)
 				+ (down ? T(italian, " · a terra", " · down") : string.Empty)
+				+ (conditioned is not null ? $" · {conditioned}" : string.Empty)
 				+ (concentration is { } cdc ? T(italian, $" · TS Costituzione CD {cdc} per la concentrazione", $" · Constitution save DC {cdc} to keep concentration") : string.Empty);
 
 			var colors = await CampaignAccess.EnsureColorsAsync(_context, campaignId);
@@ -1308,7 +1348,10 @@ namespace RealmForge.Api.Controllers
 				Modifier = dice.Count == 0 ? 0 : dto.Bonus,
 				Total = total,
 				Note = Cut(outcome, 200),
-				Hidden = runs && token.Hidden
+				Hidden = runs && token.Hidden,
+				Inspired = inspired,
+				Damage = target.Dealt is > 0 ? target.Dealt : null,
+				FinishingBlow = down
 			});
 
 			//	Done for every target: the call goes
@@ -1330,7 +1373,7 @@ namespace RealmForge.Api.Controllers
 			map.StrikeAt = map.UpdatedAt;
 			await _context.SaveChangesAsync();
 			return Ok(new MapSaveCallDto(call.Id, call.CasterTokenId, call.Caster, call.Spell, call.Ability, call.Dc, call.Damage, call.DamageType, call.Half, call.At,
-				call.Targets.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList()));
+				call.Targets.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList(), call.Condition));
 		}
 
 		//	DELETE: api/campaigns/{campaignId}/maps/{mapId}/saves/{callId} — a master lets the saves still waiting go
@@ -1619,7 +1662,7 @@ namespace RealmForge.Api.Controllers
 				entry.Id = Guid.NewGuid();
 				entry.Equipped = equip;
 				entry.Attuned = false;
-				var same = !equip && entry.Magic is null && entry.EquipmentId is { } eid ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == eid && i.Magic is null && !i.Equipped) : null;
+				var same = !equip && entry.Magic is null && entry.EquipmentId is { } eid ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == eid && i.Magic is null && !i.Equipped && i.Lore == entry.Lore) : null;
 				if (same is not null)
 				{
 					same.Quantity += Math.Max(1, entry.Quantity);
@@ -1630,7 +1673,7 @@ namespace RealmForge.Api.Controllers
 				}
 				return;
 			}
-			var existing = !equip && item.EquipmentId is { } id ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == id && i.Magic is null && !i.Equipped) : null;
+			var existing = !equip && item.EquipmentId is { } id ? sheet.Inventory.FirstOrDefault(i => i.EquipmentId == id && i.Magic is null && !i.Equipped && i.Lore is null) : null;
 			if (existing is not null)
 			{
 				existing.Quantity += Math.Max(1, item.Quantity);

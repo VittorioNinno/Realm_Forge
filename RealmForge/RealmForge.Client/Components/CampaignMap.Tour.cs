@@ -36,7 +36,7 @@ namespace RealmForge.Client.Components
 		{
 			if (tourFight && combat is not null && map is not null)
 			{
-				await Campaigns.EndCombatAsync(CampaignId, map.Id);
+				await Campaigns.EndCombatAsync(CampaignId, map.Id, Lang);
 				combat = null;
 			}
 			tourFight = false;
@@ -123,6 +123,19 @@ namespace RealmForge.Client.Components
 				case "fight" when RunsTheTable:
 					await TourFightAsync();
 					break;
+				case "give" when TourToken("hero") is { Inspired: true } giver:
+					//	The Inspiration token's list of companions to give it to
+					givingFrom = giver.Id;
+					break;
+				case "snapshot" when CanSnapshot:
+					OpenSnapshot();
+					break;
+				case "aim" when TourToken("hero") is { } archer && StatsOf(archer)?.Sheet is { Attacks.Count: > 0 } archerSheet:
+					//	The attack with the longest reach, aimed: every target carries its distance, cover and range
+					await StartAimAsync(archer, archerSheet.Attacks.OrderByDescending(a => a.Reach?.Range ?? 0).First());
+					//	The line of fire to the first foe, as if the pointer were over it
+					aimHover = TourToken(null)?.Id;
+					break;
 				case "sheet" when TourToken(parts.ElementAtOrDefault(1)) is { } sheeted && HasSheet(sheeted):
 					infoToken = null;
 					OpenSheet(sheeted);
@@ -174,7 +187,7 @@ namespace RealmForge.Client.Components
 			for (var i = 0; hero is not null && combat is not null && i < combat.Order.Count && combat.CurrentId is { } current
 				&& combat.Order.FirstOrDefault(o => o.Id == current)?.TokenId != hero.Id; i++)
 			{
-				await Campaigns.NextTurnAsync(CampaignId, map.Id);
+				await Campaigns.NextTurnAsync(CampaignId, map.Id, Lang);
 				await RefreshAsync();
 			}
 		}
@@ -187,6 +200,10 @@ namespace RealmForge.Client.Components
 				return;
 			}
 			beforeTour = null;
+			//	What the guide aimed, gave or opened for a step goes away with it
+			CancelAim();
+			givingFrom = null;
+			snapOpen = false;
 			if (tool != was.Tool)
 			{
 				await SetToolAsync(was.Tool);
@@ -216,6 +233,7 @@ namespace RealmForge.Client.Components
 		//	(a door, a chest)
 		private MapTokenDto? TourToken(string? what) => what switch
 		{
+			"trap" => tokens.FirstOrDefault(t => t.PropType == PropType.Trap),
 			"hero" => tokens.Where(t => t.Kind == TokenKind.Character && !t.Hidden).OrderBy(t => t.Y).ThenBy(t => t.X).FirstOrDefault(),
 			"ally" => tokens.Where(t => t.Kind == TokenKind.Npc && !t.Hidden).OrderBy(t => t.Y).ThenBy(t => t.X).FirstOrDefault(),
 			"prop" => tokens.Where(t => t.PropType is not null && t.PropType != PropType.Item && !t.Hidden)

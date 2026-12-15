@@ -63,9 +63,17 @@
             }
         }
     }
+    @if (Snapshots.Count > 0)
+    {
+        @* The pictures of the table kept in that session, told with the summary *@
+        <SnapshotGallery CampaignId="CampaignId" Items="Snapshots" Title="@UiText.SnapPreviousTitle(Lang)" Compact="true" OnChanged="OnSnapshotsChanged" />
+    }
 </div>
 
 @code {
+    [Parameter] public Guid CampaignId { get; set; }
+    [Parameter] public IReadOnlyList<SessionSnapshotDto> Snapshots { get; set; } = Array.Empty<SessionSnapshotDto>();
+    [Parameter] public EventCallback OnSnapshotsChanged { get; set; }
     [Parameter] public string CampaignName { get; set; } = string.Empty;
 
     //	The last session before the one being written that has a recap (null: nothing to tell)

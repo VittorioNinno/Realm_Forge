@@ -273,6 +273,33 @@ namespace RealmForge.Client.Services
 		public Task<CampaignTreasureDto?> GetTreasureAsync(Guid id, LanguageCode lang) =>
 			GetAsync<CampaignTreasureDto>($"api/campaigns/{id}/treasure?lang={(int)lang}");
 
+		//	The chest as soon as it moves past a revision (the API waits up to 20 seconds). Reached false: the API did not
+		//	answer (try again a bit later); a null chest that was reached: the campaign is gone for the reader.
+		public async Task<(CampaignTreasureDto? Chest, bool Reached)> WaitTreasureAsync(Guid id, long after, LanguageCode lang, CancellationToken cancel)
+		{
+			try
+			{
+				var response = await _http.GetAsync($"api/campaigns/{id}/treasure?after={after}&lang={(int)lang}", cancel);
+				if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden)
+				{
+					return (null, true);
+				}
+				return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<CampaignTreasureDto>(cancel), true) : (null, false);
+			}
+			catch (OperationCanceledException)
+			{
+				throw;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogWarning(ex, "Waiting for the chest of {Campaign} failed", id);
+				return (null, false);
+			}
+		}
+
+		public Task<CampaignResult> SaveTreasureLookAsync(Guid id, Guid itemId, SaveTreasureLookDto dto) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}/look", dto), "save treasure look");
+
 		public Task<CampaignResult> SetTreasureCoinsAsync(Guid id, CoinPurse coins) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/coins", coins), "treasure coins");
 
@@ -380,6 +407,34 @@ namespace RealmForge.Client.Services
 
 		public Task<CampaignResult> DeleteSessionAsync(Guid id, Guid sessionId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sessions/{sessionId}"), "delete session");
+
+		// ===== Snapshots of the map, kept with the sessions =====
+
+		public Task<List<SessionSnapshotDto>?> GetSnapshotsAsync(Guid id) => GetAsync<List<SessionSnapshotDto>>($"api/campaigns/{id}/session-snapshots");
+
+		//	The thumbnail or the picture of a snapshot, served by id (an <img> cannot carry the token)
+		public string SnapshotUrl(Guid id, Guid snapshotId, bool thumb) =>
+			new Uri(_http.BaseAddress!, $"api/campaigns/{id}/session-snapshots/{snapshotId}/{(thumb ? "thumb" : "file")}").ToString();
+
+		public async Task<(SessionSnapshotDto? Snapshot, HttpStatusCode? Status)> AddSnapshotAsync(Guid id, NewSessionSnapshotDto snapshot)
+		{
+			try
+			{
+				var response = await _http.PostAsJsonAsync($"api/campaigns/{id}/session-snapshots", snapshot);
+				return response.IsSuccessStatusCode ? (await response.Content.ReadFromJsonAsync<SessionSnapshotDto>(), null) : (null, response.StatusCode);
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Campaign request add snapshot failed");
+				return (null, null);
+			}
+		}
+
+		public Task<CampaignResult> SaveSnapshotCaptionAsync(Guid id, Guid snapshotId, string caption) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/session-snapshots/{snapshotId}", new SaveSnapshotCaptionDto { Caption = caption }), "save snapshot caption");
+
+		public Task<CampaignResult> DeleteSnapshotAsync(Guid id, Guid snapshotId) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/session-snapshots/{snapshotId}"), "delete snapshot");
 
 		// ===== Dice log =====
 
@@ -507,8 +562,29 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> UpdateTokenAsync(Guid id, Guid mapId, Guid tokenId, SaveTokenDto token) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}", token), "update token");
 
-		public Task<CampaignResult> MoveTokenAsync(Guid id, Guid mapId, Guid tokenId, int x, int y) =>
-			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/move", new MoveTokenDto { X = x, Y = y }), "move token");
+		//	Where the token ended (a trap on the way may stop it short) with the result
+		public async Task<(CampaignResult Result, MoveTokenResultDto? Moved)> MoveTokenAsync(Guid id, Guid mapId, Guid tokenId, int x, int y, LanguageCode lang)
+		{
+			try
+			{
+				var response = await _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/move?lang={(int)lang}", new MoveTokenDto { X = x, Y = y });
+				if (!response.IsSuccessStatusCode)
+				{
+					return (new CampaignResult(false, response.StatusCode), null);
+				}
+				var moved = response.Content.Headers.ContentLength is 0 ? null : await response.Content.ReadFromJsonAsync<MoveTokenResultDto>();
+				return (new CampaignResult(true), moved);
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Campaign request {What} failed", "move token");
+				return (new CampaignResult(false), null);
+			}
+		}
+
+		//	What a trap does when sprung (masters)
+		public Task<CampaignResult> SaveTrapAsync(Guid id, Guid mapId, Guid tokenId, TrapSetup setup) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/trap", setup), "save trap");
 
 		public Task<CampaignResult> DeleteTokenAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}"), "delete token");
@@ -687,6 +763,10 @@ namespace RealmForge.Client.Services
 		public Task<(bool Value, string? Error)> TurnActionAsync(Guid id, Guid mapId, Guid tokenId, TurnActionDto dto, LanguageCode lang) =>
 			TableAsync<bool>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/turn?lang={(int)lang}", dto), "turn action");
 
+		//	The Inspiration token of a character at the table: lit up, given to another token, given or taken by a master
+		public Task<(MapInspirationDto? Value, string? Error)> InspirationAsync(Guid id, Guid mapId, Guid tokenId, InspirationActionDto dto, LanguageCode lang) =>
+			TableAsync<MapInspirationDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/inspiration?lang={(int)lang}", dto), "inspiration");
+
 		public Task<(MapTokenDto? Value, string? Error)> DropItemAsync(Guid id, Guid mapId, Guid tokenId, DropItemDto dto) =>
 			TableAsync<MapTokenDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/drop", dto), "drop item");
 
@@ -696,8 +776,12 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> SaveLootAsync(Guid id, Guid mapId, Guid tokenId, SaveLootDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/loot", dto), "save loot");
 
-		public Task<CampaignResult> PingAsync(Guid id, Guid mapId, double x, double y) =>
-			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/ping", new MapPointDto { X = x, Y = y }), "ping");
+		public Task<CampaignResult> PingAsync(Guid id, Guid mapId, double x, double y, PingKind kind = PingKind.Look, double? angle = null) =>
+			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/ping", new SendPingDto { X = x, Y = y, Kind = kind, Angle = angle }), "ping");
+
+		//	An emote shown for a few seconds over a token of the account (any token for the masters)
+		public Task<CampaignResult> EmoteAsync(Guid id, Guid mapId, Guid tokenId, EmoteKind kind, string? text) =>
+			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/emote", new SendEmoteDto { Kind = kind, Text = text }), "emote");
 
 		public Task<CampaignResult> FocusAsync(Guid id, Guid mapId, double x, double y, double zoom) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/focus", new MapPointDto { X = x, Y = y, Zoom = zoom }), "focus");
@@ -705,11 +789,21 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> StartCombatAsync(Guid id, Guid mapId, Guid encounterId) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat", new StartCombatDto { EncounterId = encounterId }), "start combat");
 
-		public Task<CampaignResult> NextTurnAsync(Guid id, Guid mapId) =>
-			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/next", null), "next turn");
+		//	The language names the effects in rounds that end in the shared log
+		public Task<CampaignResult> NextTurnAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/next{LangQuery(lang)}", null), "next turn");
 
-		public Task<CampaignResult> EndCombatAsync(Guid id, Guid mapId) =>
-			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/end", null), "end combat");
+		public Task<CampaignResult> EndCombatAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/end{LangQuery(lang)}", null), "end combat");
+
+		//	A short effect in rounds started on a token in a fight (a condition, a spell, a feature), or taken off
+		public Task<(TokenTimerDto? Value, string? Error)> StartTimerAsync(Guid id, Guid mapId, Guid tokenId, StartTimerDto dto, LanguageCode lang) =>
+			TableAsync<TokenTimerDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/timers?lang={(int)lang}", dto), "start timer");
+
+		public Task<CampaignResult> StopTimerAsync(Guid id, Guid mapId, Guid timerId, LanguageCode lang) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/timers/{timerId}?lang={(int)lang}"), "stop timer");
+
+		private static string LangQuery(LanguageCode? lang) => lang is { } l ? $"?lang={(int)l}" : string.Empty;
 
 		public Task<CampaignResult> SetTokenStateAsync(Guid id, Guid mapId, Guid tokenId, List<string> conditions, int? hp, int? tempHp = null, int? maxHp = null) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/state", new TokenStateDto { Conditions = conditions, Hp = hp, TempHp = tempHp, MaxHp = maxHp }), "token state");
@@ -717,8 +811,8 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> HideMapAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/display"), "hide map");
 
-		public Task<CampaignResult> BeginCombatAsync(Guid id, Guid mapId) =>
-			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/begin", null), "begin combat");
+		public Task<CampaignResult> BeginCombatAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/begin{LangQuery(lang)}", null), "begin combat");
 
 		public Task<CampaignResult> PreviousTurnAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/previous", null), "previous turn");
@@ -735,8 +829,8 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> JoinFightAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}", null), "join fight");
 
-		public Task<CampaignResult> LeaveFightAsync(Guid id, Guid mapId, Guid tokenId) =>
-			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}"), "leave fight");
+		public Task<CampaignResult> LeaveFightAsync(Guid id, Guid mapId, Guid tokenId, LanguageCode? lang = null) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}{LangQuery(lang)}"), "leave fight");
 
 		public Task<CampaignResult> SetInitiativeAsync(Guid id, Guid mapId, Guid combatantId, int initiative) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat/initiative", new SetInitiativeDto { CombatantId = combatantId, Initiative = initiative }), "initiative");

@@ -41,6 +41,9 @@ window.rfTour = (() => {
 
     // The alternative lit by the step shown now: when a better one shows up later (a slow panel), it is brought into view
     let litRank = 0;
+    // When the step was shown: for a few seconds after it, an element that a page still loading pushed out of the window
+    // is brought back into view by the follow-up (the page grows while its data comes in)
+    let shownAt = 0;
 
     // The box of the element, cut to the window: the light never goes past its edges
     function box(el) {
@@ -79,15 +82,16 @@ window.rfTour = (() => {
     // would slide past the edge of a scrolling bar and then jump back), centred in the bar of tabs that scrolls
     // sideways; it is measured only once the scroll has been laid out. The virtual tabletop is never scrolled: its map
     // moves by its own pan and zoom.
-    async function rect(selectors, fresh) {
+    async function rect(selectors, fresh, wait) {
         try {
             // No element: a step told in the middle of the screen
             if (!selectors || !selectors.trim()) return null;
-            const found = fresh ? await waitFor(selectors, 1500) : find(selectors);
+            const found = fresh ? await waitFor(selectors, wait || 1500) : find(selectors);
             if (!found) return null;
             const el = found.el;
             const better = !fresh && found.rank < litRank;
             if (fresh || better) litRank = found.rank;
+            if (fresh) shownAt = Date.now();
             if (better) {
                 if (el.closest('[data-test=vtt]')) {
                     if (scrollInside(el)) await frame();
@@ -102,11 +106,45 @@ window.rfTour = (() => {
             } else if (fresh && scrollInside(el)) {
                 await frame();
             }
-            return box(el);
+            let lit = box(el);
+            if (!lit && !fresh && Date.now() - shownAt < 6000 && !el.closest('[data-test=vtt]')) {
+                el.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' });
+                await frame();
+                lit = box(el);
+            }
+            return lit;
         } catch {
             return null;
         }
     }
 
-    return { rect };
+    // What a step of the site tour asks the page to open (comma-separated): the side menu of a phone, a group of it.
+    // Each action is idempotent and does nothing when the menu is not there
+    async function act(actions) {
+        const shown = (el) => el && (el.offsetWidth > 0 || el.offsetHeight > 0);
+        for (const action of (actions || '').split(',').map(a => a.trim()).filter(a => a)) {
+            const burger = document.querySelector('.sb-mobile-btn');
+            const closed = document.querySelector('.sb-body.mobile-closed');
+            if (action === 'menu-open' && shown(burger) && closed) burger.click();
+            if (action === 'menu-close' && shown(burger) && !closed) burger.click();
+            // A character wizard that restored a draft opens on a later step: back to the first one (the draft stays)
+            if (action === 'wizard-top') {
+                // The page may still be coming up: wait for the wizard, then step back until the first step shows
+                const until = Date.now() + 5000;
+                while (Date.now() < until && !document.querySelector('[data-test=wizard-step-title]')) await new Promise(r => setTimeout(r, 100));
+                for (let i = 0; i < 16; i++) {
+                    const back = document.querySelector('[data-test=wizard-back]:not([disabled])');
+                    if (!back) break;
+                    back.click();
+                    await new Promise(r => setTimeout(r, 60));
+                }
+            }
+            if (action === 'tools-open' || action === 'compendium-open') {
+                const toggle = document.querySelector(`[data-test=nav-${action === 'tools-open' ? 'tools' : 'compendium'}] .rf-nav-group-toggle`);
+                if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();
+            }
+        }
+    }
+
+    return { rect, act };
 })();

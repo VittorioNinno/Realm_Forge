@@ -66,7 +66,14 @@ namespace RealmForge.Shared.DTOs
 		bool ByMaster = false,
 
 		//	A roll on a random table: the note is its result, rolling again rolls the table again
-		Guid? TableId = null);
+		Guid? TableId = null,
+
+		//	Made with the advantage of an Inspiration token, which it spent
+		bool Inspired = false,
+
+		//	The damage the hit dealt (attacks and spells the table resolved), and whether it was the finishing blow: the hit that took the target to 0 hit points
+		int? Damage = null,
+		bool FinishingBlow = false);
 
 	///	<summary>
 	///	A new roll. With Expression and no Dice the server rolls it (the shared roller of the campaign page); a roll made on
@@ -82,5 +89,42 @@ namespace RealmForge.Shared.DTOs
 		public int? Total { get; set; }
 		public string? Note { get; set; }
 		public bool Hidden { get; set; }
+	}
+}
+
+namespace RealmForge.Shared.DTOs
+{
+	///	<summary>
+	///	A snapshot of the map kept with a session (no picture: the thumbnail and the file are fetched by id). Caption may be
+	///	empty. CanEdit: the caption can be changed and the snapshot removed by whoever asks.
+	///	</summary>
+	public record SessionSnapshotDto(
+		Guid Id,
+		Guid SessionId,
+		string Caption,
+		string MapName,
+		int Width,
+		int Height,
+		string Author,
+		DateTimeOffset CreatedAt,
+		bool Mine,
+		bool CanEdit);
+
+	///	<summary>
+	///	A new snapshot: the picture and its thumbnail as WebP or JPEG data URLs, already reduced by the browser.
+	///	</summary>
+	public class NewSessionSnapshotDto
+	{
+		public string Image { get; set; } = string.Empty;
+		public string Thumb { get; set; } = string.Empty;
+		public int Width { get; set; }
+		public int Height { get; set; }
+		public string? Caption { get; set; }
+		public string? MapName { get; set; }
+	}
+
+	public class SaveSnapshotCaptionDto
+	{
+		public string? Caption { get; set; }
 	}
 }

@@ -33,6 +33,9 @@ namespace RealmForge.Api.Controllers
 		//	What the soundboard plays at the table
 		private MapSoundDto? sound;
 
+		//	The curtain over a new location, while it is to be raised
+		private MapCurtainDto? curtain;
+
 		private sealed record UndoItem(Guid Id, JsonElement? Values);
 
 		private sealed record UndoItems(List<UndoItem> Items);

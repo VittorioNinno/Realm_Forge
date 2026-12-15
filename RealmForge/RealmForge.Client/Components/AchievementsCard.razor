@@ -109,6 +109,10 @@
                         {
                             <span class="rf-ach-reward @(a.Earned ? null : "muted")"><Icon Name="trophy" /> @UiText.AchievementTrophyOnly(Lang)</span>
                         }
+                        @if (a.Frame is { } frame)
+                        {
+                            <span class="rf-ach-reward frame @(a.Earned ? null : "muted")" data-test="achievement-frame" data-frame="@frame"><Icon Name="shield" /> @TokenFrameLabel(frame, a.Earned)</span>
+                        }
                     </footer>
                 </article>
             }
@@ -143,12 +147,87 @@
         {
             <footer class="rf-ach-note" data-test="achievements-secret-left"><Icon Name="lock" /> @UiText.AchievementsSecretLeft(Lang)</footer>
         }
+
+        @* The trophies of each campaign the person is in, grouped by campaign (never the tutorial) *@
+        <div class="rf-ach-campaigns" data-test="campaign-trophies">
+            <div class="rf-ach-title-row">
+                <Icon Name="flag" Class="rf-ach-head-icon" />
+                <span class="rf-ach-kicker">@UiText.CampaignTrophiesTitle(Lang)</span>
+                @if (campaign is not null)
+                {
+                    <span class="rf-ach-count-pill" data-test="campaign-trophies-count">@UiText.CampaignTrophiesCount(campaign.Count(c => c.Earned), campaign.Count, Lang)</span>
+                }
+            </div>
+            <p class="rf-ach-intro">@UiText.CampaignTrophiesHint(Lang)</p>
+            @if (campaign is { Count: 0 })
+            {
+                <div class="small rf-ach-empty" data-test="campaign-trophies-empty">@UiText.CampaignTrophiesNone(Lang)</div>
+            }
+            @foreach (var group in CampaignGroups)
+            {
+                <section class="rf-ach-campaign" data-test="campaign-trophy-group" data-campaign="@group.Key.CampaignId">
+                    <h3 class="rf-ach-campaign-name">@group.Key.CampaignName</h3>
+                    <div class="rf-ach-grid">
+                        @foreach (var c in group)
+                        {
+                            <article class="rf-ach-card campaign @(c.Earned ? "earned" : "locked")" data-test="campaign-trophy" data-key="@c.Key" data-earned="@(c.Earned ? "true" : "false")">
+                                <div class="rf-ach-main">
+                                    <span class="rf-ach-medal-wrap">
+                                        @if (c.Earned)
+                                        {
+                                            <span class="rf-ach-medal earned" style="--ach-c1: #ffb04d; --ach-c2: #ff8c00; --ach-dot: #141414;"><Icon Name="trophy-fill" /></span>
+                                        }
+                                        else
+                                        {
+                                            <span class="rf-ach-medal locked"><Icon Name="lock" /></span>
+                                        }
+                                    </span>
+                                    <div class="rf-ach-text">
+                                        <div class="rf-ach-name">
+                                            <h3>@UiText.CampaignTrophyName(c.Key, Lang)</h3>
+                                            @if (!c.Earned)
+                                            {
+                                                <span class="rf-ach-badge">@UiText.AchievementLocked(Lang)</span>
+                                            }
+                                        </div>
+                                        <p class="rf-ach-goal">@UiText.CampaignTrophyGoal(c.Key, Lang)</p>
+                                        @if (!c.Earned)
+                                        {
+                                            <div class="rf-ach-progress-row">
+                                                <div class="rf-ach-track" role="progressbar" aria-valuemin="0" aria-valuemax="@c.Target" aria-valuenow="@c.Progress" aria-label="@UiText.CampaignTrophyName(c.Key, Lang)">
+                                                    <span style="width: @Ratio(c.Progress, c.Target)%"></span>
+                                                </div>
+                                                <span class="rf-ach-num">@UiText.AchievementProgress(c.Progress, c.Target, Lang)</span>
+                                            </div>
+                                        }
+                                    </div>
+                                </div>
+                                <footer class="rf-ach-foot">
+                                    <span class="rf-ach-date">@(c.Earned && c.EarnedAt is { } at ? UiText.AchievementEarnedOn(at, Lang) : UiText.AchievementNotYet(Lang))</span>
+                                    @if (c.Frame is { } frame)
+                                    {
+                                        <span class="rf-ach-reward frame @(c.Earned ? null : "muted")" data-test="achievement-frame" data-frame="@frame"><Icon Name="shield" /> @TokenFrameLabel(frame, c.Earned)</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rf-ach-reward @(c.Earned ? null : "muted")"><Icon Name="flag" /> @UiText.CampaignTrophyOnly(Lang)</span>
+                                    }
+                                </footer>
+                            </article>
+                        }
+                    </div>
+                </section>
+            }
+        </div>
+
+        <TokenFramePicker />
     }
 </section>
 
 @code {
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private List<AchievementDto>? items;
+    private List<CampaignTrophyDto>? campaign;
     private string filter = "all";
 
     private static int Total => RealmForge.Shared.Dice.Achievements.All.Count;
@@ -161,6 +240,13 @@
     private IEnumerable<AchievementDto> Shown => (items ?? new())
         .Where(a => filter switch { "earned" => a.Earned, "locked" => !a.Earned, "dice" => a.Skin is not null, "hidden" => false, _ => true })
         .OrderByDescending(a => a.Earned).ThenBy(a => a.Hidden);
+
+    //	The campaign trophies as the filter shows them, grouped by campaign (the filters of dice and secrets show none)
+    private IEnumerable<IGrouping<(Guid CampaignId, string CampaignName), CampaignTrophyDto>> CampaignGroups => (campaign ?? new())
+        .Where(c => filter switch { "earned" => c.Earned, "locked" => !c.Earned, "dice" or "hidden" => false, _ => true })
+        .GroupBy(c => (c.CampaignId, c.CampaignName));
+
+    private string TokenFrameLabel(string frame, bool earned) => earned ? UiText.TokenFrameName(frame, Lang) : UiText.TokenFrameUnlockedBy(frame, Lang);
 
     private static string Ratio(int progress, int target) =>
         (target == 0 ? 0 : Math.Min(100, 100.0 * progress / target)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
@@ -179,6 +265,7 @@
         LanguageState.OnLanguageChanged += Refresh;
         AchievementDataService.Earned += Reload;
         items = await Achievements.GetAsync() ?? new();
+        campaign = await Achievements.GetCampaignTrophiesAsync() ?? new();
     }
 
     private void Refresh() => _ = InvokeAsync(StateHasChanged);
@@ -186,6 +273,7 @@
     private void Reload() => _ = InvokeAsync(async () =>
     {
         items = await Achievements.GetAsync() ?? items;
+        campaign = await Achievements.GetCampaignTrophiesAsync() ?? campaign;
         StateHasChanged();
     });
 

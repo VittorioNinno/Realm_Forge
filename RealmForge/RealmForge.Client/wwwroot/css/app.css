@@ -5555,6 +5555,16 @@ button.rf-stat-card {
     gap: 8px;
 }
 
+.rf-item-name .rf-treasure-tag {
+	margin-left: 8px;
+}
+
+.rf-item-lore {
+	margin: 8px 0;
+	color: var(--rf-text-muted);
+	white-space: pre-line;
+}
+
 .rf-item-magic {
     display: flex;
     flex-wrap: wrap;
@@ -15367,9 +15377,15 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
 
 .rf-dice-log-foot {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+}
+
+/* The export buttons wrap too on a narrow screen (a phone on its side), never sticking out of the window */
+.rf-dice-log-foot > .d-flex {
+    flex-wrap: wrap;
 }
 
 .rf-dice-synced {
@@ -19890,8 +19906,9 @@ button.rf-qs-spell {
     border-bottom: 1px solid #1f1f1f;
 }
 
+/* One row while it fits; the log column of a phone on its side is narrow, so the head wraps rather than stick out */
 .rf-dice-table.floating.docked .rf-dice-log-head .rf-dice-console-head {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     padding-bottom: 8px;
     border-bottom: 1px solid #1f1f1f;
 }
@@ -20052,7 +20069,10 @@ button.rf-qs-spell {
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
-    white-space: nowrap;
+    /* One line when there is room; in the narrow log column of a phone on its side it wraps instead of sticking out */
+    max-width: 100%;
+    text-align: right;
+    white-space: normal;
 }
 
 /* No roll yet: what to do, and where the rolls are kept */
@@ -31316,4 +31336,2986 @@ html.rf-hidden *::after {
     align-items: center;
     justify-content: center;
     height: calc(20px / var(--rf-zoom, 1));
+}
+
+/* ===== The Inspiration token at the table: the star on the board, the coin of the pop-up, the quick sheet and the
+   initiative order (lit up: advantage on the next d20 test), the list of the companions to give it to, the notice of a
+   move and the star flying between the tokens ===== */
+.rf-vtt-insp {
+    position: absolute;
+    top: -6px;
+    right: -6px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: 1px solid #ff8c00;
+    border-radius: 50%;
+    background-color: #1e1e1e;
+    color: #ff8c00;
+    pointer-events: none;
+}
+
+    .rf-vtt-insp svg {
+        width: 12px;
+        height: 12px;
+    }
+
+    .rf-vtt-insp.armed {
+        background-color: #ff8c00;
+        color: #121212;
+        animation: rf-insp-glow 1.6s ease-in-out infinite;
+    }
+
+@keyframes rf-insp-glow {
+    0%, 100% {
+        box-shadow: 0 0 8px 0 rgba(255, 140, 0, .55);
+    }
+
+    50% {
+        box-shadow: 0 0 16px 4px rgba(255, 140, 0, .9);
+    }
+}
+
+.rf-vtt-token.fx-insp {
+    animation: rf-insp-land 1s ease-out;
+}
+
+@keyframes rf-insp-land {
+    0% {
+        box-shadow: 0 0 0 0 rgba(255, 140, 0, .9);
+    }
+
+    100% {
+        box-shadow: 0 0 0 24px rgba(255, 140, 0, 0);
+    }
+}
+
+.rf-insp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-insp.place-sheet {
+        margin: 0 0 16px;
+        padding: 8px;
+        border: 1px solid #2c2c2c;
+        border-radius: 8px;
+        background-color: #1e1e1e;
+    }
+
+    .rf-insp.place-hud {
+        padding: 8px 16px;
+        border-bottom: 1px solid #242424;
+        background-color: #171717;
+    }
+
+    .rf-insp.place-init {
+        position: absolute;
+        top: 50%;
+        right: 4px;
+        transform: translateY(-50%);
+    }
+
+.rf-insp-coin {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 2px dashed #3f3f46;
+    border-radius: 50%;
+    background-color: #121212;
+    color: #71717a;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .2s ease, background-color .2s ease;
+}
+
+    .rf-insp-coin svg {
+        width: 16px;
+        height: 16px;
+    }
+
+    .rf-insp-coin:hover:not(:disabled):not(.static) {
+        transform: scale(1.08);
+        border-color: #ff8c00;
+    }
+
+    .rf-insp-coin:focus-visible {
+        outline: 2px solid #ff8c00;
+        outline-offset: 2px;
+    }
+
+    .rf-insp-coin.on {
+        border: 2px solid #ff8c00;
+        background: radial-gradient(circle at 35% 30%, #4a3214, #1e1e1e 70%);
+        color: #ff8c00;
+    }
+
+    .rf-insp-coin.armed {
+        background: radial-gradient(circle at 35% 30%, #ffd08a, #ff8c00 60%, #b35f00);
+        color: #121212;
+        animation: rf-insp-glow 1.6s ease-in-out infinite;
+    }
+
+    .rf-insp-coin.static {
+        cursor: default;
+    }
+
+    .rf-insp-coin:disabled {
+        opacity: .7;
+        cursor: progress;
+    }
+
+.rf-insp.place-init .rf-insp-coin {
+    width: 24px;
+    height: 24px;
+    border-width: 1px;
+}
+
+    .rf-insp.place-init .rf-insp-coin svg {
+        width: 12px;
+        height: 12px;
+    }
+
+.rf-init-slot {
+    position: relative;
+    display: flex;
+    flex: none;
+}
+
+    .rf-init-slot:has(.rf-insp) .rf-init-card {
+        padding-right: 32px;
+    }
+
+.rf-init-widget.vertical .rf-init-slot {
+    width: 100%;
+}
+
+    .rf-init-widget.vertical .rf-init-slot .rf-init-card {
+        flex: 1;
+    }
+
+.rf-insp-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+    .rf-insp-text strong {
+        color: #ffffff;
+        font-size: .8rem;
+    }
+
+    .rf-insp-text small {
+        color: var(--rf-text-muted);
+        overflow-wrap: anywhere;
+    }
+
+.rf-insp-give {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    background-color: #171717;
+    color: #e4e4e7;
+}
+
+    .rf-insp-give:hover:not(:disabled),
+    .rf-insp-give.active {
+        border-color: #ff8c00;
+        color: #ff8c00;
+    }
+
+    .rf-insp-give:focus-visible {
+        outline: 2px solid #ff8c00;
+        outline-offset: 2px;
+    }
+
+.rf-insp-receivers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+    padding: 8px;
+    border: 1px solid rgba(255, 140, 0, .4);
+    border-radius: 8px;
+    background-color: #171717;
+}
+
+.rf-hud > .rf-insp-receivers {
+    margin: 0;
+    border-width: 0 0 1px;
+    border-radius: 0;
+}
+
+.rf-insp-receivers-title {
+    flex-basis: 100%;
+    color: #ff8c00;
+    font-size: .7rem;
+    font-weight: 800;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+}
+
+.rf-insp-receivers small {
+    color: var(--rf-text-muted);
+}
+
+.rf-insp-receiver {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 40px;
+    padding: 0 8px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background-color: #121212;
+    color: #ffffff;
+    text-align: left;
+}
+
+    .rf-insp-receiver:hover:not(:disabled) {
+        border-color: #ff8c00;
+    }
+
+    .rf-insp-receiver:focus-visible {
+        outline: 2px solid #ff8c00;
+        outline-offset: 2px;
+    }
+
+.rf-insp-receiver-face {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    overflow: hidden;
+    border: 1px solid var(--rf-token, #52525b);
+    border-radius: 50%;
+    font-size: 10px;
+}
+
+    .rf-insp-receiver-face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.rf-insp-receiver-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-insp-notice {
+    position: absolute;
+    top: 72px;
+    left: 50%;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: calc(100% - 32px);
+    padding: 8px 16px;
+    border: 1px solid #ff8c00;
+    border-radius: 8px;
+    background-color: rgba(18, 18, 18, .94);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .6), 0 0 16px rgba(255, 140, 0, .25);
+    color: #ffffff;
+    font-weight: 700;
+    transform: translateX(-50%);
+    pointer-events: none;
+    animation: rf-insp-notice-in .3s ease-out;
+}
+
+    .rf-insp-notice svg {
+        flex: none;
+        color: #ff8c00;
+    }
+
+    .rf-insp-notice.error {
+        border-color: #dc3545;
+    }
+
+        .rf-insp-notice.error svg {
+            color: #ff8a8a;
+        }
+
+@keyframes rf-insp-notice-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -8px);
+    }
+}
+
+.rf-insp-fly {
+    position: fixed;
+    z-index: 2000;
+    width: 32px;
+    height: 32px;
+    margin: -16px 0 0 -16px;
+    color: #ff8c00;
+    filter: drop-shadow(0 0 8px rgba(255, 140, 0, .9));
+    pointer-events: none;
+}
+
+    .rf-insp-fly svg {
+        display: block;
+    }
+
+.rf-dice-badge.insp {
+    border: 1px solid #ff8c00;
+    background-color: rgba(255, 140, 0, .14);
+    color: #ff8c00;
+}
+
+@media (max-width: 575.98px) {
+    .rf-insp-notice {
+        top: 16px;
+        width: calc(100% - 32px);
+        justify-content: center;
+        text-align: center;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-insp.armed,
+    .rf-insp-coin.armed,
+    .rf-vtt-token.fx-insp,
+    .rf-insp-notice {
+        animation: none;
+    }
+}
+
+@media print {
+    .rf-insp-notice,
+    .rf-insp-fly,
+    .rf-insp-receivers {
+        display: none !important;
+    }
+}
+
+/* ===== Effects counted in rounds (RoundTimers): the badge on the board, the chips of the initiative order and of the
+   token pop-up, the duration picker, the notice when one ends ===== */
+.rf-vtt-timer {
+    position: absolute;
+    left: -6px;
+    bottom: -6px;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 20px;
+    padding: 0 4px;
+    border: 1px solid #ff8c00;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    font-size: .625rem;
+    font-weight: 800;
+    line-height: 1;
+    /* Never bigger than the token when zoomed out, the same size on screen when zoomed in */
+    transform: scale(min(1, calc(1 / var(--rf-zoom, 1))));
+    transform-origin: 0 100%;
+    pointer-events: none;
+}
+
+    .rf-vtt-timer svg {
+        width: 10px;
+        height: 10px;
+        color: #ff8c00;
+    }
+
+    .rf-vtt-timer.last {
+        background-color: #ff8c00;
+        color: #121212;
+    }
+
+        .rf-vtt-timer.last svg {
+            color: #121212;
+        }
+
+.rf-init-timers {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 4px;
+    min-width: 0;
+    max-width: 160px;
+    overflow: hidden;
+}
+
+/* A card with effects grows to show them under the hit points */
+.rf-init-card:has(.rf-init-timers),
+.rf-init-widget .rf-init-card:has(.rf-init-timers) {
+    height: auto;
+    min-height: 40px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+}
+
+.rf-init-timer-mini {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border: 1px solid #ff8c00;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #ff8c00;
+    font-size: .625rem;
+    font-weight: 800;
+}
+
+    .rf-init-timer-mini.last {
+        background-color: #ff8c00;
+        color: #121212;
+    }
+
+.rf-init-widget:not(.vertical) .rf-init-card:not(.current) .rf-init-timer-mini {
+    display: inline-flex;
+}
+
+.rf-init-timer {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    padding: 0 4px;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    background-color: #1a1a1a;
+    color: #d4d4d8;
+    font-size: .625rem;
+    font-weight: 600;
+    line-height: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+    .rf-init-timer strong {
+        color: #ff8c00;
+    }
+
+    .rf-init-timer.last {
+        border-color: #ff8c00;
+    }
+
+    .rf-init-timer {
+        flex: 0 1 auto;
+        min-width: 0;
+    }
+
+    .rf-init-timer-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+.rf-timer-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    min-height: 24px;
+    padding: 0 8px;
+    border: 1px solid #ff8c00;
+    border-radius: 999px;
+    background-color: rgba(255, 140, 0, .1);
+    color: #ffffff;
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+}
+
+    .rf-timer-chip svg {
+        flex: none;
+        width: 12px;
+        height: 12px;
+        color: #ff8c00;
+    }
+
+    .rf-timer-chip strong {
+        color: #ff8c00;
+        white-space: nowrap;
+    }
+
+    .rf-timer-chip.last {
+        background-color: rgba(255, 140, 0, .25);
+    }
+
+.rf-timer-chip-x {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    margin-right: -8px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: #d4d4d8;
+}
+
+    .rf-timer-chip-x:hover,
+    .rf-timer-chip-x:focus-visible {
+        color: #ff8c00;
+        outline: 1px solid #ff8c00;
+    }
+
+.rf-hud-timers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.rf-hud-timers-title {
+    width: 100%;
+    color: #a1a1aa;
+    font-size: .75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+}
+
+.rf-hud-timer-setup {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #303030;
+}
+
+.rf-hud-hint {
+    margin: 0;
+    color: #a1a1aa;
+    font-size: .75rem;
+}
+
+.rf-hud-timer-name {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-hud-timer-name input {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+
+    .rf-hud-timer-name .rf-hud-pill {
+        flex: none;
+    }
+
+.rf-duration {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-duration-label {
+    color: #a1a1aa;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.rf-duration-pill {
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid #303030;
+    border-radius: 16px;
+    background-color: #1a1a1a;
+    color: #d4d4d8;
+    font-size: .75rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+    .rf-duration-pill:hover {
+        border-color: #555555;
+    }
+
+    .rf-duration-pill.active {
+        border-color: #ff8c00;
+        background-color: rgba(255, 140, 0, .15);
+        color: #ffffff;
+    }
+
+    .rf-duration-pill:focus-visible {
+        outline: 2px solid #ff8c00;
+        outline-offset: 2px;
+    }
+
+.rf-duration-custom.active {
+    outline: 1px solid #ff8c00;
+    border-radius: 8px;
+}
+
+.rf-duration-compact {
+    gap: 4px;
+}
+
+    .rf-duration-compact .rf-duration-label {
+        display: none;
+    }
+
+    .rf-duration-compact .rf-duration-pill {
+        height: 24px;
+    }
+
+.rf-timer-notice {
+    top: 128px;
+}
+
+@media (max-width: 575.98px), (max-height: 480px) {
+    .rf-init-timers {
+        max-width: 120px;
+    }
+
+    .rf-timer-notice {
+        top: 104px;
+    }
+}
+
+@media print {
+    .rf-vtt-timer,
+    .rf-timer-notice,
+    .rf-hud-timer-setup,
+    .rf-timer-chip-x {
+        display: none !important;
+    }
+
+    .rf-timer-chip,
+    .rf-init-timer {
+        border-color: #000000;
+        background: #ffffff;
+        color: #000000;
+    }
+}
+
+/* ===== Quick signs at the table: typed pings, their radial menu, emotes over the tokens ===== */
+
+/* Danger: a red pulse turning amber, faster than the plain ping */
+.rf-vtt-ping.kind-danger::before,
+.rf-vtt-ping.kind-danger::after {
+    border-color: #dc3545;
+    animation: rf-vtt-ping-danger .8s ease-out infinite;
+}
+
+.rf-vtt-ping.kind-danger::after {
+    animation-delay: .4s;
+}
+
+@keyframes rf-vtt-ping-danger {
+    from {
+        opacity: 1;
+        border-color: #dc3545;
+        transform: scale(calc(.2 / var(--rf-zoom, 1)));
+    }
+
+    to {
+        opacity: 0;
+        border-color: #f59e0b;
+        transform: scale(calc(2 / var(--rf-zoom, 1)));
+    }
+}
+
+/* Move: dashed rings, an arrow turned the way to go */
+.rf-vtt-ping.kind-move::before,
+.rf-vtt-ping.kind-move::after {
+    border-style: dashed;
+}
+
+/* Point of interest: a slow glow, as if seen through a lens */
+.rf-vtt-ping.kind-interest::before,
+.rf-vtt-ping.kind-interest::after {
+    border-width: 2px;
+    animation-duration: 1.6s;
+}
+
+.rf-vtt-ping.kind-interest::after {
+    animation-delay: .8s;
+}
+
+.rf-vtt-ping.kind-danger .rf-vtt-ping-dot,
+.rf-vtt-ping.kind-move .rf-vtt-ping-dot,
+.rf-vtt-ping.kind-interest .rf-vtt-ping-dot {
+    top: -16px;
+    left: -16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border: 2px solid #ffffff;
+    color: #ffffff;
+    font-size: 16px;
+    animation: none;
+}
+
+.rf-vtt-ping.kind-danger .rf-vtt-ping-dot {
+    background-color: #dc3545;
+    box-shadow: 0 0 16px #dc3545, 0 0 0 4px var(--rf-token, #ff8c00);
+}
+
+.rf-vtt-ping.kind-interest .rf-vtt-ping-dot {
+    box-shadow: 0 0 24px var(--rf-token, #ff8c00), 0 0 8px #ffffff;
+    animation: rf-vtt-ping-shine 1.6s ease-in-out infinite;
+}
+
+.rf-vtt-ping.kind-move .rf-vtt-ping-glyph {
+    transform: rotate(var(--rf-ping-angle, 90deg));
+    animation: rf-vtt-ping-nudge .8s ease-in-out infinite;
+}
+
+.rf-vtt-ping-glyph {
+    display: inline-flex;
+    line-height: 1;
+}
+
+@keyframes rf-vtt-ping-shine {
+    50% {
+        filter: brightness(1.4);
+    }
+}
+
+@keyframes rf-vtt-ping-nudge {
+    50% {
+        translate: calc(cos(var(--rf-ping-angle, 90deg)) * 4px) calc(sin(var(--rf-ping-angle, 90deg)) * 4px);
+    }
+}
+
+/* The kinds in the ping tool's bar */
+.rf-ping-chip.kind-danger.active {
+    border-color: #dc3545;
+    color: #ffffff;
+    background-color: rgba(220, 53, 69, .3);
+}
+
+.rf-ping-hint {
+    font-size: .75rem;
+}
+
+/* The radial menu: four petals of 48px around the point, the same size whatever the zoom */
+.rf-ping-menu {
+    position: absolute;
+    z-index: 40;
+    width: 0;
+    height: 0;
+    transform: scale(calc(1 / var(--rf-zoom, 1)));
+}
+
+.rf-ping-menu-close,
+.rf-ping-petal {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #ff8c00;
+    border-radius: 50%;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+    cursor: pointer;
+    animation: rf-ping-menu-in .16s ease-out both;
+}
+
+.rf-ping-menu-close {
+    top: -16px;
+    left: -16px;
+    width: 32px;
+    height: 32px;
+    border-color: #5a5a5a;
+    font-size: 16px;
+}
+
+.rf-ping-petal {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+}
+
+.rf-ping-petal:hover,
+.rf-ping-petal:focus-visible {
+    background-color: #ff8c00;
+    color: #121212;
+    outline: none;
+}
+
+.rf-ping-petal.kind-look {
+    top: -88px;
+    left: -24px;
+}
+
+.rf-ping-petal.kind-danger {
+    top: -24px;
+    left: 40px;
+    border-color: #dc3545;
+}
+
+.rf-ping-petal.kind-move {
+    top: 40px;
+    left: -24px;
+}
+
+.rf-ping-petal.kind-interest {
+    top: -24px;
+    left: -88px;
+}
+
+@keyframes rf-ping-menu-in {
+    from {
+        opacity: 0;
+        scale: .6;
+    }
+}
+
+/* An emote over a token: a small bubble that pops, floats and fades in about four seconds and a half */
+.rf-vtt-emote {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    z-index: 6;
+    max-width: 240px;
+    padding: 4px 8px;
+    border: 2px solid var(--rf-token, #ff8c00);
+    border-radius: 16px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    transform-origin: 50% 100%;
+    transform: translateX(-50%) scale(calc(1 / var(--rf-zoom, 1)));
+    animation: rf-vtt-emote 4.5s ease-out both;
+}
+
+.rf-vtt-emote.kind-alert {
+    min-width: 32px;
+    border-color: #dc3545;
+    color: #ffb4bc;
+    text-align: center;
+    font-size: 24px;
+}
+
+.rf-vtt-emote.kind-question {
+    min-width: 32px;
+    color: #ffd08a;
+    text-align: center;
+    font-size: 24px;
+}
+
+.rf-vtt-emote.kind-sleep {
+    color: #b6c3ff;
+    font-style: italic;
+}
+
+@keyframes rf-vtt-emote {
+    0% {
+        opacity: 0;
+        translate: 0 8px;
+        scale: .5;
+    }
+
+    8% {
+        opacity: 1;
+        translate: 0 0;
+        scale: 1.15;
+    }
+
+    14% {
+        scale: 1;
+    }
+
+    85% {
+        opacity: 1;
+        translate: 0 -8px;
+    }
+
+    100% {
+        opacity: 0;
+        translate: 0 -16px;
+    }
+}
+
+/* The emotes in the token's toolbar: three quick ones of 48px, then a few words */
+.rf-hud-emote.active {
+    color: #ff8c00;
+}
+
+.rf-emote-quick {
+    display: flex;
+    gap: 8px;
+}
+
+.rf-emote-pick {
+    width: 48px;
+    height: 48px;
+    border: 2px solid #3a3a3a;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 24px;
+}
+
+.rf-emote-pick.kind-sleep {
+    font-size: 16px;
+    font-style: italic;
+}
+
+.rf-emote-pick:hover,
+.rf-emote-pick:focus-visible {
+    border-color: #ff8c00;
+    outline: none;
+}
+
+.rf-emote-text {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.rf-emote-text .rf-form-control {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 40px;
+}
+
+@media (pointer: coarse) {
+    /* The keyboard shortcuts mean nothing on a touch screen */
+    .rf-ping-hint {
+        display: none;
+    }
+
+    .rf-emote-text .rf-form-control,
+    .rf-emote-text .btn {
+        min-height: 48px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-emote,
+    .rf-ping-menu-close,
+    .rf-ping-petal,
+    .rf-vtt-ping.kind-move .rf-vtt-ping-glyph,
+    .rf-vtt-ping.kind-interest .rf-vtt-ping-dot {
+        animation: none;
+    }
+}
+
+@media print {
+    .rf-vtt-emote,
+    .rf-ping-menu {
+        display: none !important;
+    }
+}
+
+/* ===== Direction of the table: the curtain over a new location ===== */
+
+/* Over the map and the scene for a moment (TableDirection.CurtainShown), never in the way of the table: the clicks go
+   through it. Full effects: letterbox bands close in, the title rises; reduced: only a fade; off: never raised */
+.rf-curtain {
+    position: absolute;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    overflow: hidden;
+    animation: rf-curtain-life 2.5s ease-in-out both;
+}
+
+.rf-curtain::before,
+.rf-curtain::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 16%;
+    background: #000;
+    animation: rf-curtain-band-top 2.5s ease-in-out both;
+}
+
+.rf-curtain::before {
+    top: 0;
+}
+
+.rf-curtain::after {
+    bottom: 0;
+    animation-name: rf-curtain-band-bottom;
+}
+
+.rf-curtain-band {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    padding: 24px 32px;
+    text-align: center;
+    background: radial-gradient(ellipse at center, rgba(0, 0, 0, .72) 0%, rgba(0, 0, 0, .48) 55%, transparent 80%);
+    animation: rf-curtain-rise 2.5s ease-out both;
+}
+
+.rf-curtain-title {
+    margin: 0;
+    max-width: 100%;
+    font-family: var(--rf-font-display);
+    font-size: clamp(24px, 5vw, 48px);
+    font-weight: 600;
+    letter-spacing: .08em;
+    line-height: 1.2;
+    color: var(--rf-orange-primary);
+    text-shadow: 0 2px 16px rgba(0, 0, 0, .8);
+    overflow-wrap: anywhere;
+}
+
+/* A thin orange rule between the name and its line */
+.rf-curtain-title::after {
+    content: '';
+    display: block;
+    width: 64px;
+    height: 2px;
+    margin: 8px auto 0;
+    background: var(--rf-orange-primary);
+    box-shadow: 0 0 8px var(--rf-orange-primary);
+}
+
+.rf-curtain-sub {
+    margin: 0;
+    max-width: 640px;
+    font-size: clamp(14px, 2.4vw, 18px);
+    font-style: italic;
+    line-height: 1.5;
+    color: rgba(255, 255, 255, .88);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
+    overflow-wrap: anywhere;
+}
+
+@keyframes rf-curtain-life {
+    0% { opacity: 0; }
+    16% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { opacity: 0; }
+}
+
+@keyframes rf-curtain-band-top {
+    0% { transform: translateY(-100%); }
+    20%, 80% { transform: translateY(0); }
+    100% { transform: translateY(-100%); }
+}
+
+@keyframes rf-curtain-band-bottom {
+    0% { transform: translateY(100%); }
+    20%, 80% { transform: translateY(0); }
+    100% { transform: translateY(100%); }
+}
+
+@keyframes rf-curtain-rise {
+    0% { transform: translateY(16px) scale(.98); }
+    30% { transform: translateY(0) scale(1); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+/* Reduced effects (chosen, a slow device or reduced motion): no bands, no movement, only the fade */
+.rf-fx-reduced .rf-curtain::before,
+.rf-fx-reduced .rf-curtain::after {
+    display: none;
+}
+
+.rf-fx-reduced .rf-curtain-band {
+    animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-curtain::before,
+    .rf-curtain::after {
+        display: none;
+    }
+
+    .rf-curtain-band {
+        animation: none;
+    }
+}
+
+.rf-fx-off .rf-curtain {
+    display: none;
+}
+
+/* Phones: thinner bands, so the name keeps the room it needs in portrait and in landscape */
+@media (max-width: 575.98px), (max-height: 480px) {
+    .rf-curtain::before,
+    .rf-curtain::after {
+        height: 8%;
+    }
+
+    .rf-curtain-band {
+        padding: 16px;
+    }
+}
+
+@media print {
+    .rf-curtain {
+        display: none !important;
+    }
+}
+
+/* ===== Traps: the masters' setup in the token toolbar and the notice when one springs ===== */
+
+.rf-trap-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-trap-hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--rf-text-muted);
+}
+
+.rf-trap-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+}
+
+/* Under the timers' notice; a danger edge, and room for the master's notes and buttons */
+.rf-trap-notice {
+    top: 176px;
+    align-items: flex-start;
+    max-width: min(480px, calc(100% - 32px));
+    border-color: #dc3545;
+    box-shadow: 0 0 0 1px rgba(220, 53, 69, .4), 0 8px 24px rgba(0, 0, 0, .5);
+}
+
+.rf-trap-notice > .bi,
+.rf-trap-notice > svg {
+    color: #ff6b6b;
+    flex-shrink: 0;
+}
+
+.rf-trap-notice-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-trap-notice-notes {
+    font-style: italic;
+    color: var(--rf-text-muted);
+    white-space: pre-line;
+}
+
+.rf-trap-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 575.98px), (max-height: 480px) {
+    .rf-trap-notice {
+        top: 152px;
+    }
+}
+
+@media (pointer: coarse) {
+    .rf-trap-notice-actions .btn,
+    .rf-trap-drawer .rf-form-control {
+        min-height: 48px;
+    }
+}
+
+@media print {
+    .rf-trap-notice {
+        display: none !important;
+    }
+}
+
+/* ===== The line of fire: from the middle of the attacker to the middle of the target, coloured as the badge of the shot ===== */
+.rf-vtt-fire {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 24;
+    max-width: none;
+    overflow: visible;
+    pointer-events: none;
+}
+
+.rf-vtt-fire-line,
+.rf-vtt-fire-end {
+    --aim: #4ade80;
+    stroke: var(--aim);
+}
+
+.rf-vtt-fire-line {
+    stroke-width: calc(3px / var(--rf-zoom, 1));
+    stroke-dasharray: calc(16px / var(--rf-zoom, 1)) calc(8px / var(--rf-zoom, 1));
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 2px rgba(0, 0, 0, .9));
+}
+
+.rf-vtt-fire-end {
+    fill: rgba(10, 10, 10, .6);
+    stroke-width: calc(2px / var(--rf-zoom, 1));
+}
+
+.rf-vtt-fire-line.far,
+.rf-vtt-fire-end.far {
+    --aim: #facc15;
+}
+
+.rf-vtt-fire-line.cover,
+.rf-vtt-fire-end.cover {
+    --aim: #7cc4ff;
+}
+
+.rf-vtt-fire-line.out,
+.rf-vtt-fire-end.out {
+    --aim: #f87171;
+}
+
+/* The badge of the shot inside the confirmation bar: in the flow, not under a token */
+.rf-vtt-aim-tag.rf-vtt-confirm-shot {
+    position: static;
+    margin: 0 0 0 8px;
+    padding: 0 8px;
+    border-radius: 8px;
+    opacity: 1;
+    transform: none;
+    font-size: 12px;
+    line-height: 24px;
+    white-space: normal;
+}
+
+.rf-vtt-chip[aria-pressed="true"] {
+    text-decoration: line-through;
+    text-decoration-thickness: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-fire-line {
+        stroke-dasharray: none;
+    }
+}
+
+@media print {
+    .rf-vtt-fire {
+        display: none !important;
+    }
+}
+
+/* ===== The phone as the player's board (TableController): the map on the shared screen, the phone a board of big
+   tabs. Only on a phone: a wide screen keeps the usual table ===== */
+.rf-vtt-mctrl {
+    display: inline-flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: 32px;
+    padding: 0 8px;
+    overflow: hidden;
+    border: 1px solid #2c2c2c;
+    border-radius: 6px;
+    background: #181818;
+    color: #d4d4d8;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+    .rf-vtt-mctrl span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .rf-vtt-mctrl.accent {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-vtt-mctrl:focus-visible,
+    .rf-ctrl button:focus-visible,
+    .rf-ctrl input:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+.rf-ctrl {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+    max-width: 640px;
+    min-height: 0;
+    margin: 0 auto;
+    padding: 16px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background: #121212;
+    color: var(--rf-text-primary);
+    overscroll-behavior: contain;
+}
+
+.rf-ctrl-who {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    min-width: 0;
+}
+
+.rf-ctrl-face {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    overflow: hidden;
+    border: 2px solid var(--rf-token, var(--rf-orange-primary));
+    border-radius: 50%;
+    background: #1e1e1e;
+    font-weight: 800;
+}
+
+    .rf-ctrl-face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+.rf-ctrl-name {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    min-width: 0;
+}
+
+    .rf-ctrl-name strong {
+        overflow: hidden;
+        font-family: var(--rf-font-display);
+        font-size: 18px;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+.rf-ctrl-kicker {
+    color: var(--rf-text-muted);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+}
+
+.rf-ctrl-hp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid rgba(239, 68, 68, .45);
+    border-radius: 16px;
+    background: rgba(239, 68, 68, .12);
+    color: #fca5a5;
+    font-weight: 800;
+}
+
+.rf-ctrl-pick {
+    display: flex;
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-ctrl-empty {
+    display: flex;
+    gap: 8px;
+    margin: 0;
+    color: var(--rf-text-secondary);
+}
+
+/* The tabs: big, under the thumb */
+.rf-ctrl-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 64px;
+    padding: 8px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #1e1e1e;
+    color: #d4d4d8;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+    .rf-ctrl-tab span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .rf-ctrl-tab svg {
+        width: 24px;
+        height: 24px;
+    }
+
+    .rf-ctrl-tab.active {
+        border-color: var(--rf-orange-primary);
+        background: rgba(255, 140, 0, .12);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-ctrl-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.rf-ctrl-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #1e1e1e;
+}
+
+.rf-ctrl-card-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--rf-font-display);
+    font-size: 16px;
+}
+
+.rf-ctrl-note {
+    margin: 0;
+    color: var(--rf-text-muted);
+    font-size: 13px;
+}
+
+.rf-ctrl-error {
+    margin: 0;
+    color: #fca5a5;
+    font-size: 13px;
+}
+
+/* The dice */
+.rf-ctrl-dice {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-die {
+    min-height: 48px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #121212;
+    color: #e4e4e7;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+    .rf-ctrl-die.active {
+        border-color: var(--rf-orange-primary);
+        background: rgba(255, 140, 0, .16);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-ctrl-steppers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-stepper {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    grid-template-rows: auto 48px;
+    align-items: center;
+    gap: 8px 0;
+    min-width: 0;
+}
+
+    .rf-ctrl-stepper .rf-ctrl-kicker {
+        grid-column: 1 / -1;
+    }
+
+    .rf-ctrl-stepper button {
+        height: 48px;
+        border: 1px solid #2c2c2c;
+        border-radius: 8px;
+        background: #121212;
+        color: #e4e4e7;
+    }
+
+        .rf-ctrl-stepper button:disabled {
+            opacity: .4;
+        }
+
+    .rf-ctrl-stepper strong {
+        text-align: center;
+        font-size: 18px;
+    }
+
+.rf-ctrl-roll,
+.rf-ctrl-big {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 56px;
+    padding: 8px 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-orange-primary);
+    color: #121212;
+    font-size: 16px;
+    font-weight: 800;
+}
+
+    .rf-ctrl-roll:disabled,
+    .rf-ctrl-big:disabled {
+        opacity: .5;
+    }
+
+.rf-ctrl-last {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 8px 16px;
+    border-left: 4px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: #121212;
+}
+
+.rf-ctrl-total {
+    grid-row: span 2;
+    color: var(--rf-orange-primary);
+    font-family: var(--rf-font-display);
+    font-size: 40px;
+    line-height: 1;
+}
+
+.rf-ctrl-faces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-ctrl-face-die {
+    min-width: 24px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: #2a2a2a;
+    text-align: center;
+    font-weight: 700;
+}
+
+    .rf-ctrl-face-die.dropped {
+        opacity: .45;
+        text-decoration: line-through;
+    }
+
+/* The quick sheet of the board: the name and the face are on top already */
+.rf-ctrl-sheet .rf-qs-top,
+.rf-ctrl-sheet .rf-qs-hero {
+    display: none;
+}
+
+.rf-ctrl-sheet .rf-qs {
+    min-width: 0;
+}
+
+/* Hit points */
+.rf-ctrl-life {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-ctrl-life-text {
+    font-family: var(--rf-font-display);
+    font-size: 32px;
+    line-height: 1;
+}
+
+.rf-ctrl-bar {
+    display: block;
+    height: 8px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: #2a2a2a;
+}
+
+    .rf-ctrl-bar span {
+        display: block;
+        height: 100%;
+        background: linear-gradient(90deg, #ef4444, var(--rf-orange-primary));
+    }
+
+.rf-ctrl-amount {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+    gap: 8px;
+}
+
+.rf-ctrl-amount-input,
+.rf-ctrl-temp input {
+    width: 100%;
+    min-width: 0;
+    height: 48px;
+    padding: 0 8px;
+    border: 1px solid #2c2c2c;
+    border-radius: 8px;
+    background: #121212;
+    color: #ffffff;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 800;
+}
+
+.rf-ctrl-hp-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.rf-ctrl-big.damage {
+    border-color: #dc2626;
+    background: #dc2626;
+    color: #ffffff;
+}
+
+.rf-ctrl-big.heal {
+    border-color: #10b981;
+    background: #10b981;
+    color: #052e1f;
+}
+
+.rf-ctrl-temp {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 96px;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    color: var(--rf-text-secondary);
+    font-weight: 700;
+}
+
+.rf-ctrl-chip {
+    min-height: 48px;
+    padding: 0 16px;
+    border: 1px solid #2c2c2c;
+    border-radius: 24px;
+    background: #121212;
+    color: #e4e4e7;
+    font-weight: 700;
+}
+
+    .rf-ctrl-chip.active {
+        border-color: var(--rf-orange-primary);
+        background: rgba(255, 140, 0, .16);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-ctrl-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-ctrl-resources {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .rf-ctrl-resources li {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 8px 0;
+        border-bottom: 1px solid #2a2a2a;
+    }
+
+    .rf-ctrl-resources strong.none {
+        color: var(--rf-text-muted);
+    }
+
+/* The handouts and the chest, on the board's width */
+.rf-ctrl-panel .rf-treasure,
+.rf-ctrl-panel .rf-ho {
+    min-width: 0;
+    max-width: 100%;
+}
+
+/* The ability used from a board, over its token on the shared screen and the masters' table */
+.rf-vtt-emote.kind-ability {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    border-color: var(--rf-orange-primary);
+    background-color: #2a1a05;
+    color: #ffd08a;
+    white-space: nowrap;
+}
+
+/* Sideways: the name and the tabs in a column on the left, the panel scrolls on the right */
+@media (max-height: 500px) and (max-width: 1023.98px) and (orientation: landscape) {
+    .rf-ctrl {
+        display: grid;
+        grid-template-columns: 200px minmax(0, 1fr);
+        grid-template-rows: auto minmax(0, 1fr);
+        align-content: start;
+        max-width: none;
+        overflow: hidden;
+    }
+
+    .rf-ctrl-who {
+        grid-column: 1;
+        grid-row: 1;
+    }
+
+    .rf-ctrl-tabs {
+        grid-column: 1;
+        grid-row: 2;
+        grid-template-columns: minmax(0, 1fr);
+        align-content: start;
+    }
+
+    .rf-ctrl-tab {
+        flex-direction: row;
+        justify-content: flex-start;
+        min-height: 48px;
+    }
+
+    .rf-ctrl-panel {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    .rf-ctrl-hp-pill {
+        display: none;
+    }
+
+    .rf-ctrl-dice {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
+@media print {
+    .rf-ctrl {
+        background: #ffffff;
+        color: #000000;
+    }
+}
+
+/* ===== Investigation board (next to the map of bonds) ===== */
+.rf-bonds-views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.rf-bonds-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    color: var(--rf-text-secondary);
+    font-weight: 600;
+}
+
+    .rf-bonds-view.active {
+        border-color: var(--rf-orange-primary);
+        background: var(--rf-orange-dark);
+        color: var(--rf-text-primary);
+    }
+
+    .rf-bonds-view:focus-visible,
+    .rf-board-kind:focus-visible,
+    .rf-board-swatch:focus-visible,
+    .rf-board-card:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+.rf-board {
+    --rf-str-red: #ff4d4d;
+    --rf-str-orange: #ff8c00;
+    --rf-str-yellow: #ffd166;
+    --rf-str-green: #6fd3a1;
+    --rf-str-blue: #4fb3ff;
+    --rf-str-purple: #b69cff;
+    --rf-card-clue: #ffd166;
+    --rf-card-npc: #ab47bc;
+    --rf-card-handout: #4fb3ff;
+    --rf-card-location: #6fd3a1;
+    --rf-card-note: #b0b0b0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.rf-board-kinds,
+.rf-board-colors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-board-kind {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-border-light);
+    border-left: 4px solid var(--rf-kind, var(--rf-border-light));
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+    color: var(--rf-text-secondary);
+    font-size: .85rem;
+    font-weight: 600;
+}
+
+    .rf-board-kind.active {
+        border-color: var(--rf-orange-primary);
+        border-left-color: var(--rf-kind, var(--rf-orange-primary));
+        color: var(--rf-text-primary);
+    }
+
+.kind-clue { --rf-kind: var(--rf-card-clue); }
+.kind-npc { --rf-kind: var(--rf-card-npc); }
+.kind-handout { --rf-kind: var(--rf-card-handout); }
+.kind-location { --rf-kind: var(--rf-card-location); }
+.kind-note { --rf-kind: var(--rf-card-note); }
+
+.color-red { --rf-str: var(--rf-str-red); }
+.color-orange { --rf-str: var(--rf-str-orange); }
+.color-yellow { --rf-str: var(--rf-str-yellow); }
+.color-green { --rf-str: var(--rf-str-green); }
+.color-blue { --rf-str: var(--rf-str-blue); }
+.color-purple { --rf-str: var(--rf-str-purple); }
+
+.rf-board-swatch {
+    width: 32px;
+    height: 32px;
+    border: 2px solid var(--rf-border-light);
+    border-radius: 50%;
+    background: var(--rf-str);
+}
+
+    .rf-board-swatch.active {
+        border-color: var(--rf-text-primary);
+        box-shadow: 0 0 0 2px var(--rf-orange-primary);
+    }
+
+.rf-board-tie {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-text-primary);
+    overflow-wrap: anywhere;
+}
+
+.rf-board-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border: 1px dashed var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-orange-dark);
+    color: var(--rf-text-primary);
+    font-size: .9rem;
+}
+
+    .rf-board-banner span {
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+.rf-board-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+.rf-board-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--rf-text-muted);
+}
+
+    .rf-board-live.on {
+        color: var(--rf-str-green);
+    }
+
+.rf-board-count {
+    font-size: .8rem;
+    color: var(--rf-text-secondary);
+}
+
+.rf-board-zoom {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    font-size: .8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--rf-text-secondary);
+}
+
+/* The board scrolls inside its own frame: the page never gets wider than the screen (size containment keeps the wide
+   board from widening the flex layout around it) */
+.rf-board-viewport {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    contain: inline-size;
+    height: min(64vh, 640px);
+    min-height: 240px;
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background-color: #1a140d;
+    background-image: radial-gradient(rgba(255, 140, 0, .08) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.rf-board-stage {
+    position: relative;
+}
+
+.rf-board-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    transform-origin: 0 0;
+}
+
+.rf-board-strings {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+
+.rf-board-string {
+    stroke: var(--rf-str, var(--rf-str-red));
+    stroke-width: 3;
+    stroke-linecap: round;
+    filter: drop-shadow(0 2px 1px rgba(0, 0, 0, .6));
+}
+
+    .rf-board-string.secret {
+        stroke-dasharray: 8 8;
+    }
+
+.rf-board-label {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    max-width: 160px;
+    padding: 0 8px;
+    border: 2px solid var(--rf-str, var(--rf-str-red));
+    border-radius: 8px;
+    background: var(--rf-bg-main);
+    color: var(--rf-text-primary);
+    font-size: .75rem;
+    font-weight: 700;
+    line-height: 24px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+}
+
+    .rf-board-label.inline {
+        position: static;
+        transform: none;
+        max-width: 100%;
+    }
+
+.rf-board-card {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px;
+    border: 1px solid var(--rf-border-light);
+    border-top: 4px solid var(--rf-kind, var(--rf-orange-primary));
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    box-shadow: 0 4px 8px rgba(0, 0, 0, .5);
+    color: var(--rf-text-primary);
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+    overflow: hidden;
+}
+
+    .rf-board-card::before {
+        content: "";
+        position: absolute;
+        top: 4px;
+        left: 50%;
+        width: 8px;
+        height: 8px;
+        margin-left: -4px;
+        border-radius: 50%;
+        background: var(--rf-kind, var(--rf-orange-primary));
+        box-shadow: 0 1px 2px rgba(0, 0, 0, .7);
+    }
+
+    .rf-board-card.selected {
+        border-color: var(--rf-orange-primary);
+        box-shadow: 0 0 0 2px var(--rf-orange-primary), 0 4px 8px rgba(0, 0, 0, .5);
+    }
+
+    .rf-board-card.link-source {
+        border-style: dashed;
+        border-color: var(--rf-orange-primary);
+    }
+
+    .rf-board-card.dragging {
+        cursor: grabbing;
+        z-index: 2;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .7);
+    }
+
+    .rf-board-card.hidden-card {
+        opacity: .75;
+        border-style: dashed;
+    }
+
+.rf-board-card-head {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: .7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--rf-kind, var(--rf-text-secondary));
+}
+
+.rf-board-card-kind {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.rf-board-flag {
+    color: var(--rf-text-secondary);
+}
+
+    .rf-board-flag.warn {
+        color: var(--rf-str-yellow);
+    }
+
+.rf-board-card-title {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    font-size: .85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.rf-board-card-body {
+    overflow: hidden;
+    font-size: .75rem;
+    color: var(--rf-text-secondary);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.rf-board-inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-card);
+    min-width: 0;
+}
+
+.rf-board-inspector-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-board-inspector-title {
+    flex: 1 1 160px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-board-inspector-body {
+    margin: 0;
+    color: var(--rf-text-secondary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.rf-board-inspector-meta,
+.rf-board-inspector-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: .8rem;
+    color: var(--rf-text-muted);
+}
+
+.rf-board-threads {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-board-threads .rf-bonds-who {
+        flex-wrap: wrap;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+
+/* Moves of the others and new strings: a glow and a drawn line (full effects); a plain outline (reduced); nothing (off) */
+@keyframes rf-board-nudge {
+    from { box-shadow: 0 0 0 4px var(--rf-orange-primary), 0 0 24px var(--rf-orange-glow); }
+    to { box-shadow: 0 4px 8px rgba(0, 0, 0, .5); }
+}
+
+@keyframes rf-board-draw {
+    from { stroke-dashoffset: 1200; }
+    to { stroke-dashoffset: 0; }
+}
+
+html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-board-card.nudged {
+    animation: rf-board-nudge 1.2s ease-out;
+}
+
+html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-board-string.fresh:not(.secret) {
+    stroke-dasharray: 1200;
+    animation: rf-board-draw 1s ease-out;
+}
+
+html.rf-fx-reduced .rf-board-card.nudged {
+    outline: 2px solid var(--rf-orange-primary);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-board-card.nudged,
+    .rf-board-string.fresh {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rf-board-viewport {
+        height: 56vh;
+    }
+
+    .rf-bonds-view {
+        flex: 1 1 0;
+        justify-content: center;
+        min-width: 0;
+        padding: 0 8px;
+        font-size: .85rem;
+    }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+    .rf-board-viewport {
+        height: 70vh;
+        min-height: 200px;
+    }
+}
+
+@media print {
+    .rf-board-viewport {
+        height: auto;
+        overflow: visible;
+        background: #fff;
+    }
+
+    .rf-board-toolbar,
+    .rf-board-inspector-actions,
+    .rf-bonds-views {
+        display: none !important;
+    }
+}
+
+/* The table's side panel is narrow whether or not a map is shown: the coins and the items stay one under the other */
+.rf-vtt-campaign-panel .rf-treasure .rf-tr-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Loot Cards of the party's chest: the front (look, weight) and the back (what it is), stacked in one cell so the card
+   is as tall as the taller one, turned over in 3D only at full effects and when motion is welcome */
+.rf-loot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+    align-items: start;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rf-loot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    perspective: 1200px;
+}
+
+.rf-loot-flip {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    transform-style: preserve-3d;
+}
+
+.rf-loot-face {
+    display: flex;
+    grid-area: 1 / 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    min-height: 288px;
+    padding: 16px;
+    border: 1px solid #2e2e2e;
+    border-radius: 16px;
+    background: linear-gradient(160deg, #222 0%, #161616 100%);
+    overflow-wrap: anywhere;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+}
+
+.rf-loot-front {
+    align-items: center;
+    text-align: center;
+}
+
+.rf-loot.unidentified .rf-loot-front {
+    border-style: dashed;
+    border-color: var(--rf-orange-primary);
+}
+
+.rf-loot-back {
+    border-color: var(--rf-orange-primary);
+    visibility: hidden;
+    transform: rotateY(180deg);
+}
+
+    .rf-loot-back.rarity-common { border-color: #9ca3af; }
+    .rf-loot-back.rarity-uncommon { border-color: #22c55e; }
+    .rf-loot-back.rarity-rare { border-color: #3b82f6; }
+    .rf-loot-back.rarity-veryrare { border-color: #a855f7; }
+    .rf-loot-back.rarity-legendary { border-color: var(--rf-orange-primary); }
+    .rf-loot-back.rarity-artifact { border-color: #ef4444; }
+
+.rf-loot.flipped .rf-loot-flip {
+    transform: rotateY(180deg);
+}
+
+.rf-loot.flipped .rf-loot-front {
+    visibility: hidden;
+}
+
+.rf-loot.flipped .rf-loot-back {
+    visibility: visible;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-loot-flip {
+        transition: transform .6s cubic-bezier(.4, .2, .2, 1);
+    }
+
+    /* The face that leaves stays until the card is edge on */
+    html:not(.rf-fx-off):not(.rf-fx-reduced) .rf-loot-face {
+        transition: visibility 0s .3s;
+    }
+}
+
+.rf-loot-art {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    margin: 8px 0;
+    border: 1px solid #3a2a12;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 140, 0, .24) 0%, rgba(255, 140, 0, 0) 72%);
+    color: var(--rf-orange-primary);
+    font-size: 48px;
+}
+
+.rf-loot-name {
+    font-size: 1rem;
+    line-height: 1.3;
+}
+
+.rf-loot-look {
+    margin: 0;
+    color: var(--rf-text-muted);
+    font-size: .85rem;
+    font-style: italic;
+}
+
+.rf-loot-weight {
+    margin-top: auto;
+    color: var(--rf-text-muted);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.rf-loot-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-loot-subtitle {
+    color: var(--rf-text-muted);
+    font-size: .8rem;
+    font-style: italic;
+}
+
+.rf-loot-props {
+    margin: 0;
+    padding-left: 16px;
+    font-size: .85rem;
+}
+
+.rf-loot-charges {
+    color: var(--rf-orange-primary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.rf-loot-text {
+    max-height: 240px;
+    overflow-y: auto;
+    font-size: .85rem;
+}
+
+    .rf-loot-text > :last-child {
+        margin-bottom: 0;
+    }
+
+.rf-loot-foot {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-loot-meta,
+.rf-loot-actions,
+.rf-loot-give {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+    .rf-loot-meta:empty {
+        display: none;
+    }
+
+.rf-loot-truth {
+    color: var(--rf-text-muted);
+    font-size: .8rem;
+    overflow-wrap: anywhere;
+}
+
+.rf-loot-qty {
+    width: 72px;
+}
+
+.rf-loot-to {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-height: 32px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 16px;
+    background: transparent;
+    color: var(--rf-orange-primary);
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+    .rf-loot-to span {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .rf-loot-to:hover:not(:disabled),
+    .rf-loot-to:focus-visible {
+        background: var(--rf-orange-primary);
+        color: #121212;
+    }
+
+    .rf-loot-to:disabled {
+        opacity: .5;
+    }
+
+/* On paper: both sides one under the other, black on white, no buttons */
+@media print {
+    .rf-loot {
+        break-inside: avoid;
+    }
+
+    .rf-loot-flip,
+    .rf-loot.flipped .rf-loot-flip {
+        display: block;
+        transform: none;
+        transition: none !important;
+    }
+
+    .rf-loot-face,
+    .rf-loot-back,
+    .rf-loot.flipped .rf-loot-front {
+        visibility: visible;
+        transform: none;
+        transition: none !important;
+        min-height: 0;
+        margin-bottom: 8px;
+        border: 1px solid #000;
+        background: #fff;
+        color: #000;
+    }
+
+    .rf-loot-face * {
+        color: #000 !important;
+    }
+
+    .rf-loot-art,
+    .rf-loot-actions,
+    .rf-loot-give {
+        display: none !important;
+    }
+
+    .rf-loot-text {
+        max-height: none;
+        overflow: visible;
+    }
+}
+
+/* ===== Finishing blows: the fallen token (a state, always on), its fall (an effect), the badge in the log ===== */
+.rf-vtt-token.fell-defeated .rf-vtt-token-face {
+    filter: grayscale(1) brightness(.7);
+    opacity: .55;
+    box-shadow: 0 0 0 2px #52525b;
+}
+
+.rf-vtt-token.fell-dying .rf-vtt-token-face {
+    box-shadow: 0 0 0 3px #ef4444, 0 0 16px 2px rgba(239, 68, 68, .55);
+    filter: saturate(.5);
+}
+
+.rf-vtt-token.fx-fall-defeated,
+.rf-vtt-token.fx-fall-dying {
+    animation: rf-fx-fall 1.2s ease-in both;
+}
+
+.rf-vtt-token.fx-fall-dying .rf-vtt-token-face {
+    animation: rf-fx-flash 1.2s ease-out;
+    --fx: rgba(239, 68, 68, .8);
+}
+
+@keyframes rf-fx-fall {
+    0% { transform: scale(1.18) rotate(0); filter: brightness(2); }
+    35% { transform: scale(1.05) rotate(-9deg); filter: brightness(1.4); }
+    100% { transform: scale(1) rotate(0); filter: brightness(1); }
+}
+
+.rf-fx-float.fall {
+    font-size: calc(14px / var(--rf-zoom, 1));
+    text-transform: uppercase;
+    letter-spacing: .08em;
+}
+
+    .rf-fx-float.fall.defeated {
+        color: #d4d4d8;
+    }
+
+    .rf-fx-float.fall.dying {
+        color: #f87171;
+    }
+
+.rf-fx-reduced .rf-vtt-token.fx-fall-defeated,
+.rf-fx-reduced .rf-vtt-token.fx-fall-dying {
+    animation: none;
+}
+
+.rf-fx-off .rf-vtt-token.fx-fall-defeated,
+.rf-fx-off .rf-vtt-token.fx-fall-dying,
+.rf-fx-off .rf-vtt-token.fx-fall-dying .rf-vtt-token-face {
+    animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-vtt-token.fx-fall-defeated,
+    .rf-vtt-token.fx-fall-dying,
+    .rf-vtt-token.fx-fall-dying .rf-vtt-token-face {
+        animation: none;
+    }
+}
+
+.rf-dice-badge.finisher {
+    border: 1px solid #ef4444;
+    background-color: rgba(239, 68, 68, .14);
+    color: #f87171;
+}
+
+/* Snapshots of the map: the button's dialog, the shutter flash, the gallery of a session and its print layout */
+.rf-snap-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 3000;
+    background-color: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    animation: rf-snap-flash .5s ease-out;
+}
+
+@keyframes rf-snap-flash {
+    0% { opacity: .55; }
+    100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-snap-flash {
+        animation: none;
+        display: none;
+    }
+}
+
+.rf-snap-dialog {
+    max-width: 480px;
+}
+
+.rf-snap-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-snap-mode {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 32px;
+    padding: 0 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background-color: var(--rf-bg-card);
+    color: var(--rf-text-primary);
+    font-size: .8rem;
+}
+
+    .rf-snap-mode.active {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+.rf-snaps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin-top: 8px;
+}
+
+.rf-snaps-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
+    gap: 8px;
+}
+
+.rf-snaps.compact .rf-snaps-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 128px), 1fr));
+}
+
+.rf-snap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    margin: 0;
+    padding: 8px;
+    border: 1px solid var(--rf-border-subtle);
+    border-radius: 8px;
+    background-color: #1e1e1e;
+}
+
+.rf-snap-open {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    cursor: zoom-in;
+    overflow: hidden;
+}
+
+    .rf-snap-open:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+    .rf-snap-open img {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+        background-color: #050505;
+    }
+
+.rf-snap figcaption {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.rf-snap-caption {
+    font-size: .85rem;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.rf-snap-by {
+    color: var(--rf-text-muted);
+    font-size: .75rem;
+    overflow-wrap: anywhere;
+}
+
+.rf-snap-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.rf-snap-input {
+    min-width: 0;
+    width: 100%;
+}
+
+.rf-snap-view {
+    position: relative;
+    width: min(960px, 100%);
+    max-width: 100%;
+    text-align: center;
+}
+
+    .rf-snap-view img {
+        display: block;
+        max-width: 100%;
+        max-height: 70vh;
+        margin: 0 auto;
+        border-radius: 8px;
+    }
+
+    .rf-snap-view .rf-ses-close {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 1;
+    }
+
+@media print {
+    .rf-snaps {
+        break-inside: avoid;
+    }
+
+    .rf-snap {
+        border-color: #999999;
+        background-color: #ffffff;
+        color: #111111;
+    }
+
+    .rf-snap-by {
+        color: #444444;
+    }
+
+    .rf-snap-actions,
+    .rf-snap-flash {
+        display: none !important;
+    }
+
+    .rf-snaps-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* ===== Campaign trophies and the frames of the tokens ===== */
+.rf-ach-campaigns {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid #2a2a2a;
+}
+
+.rf-ach-campaign {
+    margin-top: 16px;
+}
+
+.rf-ach-campaign-name {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    color: var(--rf-orange-primary);
+    overflow-wrap: anywhere;
+}
+
+.rf-ach-reward.frame {
+    color: #fdba74;
+}
+
+    .rf-ach-reward.frame.muted {
+        color: var(--rf-text-muted);
+    }
+
+.rf-frame-picker {
+    margin-top: 24px;
+    padding-top: 24px;
+    border-top: 1px solid #2a2a2a;
+}
+
+    .rf-frame-picker.compact {
+        margin-top: 8px;
+        padding-top: 8px;
+        border-top: 0;
+    }
+
+.rf-frame-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+}
+
+.rf-frame-hint {
+    margin: 0 0 16px;
+    font-size: .875rem;
+    color: var(--rf-text-muted);
+}
+
+.rf-frame-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-frame-option {
+    display: flex;
+    flex: 0 1 112px;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 8px;
+    border: 1px solid #3f3f46;
+    border-radius: 8px;
+    background-color: #1e1e1e;
+    color: #e5e5e5;
+    font-size: .75rem;
+    text-align: center;
+}
+
+    .rf-frame-option:hover:not(:disabled) {
+        border-color: var(--rf-orange-primary);
+    }
+
+    .rf-frame-option.active {
+        border-color: var(--rf-orange-primary);
+        box-shadow: 0 0 0 2px var(--rf-orange-primary);
+    }
+
+    .rf-frame-option.locked {
+        opacity: .6;
+        cursor: not-allowed;
+    }
+
+    .rf-frame-option:focus-visible {
+        outline: 2px solid var(--rf-orange-primary);
+        outline-offset: 2px;
+    }
+
+.rf-frame-compact .rf-frame-option,
+.rf-frame-picker.compact .rf-frame-option {
+    flex-basis: 72px;
+    padding: 8px 4px;
+}
+
+.rf-frame-name {
+    overflow-wrap: anywhere;
+}
+
+.rf-frame-lock {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--rf-text-muted);
+}
+
+.rf-frame-preview {
+    position: relative;
+    display: block;
+    width: 48px;
+    height: 48px;
+    padding: 8px;
+}
+
+.rf-frame-dot {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background-color: var(--rf-orange-primary);
+}
+
+/* The ring itself, drawn on the preview and on the token of the table: CSS only (a conic gradient cut to a ring) */
+.rf-frame-preview[data-frame]::before,
+.rf-vtt-token[data-frame]:not([data-frame=""])::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: 50%;
+    pointer-events: none;
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+    mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+}
+
+[data-frame="runic-bronze"]::before {
+    background: repeating-conic-gradient(rgba(40, 20, 6, .7) 0 5deg, transparent 5deg 30deg),
+        conic-gradient(from 20deg, #8a5a2b, #d99a5b, #6b4220, #e0aa72, #8a5a2b);
+}
+
+[data-frame="royal-gold"]::before {
+    background: conic-gradient(from 45deg, #b8860b, #fde68a, #d4a017, #fff3b0, #b8860b, #fde68a, #a16207, #b8860b);
+    filter: drop-shadow(0 0 3px rgba(250, 204, 21, .7));
+}
+
+[data-frame="ancient-stone"]::before {
+    background: repeating-conic-gradient(rgba(0, 0, 0, .35) 0 10deg, transparent 10deg 45deg),
+        conic-gradient(from 10deg, #6b7280, #9ca3af, #4b5563, #a8a29e, #6b7280);
+}
+
+[data-frame="arcane-flame"]::before {
+    background: conic-gradient(from 0deg, #ef4444, #f97316, #fde047, #f97316, #dc2626, #fb923c, #ef4444);
+}
+
+[data-frame="dragon-scale"]::before {
+    background: repeating-conic-gradient(rgba(2, 44, 34, .55) 0 12deg, transparent 12deg 24deg),
+        conic-gradient(from 0deg, #047857, #34d399, #0f766e, #6ee7b7, #047857);
+}
+
+/* Only the flame moves, and only at the full level of visual effects: reduced and off keep it still */
+html:not(.rf-fx-off):not(.rf-fx-reduced) [data-frame="arcane-flame"]::before {
+    animation: rf-frame-flame 4s linear infinite;
+}
+
+@keyframes rf-frame-flame {
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    [data-frame="arcane-flame"]::before {
+        animation: none !important;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .rf-frame-option {
+        flex-basis: calc(50% - 4px);
+    }
 }

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RealmForge.Api.Campaigns;
 using RealmForge.Api.Characters;
 using RealmForge.Api.Localization;
 using RealmForge.Api.Security;
@@ -493,6 +494,57 @@ namespace RealmForge.Api.Controllers
 				fromEncounter || fromStore ? SheetVitalsDto.From(sheet, character.MaxHitPoints, character.UpdatedAt) : null));
 		}
 
+		//	POST: api/characters/{id}/inventory/{entryId}/identify?lang=2 — an unidentified item of the inventory becomes
+		//	what it really is: by whoever keeps the sheet and sits at the table it came from (an Identify cast, a short rest
+		//	spent studying it, or a master telling it)
+		[HttpPost("{id:guid}/inventory/{entryId:guid}/identify")]
+		public async Task<ActionResult<SheetVitalsDto>> IdentifyItem(Guid id, Guid entryId, [FromQuery] LanguageCode lang = LanguageCode.It)
+		{
+			var character = await _context.Characters.FirstOrDefaultAsync(c => c.Id == id && (c.OwnerId == UserId || RunByMe.Contains(c.Id) || GivenToMe.Contains(c.Id)));
+			if (character is null)
+			{
+				return NotFound();
+			}
+			var sheet = ReadSheet(character.Sheet);
+			var entry = sheet.Inventory.FirstOrDefault(i => i.Id == entryId);
+			var kept = entry?.UnidentifiedId is { } key ? await _context.CampaignUnidentifiedItems.AsNoTracking().FirstOrDefaultAsync(i => i.Id == key) : null;
+			if (entry is null || kept is null)
+			{
+				return NotFound();
+			}
+			if (await CampaignAccess.RoleAsync(_context, kept.CampaignId, UserId) is null)
+			{
+				return Forbid();
+			}
+
+			Guid? equipmentId = null;
+			MagicItemProperties? magic = null;
+			var name = kept.Name;
+			if (kept.EquipmentId is { } equipment && await _context.Equipment.AsNoTracking().AnyAsync(e => e.Id == equipment))
+			{
+				equipmentId = equipment;
+			}
+			else if (kept.MagicItemId is { } magicId)
+			{
+				magic = await InventoryStow.MagicAsync(_context, magicId);
+				var names = await _context.MagicItems.AsNoTracking().Where(m => m.Id == magicId).SelectMany(m => m.Translations).ToListAsync();
+				name = (names.FirstOrDefault(t => t.Language == lang) ?? names.FirstOrDefault())?.Name ?? name;
+			}
+			//	The compendium entry it pointed to is gone and no name of its own: it keeps the one it has
+			if (string.IsNullOrWhiteSpace(name))
+			{
+				name = entry.Name ?? "?";
+			}
+			LootCards.Reveal(entry, equipmentId, name, magic, kept.Secret);
+
+			sheet.StoreStamp++;
+			character.Sheet = JsonSerializer.Serialize(sheet, Json);
+			character.UpdatedAt = DateTimeOffset.UtcNow;
+			character.UpdatedById = UserId;
+			await _context.SaveChangesAsync();
+			return Ok(SheetVitalsDto.From(sheet, character.MaxHitPoints, character.UpdatedAt));
+		}
+
 		///	<summary>
 		///	The maps a character stands on (its token, or an NPC using its sheet) wake up: their tables read them again and
 		///	see the changed sheet. Saved by the caller.
@@ -714,6 +766,8 @@ namespace RealmForge.Api.Controllers
 
 			sheet.CurrentHitPoints = sheet.CurrentHitPoints is { } hp ? Clamp(hp, 0, 9999) : null;
 			sheet.TemporaryHitPoints = Clamp(sheet.TemporaryHitPoints, 0, 9999);
+			//	A token lit up needs a token
+			sheet.InspirationArmed = sheet.Inspiration && sheet.InspirationArmed;
 			sheet.MaxHitPointsAdjustment = Clamp(sheet.MaxHitPointsAdjustment, -999, 999);
 			sheet.ArmorClassAdjustment = Clamp(sheet.ArmorClassAdjustment, -20, 20);
 			sheet.SpeedAdjustment = Clamp(sheet.SpeedAdjustment, -100, 200);
@@ -741,6 +795,7 @@ namespace RealmForge.Api.Controllers
 			{
 				i.Name = Text(i.Name, 150);
 				i.Notes = Text(i.Notes, 500);
+				i.Lore = Text(i.Lore, LootCards.MaxDescription);
 				i.Quantity = Clamp(i.Quantity, 0, 99999);
 				i.Magic = SanitizeMagic(i.Magic);
 				if (i.Attuned && i.Magic?.RequiresAttunement != true)

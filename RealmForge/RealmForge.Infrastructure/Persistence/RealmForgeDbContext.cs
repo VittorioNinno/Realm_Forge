@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Identity;
+using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Infrastructure.Persistence
 {
@@ -79,16 +80,23 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<UserDiceSkin> UserDiceSkins => Set<UserDiceSkin>();
 		public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
 		public DbSet<UserDiceStats> UserDiceStats => Set<UserDiceStats>();
+		public DbSet<CampaignTrophyStat> CampaignTrophyStats => Set<CampaignTrophyStat>();
+		public DbSet<UserCampaignTrophy> UserCampaignTrophies => Set<UserCampaignTrophy>();
+		public DbSet<UserTokenFrame> UserTokenFrames => Set<UserTokenFrame>();
 		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
 		public DbSet<CampaignSoundScene> CampaignSoundScenes => Set<CampaignSoundScene>();
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
+		public DbSet<CampaignUnidentifiedItem> CampaignUnidentifiedItems => Set<CampaignUnidentifiedItem>();
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
 		public DbSet<CampaignBond> CampaignBonds => Set<CampaignBond>();
+		public DbSet<CampaignBoardCard> CampaignBoardCards => Set<CampaignBoardCard>();
+		public DbSet<CampaignBoardString> CampaignBoardStrings => Set<CampaignBoardString>();
 		public DbSet<ContentCollection> ContentCollections => Set<ContentCollection>();
 		public DbSet<CampaignShopItem> CampaignShopItems => Set<CampaignShopItem>();
 		public DbSet<CampaignEncounter> CampaignEncounters => Set<CampaignEncounter>();
 		public DbSet<CampaignSession> CampaignSessions => Set<CampaignSession>();
+		public DbSet<CampaignSessionSnapshot> CampaignSessionSnapshots => Set<CampaignSessionSnapshot>();
 		public DbSet<CampaignRoll> CampaignRolls => Set<CampaignRoll>();
 		public DbSet<CampaignMap> CampaignMaps => Set<CampaignMap>();
 		public DbSet<CampaignToken> CampaignTokens => Set<CampaignToken>();
@@ -579,6 +587,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(c => c.Description).IsRequired().HasMaxLength(8000);
 				entity.Property(c => c.InviteCode).HasMaxLength(32);
 				entity.Property(c => c.CreatedById).IsRequired().HasMaxLength(450);
+				entity.Property(c => c.SoundBeforeFight).HasMaxLength(400);
 
 				//	The campaigns from before the clock start at 08:00 of day 1, as the new ones (0 is a real time: midnight)
 				entity.Property(c => c.GameMinutes).HasDefaultValue(480L).HasSentinel(-1L);
@@ -692,13 +701,46 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(b => b.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
+			modelBuilder.Entity<CampaignBoardCard>(entity =>
+			{
+				entity.HasKey(c => c.Id);
+				entity.Property(c => c.Title).IsRequired().HasMaxLength(InvestigationBoard.MaxTitle);
+				entity.Property(c => c.Body).IsRequired().HasMaxLength(InvestigationBoard.MaxBody);
+				entity.Property(c => c.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(c => c.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(c => c.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignBoardString>(entity =>
+			{
+				entity.HasKey(s => s.Id);
+				entity.Property(s => s.Label).IsRequired().HasMaxLength(InvestigationBoard.MaxLabel);
+				entity.Property(s => s.CreatedById).IsRequired().HasMaxLength(450);
+				entity.HasIndex(s => s.CampaignId);
+				entity.HasIndex(s => s.FromCardId);
+				entity.HasIndex(s => s.ToCardId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne<CampaignBoardCard>().WithMany().HasForeignKey(s => s.FromCardId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne<CampaignBoardCard>().WithMany().HasForeignKey(s => s.ToCardId).OnDelete(DeleteBehavior.Cascade);
+			});
+
 			modelBuilder.Entity<CampaignLoot>(entity =>
 			{
 				entity.HasKey(l => l.Id);
 				entity.Property(l => l.Name).IsRequired().HasMaxLength(120);
 				entity.Property(l => l.Appearance).IsRequired().HasMaxLength(1000);
+				entity.Property(l => l.Description).IsRequired().HasMaxLength(4000);
+				entity.Property(l => l.WeightInPounds).HasPrecision(8, 2);
 				entity.HasIndex(l => l.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(l => l.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignUnidentifiedItem>(entity =>
+			{
+				entity.HasKey(i => i.Id);
+				entity.Property(i => i.Name).IsRequired().HasMaxLength(120);
+				entity.Property(i => i.Secret).IsRequired().HasMaxLength(4000);
+				entity.HasIndex(i => i.CampaignId);
 			});
 
 			modelBuilder.Entity<UserDiceSkin>(entity =>
@@ -757,11 +799,37 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(s => s.TimeZone).HasMaxLength(64);
 			});
 
+			//	What a person did in a campaign (for its trophies), the trophies earned there, and the frame they picked for their tokens
+			modelBuilder.Entity<CampaignTrophyStat>(entity =>
+			{
+				entity.HasKey(s => new { s.UserId, s.CampaignId });
+				entity.Property(s => s.UserId).HasMaxLength(450);
+				entity.HasIndex(s => s.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<UserCampaignTrophy>(entity =>
+			{
+				entity.HasKey(t => new { t.UserId, t.CampaignId, t.Key });
+				entity.Property(t => t.UserId).HasMaxLength(450);
+				entity.Property(t => t.Key).IsRequired().HasMaxLength(30);
+				entity.HasIndex(t => t.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(t => t.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<UserTokenFrame>(entity =>
+			{
+				entity.HasKey(f => f.UserId);
+				entity.Property(f => f.UserId).HasMaxLength(450);
+				entity.Property(f => f.Frame).IsRequired().HasMaxLength(30);
+			});
+
 			modelBuilder.Entity<CampaignSoundScene>(entity =>
 			{
 				entity.HasKey(s => s.Id);
 				entity.Property(s => s.Name).IsRequired().HasMaxLength(80);
 				entity.Property(s => s.Layers).IsRequired().HasMaxLength(200);
+				entity.Property(s => s.Use).HasConversion<int>();
 				entity.HasIndex(s => s.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
@@ -828,14 +896,29 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasOne(e => e.Campaign).WithMany(c => c.Sessions).HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
+			modelBuilder.Entity<CampaignSessionSnapshot>(entity =>
+			{
+				entity.HasKey(e => e.Id);
+				entity.Property(e => e.AuthorId).IsRequired().HasMaxLength(450);
+				entity.Property(e => e.Caption).IsRequired().HasMaxLength(140);
+				entity.Property(e => e.MapName).IsRequired().HasMaxLength(120);
+				entity.Property(e => e.Image).IsRequired();
+				entity.Property(e => e.Thumb).IsRequired();
+				entity.HasIndex(e => new { e.CampaignId, e.SessionId, e.CreatedAt });
+				entity.HasOne(e => e.Campaign).WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne(e => e.Session).WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.Cascade);
+			});
+
 			//	Virtual tabletop: maps with their picture, tokens on them
 			modelBuilder.Entity<CampaignMap>(entity =>
 			{
 				entity.HasKey(e => e.Id);
 				entity.Property(e => e.Name).IsRequired().HasMaxLength(120);
+				entity.Property(e => e.Subtitle).HasMaxLength(120);
 				entity.Property(e => e.Image).IsRequired();
 				entity.Property(e => e.CreatedById).IsRequired().HasMaxLength(450);
 				entity.Property(e => e.PingColor).HasMaxLength(9);
+				entity.Property(e => e.Emotes).HasMaxLength(8000);
 				entity.Property(e => e.StrikeType).HasMaxLength(20);
 				entity.Property(e => e.TerrainBlocks).HasDefaultValue(true).HasSentinel(true);
 				entity.HasIndex(e => e.CampaignId);

@@ -11,7 +11,7 @@
 @* An achievement earned (at the table, on a sheet, anywhere): a notice with the die it unlocks, wherever the person is
    in the app, gone by itself after a few seconds. Never over the virtual tabletop, where it would cover the controls in
    the middle of the game: it waits for the person to leave the table. Each one is told once, then marked as seen. *@
-@if (notices.Count > 0)
+@if (notices.Count > 0 || campaignNotices.Count > 0)
 {
     <div class="rf-live-notices rf-ach-notices" role="status" aria-live="polite" data-test="achievement-notices">
         @foreach (var n in notices)
@@ -26,11 +26,33 @@
                     {
                         <div class="rf-live-notice-by"><Icon Name="dice-5" /> @UiText.AchievementNoticeDie(UiText.Dice3dSkinName(skin, Lang), Lang)</div>
                     }
+                    @if (notice.Frame is { } frame)
+                    {
+                        <div class="rf-live-notice-by" data-test="achievement-notice-frame"><Icon Name="shield" /> @UiText.FrameNoticeUnlocked(frame, Lang)</div>
+                    }
                     <div class="d-flex flex-wrap gap-2 mt-2">
                         <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => Open(notice)" data-test="achievement-notice-open"><Icon Name="trophy" /> @UiText.AchievementNoticeOpen(Lang)</button>
                     </div>
                 </div>
                 <button type="button" class="rf-live-notice-close" aria-label="@UiText.AchievementNoticeClose(Lang)" title="@UiText.AchievementNoticeClose(Lang)" @onclick="() => Dismiss(notice)" data-test="achievement-notice-close"><Icon Name="close" /></button>
+            </div>
+        }
+        @foreach (var n in campaignNotices)
+        {
+            var notice = n;
+            <div class="rf-live-notice rf-ach-notice" data-test="campaign-trophy-notice" data-key="@notice.Key" data-campaign="@notice.CampaignId">
+                <span class="rf-ach-medal" style="--ach-c1: #ffb04d; --ach-c2: #ff8c00; --ach-dot: #141414;"><Icon Name="trophy-fill" /></span>
+                <div class="rf-live-notice-text">
+                    <div class="rf-live-notice-title">@UiText.CampaignTrophyNoticeTitle(UiText.CampaignTrophyName(notice.Key, Lang), notice.CampaignName, Lang)</div>
+                    @if (notice.Frame is { } frame)
+                    {
+                        <div class="rf-live-notice-by" data-test="achievement-notice-frame"><Icon Name="shield" /> @UiText.FrameNoticeUnlocked(frame, Lang)</div>
+                    }
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => OpenCampaign(notice)" data-test="achievement-notice-open"><Icon Name="trophy" /> @UiText.AchievementNoticeOpen(Lang)</button>
+                    </div>
+                </div>
+                <button type="button" class="rf-live-notice-close" aria-label="@UiText.AchievementNoticeClose(Lang)" title="@UiText.AchievementNoticeClose(Lang)" @onclick="() => DismissCampaign(notice)" data-test="achievement-notice-close"><Icon Name="close" /></button>
             </div>
         }
     </div>
@@ -42,6 +64,7 @@
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private readonly List<AchievementDto> notices = new();
+    private readonly List<CampaignTrophyDto> campaignNotices = new();
     private readonly CancellationTokenSource stop = new();
 
     protected override void OnInitialized() => LanguageState.OnLanguageChanged += Refresh;
@@ -80,17 +103,52 @@
             return;
         }
         var news = (await Achievements.NewsAsync()).Where(a => notices.All(n => n.Key != a.Key)).ToList();
-        if (news.Count == 0)
+        var campaignNews = (await Achievements.CampaignNewsAsync()).Where(a => campaignNotices.All(n => n.Key != a.Key || n.CampaignId != a.CampaignId)).ToList();
+        if (news.Count == 0 && campaignNews.Count == 0)
         {
             return;
         }
         notices.AddRange(news);
+        campaignNotices.AddRange(campaignNews);
         StateHasChanged();
         //	Told: not again, here or in another tab; the new die is ready for the next throw
-        await Achievements.SeenAsync(news.Select(a => a.Key));
-        await Dice3d.UnlockedAsync(reload: true);
-        _ = HideLaterAsync(news.Select(a => a.Key).ToList());
+        if (news.Count > 0)
+        {
+            await Achievements.SeenAsync(news.Select(a => a.Key));
+            await Dice3d.UnlockedAsync(reload: true);
+            _ = HideLaterAsync(news.Select(a => a.Key).ToList());
+        }
+        if (campaignNews.Count > 0)
+        {
+            await Achievements.CampaignSeenAsync(campaignNews);
+            _ = HideCampaignLaterAsync(campaignNews);
+        }
     }
+
+    private async Task HideCampaignLaterAsync(List<CampaignTrophyDto> told)
+    {
+        try
+        {
+            await Task.Delay(Shown, stop.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+        await InvokeAsync(() =>
+        {
+            campaignNotices.RemoveAll(n => told.Any(t => t.CampaignId == n.CampaignId && t.Key == n.Key));
+            StateHasChanged();
+        });
+    }
+
+    private void OpenCampaign(CampaignTrophyDto notice)
+    {
+        DismissCampaign(notice);
+        Navigation.NavigateTo("account#achievements");
+    }
+
+    private void DismissCampaign(CampaignTrophyDto notice) => campaignNotices.RemoveAll(n => n.CampaignId == notice.CampaignId && n.Key == notice.Key);
 
     private async Task HideLaterAsync(List<string> keys)
     {

@@ -49,6 +49,38 @@ window.rfFx = (() => {
 
     function particles() { return level() === 'full'; }
 
+    // A canvas glow (shadowBlur) is a blur pass for every shape drawn. With a GPU it is cheap; with a GPU emulated on the
+    // processor (SwiftShader, llvmpipe, Microsoft Basic Render: no graphics driver, a virtual machine, the CI browser)
+    // the browser keeps accepting frames while each takes far longer to paint, and a few seconds of effects leave a
+    // minute of painting queued: the browser freezes, even on the next page. There the animated effects drop the glow
+    const softKey = 'rf-gpu-soft';
+    let soft = null;
+    function softGpu() {
+        if (soft !== null) return soft;
+        try { const saved = sessionStorage.getItem(softKey); if (saved) return (soft = saved === '1'); } catch { }
+        soft = false;
+        try {
+            const gl = document.createElement('canvas').getContext('webgl');
+            if (gl) {
+                const info = gl.getExtension('WEBGL_debug_renderer_info');
+                const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) || '');
+                soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name);
+                const lose = gl.getExtension('WEBGL_lose_context');
+                if (lose) lose.loseContext();
+            }
+        } catch { }
+        try { sessionStorage.setItem(softKey, soft ? '1' : '0'); } catch { }
+        return soft;
+    }
+
+    // The 2D context of an animated effect: on an emulated GPU its glow is ignored (see softGpu)
+    function animated(context) {
+        if (context && softGpu()) {
+            try { Object.defineProperty(context, 'shadowBlur', { get: () => 0, set: () => { }, configurable: true }); } catch { }
+        }
+        return context;
+    }
+
     // The look of each damage type: colours, how the bits move and how they are drawn
     const looks = {
         fire: { colors: ['#ffd166', '#ff8c00', '#ff4d00', '#c1121f'], rise: -60, spread: 140, size: [2, 5], life: [0.5, 1.1], shape: 'ember', glow: true },
@@ -82,7 +114,7 @@ window.rfFx = (() => {
         canvas.className = 'rf-fx-layer';
         canvas.setAttribute('aria-hidden', 'true');
         document.body.appendChild(canvas);
-        ctx = canvas.getContext('2d');
+        ctx = animated(canvas.getContext('2d'));
         resize();
         window.addEventListener('resize', resize);
     }
@@ -383,6 +415,9 @@ window.rfFx = (() => {
         },
 
         measureOnce,
+
+        // A 2D context drawn at every frame, without the glow where the GPU is emulated (the critical of the 3D dice)
+        animated,
 
         // The level on the page: "off" also stops the flashes of the tokens and the dice
         applyLevel() {

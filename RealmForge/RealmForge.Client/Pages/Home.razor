@@ -5,6 +5,7 @@
 @using RealmForge.Shared.Enums
 @implements IDisposable
 @inject LanguageStateService LanguageState
+@inject SiteTourService SiteTour
 
 <PageTitle>RealmForge - @UiText.NavDashboard(Lang)</PageTitle>
 
@@ -53,6 +54,16 @@
                 <div><dt>@title</dt><dd>@text</dd></div>
             }
         </dl>
+    </section>
+
+    @* For whoever is new: the guided tour of the whole site, walking through its pages (the table has its own guide) *@
+    <section class="rf-tutorial-offer mb-4" data-test="home-explore">
+        <div>
+            <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.SiteTourKicker(Lang)</span>
+            <h2>@UiText.SiteTourTitle(Lang)</h2>
+            <p>@UiText.SiteTourOfferText(Lang)</p>
+        </div>
+        <button type="button" class="btn btn-rf-orange" @onclick="SiteTour.Start" data-test="site-tour-start"><Icon Name="play" /> @UiText.SiteTourStart(Lang)</button>
     </section>
 
     @* Next step for the visitor: sign in to forge, or go to the account *@

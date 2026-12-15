@@ -440,6 +440,9 @@ public sealed class TokenGear
 	//	Stairs or a portal: the stairs or portal it leads to (on this map or another)
 	public Guid? LinkTo { get; set; }
 
+	//	A trap: what it does when a creature springs it (see MapTraps)
+	public TrapSetup? Trap { get; set; }
+
 	public bool IsEmpty => Items.Count == 0 && Disarmed.Count == 0 && Coins == 0;
 
 	public const int MaxItems = 40;

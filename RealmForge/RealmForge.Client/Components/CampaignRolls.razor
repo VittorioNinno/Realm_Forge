@@ -296,6 +296,14 @@
                                     {
                                         <span class="rf-dice-badge @(m == 1 ? "adv" : "dis")">@(m == 1 ? UiText.RollAdvantage(Lang) : UiText.RollDisadvantage(Lang))</span>
                                     }
+                                    @if (r.Inspired)
+                                    {
+                                        <span class="rf-dice-badge insp" title="@UiText.VttInspirationArmed(Lang)" data-test="roll-inspired"><Icon Name="star-fill" /> @UiText.VttInspirationRolled(Lang)</span>
+                                    }
+                                    @if (r.FinishingBlow)
+                                    {
+                                        <span class="rf-dice-badge finisher" data-test="roll-finishing-blow"><Icon Name="bullseye" /> @(r.Damage is { } dealt ? UiText.FinishingBlowDamage(dealt, Lang) : UiText.FinishingBlow(Lang))</span>
+                                    }
                                     @if (outcome == "crit")
                                     {
                                         <span class="rf-dice-badge crit">@UiText.DiceNatural20(Lang)</span>
@@ -347,7 +355,11 @@
                                         }</button>
                                     }
                                 </div>
-                                <div class="rf-dice-card-total @(outcome)" data-test="roll-total">@r.Total</div>
+                                @* A line of the table without dice (an effect that ended) has no total *@
+                                @if (r.Dice.Count > 0 || r.Total != 0 || !string.IsNullOrEmpty(r.Expression))
+                                {
+                                    <div class="rf-dice-card-total @(outcome)" data-test="roll-total">@r.Total</div>
+                                }
                             </div>
                         </li>
                     }

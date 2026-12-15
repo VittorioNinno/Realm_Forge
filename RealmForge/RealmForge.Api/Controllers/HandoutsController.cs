@@ -207,6 +207,13 @@ namespace RealmForge.Api.Controllers
 				return error!;
 			}
 			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+			//	A scene new to the table raises the curtain with its title on every screen
+			if (campaign.SceneHandoutId != handout.Id)
+			{
+				campaign.CurtainAt = DateTimeOffset.UtcNow;
+				campaign.CurtainHandoutId = handout.Id;
+				campaign.CurtainMapId = null;
+			}
 			campaign.SceneHandoutId = handout.Id;
 			handout.RevealedAt ??= DateTimeOffset.UtcNow;
 			await WakeTableAsync(campaignId);

@@ -62,7 +62,7 @@ namespace RealmForge.Api.Controllers
 			var tokens = await TokensAsync(map, role.Value, fight);
 			return Ok(new CampaignMapDto(map.Id, map.Name, map.Image, map.Width, map.Height, map.GridSize, map.GridOffsetX, map.GridOffsetY,
 				map.Shown, CampaignRules.RunsTheTable(role.Value), Latest(map, fight), tokens, map.GridType, ShapesOf(map, role.Value), TableOf(map, role.Value),
-				CombatOf(map, fight, role.Value), TerrainOf(map, role.Value)));
+				CombatOf(map, fight, role.Value), TerrainOf(map, role.Value), map.Subtitle));
 		}
 
 		//	The terrain as the account sees it: the masters all of it, the players the walls and the difficult cells (the
@@ -232,10 +232,18 @@ namespace RealmForge.Api.Controllers
 				other.Shown = false;
 				other.UpdatedAt = now;
 			}
+			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+			//	A map new to the players raises the curtain with its name on every screen
+			if (!map.Shown)
+			{
+				campaign.CurtainAt = now;
+				campaign.CurtainMapId = mapId;
+				campaign.CurtainHandoutId = null;
+			}
 			map.Shown = true;
 			map.UpdatedAt = now;
 			//	The sound scene tied to the map starts with it
-			await SoundsController.StartForMapAsync(_context, await _context.Campaigns.FirstAsync(c => c.Id == campaignId), mapId);
+			await SoundsController.StartForMapAsync(_context, campaign, mapId);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -380,7 +388,7 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/move — a master any token, a player their own
 		[HttpPost("{mapId:guid}/tokens/{tokenId:guid}/move")]
-		public async Task<IActionResult> MoveToken(Guid campaignId, Guid mapId, Guid tokenId, [FromBody] MoveTokenDto dto)
+		public async Task<IActionResult> MoveToken(Guid campaignId, Guid mapId, Guid tokenId, [FromBody] MoveTokenDto dto, [FromQuery] LanguageCode? lang)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			var token = map?.Tokens.FirstOrDefault(t => t.Id == tokenId);
@@ -398,6 +406,7 @@ namespace RealmForge.Api.Controllers
 			}
 			//	The cells the move costs: the way around the walls for a player, else the straight distance
 			var cost = MapGeometry.Distance(map.GridType, token.X, token.Y, dto.X, dto.Y);
+			List<(int Col, int Row)>? route = null;
 			//	A player's token goes around the walls and the closed doors: no way there, no move
 			if (!CampaignRules.RunsTheTable(role.Value) && map.TerrainBlocks && token.Kind != TokenKind.Prop
 				&& Math.Max(Math.Abs(dto.X - token.X), Math.Abs(dto.Y - token.Y)) <= MapTerrain.MaxPath)
@@ -410,6 +419,7 @@ namespace RealmForge.Api.Controllers
 					return Problem(statusCode: StatusCodes.Status409Conflict, title: "Walls or closed doors are in the way.");
 				}
 				cost = way.Cost;
+				route = way.Path;
 			}
 			//	In a fight a player moves a creature only on its own turn
 			if (!CampaignRules.RunsTheTable(role.Value) && token.Kind != TokenKind.Prop && token.CombatantId is { } moverId
@@ -431,8 +441,17 @@ namespace RealmForge.Api.Controllers
 			}
 			var before = TokensBefore(map, role.Value);
 			var from = (token.X, token.Y);
-			token.X = dto.X;
-			token.Y = dto.Y;
+			//	An armed trap on the way springs: the creature stops on its first cell (unless the trap lets it go on)
+			(int Col, int Row) to = (dto.X, dto.Y);
+			var traps = ArmedTraps(map, token);
+			var hits = traps.Count == 0 ? new List<TrapHit>() : MapTraps.Hits(map.GridType, from, WayOf(map, token, to, route), token.Size, traps);
+			var stop = MapTraps.StopAt(hits, traps, to);
+			if (stop != to)
+			{
+				cost = MapGeometry.Distance(map.GridType, token.X, token.Y, stop.Col, stop.Row);
+			}
+			token.X = stop.Col;
+			token.Y = stop.Row;
 			token.UpdatedAt = map.UpdatedAt = DateTimeOffset.UtcNow;
 			//	A rider moving by itself gets off its mount; the riders of a mount move with it
 			var riding = ReadGear(token.Gear);
@@ -448,9 +467,13 @@ namespace RealmForge.Api.Controllers
 				rider.UpdatedAt = map.UpdatedAt;
 			}
 			await AfterMoveAsync(map, token, from, cost);
+			await SpringTrapsAsync(map, token, hits, lang != LanguageCode.En);
 			await RememberTokensAsync(map, before);
 			await _context.SaveChangesAsync();
-			return NoContent();
+			//	A player hears of a hidden trap that let it go on only from the masters
+			var told = CampaignRules.RunsTheTable(role.Value) || stop != to
+				|| hits.Any(h => map.Tokens.FirstOrDefault(t => t.Id == h.TrapId) is { Hidden: false });
+			return Ok(new MoveTokenResultDto(token.X, token.Y, hits.Count > 0 && told));
 		}
 
 		//	A token that leaves the reach of a creature of the other side, in a fight and without Disengage, offers it an attack
@@ -960,7 +983,7 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/ping — anyone at the table points at something
 		[HttpPost("{mapId:guid}/ping")]
-		public async Task<IActionResult> Ping(Guid campaignId, Guid mapId, [FromBody] MapPointDto dto)
+		public async Task<IActionResult> Ping(Guid campaignId, Guid mapId, [FromBody] SendPingDto dto)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: false);
 			if (map is null || role is null)
@@ -970,6 +993,10 @@ namespace RealmForge.Api.Controllers
 			if (dto.X < 0 || dto.Y < 0 || dto.X > map.Width || dto.Y > map.Height)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The point is outside the map.");
+			}
+			if (!Enum.IsDefined(dto.Kind))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown kind of ping.");
 			}
 			//	A player: not while the masters keep the pings for themselves, and one every few seconds
 			if (!CampaignRules.RunsTheTable(role.Value))
@@ -994,6 +1021,8 @@ namespace RealmForge.Api.Controllers
 			map.PingX = Math.Round(dto.X, 1);
 			map.PingY = Math.Round(dto.Y, 1);
 			map.PingColor = CampaignRules.RunsTheTable(role.Value) ? PlayerColors.Master : colors.TryGetValue(UserId, out var mine) ? mine : PlayerColors.Master;
+			map.PingKind = (int)dto.Kind;
+			map.PingAngle = dto.Kind == PingKind.Move ? MapSignals.Angle(dto.Angle) : null;
 			map.PingAt = map.UpdatedAt = DateTimeOffset.UtcNow;
 			await _context.SaveChangesAsync();
 			return NoContent();
@@ -1130,6 +1159,11 @@ namespace RealmForge.Api.Controllers
 				_context.CampaignTokens.Add(added);
 				map.Tokens.Add(added);
 			}
+			//	A fight that starts from the initiative has no effects in rounds left from an earlier run
+			if (rolling)
+			{
+				RoundTimers.Clear(combatants);
+			}
 			var order = EncounterRules.Order(combatants);
 			encounter.Status = EncounterStatus.Running;
 			encounter.Shown = true;
@@ -1140,6 +1174,7 @@ namespace RealmForge.Api.Controllers
 			encounter.UpdatedAt = DateTimeOffset.UtcNow;
 			map.EncounterId = encounter.Id;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
+			await FightMusicAsync(map, encounter.Id);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -1181,6 +1216,7 @@ namespace RealmForge.Api.Controllers
 			_context.CampaignEncounters.Add(encounter);
 			map.EncounterId = encounter.Id;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
+			await FightMusicAsync(map, encounter.Id);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -1223,8 +1259,9 @@ namespace RealmForge.Api.Controllers
 		//	DELETE: api/campaigns/{campaignId}/maps/{mapId}/combat/tokens/{tokenId} — a token leaves the fight (it keeps its
 		//	hit points and conditions)
 		[HttpDelete("{mapId:guid}/combat/tokens/{tokenId:guid}")]
-		public async Task<IActionResult> LeaveFight(Guid campaignId, Guid mapId, Guid tokenId)
+		public async Task<IActionResult> LeaveFight(Guid campaignId, Guid mapId, Guid tokenId, [FromQuery] LanguageCode? lang)
 		{
+			var italian = lang != LanguageCode.En;
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			var token = map?.Tokens.FirstOrDefault(t => t.Id == tokenId);
 			if (map is null || role is null || token is null)
@@ -1243,6 +1280,8 @@ namespace RealmForge.Api.Controllers
 					var next = order.SkipWhile(c => c.Id != id).Skip(1).FirstOrDefault() ?? order.FirstOrDefault(c => c.Id != id);
 					fight.Encounter.CurrentId = next?.Id;
 				}
+				//	The effects it carries go with it (their conditions taken off); those tied to its turn go on by rounds
+				EndTimers(map, fight, await TableCharactersAsync(map), RoundTimers.Leave(combatant, fight.Combatants), italian, replaced: true);
 				fight.Combatants.Remove(combatant);
 				KeepState(token, combatant);
 				Save(fight, fight.Combatants);
@@ -1334,9 +1373,9 @@ namespace RealmForge.Api.Controllers
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/begin — the initiative phase is over: whoever has not rolled
 		//	gets a roll, and the first round starts from the top of the order
 		[HttpPost("{mapId:guid}/combat/begin")]
-		public async Task<IActionResult> BeginCombat(Guid campaignId, Guid mapId)
+		public async Task<IActionResult> BeginCombat(Guid campaignId, Guid mapId, [FromQuery] LanguageCode? lang)
 		{
-			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: false);
+			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			if (map is null || role is null)
 			{
 				return NotFound();
@@ -1353,6 +1392,7 @@ namespace RealmForge.Api.Controllers
 			{
 				c.Initiative = RealmForge.Shared.Rules.DiceRandom.D20() + c.InitiativeBonus;
 			}
+			var fromRound = fight.Encounter.Round;
 			fight.Encounter.Round = Math.Max(1, fight.Encounter.Round);
 			fight.Encounter.CurrentId = EncounterRules.Order(fight.Combatants).FirstOrDefault()?.Id;
 			foreach (var c in fight.Combatants)
@@ -1360,6 +1400,8 @@ namespace RealmForge.Api.Controllers
 				EncounterRules.StartTurn(c);
 				c.OpportunityOn = null;
 			}
+			//	The first turn starts: the effects tied to its start (cast before the fight) count it
+			AdvanceTimers(map, fight, ActingOf(fight), await TableCharactersAsync(map), fromRound, null, lang != LanguageCode.En);
 			Save(fight, fight.Combatants);
 			map.UpdatedAt = DateTimeOffset.UtcNow;
 			await _context.SaveChangesAsync();
@@ -1369,7 +1411,7 @@ namespace RealmForge.Api.Controllers
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/next — the next turn (a new round after the last one); the
 		//	monsters at 0 hit points are skipped
 		[HttpPost("{mapId:guid}/combat/next")]
-		public async Task<IActionResult> NextTurn(Guid campaignId, Guid mapId)
+		public async Task<IActionResult> NextTurn(Guid campaignId, Guid mapId, [FromQuery] LanguageCode? lang)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			if (map is null || role is null)
@@ -1384,12 +1426,13 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			var order = EncounterRules.Order(fight.Combatants).Where(c => c.Kind == CombatantKind.Character || c.Hp > 0 || c.MaxHp == 0).ToList();
+			var order = ActingOf(fight);
 			if (order.Count == 0)
 			{
 				return NoContent();
 			}
 			fight.Encounter.Round = Math.Max(1, fight.Encounter.Round);
+			var (fromRound, fromId) = (fight.Encounter.Round, fight.Encounter.CurrentId);
 			var index = order.FindIndex(c => c.Id == fight.Encounter.CurrentId);
 			var next = index + 1;
 			if (next >= order.Count)
@@ -1398,6 +1441,8 @@ namespace RealmForge.Api.Controllers
 				fight.Encounter.Round++;
 			}
 			fight.Encounter.CurrentId = order[next].Id;
+			//	The effects in rounds tied to the turn that ends and to the one that starts go down; those at 0 end
+			AdvanceTimers(map, fight, order, await TableCharactersAsync(map), fromRound, fromId, lang != LanguageCode.En);
 			//	Its turn starts: the action, the bonus action and the reaction are there again; the attacks of opportunity
 			//	not taken are gone
 			EncounterRules.StartTurn(order[next]);
@@ -1434,7 +1479,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			var order = EncounterRules.Order(fight.Combatants).Where(c => c.Kind == CombatantKind.Character || c.Hp > 0 || c.MaxHp == 0).ToList();
+			var order = ActingOf(fight);
 			if (order.Count == 0)
 			{
 				return NoContent();
@@ -1483,9 +1528,9 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/end — the encounter is over; the tokens stay
 		[HttpPost("{mapId:guid}/combat/end")]
-		public async Task<IActionResult> EndCombat(Guid campaignId, Guid mapId)
+		public async Task<IActionResult> EndCombat(Guid campaignId, Guid mapId, [FromQuery] LanguageCode? lang)
 		{
-			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: false);
+			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			if (map is null || role is null)
 			{
 				return NotFound();
@@ -1496,7 +1541,9 @@ namespace RealmForge.Api.Controllers
 			}
 			if (await FightAsync(map, track: true) is { } fight)
 			{
-				foreach (var token in await _context.CampaignTokens.Where(t => t.MapId == map.Id && t.CombatantId != null).ToListAsync())
+				//	The effects in rounds end with the fight: their conditions off the creatures and the sheets
+				ClearTimers(map, fight, await TableCharactersAsync(map), lang != LanguageCode.En);
+				foreach (var token in map.Tokens.Where(t => t.CombatantId != null))
 				{
 					if (fight.Combatants.FirstOrDefault(c => c.Id == token.CombatantId) is { } combatant)
 					{
@@ -1505,13 +1552,26 @@ namespace RealmForge.Api.Controllers
 					token.CombatantId = null;
 				}
 				fight.Encounter.Status = EncounterStatus.Finished;
-				fight.Encounter.Version++;
-				fight.Encounter.UpdatedAt = DateTimeOffset.UtcNow;
+				Save(fight, fight.Combatants);
 			}
 			map.EncounterId = null;
 			map.UpdatedAt = DateTimeOffset.UtcNow;
+			//	The music of the fight gives way to what played before it
+			if (SoundsController.EndFight(await _context.Campaigns.FirstAsync(c => c.Id == campaignId)))
+			{
+				await SoundsController.WakeShownMapsAsync(_context, campaignId);
+			}
 			await _context.SaveChangesAsync();
 			return NoContent();
+		}
+
+		//	A fight starts on the map: its music (of the encounter, else of the map) takes over on every screen
+		private async Task FightMusicAsync(CampaignMap map, Guid encounterId)
+		{
+			if (await SoundsController.StartFightAsync(_context, await _context.Campaigns.FirstAsync(c => c.Id == map.CampaignId), map.Id, encounterId))
+			{
+				await SoundsController.WakeShownMapsAsync(_context, map.CampaignId);
+			}
 		}
 
 		//	PUT: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/state — conditions and hit points of a token, written
@@ -1615,9 +1675,26 @@ namespace RealmForge.Api.Controllers
 		{
 			var runs = CampaignRules.RunsTheTable(role);
 			undoLeft = runs ? await _context.CampaignMapEdits.CountAsync(e => e.MapId == map.Id && e.UserId == UserId) : 0;
-			var campaignNow = await _context.Campaigns.AsNoTracking().Where(c => c.Id == map.CampaignId).Select(c => new { c.SceneHandoutId, c.GameMinutes }).FirstAsync();
+			var campaignNow = await _context.Campaigns.AsNoTracking().Where(c => c.Id == map.CampaignId)
+				.Select(c => new { c.SceneHandoutId, c.GameMinutes, c.CurtainAt, c.CurtainMapId, c.CurtainHandoutId }).FirstAsync();
 			scene = campaignNow.SceneHandoutId;
 			gameMinutes = campaignNow.GameMinutes;
+			//	The curtain of a new location, on every screen of the table while it is fresh: the map shown to the players
+			//	(still shown) or the scene started (still on)
+			curtain = null;
+			if (TableDirection.Fresh(campaignNow.CurtainAt, DateTimeOffset.UtcNow))
+			{
+				if (campaignNow.CurtainMapId is { } curtainMap)
+				{
+					var location = curtainMap == map.Id ? new { map.Name, map.Subtitle, map.Shown }
+						: await _context.CampaignMaps.AsNoTracking().Where(m => m.Id == curtainMap).Select(m => new { m.Name, m.Subtitle, m.Shown }).FirstOrDefaultAsync();
+					curtain = location is { Shown: true } ? new MapCurtainDto(campaignNow.CurtainAt!.Value, location.Name, location.Subtitle, null) : null;
+				}
+				else if (campaignNow.CurtainHandoutId is { } curtainScene && curtainScene == scene)
+				{
+					curtain = new MapCurtainDto(campaignNow.CurtainAt!.Value, null, null, curtainScene);
+				}
+			}
 			sound = await SoundsController.StateAsync(_context, map.CampaignId);
 			shownHandout = await _context.CampaignHandouts.AsNoTracking()
 				.Where(h => h.CampaignId == map.CampaignId && h.RevealedAt != null)
@@ -1627,6 +1704,11 @@ namespace RealmForge.Api.Controllers
 			var characterIds = map.Tokens.Where(t => t.CharacterId is not null).Select(t => t.CharacterId!.Value).Distinct().ToList();
 			var characters = await _context.Characters.AsNoTracking()
 				.Where(c => characterIds.Contains(c.Id)).Select(c => new { c.Id, c.OwnerId, c.Sheet, c.MaxHitPoints, c.Darkvision }).ToListAsync();
+			//	The frame each player picked for their tokens (everyone at the table sees it)
+			var ownerIds = characters.Select(c => c.OwnerId).Distinct().ToList();
+			var frames = ownerIds.Count == 0 ? new Dictionary<string, string>()
+				: await _context.UserTokenFrames.AsNoTracking().Where(f => ownerIds.Contains(f.UserId)).ToDictionaryAsync(f => f.UserId, f => f.Frame);
+			var frameOf = characters.Where(c => frames.ContainsKey(c.OwnerId)).ToDictionary(c => c.Id, c => frames[c.OwnerId]);
 			//	When each sheet and statblock last changed: the tables read again what changed
 			var sheetIds = map.Tokens.Select(t => t.CharacterId ?? t.SheetCharacterId).OfType<Guid>().Distinct().ToList();
 			var sheetStamps = await _context.Characters.AsNoTracking().Where(c => sheetIds.Contains(c.Id))
@@ -1651,6 +1733,10 @@ namespace RealmForge.Api.Controllers
 					if (t.MonsterId is { } monsterId && creatures.TryGetValue(monsterId, out var creature))
 					{
 						dto = dto with { CreatureSize = creature.Size, CreatureType = creature.Type, SheetStamp = creature.UpdatedAt.ToUnixTimeMilliseconds() };
+					}
+					if (t.CharacterId is { } framed && frameOf.TryGetValue(framed, out var frame))
+					{
+						dto = dto with { Frame = frame };
 					}
 					if ((t.CharacterId ?? t.SheetCharacterId) is { } stampedSheet && sheetStamps.TryGetValue(stampedSheet, out var sheetStamp))
 					{
@@ -1681,6 +1767,10 @@ namespace RealmForge.Api.Controllers
 							SheetTempHp = life.Sheet.TemporaryHitPoints > 0 ? life.Sheet.TemporaryHitPoints : null
 						};
 					}
+					if (t.CharacterId is { } inspiredId && sheets.TryGetValue(inspiredId, out var inspired) && inspired.Sheet.Inspiration)
+					{
+						dto = dto with { Inspired = true, InspirationArmed = inspired.Sheet.InspirationArmed };
+					}
 					if (combatant is null && t.CharacterId is null && t.MaxHp is { } tokenMax && tokenMax > 0)
 					{
 						var tokenHp = t.Hp ?? tokenMax;
@@ -1703,6 +1793,10 @@ namespace RealmForge.Api.Controllers
 						dto = dto with { Aura = new TokenAuraDto(aura.Name, aura.Radius, aura.Color, aura.Enemies, aura.Ability, aura.Dc, aura.Damage, aura.DamageType, aura.Half) };
 					}
 					dto = dto with { SummonedBy = carried.SummonedBy, MountedOn = carried.MountedOn };
+					if (runs && t.PropType == PropType.Trap)
+					{
+						dto = dto with { Trap = carried.Trap ?? new TrapSetup() };
+					}
 					if (links.TryGetValue(t.Id, out var link))
 					{
 						dto = dto with { LinkTo = link.Id, LinkLabel = link.Label };
@@ -1710,6 +1804,10 @@ namespace RealmForge.Api.Controllers
 					if (carried.Light is { } light)
 					{
 						dto = dto with { Light = new TokenLightDto(light.Name, light.Bright, light.Dim) };
+					}
+					if (TimersOf(map, fight, combatant, conditions) is { } timers)
+					{
+						dto = dto with { Timers = timers };
 					}
 					if (combatant is not null)
 					{
@@ -1760,8 +1858,13 @@ namespace RealmForge.Api.Controllers
 				.Select(c => new MapCombatantDto(c.Id, c.Name, c.Kind, c.Initiative, map.Tokens.FirstOrDefault(t => t.CombatantId == c.Id)?.Id, c.Hidden, c.InitiativeBonus))
 				.ToList();
 			var current = fight.Encounter.CurrentId is { } id && order.Any(c => c.Id == id) ? fight.Encounter.CurrentId : null;
-			return new MapCombatDto(fight.Encounter.Id, fight.Encounter.Name, fight.Encounter.Round, current, order, fight.Encounter.ShowHealth);
+			return new MapCombatDto(fight.Encounter.Id, fight.Encounter.Name, fight.Encounter.Round, current, order, fight.Encounter.ShowHealth,
+				EndedOf(map, fight, runs));
 		}
+
+		//	Who still takes turns: characters always, the others until they drop
+		private static List<EncounterCombatant> ActingOf(Fight fight) =>
+			EncounterRules.Order(fight.Combatants).Where(c => c.Kind == CombatantKind.Character || c.Hp > 0 || c.MaxHp == 0).ToList();
 
 		private static void Save(Fight fight, List<EncounterCombatant> combatants)
 		{
@@ -1837,7 +1940,8 @@ namespace RealmForge.Api.Controllers
 		private MapTableDto TableOf(CampaignMap map, CampaignRole role) => new(
 			map.FogEnabled,
 			map.FogEnabled || CampaignRules.RunsTheTable(role) ? map.Fog : new List<double>(),
-			map.PingAt is { } pingAt ? new MapPingDto(map.PingX ?? 0, map.PingY ?? 0, map.PingColor ?? PlayerColors.Master, pingAt) : null,
+			map.PingAt is { } pingAt ? new MapPingDto(map.PingX ?? 0, map.PingY ?? 0, map.PingColor ?? PlayerColors.Master, pingAt,
+				Enum.IsDefined((PingKind)map.PingKind) ? (PingKind)map.PingKind : PingKind.Look, map.PingAngle) : null,
 			map.FocusAt is { } focusAt ? new MapFocusDto(map.FocusX ?? 0, map.FocusY ?? 0, map.FocusZoom ?? 1, focusAt) : null,
 			map.PlayersLocked,
 			map.StrikeAt is { } strikeAt && map.StrikeTokenId is { } struck ? new MapStrikeDto(struck, map.StrikeKind, map.StrikeDamage, strikeAt, map.StrikeType) : null,
@@ -1850,7 +1954,13 @@ namespace RealmForge.Api.Controllers
 			scene,
 			gameMinutes,
 			sound,
-			map.HighGround);
+			map.HighGround,
+			map.InspirationAt is { } inspiredAt && map.InspirationKind != 0
+				? new MapInspirationDto(map.InspirationFromTokenId, map.InspirationToTokenId, (RealmForge.Shared.Characters.InspirationMove)map.InspirationKind, inspiredAt)
+				: null,
+			EmotesOf(map, CampaignRules.RunsTheTable(role)),
+			curtain,
+			TrapOf(map, CampaignRules.RunsTheTable(role)));
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them
@@ -1861,7 +1971,7 @@ namespace RealmForge.Api.Controllers
 				.Where(c => runs || !c.CasterHidden)
 				.Select(c => new MapSaveCallDto(c.Id, c.CasterTokenId, c.Caster, c.Spell, c.Ability, c.Dc, c.Damage, c.DamageType, c.Half, c.At,
 					c.Targets.Where(t => runs || !hidden.Contains(t.TokenId))
-						.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList()))
+						.Select(t => new MapSaveTargetDto(t.TokenId, t.Label, t.Careful, t.Disadvantage, t.Roll, t.Saved, t.Dealt)).ToList(), c.Condition))
 				.Where(c => c.Targets.Count > 0)
 				.ToList();
 		}
@@ -1918,6 +2028,10 @@ namespace RealmForge.Api.Controllers
 		private static void Apply(CampaignMap map, SaveMapDto dto)
 		{
 			map.Name = dto.Name.Trim();
+			if (dto.Subtitle is not null)
+			{
+				map.Subtitle = TableDirection.CleanSubtitle(dto.Subtitle);
+			}
 			if (dto.Image is { } image)
 			{
 				map.Image = image;

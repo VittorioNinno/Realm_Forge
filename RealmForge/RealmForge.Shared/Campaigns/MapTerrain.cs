@@ -215,39 +215,10 @@ public static class MapTerrain
 		return CoverAlong(type, grid, offsetX, offsetY, terrain, closed, origin, b, new HashSet<(int, int)> { start, cell }) < TotalCover;
 	}
 
+	//	The cells crossed and what stands in them (LineOfFire: exact on squares, sampled on hexagons)
 	private static int CoverAlong(GridType type, int grid, int offsetX, int offsetY, IReadOnlyDictionary<(int Col, int Row), TerrainKind> terrain,
-		IReadOnlySet<(int Col, int Row)> closed, (double X, double Y) a, (double X, double Y) b, HashSet<(int, int)> own)
-	{
-		var length = Math.Sqrt((b.X - a.X) * (b.X - a.X) + (b.Y - a.Y) * (b.Y - a.Y));
-		var steps = Math.Max(1, (int)Math.Ceiling(length / Math.Max(1, grid / 6.0)));
-		var cover = 0;
-		for (var i = 1; i < steps; i++)
-		{
-			var x = a.X + (b.X - a.X) * i / steps;
-			var y = a.Y + (b.Y - a.Y) * i / steps;
-			var cell = MapGeometry.Nearest(type, grid, offsetX, offsetY, x, y);
-			if (own.Contains(cell))
-			{
-				continue;
-			}
-			if (closed.Contains(cell))
-			{
-				return TotalCover;
-			}
-			switch (terrain.GetValueOrDefault(cell))
-			{
-				case TerrainKind.Wall:
-					return TotalCover;
-				case TerrainKind.ThreeQuarterCover:
-					cover = Math.Max(cover, 5);
-					break;
-				case TerrainKind.HalfCover:
-					cover = Math.Max(cover, 2);
-					break;
-			}
-		}
-		return cover;
-	}
+		IReadOnlySet<(int Col, int Row)> closed, (double X, double Y) a, (double X, double Y) b, HashSet<(int, int)> own) =>
+		LineOfFire.CoverAlong(type, grid, offsetX, offsetY, terrain, closed, a, b, own).Cover;
 
 	///	<summary>The cells next to a cell: eight squares, six hexagons.</summary>
 	public static IEnumerable<(int Col, int Row)> Neighbours(GridType type, (int Col, int Row) at)

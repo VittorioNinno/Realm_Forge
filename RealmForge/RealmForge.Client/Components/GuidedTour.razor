@@ -40,7 +40,11 @@
                 }
                 else
                 {
-                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@moving" @onclick="FinishAsync" data-test="tour-finish">@UiText.TourFinish(Lang)</button>
+                    @if (FinalLabel is { Length: > 0 })
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@moving" @onclick="FinalAsync" data-test="tour-final">@FinalLabel</button>
+                    }
+                    <button type="button" class="btn btn-sm @(FinalLabel is { Length: > 0 } ? "btn-rf-outline" : "btn-rf-orange")" disabled="@moving" @onclick="FinishAsync" data-test="tour-finish">@UiText.TourFinish(Lang)</button>
                 }
             </div>
         </div>
@@ -102,12 +106,21 @@
     //	The last step done: the page offers to hide the campaign
     [Parameter] public EventCallback OnFinished { get; set; }
 
+    //	The site tour (hosted by the layout, crossing pages): it always starts from the first step (Resume false), waits
+    //	longer for the element of a page that has just opened (WaitMs), and the last step may carry one more button that
+    //	ends the guide and goes elsewhere (FinalLabel, OnFinal)
+    [Parameter] public bool Resume { get; set; } = true;
+    [Parameter] public int WaitMs { get; set; } = 1500;
+    [Parameter] public string? FinalLabel { get; set; }
+    [Parameter] public EventCallback OnFinal { get; set; }
+
     private sealed record Box(double X, double Y, double W, double H, double Vw, double Vh);
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private int index;
     private Box? spot;
     private bool wasOpen;
+    private string? shownPage;
     private bool moving;
     private System.Threading.Timer? follow;
 
@@ -189,7 +202,7 @@
             wasOpen = true;
             try
             {
-                var saved = await JS.InvokeAsync<string?>("localStorage.getItem", Key);
+                var saved = Resume ? await JS.InvokeAsync<string?>("localStorage.getItem", Key) : null;
                 index = int.TryParse(saved, out var i) && i >= 0 && i < Steps.Count ? i : 0;
             }
             catch (JSException)
@@ -197,8 +210,16 @@
                 index = 0;
             }
             index = OnThisPage(index);
+            shownPage = Page;
             await ShowAsync(true);
             follow ??= new System.Threading.Timer(_ => InvokeAsync(() => ShowAsync(false)), null, 600, 600);
+        }
+        else if (Open && wasOpen && Page != shownPage)
+        {
+            //	The page the guide walks through changed under it (the step led there, or the visitor went elsewhere)
+            shownPage = Page;
+            spot = null;
+            await ShowAsync(true);
         }
         else if (!Open)
         {
@@ -281,7 +302,7 @@
             Box? found = null;
             try
             {
-                found = await JS.InvokeAsync<Box?>("rfTour.rect", step.Selector, fresh);
+                found = await JS.InvokeAsync<Box?>("rfTour.rect", step.Selector, fresh, WaitMs);
             }
             catch (JSException)
             {
@@ -310,13 +331,24 @@
         await OpenChanged.InvokeAsync(false);
     }
 
-    private async Task FinishAsync()
+    private async Task FinalAsync()
+    {
+        await FinishAsync(false);
+        await OnFinal.InvokeAsync();
+    }
+
+    private Task FinishAsync() => FinishAsync(true);
+
+    private async Task FinishAsync(bool notify)
     {
         await KeepAsync(null);
         await OnLeave.InvokeAsync();
         index = 0;
         await OpenChanged.InvokeAsync(false);
-        await OnFinished.InvokeAsync();
+        if (notify)
+        {
+            await OnFinished.InvokeAsync();
+        }
     }
 
     public void Dispose() => follow?.Dispose();

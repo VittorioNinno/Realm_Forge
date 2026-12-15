@@ -493,7 +493,22 @@
                 break;
 
             case Tab.Bonds:
-                <CampaignBonds CampaignId="campaign.Id" />
+                <div class="rf-bonds-views" role="tablist" aria-label="@UiText.CampaignTabBonds(Lang)">
+                    <button type="button" role="tab" class="rf-bonds-view @(BoardView ? null : "active")" aria-selected="@(!BoardView)" @onclick="() => SelectBondsView(false)" data-test="bonds-view-map">
+                        <Icon Name="people" /> @UiText.BondsViewMap(Lang)
+                    </button>
+                    <button type="button" role="tab" class="rf-bonds-view @(BoardView ? "active" : null)" aria-selected="@BoardView" @onclick="() => SelectBondsView(true)" data-test="bonds-view-board">
+                        <Icon Name="pin-angle" /> @UiText.BondsViewBoard(Lang)
+                    </button>
+                </div>
+                @if (BoardView)
+                {
+                    <CampaignBoard CampaignId="campaign.Id" />
+                }
+                else
+                {
+                    <CampaignBonds CampaignId="campaign.Id" />
+                }
                 break;
 
             case Tab.Treasure:
@@ -567,6 +582,14 @@
     //	The section open (?tab=sessions): kept in the address, so that going back or reloading opens it again
     [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
 
+    //	In the bonds section, ?view=board opens the investigation board in place of the map of bonds
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
+
+    private bool BoardView => string.Equals(ViewQuery, "board", StringComparison.OrdinalIgnoreCase);
+
+    private void SelectBondsView(bool board) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("view", board ? "board" : null), replace: true);
+
     //	?tour=1: the tutorial campaign just made (or the guide coming back from the table), the guide opens at once;
     //	?tour=done: the guide finished at the table, the page offers to hide the campaign
     [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
@@ -577,11 +600,23 @@
     private bool restarting;
     private bool finishedTour;
 
+    //	"Bonds:board" opens the bonds section on its investigation board; "Bonds", on the map of bonds
     private Task TourTab(string name)
     {
-        if (Enum.TryParse<Tab>(name, true, out var next) && next != tab)
+        var parts = name.Split(':', 2);
+        if (!Enum.TryParse<Tab>(parts[0], true, out var next))
         {
-            SelectTab(next);
+            return Task.CompletedTask;
+        }
+        var board = next == Tab.Bonds && parts.Length > 1 && parts[1] == "board";
+        if (next != tab || board != BoardView)
+        {
+            tab = next;
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["tab"] = next == Tab.Overview ? null : next.ToString().ToLowerInvariant(),
+                ["view"] = board ? "board" : null
+            }), replace: true);
         }
         return Task.CompletedTask;
     }
@@ -706,7 +741,11 @@
     private void SelectTab(Tab next)
     {
         tab = next;
-        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("tab", next == Tab.Overview ? null : next.ToString().ToLowerInvariant()), replace: true);
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["tab"] = next == Tab.Overview ? null : next.ToString().ToLowerInvariant(),
+            ["view"] = null
+        }), replace: true);
     }
 
     //	The way back to this section, for the pages opened from it (a character's sheet or its editing)

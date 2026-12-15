@@ -895,9 +895,13 @@ jobs:
           tr_coins=$(code -X PUT "$api/api/campaigns/$cp_id/treasure/coins" $json -H "Authorization: Bearer $B" -d '{"gp":10,"sp":5,"cp":2}')
           tr_item=$(curl -s -X POST "$api/api/campaigns/$cp_id/treasure/items" $json -H "Authorization: Bearer $B" -d "{\"magicItemId\":\"$superior\",\"identified\":false,\"name\":\"Fiala rossa\",\"appearance\":\"Un liquido rosso che brilla\"}" | jq -r .id)
           tr_seen=$(curl -s "$api/api/campaigns/$cp_id/treasure?lang=2" -H "Authorization: Bearer $A" | jq -c '{gp: .coins.gp, item: (.items[0] | {name, identified, entryId, value: .valueInCopper, appearance, trueName})}')
+          tr_hidden=$(curl -s "$api/api/campaigns/$cp_id/treasure?lang=2" -H "Authorization: Bearer $A" | jq -c '.items[0] | {kind, details, secret}')
+          tr_revision=$(curl -s "$api/api/campaigns/$cp_id/treasure" -H "Authorization: Bearer $A" | jq .revision)
           tr_master=$(curl -s "$api/api/campaigns/$cp_id/treasure?lang=2" -H "Authorization: Bearer $B" | jq -c '.items[0] | {trueName, value: .valueInCopper}')
           tr_identify=$(code -X POST "$api/api/campaigns/$cp_id/treasure/items/$tr_item/identify" -H "Authorization: Bearer $A")
           tr_known=$(curl -s "$api/api/campaigns/$cp_id/treasure?lang=2" -H "Authorization: Bearer $A" | jq -c '.items[0] | {name, kind}')
+          # The long poll answers as soon as the revision asked about is past, and the identified card has a back
+          tr_back=$(curl -s "$api/api/campaigns/$cp_id/treasure?lang=2&after=$tr_revision" -H "Authorization: Bearer $A" | jq -c --argjson r "$tr_revision" '[.revision > $r, (.items[0].details | .rarity != null and .description != "")]')
           tr_give_other=$(code -X POST "$api/api/campaigns/$cp_id/treasure/items/$tr_item/give" $json -H "Authorization: Bearer $A" -d "{\"characterId\":\"$(uuidgen)\"}")
           tr_give=$(code -X POST "$api/api/campaigns/$cp_id/treasure/items/$tr_item/give?lang=2" $json -H "Authorization: Bearer $A" -d "{\"characterId\":\"$sp_ch\"}")
           tr_inventory=$(get "$api/api/characters/$sp_ch" -H "Authorization: Bearer $A" | jq -c '[.sheet.inventory[] | select(.magic != null) | {name, heal: .magic.healDice}]')
@@ -906,6 +910,28 @@ jobs:
           tr_split=$(curl -s -X POST "$api/api/campaigns/$cp_id/treasure/split" $json -H "Authorization: Bearer $B" -d "{\"characterIds\":[\"$sp_ch\"]}" | jq -c '{gp: .each.gp, sp: .each.sp, cp: .each.cp, characters}')
           tr_purse=$(get "$api/api/characters/$sp_ch" -H "Authorization: Bearer $A" | jq -c '.sheet.coins | {gp, sp, cp}')
           tr_emptied=$(curl -s "$api/api/campaigns/$cp_id/treasure" -H "Authorization: Bearer $A" | jq -c '.coins | {gp, sp, cp}')
+          # Snapshots of the map kept with the sessions: no session to keep them in (a player is told, a master opens one), the list
+          # carries no picture, the picture is served by id, edits and removals follow the roles, bad pictures are refused
+          webp='UklGRgEAAABXRUJQVlA4IAAAAAA='
+          snap_body="{\"image\":\"data:image/webp;base64,$webp\",\"thumb\":\"data:image/webp;base64,$webp\",\"width\":800,\"height\":600,\"caption\":\"Il drago\"}"
+          snap_player_none=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $A" -d "$snap_body")
+          snap_id=$(curl -s -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" -d "$snap_body" | jq -r .id)
+          snap_player=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $A" -d "$snap_body")
+          snap_list=$(curl -s "$api/api/campaigns/$cp_id/session-snapshots" -H "Authorization: Bearer $A" | jq -c --arg id "$snap_id" '[length, (.[] | select(.id == $id) | (has("image"), has("thumb"), .caption, .canEdit))]')
+          snap_file=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$api/api/campaigns/$cp_id/session-snapshots/$snap_id/file")
+          snap_player_edit=$(code -X PUT "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" $json -H "Authorization: Bearer $A" -d '{"caption":"x"}')
+          snap_edit=$(curl -s -X PUT "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" $json -H "Authorization: Bearer $B" -d '{"caption":"Il portone"}' | jq -r .caption)
+          snap_long=$(code -X PUT "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" $json -H "Authorization: Bearer $B" -d "{\"caption\":\"$(printf 'a%.0s' $(seq 1 141))\"}")
+          snap_bad_type=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" -d '{"image":"data:image/png;base64,iVBORw0KGgo=","thumb":"data:image/png;base64,iVBORw0KGgo=","width":800,"height":600}')
+          { printf '{"image":"data:image/webp;base64,'; head -c 700000 /dev/zero | tr '\0' 'A'; printf '","thumb":"data:image/webp;base64,%s","width":800,"height":600}' "$webp"; } > "$RUNNER_TEMP/snap-big.json"
+          snap_big=$(code -X POST "$api/api/campaigns/$cp_id/session-snapshots" $json -H "Authorization: Bearer $B" --data-binary "@$RUNNER_TEMP/snap-big.json")
+          snap_delete=$(code -X DELETE "$api/api/campaigns/$cp_id/session-snapshots/$snap_id" -H "Authorization: Bearer $B")
+          snap_gone=$(code "$api/api/campaigns/$cp_id/session-snapshots/$snap_id/file")
+          # The master's snapshot opened a played session: take it away, so this campaign leaves no played session behind (the
+          # dice checks below need someone who has played none)
+          for sid in $(curl -s "$api/api/campaigns/$cp_id/sessions" -H "Authorization: Bearer $B" | jq -r '.[].id'); do
+            code -X DELETE "$api/api/campaigns/$cp_id/sessions/$sid" -H "Authorization: Bearer $B" > /dev/null
+          done
           # Quick generators: a tavern with its menu and a blacksmith stocked from the compendium, both closed
           gn_player=$(code -X POST "$api/api/campaigns/$cp_id/shops/generate" $json -H "Authorization: Bearer $A" -d '{"kind":6}')
           gn_bad=$(code -X POST "$api/api/campaigns/$cp_id/shops/generate" $json -H "Authorization: Bearer $B" -d '{"kind":99}')
@@ -1054,9 +1080,15 @@ jobs:
           mdcheck "treasure: only masters set the coins" "$tr_player_coins|$tr_coins" "403|204"
           mdcheck "treasure: unidentified, the players see only its look" "$tr_seen" '{"gp":10,"item":{"name":"Fiala rossa","identified":false,"entryId":null,"value":null,"appearance":"Un liquido rosso che brilla","trueName":null}}'
           mdcheck "treasure: the masters see what it is" "$tr_master" '{"trueName":"Pozione di guarigione superiore","value":400000}'
+          mdcheck "treasure: unidentified, nothing of its back reaches a player" "$tr_hidden" '{"kind":"unknown","details":null,"secret":null}'
+          mdcheck "treasure: identified, the card has its back and the waiting reader gets it" "$tr_back" '[true,true]'
           mdcheck "treasure: identified by a player" "$tr_identify|$tr_known" '204|{"name":"Pozione di guarigione superiore","kind":"magic-item"}'
           mdcheck "treasure: taken for the player's own character, with its magic" "$tr_give_other|$tr_give|$tr_inventory|$tr_left" '400|204|[{"name":"Pozione di guarigione superiore","heal":"8d4+8"}]|0'
           mdcheck "treasure: the coins shared out by the masters" "$tr_split_player|$tr_split|$tr_purse|$tr_emptied" '403|{"gp":10,"sp":5,"cp":2,"characters":["Cliente"]}|{"gp":19,"sp":14,"cp":6}|{"gp":0,"sp":0,"cp":0}'
+          mdcheck "snapshots: with no session a player is refused, a master's opens one, and a player may then take their own" "$snap_player_none|$snap_player" "409|200"
+          mdcheck "snapshots: the list has no picture, the file is served by id" "$snap_list|$snap_file" '[2,false,false,"Il drago",false]|200 image/webp'
+          mdcheck "snapshots: only the masters edit others' captions, which stay short" "$snap_player_edit|$snap_edit|$snap_long" '403|Il portone|400'
+          mdcheck "snapshots: wrong type or too big is refused, removal leaves nothing" "$snap_bad_type|$snap_big|$snap_delete|$snap_gone" '400|400|204|404'
           mdcheck "collections: only the author's own entries" "$cl_not_mine" "400"
           mdcheck "collections: read through the link" "$cl_view" '{"name":"Ambientazione","author":"Bob","isMine":false,"entries":["Raccolta Due","Raccolta Uno"]}'
           mdcheck "collections: all added to the reader's collection" "$cl_before|$cl_collect|$cl_after" "404|2|200"
@@ -1903,7 +1935,7 @@ jobs:
           sscheck "vault: never a player's, the table screen's or a linked device's" "$vt_player|$vt_player_up|$vt_screen|$vt_key" '404|404|404|403'
           sscheck "vault: removed" "$vt_clear|$vt_after" '204|0'
           sscheck "player moves a marker" "$mp_player_move" "403"
-          sscheck "master moves a marker" "$mp_master_move" "204"
+          sscheck "master moves a marker" "$mp_master_move" "200"
           sscheck "tokens for the master" "$mp_master_state" '[{"label":"Lich","x":5,"hidden":true},{"label":"Porta","x":3,"hidden":false}]'
           sscheck "delete map" "$mp_delete" "204"
           sscheck "player displays a hidden map (not even seen)" "$mp_display_player" "404"
@@ -1930,7 +1962,7 @@ jobs:
           sscheck "master assigns a marker" "$ctl_assign" "204"
           sscheck "assigned marker seen by the player (its hit points too)" "$ctl_seen" '[{"canMove":true,"hp":5,"maxHp":12,"controlled":true,"controlledBy":null}]'
           sscheck "assigned marker seen by the master" "$ctl_master" '[{"hp":5,"maxHp":12,"n":1}]'
-          sscheck "player moves the assigned marker" "$ctl_after" "204"
+          sscheck "player moves the assigned marker" "$ctl_after" "200"
           sscheck "table told of the move" "$lp_result" '[{"x":8,"y":6}]'
           sscheck "terrain: six walls painted" "$tr_walls" "18"
           sscheck "terrain: a door added" "$tr_door" "21"
@@ -1939,12 +1971,12 @@ jobs:
           sscheck "terrain: the players see the walls, not the door" "$tr_seen" '{"n":18,"block":true}'
           sscheck "terrain: a player cannot step onto a wall" "$tr_onto" "409"
           sscheck "terrain: a player cannot walk out of a ring of walls" "$tr_out" "409"
-          sscheck "terrain: the master moves freely" "$tr_master" "204"
+          sscheck "terrain: the master moves freely" "$tr_master" "200"
           sscheck "terrain: cleared" "$tr_clear" "0"
-          sscheck "terrain: without walls the player walks back" "$tr_back" "204"
+          sscheck "terrain: without walls the player walks back" "$tr_back" "200"
           sscheck "conditions: a restrained marker stays put for its player" "$cl_held" '{"status":409,"detail":"restrained"}'
-          sscheck "conditions: the master moves it anyway" "$cl_master" "204"
-          sscheck "conditions: freed, the player moves it" "$cl_free" "204"
+          sscheck "conditions: the master moves it anyway" "$cl_master" "200"
+          sscheck "conditions: freed, the player moves it" "$cl_free" "200"
           sscheck "told at once, not at the next poll" "$lp_fast" "yes"
           sscheck "image of another type" "$img_bad" "400"
           sscheck "image file" "$img_file" "200|image/png"

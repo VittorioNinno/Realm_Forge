@@ -20,11 +20,15 @@ namespace RealmForge.Api.Controllers
 	{
 		private readonly RealmForgeDbContext _context;
 		private readonly AchievementService _achievements;
+		private readonly CampaignTrophyService _campaignTrophies;
+		private readonly TokenFrameService _frames;
 
-		public DiceController(RealmForgeDbContext context, AchievementService achievements)
+		public DiceController(RealmForgeDbContext context, AchievementService achievements, CampaignTrophyService campaignTrophies, TokenFrameService frames)
 		{
 			_context = context;
 			_achievements = achievements;
+			_campaignTrophies = campaignTrophies;
+			_frames = frames;
 		}
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
@@ -54,6 +58,41 @@ namespace RealmForge.Api.Controllers
 		{
 			await _achievements.SeenAsync(UserId, dto.Keys.Take(50).ToList());
 			return NoContent();
+		}
+
+		//	GET: api/account/campaign-trophies — the trophies of each campaign the person is in (never the tutorial)
+		[HttpGet("campaign-trophies")]
+		public async Task<ActionResult<List<CampaignTrophyDto>>> GetCampaignTrophies() =>
+			Ok(await _campaignTrophies.ListAsync(UserId));
+
+		//	GET: api/account/campaign-trophies/news — earned and not told yet
+		[HttpGet("campaign-trophies/news")]
+		public async Task<ActionResult<List<CampaignTrophyDto>>> GetCampaignNews() =>
+			Ok(await _campaignTrophies.NewsAsync(UserId));
+
+		//	POST: api/account/campaign-trophies/seen — told
+		[HttpPost("campaign-trophies/seen")]
+		public async Task<IActionResult> CampaignSeen([FromBody] CampaignTrophiesSeenDto dto)
+		{
+			await _campaignTrophies.SeenAsync(UserId, dto.Trophies.Take(50).ToList());
+			return NoContent();
+		}
+
+		//	GET: api/account/token-frame — the frames for the tokens, the ones unlocked and the one picked
+		[HttpGet("token-frame")]
+		public async Task<ActionResult<TokenFramesDto>> GetTokenFrame() =>
+			Ok(await _frames.GetAsync(UserId));
+
+		//	PUT: api/account/token-frame — picks a frame (empty: none); 403 when it is not unlocked, 400 when unknown
+		[HttpPut("token-frame")]
+		public async Task<IActionResult> PickTokenFrame([FromBody] TokenFrameChoiceDto dto)
+		{
+			var frame = RealmForge.Shared.Campaigns.TokenFrames.Normalize(dto.Frame);
+			if (frame is not null && !RealmForge.Shared.Campaigns.TokenFrames.IsKnown(frame))
+			{
+				return BadRequest();
+			}
+			return await _frames.PickAsync(UserId, frame) ? NoContent() : Forbid();
 		}
 
 		//	PUT: api/account/timezone — the person's own clock

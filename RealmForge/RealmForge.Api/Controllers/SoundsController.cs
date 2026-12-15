@@ -311,15 +311,63 @@ namespace RealmForge.Api.Controllers
 			}
 		}
 
-		//	The scene tied to a map, started when the map is shown (nothing when none is, or it is already playing)
+		//	The ambience tied to a map, started when the map is shown (nothing when none is, or it is already playing)
 		public static async Task StartForMapAsync(RealmForgeDbContext context, Campaign campaign, Guid mapId)
 		{
-			var scene = await context.CampaignSoundScenes.AsNoTracking().Where(s => s.CampaignId == campaign.Id && s.MapId == mapId).OrderBy(s => s.CreatedAt).FirstOrDefaultAsync();
-			if (scene is not null && campaign.SoundSceneId != scene.Id)
+			var picked = TableDirection.AmbienceOf(await LinksAsync(context, campaign.Id), mapId);
+			if (picked is { } id && campaign.SoundSceneId != id && await context.CampaignSoundScenes.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id) is { } scene)
 			{
 				Start(campaign, scene);
 			}
 		}
+
+		//	A fight starts: the music of its encounter, or else of its map, takes over; what played before is kept to come
+		//	back to when the fight ends. True when the music changed
+		public static async Task<bool> StartFightAsync(RealmForgeDbContext context, Campaign campaign, Guid? mapId, Guid? encounterId)
+		{
+			var picked = TableDirection.FightMusicOf(await LinksAsync(context, campaign.Id), mapId, encounterId);
+			if (picked is not { } id || campaign.SoundSceneId == id || await context.CampaignSoundScenes.AsNoTracking().FirstOrDefaultAsync(s => s.Id == id) is not { } scene)
+			{
+				return false;
+			}
+			var before = TableDirection.Before(TableDirection.ReadBefore(campaign.SoundBeforeFight), campaign.SoundTrackId, campaign.SoundLayers, campaign.SoundSceneId, id);
+			campaign.SoundBeforeFight = TableDirection.Write(before);
+			Start(campaign, scene);
+			return true;
+		}
+
+		//	The fight is over: back to the music before it (each screen fades from one to the other), unless the masters
+		//	changed the music meanwhile. True when the music changed
+		public static bool EndFight(Campaign campaign)
+		{
+			var before = TableDirection.ReadBefore(campaign.SoundBeforeFight);
+			campaign.SoundBeforeFight = null;
+			if (!TableDirection.ComesBack(before, campaign.SoundSceneId))
+			{
+				return false;
+			}
+			var layers = SplitIds(before!.Layers);
+			campaign.SoundTrackId = before.TrackId;
+			campaign.SoundTrackAt = before.TrackId is null && layers.Count == 0 ? null : DateTimeOffset.UtcNow;
+			campaign.SoundLayers = JoinIds(layers);
+			campaign.SoundSceneId = before.SceneId;
+			return true;
+		}
+
+		//	The maps the players look at read the table again (what plays changed)
+		public static async Task WakeShownMapsAsync(RealmForgeDbContext context, Guid campaignId)
+		{
+			var now = DateTimeOffset.UtcNow;
+			foreach (var map in await context.CampaignMaps.Where(m => m.CampaignId == campaignId && m.Shown).ToListAsync())
+			{
+				map.UpdatedAt = now;
+			}
+		}
+
+		private static async Task<List<SoundSceneLink>> LinksAsync(RealmForgeDbContext context, Guid campaignId) =>
+			(await context.CampaignSoundScenes.AsNoTracking().Where(s => s.CampaignId == campaignId && (s.MapId != null || s.EncounterId != null))
+				.Select(s => new { s.Id, s.Use, s.MapId, s.EncounterId, s.CreatedAt }).ToListAsync())
+				.Select(s => new SoundSceneLink(s.Id, s.Use, s.MapId, s.EncounterId, s.CreatedAt)).ToList();
 
 		public static List<Guid> SplitIds(string? ids) =>
 			(ids ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(i => Guid.TryParse(i, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).Distinct().ToList();
@@ -352,14 +400,7 @@ namespace RealmForge.Api.Controllers
 
 		// ----- Helpers -----
 
-		private async Task WakeTableAsync(Guid campaignId)
-		{
-			var now = DateTimeOffset.UtcNow;
-			foreach (var map in await _context.CampaignMaps.Where(m => m.CampaignId == campaignId && m.Shown).ToListAsync())
-			{
-				map.UpdatedAt = now;
-			}
-		}
+		private Task WakeTableAsync(Guid campaignId) => WakeShownMapsAsync(_context, campaignId);
 
 		private async Task<ActionResult?> MasterAsync(Guid campaignId)
 		{
@@ -408,7 +449,7 @@ namespace RealmForge.Api.Controllers
 
 		private static CampaignSoundDto ToDto(CampaignSound s) => new(s.Id, s.Name, s.Url, s.Effect, s.Volume);
 
-		private static SoundSceneDto ToDto(CampaignSoundScene s) => new(s.Id, s.Name, s.TrackId, SplitIds(s.Layers), s.CueId, s.MapId);
+		private static SoundSceneDto ToDto(CampaignSoundScene s) => new(s.Id, s.Name, s.TrackId, SplitIds(s.Layers), s.CueId, s.MapId, s.Use, s.EncounterId);
 
 		private async Task<(CampaignSoundScene? Scene, ActionResult? Error)> MastersSceneAsync(Guid campaignId, Guid id)
 		{
@@ -428,7 +469,16 @@ namespace RealmForge.Api.Controllers
 			var wanted = layers.Concat(new[] { dto.TrackId, dto.CueId }.OfType<Guid>()).Distinct().ToList();
 			var sounds = await _context.CampaignSounds.AsNoTracking().Where(s => s.CampaignId == scene.CampaignId && wanted.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
 			var mapOk = dto.MapId is not { } mapId || await _context.CampaignMaps.AnyAsync(m => m.Id == mapId && m.CampaignId == scene.CampaignId);
-			if (name.Length is 0 or > 80 || layers.Count > MaxLayers || sounds.Count != wanted.Count || !mapOk
+			var encounterOk = dto.EncounterId is not { } encounterId || await _context.CampaignEncounters.AnyAsync(e => e.Id == encounterId && e.CampaignId == scene.CampaignId);
+			//	An ambience needs its map; the music of a fight its map or its encounter; a scene by hand neither
+			var useOk = dto.Use switch
+			{
+				SoundSceneUse.Manual => dto.EncounterId is null,
+				SoundSceneUse.Ambience => dto.MapId is not null && dto.EncounterId is null,
+				SoundSceneUse.Fight => dto.MapId is not null || dto.EncounterId is not null,
+				_ => false
+			};
+			if (name.Length is 0 or > 80 || layers.Count > MaxLayers || sounds.Count != wanted.Count || !mapOk || !encounterOk || !useOk
 				|| (dto.TrackId is { } track && sounds[track].Effect) || (dto.CueId is { } cue && !sounds[cue].Effect)
 				|| (dto.TrackId is null && layers.Count == 0 && dto.CueId is null))
 			{
@@ -438,7 +488,10 @@ namespace RealmForge.Api.Controllers
 			scene.TrackId = dto.TrackId;
 			scene.Layers = JoinIds(layers) ?? string.Empty;
 			scene.CueId = dto.CueId;
+			//	The scenes tied to a map before the uses existed are its ambience
+			scene.Use = dto.Use == SoundSceneUse.Manual && dto.MapId is not null ? SoundSceneUse.Ambience : dto.Use;
 			scene.MapId = dto.MapId;
+			scene.EncounterId = dto.Use == SoundSceneUse.Fight ? dto.EncounterId : null;
 			return null;
 		}
 	}

@@ -78,6 +78,64 @@ const ok = (name) => {
   durations.push([now - lastOkAt, name]);
   lastOkAt = now;
 };
+
+// The guided tour of the whole site, started from the Home: walks every step (each lit element inside the window, the
+// card inside the window, no sideways scroll of the page), through the pages it opens, to the last button.
+// Returns what was seen; `problems` lists what failed to show
+const walkSiteTour = async (pg) => {
+  await pg.goto(`${base}/`);
+  const start = pg.locator('[data-test=site-tour-start]');
+  await start.waitFor({ timeout: 60000 });
+  await start.click();
+  const seen = [];
+  const problems = [];
+  let total = 0;
+  for (let i = 0; i < 80; i++) {
+    const ready = pg.locator('[data-test=tour-next]:not([disabled]), [data-test=tour-final]:not([disabled])').first();
+    await ready.waitFor({ timeout: 30000 });
+    // The lit element shows a moment after the page it lives on has loaded
+    await pg.locator('.rf-tour-spot').first().waitFor({ timeout: 12000 }).catch(() => { });
+    const info = await pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+      const spot = document.querySelector('.rf-tour-spot')?.getBoundingClientRect();
+      const card = document.querySelector('[data-test=tour-card]')?.getBoundingClientRect();
+      return {
+        title: document.querySelector('[data-test=tour-title]')?.innerText.trim() ?? '',
+        step: document.querySelector('.rf-tour-progress .rf-ov-kicker')?.innerText.trim() ?? '',
+        path: location.pathname,
+        spot: !!spot && spot.width > 0,
+        spotOut: !!spot && (spot.left < -0.5 || spot.top < -0.5 || spot.right > vw + 0.5 || spot.bottom > vh + 0.5),
+        cardOut: !card || card.left < -0.5 || card.top < -0.5 || card.right > vw + 0.5 || card.bottom > vh + 0.5,
+        wide: document.documentElement.scrollWidth > vw + 1
+      };
+    });
+    // A page still settling (a panel sliding in) can be wider for a moment: look again before blaming it, and say who sticks out
+    const widest = () => pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth <= vw + 1) return '';
+      return [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > vw + 1)
+        .slice(0, 3).map(e => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} to ${Math.round(e.getBoundingClientRect().right)} of ${vw}`).join(', ') || `scrollWidth ${document.documentElement.scrollWidth} of ${vw}`;
+    });
+    let wideBy = '';
+    if (info.wide) {
+      await pg.waitForTimeout(800);
+      wideBy = await widest();
+      info.wide = !!wideBy;
+    }
+    seen.push(info);
+    const label = `${info.step} "${info.title}" at ${info.path}`;
+    if (!info.title || /^[a-z-]+$/.test(info.title)) problems.push(`no text: ${label}`);
+    if (!info.spot) problems.push(`no lit element: ${label}`);
+    if (info.spotOut) problems.push(`light outside the window: ${label}`);
+    if (info.cardOut) problems.push(`card outside the window: ${label}`);
+    if (info.wide) problems.push(`page wider than the window: ${label} (${wideBy})`);
+    total = Number(/(\d+)\D*$/.exec(info.step)?.[1] ?? 0);
+    if (await pg.locator('[data-test=tour-final]').count()) break;
+    await pg.locator('[data-test=tour-next]').click();
+    await pg.waitForTimeout(200);
+  }
+  return { seen, problems, total };
+};
 const characterAudits = [];
 const phoneWide = [];
 
@@ -2223,7 +2281,7 @@ try {
   await shot(page, 'phone-vtt-table', null);
   await page.setViewportSize({ width: 1280, height: 900 });
   results.push(`INFO vtt: ${JSON.stringify(vttUi)}`);
-  if (vttUi.ruler !== '3 · 4,5 m' || vttUi.displayed !== 1 || vttUi.zoom === '100%' || vttUi.tools !== 21 || vttUi.connection !== 'live' || vttUi.phoneZoom === vttUi.zoom) throw new Error(`unexpected virtual tabletop: ${JSON.stringify(vttUi)}`);
+  if (vttUi.ruler !== '3 · 4,5 m' || vttUi.displayed !== 1 || vttUi.zoom === '100%' || vttUi.tools !== 22 || vttUi.connection !== 'live' || vttUi.phoneZoom === vttUi.zoom) throw new Error(`unexpected virtual tabletop: ${JSON.stringify(vttUi)}`);
   ok('virtual tabletop: the table on the whole window with the map shown to the players, fitted to the screen, the tools on the left, the ruler measuring three cells (4,5 m), the map fitted again on a phone');
   // A sphere of 1 cell (1,5 m) around the hero: its cell and the three around it on the map; a stroke, then erased;
   // a note for the masters
@@ -2327,8 +2385,23 @@ try {
   // The ping tool, then the players' areas and pings stopped and allowed again
   await page.waitForTimeout(3200);
   await page.locator('[data-test=vtt-tool-ping]').click();
-  await page.mouse.click(hx + cellPx * 2, hy + cellPx * 2);
-  fogUi.pingTool = await page.locator('[data-test=map-ping]').count();
+  // On the hero: the bar of the ping tool covers the bottom of the map
+  await page.mouse.click(hx, hy);
+  fogUi.pingTool = await page.locator('[data-test=map-ping]').waitFor({ state: 'attached', timeout: 3000 }).then(() => 1, () => 0);
+  // A typed ping: "danger" picked in the tool's bar, then the radial menu (Alt+Shift+click) with "point of interest"
+  await page.waitForTimeout(3200);
+  await page.locator('[data-test=vtt-ping-kind-danger]').click();
+  await page.mouse.click(hx, hy);
+  fogUi.pingDanger = await page.locator('[data-test=map-ping][data-kind=Danger]').waitFor({ state: 'attached', timeout: 3000 }).then(() => 1, () => 0);
+  await page.waitForTimeout(3200);
+  await page.locator('[data-test=vtt-tool-select]').click();
+  await page.keyboard.down('Alt');
+  await page.keyboard.down('Shift');
+  await page.mouse.click(hx, hy);
+  await page.keyboard.up('Shift');
+  await page.keyboard.up('Alt');
+  await page.locator('[data-test=vtt-ping-pick-interest]').click();
+  fogUi.pingMenu = await page.locator('[data-test=map-ping][data-kind=Interest]').waitFor({ state: 'attached', timeout: 3000 }).then(() => 1, () => 0);
   await page.locator('[data-test=vtt-tool-select]').click();
   await page.locator('[data-test=vtt-lock-players]').click();
   await page.waitForFunction(() => document.querySelector('[data-test=vtt-lock-players]')?.getAttribute('aria-pressed') === 'true', null, { timeout: 15000 }).catch(() => {});
@@ -2342,7 +2415,7 @@ try {
   await page.locator('[data-test=map-fog]').waitFor({ state: 'detached', timeout: 15000 });
   results.push(`INFO vtt fog: ${JSON.stringify(fogUi)}`);
   if (fogUi.revealed !== 2 || fogUi.sizes !== '1×1,3×3,5×5,7×7' || fogUi.preview !== 1 || fogUi.brushRects < 1 || fogUi.circles !== 0
-    || fogUi.ping !== 1 || fogUi.pingTool !== 1 || fogUi.locked !== 'true' || fogUi.message !== 0) throw new Error(`unexpected fog: ${JSON.stringify(fogUi)}`);
+    || fogUi.ping !== 1 || fogUi.pingTool !== 1 || fogUi.pingDanger !== 1 || fogUi.pingMenu !== 1 || fogUi.locked !== 'true' || fogUi.message !== 0) throw new Error(`unexpected fog: ${JSON.stringify(fogUi)}`);
   ok('virtual tabletop fog of war: turned on over the whole map, a box revealed around the hero, the brush covering whole cells (3×3) along a stroke, a ping with Alt+click and with its tool, the players\' areas and pings stopped and allowed again, the players\' view brought to the master\'s, fog turned off');
   // The fight on the map: the encounter with three goblins starts here (their tokens placed, the hero's reused), the
   // turn goes on, a goblin is knocked prone and hurt, it rolls its initiative from its card; the hero's move shows
@@ -2580,45 +2653,59 @@ try {
   await page.locator('[data-test=vtt-tool-tokens]').click();
   await page.locator('[data-test=map-add-prop][data-type=Chest]').waitFor({ timeout: 10000 });
   await page.waitForTimeout(1000);
-  const stageBox = await page.locator('[data-test=vtt] [data-test=map-stage]').boundingBox();
-  const boardBox = await page.locator('[data-test=vtt] [data-board]').boundingBox();
-  const heroBox = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
-  // Two cells from the hero towards the middle of the map's visible part (always on the map, never under the hero)
-  const seen = {
-    left: Math.max(stageBox.x, boardBox.x), right: Math.min(stageBox.x + stageBox.width, boardBox.x + boardBox.width),
-    top: Math.max(stageBox.y, boardBox.y), bottom: Math.min(stageBox.y + stageBox.height, boardBox.y + boardBox.height)
-  };
-  const heroMid = { x: heroBox.x + heroBox.width / 2, y: heroBox.y + heroBox.height / 2 };
-  const dropPoint = {
-    x: heroMid.x + (heroMid.x < (seen.left + seen.right) / 2 ? 2 : -2) * heroBox.width,
-    y: heroMid.y + (heroMid.y < (seen.top + seen.bottom) / 2 ? 1 : -1) * heroBox.height
-  };
-  // The drag and drop of the browser, as its events (a mouse drag can end as a plain click on a busy runner)
-  await page.evaluate(({ x, y }) => {
-    const chip = document.querySelector('[data-test=map-add-prop][data-type=Chest]');
-    const stage = document.querySelector('[data-test=vtt] [data-test=map-stage]');
-    const data = new DataTransfer();
-    chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: data }));
-    for (const type of ['dragenter', 'dragover', 'drop']) {
-      stage.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: data }));
-    }
-    chip.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: data }));
-  }, dropPoint);
-  const chest = page.locator('[data-test=vtt] [data-test=map-token][data-label="Forziere"]');
-  await chest.waitFor({ timeout: 15000 });
-  const chestBox = await chest.boundingBox();
-  // Measured from the hero, as both are now: the table may have scrolled the map meanwhile (it did once, both tokens
-  // moved by the same few cells on the screen)
-  const heroNow = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
-  const shift = { x: heroNow.x - heroBox.x, y: heroNow.y - heroBox.y };
-  const dropUi = {
-    off: Math.round(Math.hypot(chestBox.x + chestBox.width / 2 - shift.x - dropPoint.x, chestBox.y + chestBox.height / 2 - shift.y - dropPoint.y)),
-    cell: Math.round(heroBox.width),
-    drop: [Math.round(dropPoint.x), Math.round(dropPoint.y)],
-    landed: [Math.round(chestBox.x + chestBox.width / 2), Math.round(chestBox.y + chestBox.height / 2)],
-    scrolled: [Math.round(shift.x), Math.round(shift.y)],
-    hint: await page.locator('[data-test=map-drag-hint]').count()
-  };
+  let chest, dropUi;
+  // On a slow runner the map can still be settling when the drop lands (it fell on the first free cell once): one more try
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const stageBox = await page.locator('[data-test=vtt] [data-test=map-stage]').boundingBox();
+    const boardBox = await page.locator('[data-test=vtt] [data-board]').boundingBox();
+    const heroBox = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
+    // Two cells from the hero towards the middle of the map's visible part (always on the map, never under the hero)
+    const seen = {
+      left: Math.max(stageBox.x, boardBox.x), right: Math.min(stageBox.x + stageBox.width, boardBox.x + boardBox.width),
+      top: Math.max(stageBox.y, boardBox.y), bottom: Math.min(stageBox.y + stageBox.height, boardBox.y + boardBox.height)
+    };
+    const heroMid = { x: heroBox.x + heroBox.width / 2, y: heroBox.y + heroBox.height / 2 };
+    const dropPoint = {
+      x: heroMid.x + (heroMid.x < (seen.left + seen.right) / 2 ? 2 : -2) * heroBox.width,
+      y: heroMid.y + (heroMid.y < (seen.top + seen.bottom) / 2 ? 1 : -1) * heroBox.height
+    };
+    // The drag and drop of the browser, as its events (a mouse drag can end as a plain click on a busy runner)
+    await page.evaluate(({ x, y }) => {
+      const chip = document.querySelector('[data-test=map-add-prop][data-type=Chest]');
+      const stage = document.querySelector('[data-test=vtt] [data-test=map-stage]');
+      const data = new DataTransfer();
+      chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: data }));
+      for (const type of ['dragenter', 'dragover', 'drop']) {
+        stage.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: data }));
+      }
+      chip.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: data }));
+    }, dropPoint);
+    chest = page.locator('[data-test=vtt] [data-test=map-token][data-label="Forziere"]');
+    await chest.waitFor({ timeout: 15000 });
+    const chestBox = await chest.boundingBox();
+    // Measured from the hero, as both are now: the table may have scrolled the map meanwhile (it did once, both tokens
+    // moved by the same few cells on the screen)
+    const heroNow = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
+    const shift = { x: heroNow.x - heroBox.x, y: heroNow.y - heroBox.y };
+    dropUi = {
+      off: Math.round(Math.hypot(chestBox.x + chestBox.width / 2 - shift.x - dropPoint.x, chestBox.y + chestBox.height / 2 - shift.y - dropPoint.y)),
+      cell: Math.round(heroBox.width),
+      drop: [Math.round(dropPoint.x), Math.round(dropPoint.y)],
+      landed: [Math.round(chestBox.x + chestBox.width / 2), Math.round(chestBox.y + chestBox.height / 2)],
+      scrolled: [Math.round(shift.x), Math.round(shift.y)],
+      hint: await page.locator('[data-test=map-drag-hint]').count()
+    };
+    if (dropUi.off <= dropUi.cell || attempt === 1) break;
+    results.push(`INFO vtt drop retried: ${JSON.stringify(dropUi)}`);
+    await page.locator('[data-test=vtt-tool-tokens]').click();
+    await chest.click();
+    await page.locator('[data-test=map-token-tab-more]').click();
+    await page.locator('[data-test=map-token-remove]').click();
+    await chest.waitFor({ state: 'detached', timeout: 15000 });
+    await page.locator('[data-test=vtt-tool-tokens]').click();
+    await page.locator('[data-test=map-add-prop][data-type=Chest]').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(2000);
+  }
   await page.locator('[data-test=vtt-tool-tokens]').click();
   await chest.click();
   await page.locator('[data-test=map-token-tab-more]').click();
@@ -3000,6 +3087,7 @@ try {
   for (let i = 0; i < 5; i++) await page.locator('[data-test=tour-next]').click();
   await page.locator('[data-test=campaign-tab-sessions].active').waitFor({ timeout: 15000 });
   const tourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
+  await page.locator('[data-test=session]').first().waitFor({ timeout: 15000 }).catch(() => {});
   const tutorialSessions = await page.locator('[data-test=session]').count();
   await page.locator('[data-test=tour-close]').click();
   await page.locator('[data-test=campaign-tab-members]').click();
@@ -3028,9 +3116,26 @@ try {
     return out ? `${document.querySelector('[data-test=tour-title]')?.innerText}: ${Math.round(r.left)}..${Math.round(r.right)}` : null;
   });
   const tourOut = [];
-  for (let i = 0; i < 40 && !page.url().includes('/vtt'); i++) {
+  // The steps of the features added since (loot cards, the investigation board, sound scenes, typed pings, emotes,
+  // Inspiration, traps, frames, shot preview, round effects, snapshots…): each must be shown, and lit (the target found)
+  // once the step is ready. The titles are the Italian ones the run reads in
+  const newSteps = new Set(['scene sonore automatiche', 'carte del bottino', 'lavagna delle indagini', 'il sipario sul nuovo luogo',
+    'il telefono come controller', 'ping tipizzati', 'musica da combattimento', 'pulsante istantanea', 'istantanea della mappa',
+    'emote: il pulsante', 'emote sul gettone', 'ispirazione: la moneta', 'ispirazione: regalarla', 'trappole: il pulsante', 'trappole: cosa fanno',
+    'cornici: il pulsante', 'cornici dei trofei', 'anteprima di tiro', 'effetti a round: il pulsante', 'effetti a round', 'colpo di grazia e premi']);
+  const newSeen = new Map();
+  const noteNewStep = async () => {
+    await page.locator('[data-test=tour-next]:not([disabled]), [data-test=tour-finish]:not([disabled])').waitFor({ timeout: 20000 }).catch(() => {});
+    const title = (await page.locator('[data-test=tour-title]').innerText()).trim().toLowerCase();
+    if (newSteps.has(title)) {
+      await page.locator('.rf-tour-spot').waitFor({ timeout: 8000 }).catch(() => {});
+      newSeen.set(title, await page.locator('.rf-tour-spot').count());
+    }
+  };
+  for (let i = 0; i < 80 && !page.url().includes('/vtt'); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
+    await noteNewStep();
     const out = await spotOut();
     if (out) tourOut.push(out);
   }
@@ -3038,9 +3143,10 @@ try {
   const tableTourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
   let tableDrawer = 0;
   let demoTokens = 0;
-  for (let i = 0; i < 60 && await page.locator('[data-test=tour-next]').count(); i++) {
+  for (let i = 0; i < 140 && await page.locator('[data-test=tour-next]').count(); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
+    await noteNewStep();
     tableDrawer = Math.max(tableDrawer, await page.locator('[data-test=vtt-drawer]').count());
     // The guide's demo hero and NPC on the map while it shows the table
     demoTokens = Math.max(demoTokens, await page.locator('[data-test=map-token]', { hasText: 'Brunilde' }).count()
@@ -3054,10 +3160,37 @@ try {
   await page.locator('[data-test=campaign-tab-characters]').click();
   await page.waitForTimeout(500);
   const demoLeft = await page.getByText('Brunilde').count();
-  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft) {
-    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft}`);
+  const newMissing = [...newSteps].filter((t) => !newSeen.has(t));
+  const newUnlit = [...newSeen].filter(([, lit]) => !lit).map(([t]) => t);
+  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft || newMissing.length || newUnlit.length) {
+    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft} missing steps=${JSON.stringify(newMissing)} steps with no target=${JSON.stringify(newUnlit)}`);
   }
-  ok('tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them');
+  ok(`tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them; the ${newSteps.size} steps of the newer features all there and lit`);
+
+  // The tour of the whole site, started from the Home, signed in: every step finds its element across the pages, on the
+  // desktop and on a phone upright and sideways, and the last button makes the tutorial campaign and opens its guide
+  {
+    const desk = await walkSiteTour(page);
+    const keys = desk.seen.map((x) => x.path);
+    if (desk.total < 25 || !['/search', '/dice', '/account', '/characters/new', '/homebrew', '/campaigns'].every((p) => keys.includes(p))) {
+      throw new Error(`site tour (signed in): ${desk.total} steps through ${[...new Set(keys)].join(' ')}`);
+    }
+    if (desk.problems.length) throw new Error(`site tour (signed in, desktop): ${desk.problems.join(' | ').slice(0, 600)}`);
+    await page.locator('[data-test=tour-final]').click();
+    await page.locator('[data-test=tutorial-banner]').waitFor({ timeout: 30000 });
+    await page.locator('[data-test=tour-card]').waitFor({ timeout: 15000 });
+    if (!page.url().includes('tour=1')) throw new Error(`site tour: the final button went to ${page.url()}`);
+    await page.locator('[data-test=tour-close]').click();
+    for (const [name, viewport] of [['upright', { width: 390, height: 844 }], ['sideways', { width: 844, height: 390 }]]) {
+      const phoneTour = await browser.newContext({ storageState: await context.storageState(), viewport, isMobile: true, hasTouch: true });
+      const mobileTour = await phoneTour.newPage();
+      const walk = await walkSiteTour(mobileTour);
+      await phoneTour.close();
+      if (walk.problems.length) throw new Error(`site tour (signed in, phone ${name}): ${walk.problems.join(' | ').slice(0, 600)}`);
+      if (walk.total !== desk.total) throw new Error(`site tour (phone ${name}): ${walk.total} steps against ${desk.total}`);
+    }
+    ok(`site tour (signed in): ${desk.total} steps from the Home through search, dice, compendium, Homebrew, characters, account and campaigns, lit inside the window on desktop and on a 390x844 and 844x390 phone, the last button starts the tutorial campaign guide`);
+  }
 
 
   // A Homebrew random table: three results numbered automatically (1d3), saved, opened and rolled
@@ -3180,6 +3313,31 @@ try {
   await audit('/classes', '[data-test=class-card]', () => mobile.locator('[data-test=class-card]').first().click());
   await audit('/equipment', '[data-test=equipment-group]', () => mobile.locator('[data-test=equipment-row]').first().click());
   await audit('/account', 'input[type=email]');
+
+  // The same tour as a visitor: the public pages, a short note with a sign-in hint in place of the ones that need an
+  // account, no broken step; the last button leads to the sign-in
+  {
+    const sizes = [['desktop', { width: 1280, height: 800 }, false], ['phone upright', { width: 390, height: 844 }, true], ['phone sideways', { width: 844, height: 390 }, true]];
+    let visitorSteps = 0;
+    for (const [name, viewport, mobileDevice] of sizes) {
+      const visitor = await browser.newContext({ viewport, isMobile: mobileDevice, hasTouch: mobileDevice });
+      const visitorPage = await visitor.newPage();
+      const walk = await walkSiteTour(visitorPage);
+      const paths = walk.seen.map((x) => x.path);
+      if (walk.problems.length) throw new Error(`site tour (visitor, ${name}): ${walk.problems.join(' | ').slice(0, 600)}`);
+      if (walk.total < 14 || paths.includes('/characters/new') || paths.includes('/homebrew') || !paths.includes('/dice') || !paths.includes('/spells')) {
+        throw new Error(`site tour (visitor, ${name}): ${walk.total} steps through ${[...new Set(paths)].join(' ')}`);
+      }
+      visitorSteps = walk.total;
+      if (name === 'desktop') {
+        await visitorPage.locator('[data-test=tour-final]').click();
+        await visitorPage.waitForURL('**/account', { timeout: 15000 });
+        if (await visitorPage.locator('[data-test=tour-card]').count()) throw new Error('site tour (visitor): the guide stayed open after the last button');
+      }
+      await visitor.close();
+    }
+    ok(`site tour (visitor): ${visitorSteps} public steps with sign-in notes in place of the account pages, on desktop and on a 390x844 and 844x390 phone, the last button leads to the sign-in`);
+  }
   await phone.close();
   const wide = [...characterAudits, ...audits].filter(Boolean);
   results.push(`INFO phone layout: ${wide.length ? wide.join(' | ') : 'every page and detail fits 375 px'}`);

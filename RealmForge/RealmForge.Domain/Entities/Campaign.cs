@@ -39,6 +39,9 @@ namespace RealmForge.Domain.Entities
 		//	The soundboard: the track the table plays (from when) and the last effect played (when)
 		public Guid? SoundTrackId { get; set; }
 		public DateTimeOffset? SoundTrackAt { get; set; }
+
+		//	Moves on at every change of the party's chest: who has it open waits for it
+		public long TreasureRevision { get; set; }
 		public Guid? SoundCueId { get; set; }
 
 		//	The party's chest: the coins not shared out yet (JSON of a CoinPurse)
@@ -48,11 +51,21 @@ namespace RealmForge.Domain.Entities
 		//	they start with the track (SoundTrackAt)
 		public string? SoundLayers { get; set; }
 		public Guid? SoundSceneId { get; set; }
+		//	What played before the music of a fight took over (JSON of a SoundBeforeFight), to come back to when it ends
+		public string? SoundBeforeFight { get; set; }
+
+		//	The curtain raised on every screen over a new location: when, and the map shown or the scene (handout) started
+		public DateTimeOffset? CurtainAt { get; set; }
+		public Guid? CurtainMapId { get; set; }
+		public Guid? CurtainHandoutId { get; set; }
 
 		//	The tutorial campaign of an account: made for it alone from the same model as everyone's (nobody else joins),
 		//	hidden from its list once the account is done with it
 		public bool IsTutorial { get; set; }
 		public bool TutorialHidden { get; set; }
+
+		//	The investigation board: bumped at every change of its cards and strings, what the long poll of the board waits on
+		public long BoardRevision { get; set; }
 
 		public ICollection<CampaignMember> Members { get; set; } = new List<CampaignMember>();
 		public ICollection<CampaignInvite> Invites { get; set; } = new List<CampaignInvite>();
@@ -75,6 +88,8 @@ namespace RealmForge.Domain.Entities
 		public Guid CampaignId { get; set; }
 		public Campaign Campaign { get; set; } = null!;
 		public string Name { get; set; } = string.Empty;
+		//	The atmospheric line under its name on the curtain raised when it is shown (see TableDirection)
+		public string? Subtitle { get; set; }
 		public string Image { get; set; } = string.Empty;
 
 		//	Who made it (empty for the maps made before this was kept, and for the copies, which are nobody's work)
@@ -117,6 +132,19 @@ namespace RealmForge.Domain.Entities
 		public string? PingColor { get; set; }
 		public DateTimeOffset? PingAt { get; set; }
 
+		//	What the last ping says (PingKind), and for a "go there" ping the way to go in degrees
+		public int PingKind { get; set; }
+		public double? PingAngle { get; set; }
+
+		//	The emotes shown over the tokens these few seconds (JSON of MapEmote, see MapSignals.Keep)
+		public string? Emotes { get; set; }
+
+		//	The last trap sprung on the map (the masters are told; the players too once it is revealed): when, which trap
+		//	(a prop of type Trap) and the creature that sprang it
+		public DateTimeOffset? TrapAt { get; set; }
+		public Guid? TrapTokenId { get; set; }
+		public Guid? TrapVictimId { get; set; }
+
 		//	The last attack, for its effect on every screen: the target, missed / hit / critical (0, 1, 2), the damage
 		public Guid? StrikeTokenId { get; set; }
 		public int StrikeKind { get; set; }
@@ -128,6 +156,13 @@ namespace RealmForge.Domain.Entities
 		//	The saving throws a spell asks for, waiting for their rolls (JSON of MapSaveCall)
 		public string? SaveCalls { get; set; }
 		public DateTimeOffset? StrikeAt { get; set; }
+
+		//	The last move of an Inspiration token, for its effect on every screen: the tokens it left and reached (none
+		//	when a master gives or takes it, or when it is spent) and what happened (InspirationMove)
+		public Guid? InspirationFromTokenId { get; set; }
+		public Guid? InspirationToTokenId { get; set; }
+		public int InspirationKind { get; set; }
+		public DateTimeOffset? InspirationAt { get; set; }
 		public double? FocusX { get; set; }
 		public double? FocusY { get; set; }
 		public double? FocusZoom { get; set; }
@@ -243,6 +278,44 @@ namespace RealmForge.Domain.Entities
 	}
 
 	///	<summary>
+	///	A card pinned on the investigation board of a campaign (InvestigationBoard): a clue or a place written by hand, or
+	///	an NPC, a handout or a note of the campaign (RefId; Title keeps its name at the time, for when it is gone). Hidden:
+	///	for the masters' eyes only. X and Y: its top left corner on the board.
+	///	</summary>
+	public class CampaignBoardCard
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public BoardCardKind Kind { get; set; } = BoardCardKind.Clue;
+		public Guid? RefId { get; set; }
+		public string Title { get; set; } = string.Empty;
+		public string Body { get; set; } = string.Empty;
+		public int X { get; set; }
+		public int Y { get; set; }
+		public bool Hidden { get; set; }
+		public string CreatedById { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
+	///	A coloured, labelled string between two cards of the investigation board ("ally", "suspect", "crime scene"…);
+	///	Hidden: for the masters' eyes only. It goes with either of its cards.
+	///	</summary>
+	public class CampaignBoardString
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public Guid FromCardId { get; set; }
+		public Guid ToCardId { get; set; }
+		public string Label { get; set; } = string.Empty;
+		public BoardStringColor Color { get; set; } = BoardStringColor.Red;
+		public bool Hidden { get; set; }
+		public string CreatedById { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
 	///	An item in the party's chest: from the compendium (equipment, a magic item) or free. Until it is identified the
 	///	players see only its Appearance (and the name the masters gave it); it goes to a character's inventory when given.
 	///	</summary>
@@ -257,6 +330,30 @@ namespace RealmForge.Domain.Entities
 		public bool Identified { get; set; } = true;
 		public int Quantity { get; set; } = 1;
 		public int? ValueInCopper { get; set; }
+
+		//	Set by the masters; null: the weight of the compendium entry
+		public decimal? WeightInPounds { get; set; }
+
+		//	The masters' secret, told to the players once identified
+		public string Description { get; set; } = string.Empty;
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
+	///	What an item that left the party's chest unidentified really is. The inventory entry (or the entry on a token) keeps
+	///	only its Id; this stays on the server until someone identifies it. Kept afterwards too: a dropped or imported copy
+	///	of the entry may point to it. No foreign key to the campaign, so a campaign restored from the bin still has them.
+	///	</summary>
+	public class CampaignUnidentifiedItem
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public Guid? EquipmentId { get; set; }
+		public Guid? MagicItemId { get; set; }
+
+		//	The real name of a free item (a compendium item takes it from the compendium)
+		public string Name { get; set; } = string.Empty;
+		public string Secret { get; set; } = string.Empty;
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 
@@ -278,6 +375,9 @@ namespace RealmForge.Domain.Entities
 		public string Layers { get; set; } = string.Empty;
 		public Guid? CueId { get; set; }
 		public Guid? MapId { get; set; }
+		//	What it is for (the ambience of its map, or the music of a fight on its map or of its encounter)
+		public SoundSceneUse Use { get; set; }
+		public Guid? EncounterId { get; set; }
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 
@@ -476,6 +576,29 @@ namespace RealmForge.Domain.Entities
 	}
 
 	///	<summary>
+	///	A highlight of a session: a picture of the map as the table saw it (a WebP or JPEG data URL, already reduced by the
+	///	browser) with a small thumbnail for lists, and an optional caption. Kept with the session and told again in the
+	///	recap of the next one. Lists never load Image: it is served by its own endpoint.
+	///	</summary>
+	public class CampaignSessionSnapshot
+	{
+		public Guid Id { get; set; } = Guid.NewGuid();
+		public Guid CampaignId { get; set; }
+		public Campaign Campaign { get; set; } = null!;
+		public Guid SessionId { get; set; }
+		public CampaignSession Session { get; set; } = null!;
+		public string AuthorId { get; set; } = string.Empty;
+		public string Caption { get; set; } = string.Empty;
+		public string MapName { get; set; } = string.Empty;
+		public string Image { get; set; } = string.Empty;
+		public string Thumb { get; set; } = string.Empty;
+		public int Width { get; set; }
+		public int Height { get; set; }
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
 	///	A roll of the shared dice log: made on the campaign page (rolled by the server) or on a character sheet. Dice is
 	///	the JSON of the dice (sides, value, dropped). Only the last SessionRules.MaxRolls of a campaign are kept.
 	///	</summary>
@@ -498,6 +621,13 @@ namespace RealmForge.Domain.Entities
 		public int Total { get; set; }
 		public string? Note { get; set; }
 		public bool Hidden { get; set; }
+
+		//	Made with the advantage of an Inspiration token, which it spent
+		public bool Inspired { get; set; }
+
+		//	The damage a hit of this roll dealt to its target (after the target's defenses), and whether that hit took the target to 0 hit points
+		public int? Damage { get; set; }
+		public bool FinishingBlow { get; set; }
 
 		//	A roll on a random table: the result is the note (no reference: the table may go, the roll stays)
 		public Guid? RandomTableId { get; set; }

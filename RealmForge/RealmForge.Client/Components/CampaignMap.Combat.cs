@@ -52,7 +52,8 @@ namespace RealmForge.Client.Components
 		private int GapOf(MapTokenDto a, MapTokenDto b) => MapHeight.Gap(TableCombat.Gap(gridType, a.X, a.Y, a.Size, b.X, b.Y, b.Size), a.Elevation, b.Elevation);
 
 		//	A target can be aimed at: by a master always, by a player in a fight
-		private bool CanAim(MapTokenDto t) => Table && map is not null && tokens.Any(k => k.Id == t.Id) && CanRoll(t) && (RunsTheTable || combat is not null) && !KnockedOut(t);
+		//	Aiming needs the map: not on the phone used as a board
+		private bool CanAim(MapTokenDto t) => Table && !ControllerShown && map is not null && tokens.Any(k => k.Id == t.Id) && CanRoll(t) && (RunsTheTable || combat is not null) && !KnockedOut(t);
 
 		//	An enemy: a token no player controls, whose hits put damage and conditions on the target by themselves (a
 		//	character's attack is only rolled and told)
@@ -65,6 +66,9 @@ namespace RealmForge.Client.Components
 			CancelCast();
 			aim = new Aim(t.Id, attack, save, dc, half, info);
 			aimMode = 0;
+			aimIgnoreCover = false;
+			aimIgnoreLong = false;
+			aimHover = null;
 			//	The condition its text gives on a hit, ready to apply (the master can take it away); only an enemy's
 			aimCondition = Hurts(t) ? attack.Condition : null;
 			aimNote = null;
@@ -75,6 +79,7 @@ namespace RealmForge.Client.Components
 		private void CancelAim()
 		{
 			aim = null;
+			aimHover = null;
 			twin = null;
 			aimNote = null;
 		}
@@ -147,8 +152,11 @@ namespace RealmForge.Client.Components
 					Targets = targets,
 					Damage = current.Attack.DamageDice,
 					DamageType = current.Attack.DamageType,
-					Info = current.Info
+					Info = current.Info,
+					IgnoreCover = aimIgnoreCover,
+					IgnoreLong = aimIgnoreLong
 				};
+				aimHover = null;
 				aim = null;
 				aimNote = null;
 				StateHasChanged();
@@ -212,6 +220,8 @@ namespace RealmForge.Client.Components
 				Mode = mode,
 				Condition = condition,
 				Spell = current.Attack.Spell,
+				IgnoreCover = plan?.IgnoreCover ?? aimIgnoreCover,
+				IgnoreLongRange = plan?.IgnoreLong ?? aimIgnoreLong,
 				//	A spell attack is the whole action; a weapon's, one of the attacks of the Attack action
 				ActionAttacks = attacker.CharacterId is null ? null : current.Attack.InventoryId is null && current.Attack.Spell ? 1 : StatsOf(attacker)?.ActionAttacks
 			};

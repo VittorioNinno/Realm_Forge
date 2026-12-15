@@ -84,7 +84,51 @@ namespace RealmForge.Shared.DTOs
 
 		//	Its height in feet and how it moves (flying, climbing, swimming, burrowing)
 		int Elevation = 0,
-		TokenMovement Movement = TokenMovement.Walk);
+		TokenMovement Movement = TokenMovement.Walk,
+
+		//	A character's Inspiration token from its sheet (everyone at the table sees it), and whether it is lit up for
+		//	the next d20 test
+		bool Inspired = false,
+		bool InspirationArmed = false,
+
+		//	The short effects it carries in a fight, counted in rounds (everyone who sees the token sees them)
+		List<TokenTimerDto>? Timers = null,
+
+		//	A trap: what it does when sprung (to the masters only)
+		TrapSetup? Trap = null,
+
+		//	The frame its player picked for their tokens (a TokenFrames key), seen by everyone at the table
+		string? Frame = null);
+
+	///	<summary>
+	///	A short effect on a token in a fight (see RoundTimers): its name (a spell or a feature; for a condition its key in
+	///	Condition), the rounds left of the rounds it started with, the token whose turn moves it and when.
+	///	</summary>
+	public record TokenTimerDto(Guid Id, string Name, string? Condition, int Rounds, int Total, Guid? AnchorTokenId, string AnchorName,
+		RealmForge.Shared.Campaigns.RoundTick Tick, bool Concentration);
+
+	///	<summary>
+	///	A short effect that ended at the last step of the initiative, for the notice on every table: on which token, and
+	///	whether it took off a condition.
+	///	</summary>
+	public record MapTimerEndDto(Guid Id, string Name, string? Condition, Guid? TokenId, string Carrier);
+
+	///	<summary>
+	///	A short effect started on a token in a fight: a condition (its key) or a named effect (a spell, a feature), for a
+	///	number of rounds (1 minute = 10), tied to the turn of the token itself or of another one (the caster; null:
+	///	the token itself). Tick: when the counter goes down (default: at the end of the turn for a condition tied to its
+	///	target, at the start for the rest).
+	///	</summary>
+	public class StartTimerDto
+	{
+		public string? Name { get; set; }
+		public string? Condition { get; set; }
+		public Guid? SpellId { get; set; }
+		public bool Concentration { get; set; }
+		public int Rounds { get; set; }
+		public Guid? AnchorTokenId { get; set; }
+		public RealmForge.Shared.Campaigns.RoundTick? Tick { get; set; }
+	}
 
 	//	The stairs and portals of the campaign, for the masters to link them
 	public record MapLinkDto(Guid TokenId, Guid MapId, string MapName, string Label, PropType Type);
@@ -149,7 +193,8 @@ namespace RealmForge.Shared.DTOs
 	///	<summary>
 	///	The fight on a map: the encounter, the round, whose turn it is and the initiative order (what the players see of it).
 	///	</summary>
-	public record MapCombatDto(Guid EncounterId, string Name, int Round, Guid? CurrentId, List<MapCombatantDto> Order, bool ShowHealth = false);
+	public record MapCombatDto(Guid EncounterId, string Name, int Round, Guid? CurrentId, List<MapCombatantDto> Order, bool ShowHealth = false,
+		List<MapTimerEndDto>? Ended = null);
 
 	public record MapCombatantDto(Guid Id, string Name, CombatantKind Kind, int? Initiative, Guid? TokenId, bool Hidden, int InitiativeBonus = 0);
 
@@ -224,6 +269,11 @@ namespace RealmForge.Shared.DTOs
 
 		//	Seeking Spell: the d20 of a spell attack that missed rolled again (the turn is not spent twice)
 		public bool Reroll { get; set; }
+
+		//	The preview waived by the master or the attacker: the cover of the target (half or three-quarters; total cover
+		//	still stops the attack) and the disadvantage of the long range
+		public bool IgnoreCover { get; set; }
+		public bool IgnoreLongRange { get; set; }
 	}
 
 	///	<summary>
@@ -381,7 +431,10 @@ namespace RealmForge.Shared.DTOs
 		List<MapShapeDto>? Shapes = null,
 		MapTableDto? Table = null,
 		MapCombatDto? Combat = null,
-		MapTerrainDto? Terrain = null);
+		MapTerrainDto? Terrain = null,
+
+		//	The atmospheric line under its name on the curtain raised when it is shown
+		string? Subtitle = null);
 
 	///	<summary>
 	///	What the table polls every few seconds: the grid and the tokens, without the picture.
@@ -416,11 +469,48 @@ namespace RealmForge.Shared.DTOs
 		int Undo = 0, HandoutShownDto? Handout = null, Guid? Scene = null, long? Clock = null, MapSoundDto? Sound = null,
 
 		//	The optional rule of the high ground is on for this map
-		bool HighGround = false);
+		bool HighGround = false,
+
+		//	The last move of an Inspiration token, for its effect on every screen
+		MapInspirationDto? Inspiration = null,
+
+		//	The emotes shown over the tokens these few seconds (none over a token hidden from the account)
+		List<MapEmoteDto>? Emotes = null,
+
+		//	The curtain over a new location (see TableDirection), while it is to be raised
+		MapCurtainDto? Curtain = null,
+
+		//	The last trap sprung (see MapTrapSprungDto), while it is news
+		MapTrapSprungDto? Trap = null);
+
+	//	An emote over a token: an alarm, a doubt, sleep or a few words (Text), sent at At
+	///	<summary>
+	///	The curtain raised on every screen when the masters show a new map or start a scene: the name of the location
+	///	and its atmospheric line (for a scene, the screens take its title from its handout).
+	///	</summary>
+	public record MapCurtainDto(DateTimeOffset At, string? Title, string? Subtitle, Guid? HandoutId);
+
+	public record MapEmoteDto(Guid TokenId, RealmForge.Shared.Campaigns.EmoteKind Kind, string? Text, DateTimeOffset At);
+
+	//	An emote sent over a token by whoever moves it (Text only for EmoteKind.Text)
+	public class SendEmoteDto
+	{
+		public RealmForge.Shared.Campaigns.EmoteKind Kind { get; set; }
+		public string? Text { get; set; }
+	}
+
+	//	A ping: the point, what it says and, for a "go there" ping, the way in degrees (0 = right, 90 = down)
+	public class SendPingDto
+	{
+		public double X { get; set; }
+		public double Y { get; set; }
+		public RealmForge.Shared.Campaigns.PingKind Kind { get; set; }
+		public double? Angle { get; set; }
+	}
 
 	//	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
 	public record MapSaveCallDto(Guid Id, Guid CasterTokenId, string Caster, string Spell, int Ability, int Dc, int? Damage, string? DamageType, bool Half,
-		DateTimeOffset At, List<MapSaveTargetDto> Targets);
+		DateTimeOffset At, List<MapSaveTargetDto> Targets, string? Condition = null);
 
 	public record MapSaveTargetDto(Guid TokenId, string Label, bool Careful, bool Disadvantage, int? Roll, bool? Saved, int? Dealt);
 
@@ -456,6 +546,22 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record MapStrikeDto(Guid TokenId, int Kind, int? Damage, DateTimeOffset At, string? DamageType = null);
 
+	///	<summary>
+	///	The last move of an Inspiration token on the map, for its effect on every screen: the token it left (given,
+	///	taken, spent) and the one it reached (given, granted).
+	///	</summary>
+	public record MapInspirationDto(Guid? FromTokenId, Guid? ToTokenId, RealmForge.Shared.Characters.InspirationMove Kind, DateTimeOffset At);
+
+	///	<summary>
+	///	What is done with a character's Inspiration token at the table: lit up or put down by its owner, given by its
+	///	owner to another character's token (ToTokenId), given or taken by a master.
+	///	</summary>
+	public class InspirationActionDto
+	{
+		public RealmForge.Shared.Characters.InspirationAction Action { get; set; }
+		public Guid? ToTokenId { get; set; }
+	}
+
 	//	A monster of a group, and how many (MonsterGroups.MaxCount at most)
 	public class MonsterGroupEntryDto
 	{
@@ -484,7 +590,7 @@ namespace RealmForge.Shared.DTOs
 	//	A master's edit taken back: what it was about (MapUndoKinds) and how many are left to take back
 	public record MapUndoDto(string Kind, int Left);
 
-	public record MapPingDto(double X, double Y, string Color, DateTimeOffset At);
+	public record MapPingDto(double X, double Y, string Color, DateTimeOffset At, RealmForge.Shared.Campaigns.PingKind Kind = RealmForge.Shared.Campaigns.PingKind.Look, double? Angle = null);
 
 	public record MapFocusDto(double X, double Y, double Zoom, DateTimeOffset At);
 
@@ -515,6 +621,9 @@ namespace RealmForge.Shared.DTOs
 		public int GridOffsetX { get; set; }
 		public int GridOffsetY { get; set; }
 		public bool Shown { get; set; }
+
+		//	The atmospheric line of the curtain (null: kept as it is; empty: none)
+		public string? Subtitle { get; set; }
 	}
 
 	///	<summary>
@@ -547,6 +656,19 @@ namespace RealmForge.Shared.DTOs
 		public int X { get; set; }
 		public int Y { get; set; }
 	}
+
+	///	<summary>
+	///	Where a token ended its move: where it was going, or the first cell of a trap that stopped it (Sprung: a trap
+	///	sprang on the way).
+	///	</summary>
+	public record MoveTokenResultDto(int X, int Y, bool Sprung);
+
+	///	<summary>
+	///	The last trap sprung on the map, for the notice: to the masters with what they need to run it (its notes, the DC
+	///	to find it, whether a save waits); to the players only once it is revealed.
+	///	</summary>
+	public record MapTrapSprungDto(Guid TrapId, string Trap, Guid TokenId, string Token, DateTimeOffset At, bool Revealed,
+		string? Notes = null, int? SpotDc = null, TrapSpot SpotSkill = TrapSpot.Perception, bool Save = false);
 
 	//	A token's height and way of moving; Hard: it lacks the speed for it (climbing or swimming at half speed)
 	public class TokenHeightDto

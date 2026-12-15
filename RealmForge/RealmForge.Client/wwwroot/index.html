@@ -383,10 +383,16 @@
                     });
                 },
                 playing: () => (track ? 1 : 0) + loops.size,
-                // The track of the table: the same key keeps playing (only the volume follows), a new one starts at its offset
+                // The track of the table: the same key keeps playing (only the volume follows), a new one starts at its offset.
+                // One track gives way to the next with a crossfade (the music of a fight taking over, the ambience coming back)
                 track(key, url, trackVolume, offsetSeconds) {
+                    const out = (a) => {
+                        if (!a) return;
+                        if (unlocked && !a.paused) fade(a, 0, 1500, () => { a.pause(); a.src = ''; });
+                        else { a.pause(); a.src = ''; }
+                    };
                     if (!url) {
-                        if (track) { track.pause(); track.src = ''; }
+                        out(track);
                         track = null; trackKey = null;
                         return;
                     }
@@ -395,18 +401,22 @@
                         track.volume = level(trackVolume);
                         return;
                     }
-                    if (track) { track.pause(); track.src = ''; }
+                    const crossfade = !!track && unlocked;
+                    out(track);
                     trackKey = key;
                     track = new Audio(url);
                     track.loop = true;
                     track._rfVolume = trackVolume;
-                    track.volume = level(trackVolume);
+                    track.volume = crossfade ? 0 : level(trackVolume);
                     track.addEventListener('loadedmetadata', () => {
                         if (isFinite(track.duration) && track.duration > 0 && offsetSeconds > 0) {
                             try { track.currentTime = offsetSeconds % track.duration; } catch { }
                         }
                     }, { once: true });
-                    if (unlocked) track.play().catch(() => { });
+                    if (unlocked) {
+                        const a = track;
+                        a.play().then(() => { if (crossfade) fade(a, level(a._rfVolume), 1500); }).catch(() => { a.volume = level(a._rfVolume); });
+                    }
                 },
                 cue(url, cueVolume) {
                     if (!url || !unlocked) return;
@@ -851,16 +861,19 @@
                     // The token's toolbar and the other controls drawn on the map work as a normal page
                     if (e.target.closest('[data-ui]')) return;
                     const token = e.target.closest('[data-token]');
+                    // Alt+click: the plain ping at once; Alt+Shift+click: the menu of the kinds of ping
                     if (e.altKey) {
                         const p = toMap(e);
                         e.preventDefault();
-                        dotnet.invokeMethodAsync('Pinged', p[0], p[1]);
+                        if (e.shiftKey) dotnet.invokeMethodAsync('PingMenuAt', p[0], p[1]);
+                        else dotnet.invokeMethodAsync('Pinged', p[0], p[1], 0, null, null);
                         return;
                     }
+                    // The ping tool: the kind chosen in its bar, sent when the pointer leaves (a drag gives a "go there"
+                    // ping its way, from where it started)
                     if (st.tool === 'ping') {
-                        const p = toMap(e);
+                        st.pingFrom = toMap(e);
                         e.preventDefault();
-                        dotnet.invokeMethodAsync('Pinged', p[0], p[1]);
                         return;
                     }
                     if (st.tool === 'cast') {
@@ -948,13 +961,13 @@
                         // Only the "move the view" tool drags the map; the selection clicks on it (or pings, held still)
                         st.pan = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false, drag: st.tool === 'pan' || !st.options.wheelZoom };
                         if (st.pan.drag) stage.classList.add('panning');
-                        // Holding still for half a second with the selection, at the table: a ping for the whole table (never
-                        // while moving the view)
+                        // Holding still for half a second with the selection, at the table: the menu of the kinds of ping
+                        // (never while moving the view)
                         if (st.tool === 'select' && st.options.wheelZoom) st.pan.timer = setTimeout(() => {
                             if (st.pan && !st.pan.moved) {
                                 st.pan = null;
                                 stage.classList.remove('panning');
-                                dotnet.invokeMethodAsync('Pinged', p[0], p[1]);
+                                dotnet.invokeMethodAsync('PingMenuAt', p[0], p[1]);
                             }
                         }, 500);
                     }
@@ -1035,6 +1048,13 @@
                             if (st.touches.size < 2) st.pinch = st.touches.size === 0 ? null : st.pinch;
                             return;
                         }
+                    }
+                    if (st.pingFrom) {
+                        const from = st.pingFrom;
+                        st.pingFrom = null;
+                        const to = e && e.clientX !== undefined ? toMap(e) : from;
+                        await dotnet.invokeMethodAsync('Pinged', to[0], to[1], -1, from[0], from[1]);
+                        return;
                     }
                     if (st.eraseBox) {
                         const b = st.eraseBox;
@@ -1235,6 +1255,97 @@
                 }
             }
 
+            // A token that just went down (a creature defeated, a character dying): its state is already on the token (a
+            // class); this is the effect of the fall, a collapse and a label. With the effects off nothing moves.
+            function fall(stage, tokenId, kind, text) {
+                const el = stage && stage.querySelector(`.rf-vtt-token[data-token="${tokenId}"]`);
+                if (!el) return;
+                const level = window.rfFx && window.rfFx.level ? window.rfFx.level() : 'full';
+                if (level === 'off') return;
+                const cls = `fx-fall-${kind}`;
+                el.classList.remove('fx-fall-defeated', 'fx-fall-dying');
+                void el.offsetWidth;
+                el.classList.add(cls);
+                setTimeout(() => el.classList.remove(cls), 1400);
+                if (level === 'full' && window.rfFx) window.rfFx.burstOn(el, 'fumble', 1.2);
+                if (text) {
+                    const f = document.createElement('span');
+                    f.className = `rf-fx-float fall ${kind}`;
+                    f.textContent = text;
+                    f.setAttribute('data-test', 'map-fall');
+                    el.appendChild(f);
+                    setTimeout(() => f.remove(), 1700);
+                }
+            }
+
+            // The Inspiration token moving on the board: it flies from a character to another (give), comes down on a token
+            // (grant), rises and fades away (take) or bursts on the roller (spend); the token reached glows
+            function inspire(stage, fromId, toId, kind) {
+                if (!stage) return;
+                const find = (id) => id ? stage.querySelector(`.rf-vtt-token[data-token="${id}"]`) : null;
+                const from = find(fromId), to = find(toId);
+                const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+                const start = from || to;
+                if (!start) return;
+                const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const land = kind === 'give' || kind === 'grant' ? to : from;
+                const glow = (delay) => {
+                    if (!land) return;
+                    setTimeout(() => {
+                        land.classList.remove('fx-insp');
+                        void land.offsetWidth;
+                        land.classList.add('fx-insp');
+                        setTimeout(() => land.classList.remove('fx-insp'), 1000);
+                    }, delay);
+                };
+                if (still) { glow(0); return; }
+                const a = center(start);
+                const star = document.createElement('span');
+                star.className = `rf-insp-fly ${kind}`;
+                star.setAttribute('aria-hidden', 'true');
+                star.setAttribute('data-test', 'map-inspiration-fx');
+                star.innerHTML = '<svg viewBox="0 0 16 16" width="32" height="32" fill="currentColor"><path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/></svg>';
+                star.style.left = `${a.x}px`;
+                star.style.top = `${a.y}px`;
+                document.body.appendChild(star);
+                let frames, duration = 1000;
+                if (kind === 'give' && from && to) {
+                    const b = center(to), dx = b.x - a.x, dy = b.y - a.y;
+                    frames = [
+                        { transform: 'translate(0, 0) scale(.6) rotate(0deg)', opacity: 0 },
+                        { transform: 'translate(0, -16px) scale(1.2) rotate(45deg)', opacity: 1, offset: .15 },
+                        { transform: `translate(${dx / 2}px, ${dy / 2 - 64}px) scale(1.6) rotate(200deg)`, opacity: 1, offset: .55 },
+                        { transform: `translate(${dx}px, ${dy}px) scale(.9) rotate(360deg)`, opacity: 1, offset: .9 },
+                        { transform: `translate(${dx}px, ${dy}px) scale(2)`, opacity: 0 }
+                    ];
+                    duration = 1400;
+                } else if (kind === 'grant') {
+                    frames = [
+                        { transform: 'translate(0, -96px) scale(.4) rotate(-180deg)', opacity: 0 },
+                        { transform: 'translate(0, 0) scale(1.5) rotate(0deg)', opacity: 1, offset: .7 },
+                        { transform: 'translate(0, 0) scale(2)', opacity: 0 }
+                    ];
+                } else if (kind === 'take') {
+                    frames = [
+                        { transform: 'translate(0, 0) scale(1.2)', opacity: 1 },
+                        { transform: 'translate(0, -64px) scale(.4) rotate(180deg)', opacity: 0 }
+                    ];
+                } else {
+                    frames = [
+                        { transform: 'scale(.6) rotate(0deg)', opacity: 1 },
+                        { transform: 'scale(1.6) rotate(72deg)', opacity: 1, offset: .4 },
+                        { transform: 'scale(3) rotate(144deg)', opacity: 0 }
+                    ];
+                    duration = 900;
+                }
+                const done = () => star.remove();
+                try {
+                    star.animate(frames, { duration, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'forwards' }).onfinish = done;
+                } catch { done(); }
+                setTimeout(done, duration + 400);
+                glow(kind === 'give' ? duration * .85 : kind === 'grant' ? duration * .6 : 0);
+            }
+
             function reveal(selector) {
                 const el = document.querySelector(selector);
                 if (el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
@@ -1265,6 +1376,7 @@
                 st.area = null;
                 st.fog = null;
                 st.eraseBox = null;
+                st.pingFrom = null;
                 if (name !== 'ruler') st.ruler = null;
                 st.box = null;
                 st.drawRuler();
@@ -1331,7 +1443,7 @@
                 return el.requestFullscreen?.();
             }
 
-            return { attach, detach, tool, terrain, strike, reveal, fit, fullscreen, view, center: centerOn, keepVisible };
+            return { attach, detach, tool, terrain, strike, fall, inspire, reveal, fit, fullscreen, view, center: centerOn, keepVisible };
         })();
         window.rfCropImage = (src, x, y, zoom, size) => new Promise((resolve) => {
             const img = new Image();
@@ -1431,6 +1543,7 @@
     </script>
     <script src="js/dice3d.js"></script>
     <script src="js/fx.js"></script>
+    <script src="js/snapshot.js"></script>
     <script src="js/backstory.js"></script>
     <script src="js/wrapped.js"></script>
     <script src="js/tour.js"></script>
