@@ -430,3 +430,6 @@ FodyWeavers.xsd
 
 graphify-out/
 docs/chat-history.txt
+
+# Local Claude Code files (worktrees, scratch)
+.claude/
