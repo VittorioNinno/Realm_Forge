@@ -78,6 +78,51 @@ const ok = (name) => {
   durations.push([now - lastOkAt, name]);
   lastOkAt = now;
 };
+
+// The guided tour of the whole site, started from the Home: walks every step (each lit element inside the window, the
+// card inside the window, no sideways scroll of the page), through the pages it opens, to the last button.
+// Returns what was seen; `problems` lists what failed to show
+const walkSiteTour = async (pg) => {
+  await pg.goto(`${base}/`);
+  const start = pg.locator('[data-test=site-tour-start]');
+  await start.waitFor({ timeout: 60000 });
+  await start.click();
+  const seen = [];
+  const problems = [];
+  let total = 0;
+  for (let i = 0; i < 80; i++) {
+    const ready = pg.locator('[data-test=tour-next]:not([disabled]), [data-test=tour-final]:not([disabled])').first();
+    await ready.waitFor({ timeout: 30000 });
+    // The lit element shows a moment after the page it lives on has loaded
+    await pg.locator('.rf-tour-spot').first().waitFor({ timeout: 12000 }).catch(() => { });
+    const info = await pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth, vh = document.documentElement.clientHeight;
+      const spot = document.querySelector('.rf-tour-spot')?.getBoundingClientRect();
+      const card = document.querySelector('[data-test=tour-card]')?.getBoundingClientRect();
+      return {
+        title: document.querySelector('[data-test=tour-title]')?.innerText.trim() ?? '',
+        step: document.querySelector('.rf-tour-progress .rf-ov-kicker')?.innerText.trim() ?? '',
+        path: location.pathname,
+        spot: !!spot && spot.width > 0,
+        spotOut: !!spot && (spot.left < -0.5 || spot.top < -0.5 || spot.right > vw + 0.5 || spot.bottom > vh + 0.5),
+        cardOut: !card || card.left < -0.5 || card.top < -0.5 || card.right > vw + 0.5 || card.bottom > vh + 0.5,
+        wide: document.documentElement.scrollWidth > vw + 1
+      };
+    });
+    seen.push(info);
+    const label = `${info.step} "${info.title}" at ${info.path}`;
+    if (!info.title || /^[a-z-]+$/.test(info.title)) problems.push(`no text: ${label}`);
+    if (!info.spot) problems.push(`no lit element: ${label}`);
+    if (info.spotOut) problems.push(`light outside the window: ${label}`);
+    if (info.cardOut) problems.push(`card outside the window: ${label}`);
+    if (info.wide) problems.push(`page wider than the window: ${label}`);
+    total = Number(/(\d+)\D*$/.exec(info.step)?.[1] ?? 0);
+    if (await pg.locator('[data-test=tour-final]').count()) break;
+    await pg.locator('[data-test=tour-next]').click();
+    await pg.waitForTimeout(200);
+  }
+  return { seen, problems, total };
+};
 const characterAudits = [];
 const phoneWide = [];
 
@@ -3094,6 +3139,31 @@ try {
   }
   ok(`tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them; the ${newSteps.size} steps of the newer features all there and lit`);
 
+  // The tour of the whole site, started from the Home, signed in: every step finds its element across the pages, on the
+  // desktop and on a phone upright and sideways, and the last button makes the tutorial campaign and opens its guide
+  {
+    const desk = await walkSiteTour(page);
+    const keys = desk.seen.map((x) => x.path);
+    if (desk.total < 25 || !['/search', '/dice', '/account', '/characters/new', '/homebrew', '/campaigns'].every((p) => keys.includes(p))) {
+      throw new Error(`site tour (signed in): ${desk.total} steps through ${[...new Set(keys)].join(' ')}`);
+    }
+    if (desk.problems.length) throw new Error(`site tour (signed in, desktop): ${desk.problems.join(' | ').slice(0, 600)}`);
+    await page.locator('[data-test=tour-final]').click();
+    await page.locator('[data-test=tutorial-banner]').waitFor({ timeout: 30000 });
+    await page.locator('[data-test=tour-card]').waitFor({ timeout: 15000 });
+    if (!page.url().includes('tour=1')) throw new Error(`site tour: the final button went to ${page.url()}`);
+    await page.locator('[data-test=tour-close]').click();
+    for (const [name, viewport] of [['upright', { width: 390, height: 844 }], ['sideways', { width: 844, height: 390 }]]) {
+      const phoneTour = await browser.newContext({ storageState: await context.storageState(), viewport, isMobile: true, hasTouch: true });
+      const mobileTour = await phoneTour.newPage();
+      const walk = await walkSiteTour(mobileTour);
+      await phoneTour.close();
+      if (walk.problems.length) throw new Error(`site tour (signed in, phone ${name}): ${walk.problems.join(' | ').slice(0, 600)}`);
+      if (walk.total !== desk.total) throw new Error(`site tour (phone ${name}): ${walk.total} steps against ${desk.total}`);
+    }
+    ok(`site tour (signed in): ${desk.total} steps from the Home through search, dice, compendium, Homebrew, characters, account and campaigns, lit inside the window on desktop and on a 390x844 and 844x390 phone, the last button starts the tutorial campaign guide`);
+  }
+
 
   // A Homebrew random table: three results numbered automatically (1d3), saved, opened and rolled
   await page.goto(`${base}/tables`);
@@ -3215,6 +3285,31 @@ try {
   await audit('/classes', '[data-test=class-card]', () => mobile.locator('[data-test=class-card]').first().click());
   await audit('/equipment', '[data-test=equipment-group]', () => mobile.locator('[data-test=equipment-row]').first().click());
   await audit('/account', 'input[type=email]');
+
+  // The same tour as a visitor: the public pages, a short note with a sign-in hint in place of the ones that need an
+  // account, no broken step; the last button leads to the sign-in
+  {
+    const sizes = [['desktop', { width: 1280, height: 800 }, false], ['phone upright', { width: 390, height: 844 }, true], ['phone sideways', { width: 844, height: 390 }, true]];
+    let visitorSteps = 0;
+    for (const [name, viewport, mobileDevice] of sizes) {
+      const visitor = await browser.newContext({ viewport, isMobile: mobileDevice, hasTouch: mobileDevice });
+      const visitorPage = await visitor.newPage();
+      const walk = await walkSiteTour(visitorPage);
+      const paths = walk.seen.map((x) => x.path);
+      if (walk.problems.length) throw new Error(`site tour (visitor, ${name}): ${walk.problems.join(' | ').slice(0, 600)}`);
+      if (walk.total < 14 || paths.includes('/characters/new') || paths.includes('/homebrew') || !paths.includes('/dice') || !paths.includes('/spells')) {
+        throw new Error(`site tour (visitor, ${name}): ${walk.total} steps through ${[...new Set(paths)].join(' ')}`);
+      }
+      visitorSteps = walk.total;
+      if (name === 'desktop') {
+        await visitorPage.locator('[data-test=tour-final]').click();
+        await visitorPage.waitForURL('**/account', { timeout: 15000 });
+        if (await visitorPage.locator('[data-test=tour-card]').count()) throw new Error('site tour (visitor): the guide stayed open after the last button');
+      }
+      await visitor.close();
+    }
+    ok(`site tour (visitor): ${visitorSteps} public steps with sign-in notes in place of the account pages, on desktop and on a 390x844 and 844x390 phone, the last button leads to the sign-in`);
+  }
   await phone.close();
   const wide = [...characterAudits, ...audits].filter(Boolean);
   results.push(`INFO phone layout: ${wide.length ? wide.join(' | ') : 'every page and detail fits 375 px'}`);

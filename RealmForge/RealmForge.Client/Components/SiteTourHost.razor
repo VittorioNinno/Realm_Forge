@@ -1,0 +1,123 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Tour
+@implements IDisposable
+@inject SiteTourService SiteTour
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthState
+@inject TutorialDataService Tutorial
+@inject IJSRuntime JS
+
+@* The guided tour of the whole site, started from the Home: the guide of the campaign (GuidedTour) hosted by the layout,
+   so it goes on from page to page. Its steps come from SiteTourPlan: a visitor has the public pages and short notes in
+   place of the ones that need an account. The last step offers the tutorial campaign, where the virtual tabletop has
+   its own guide. *@
+@if (SiteTour.Open && steps is { Count: > 0 })
+{
+    <GuidedTour CampaignId="TourId" Steps="TourSteps" Open="true" OpenChanged="OpenChanged" Page="@CurrentPage" Resume="false" WaitMs="6000"
+                OnPage="GoPageAsync" OnAction="ActAsync" OnLeave="LeaveAsync" FinalLabel="@FinalLabel" OnFinal="FinalAsync" />
+}
+
+@code {
+    private static readonly Guid TourId = new("5173e700-0000-4000-8000-000000000001");
+
+    private List<SiteTourStep>? steps;
+    private bool signedIn;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    //	The page as the steps name it: its address without the site base, query or closing slash
+    private string CurrentPage => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
+
+    private string FinalLabel => signedIn ? UiText.SiteTourStartCampaignTutorial(Lang) : UiText.SiteTourSignIn(Lang);
+
+    private List<GuidedTour.Step> TourSteps => (steps ?? new()).Select(s =>
+    {
+        var text = UiText.SiteTourStepText(s.Key, Lang);
+        return new GuidedTour.Step(null, s.Selector, text.Title, text.Text, text.Try, s.Page, s.Action);
+    }).ToList();
+
+    protected override void OnInitialized()
+    {
+        SiteTour.Changed += OnTourChanged;
+        LanguageState.OnLanguageChanged += Refresh;
+        Navigation.LocationChanged += OnLocationChanged;
+    }
+
+    private void Refresh() => InvokeAsync(StateHasChanged);
+
+    private void OnLocationChanged(object? sender, Microsoft.AspNetCore.Components.Routing.LocationChangedEventArgs e) => Refresh();
+
+    private void OnTourChanged() => _ = InvokeAsync(async () =>
+    {
+        if (SiteTour.Open && steps is null)
+        {
+            //	The route depends on who is asking: a visitor does not get the pages that need an account
+            var state = await AuthState.GetAuthenticationStateAsync();
+            signedIn = state.User.Identity?.IsAuthenticated == true;
+            steps = SiteTourPlan.For(signedIn, ClientFeatures.Wrapped);
+        }
+        else if (!SiteTour.Open)
+        {
+            steps = null;
+        }
+        StateHasChanged();
+    });
+
+    private Task OpenChanged(bool open)
+    {
+        if (!open)
+        {
+            SiteTour.Close();
+        }
+        return Task.CompletedTask;
+    }
+
+    private Task GoPageAsync(string page)
+    {
+        Navigation.NavigateTo(page);
+        return Task.CompletedTask;
+    }
+
+    private async Task ActAsync(string actions)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("rfTour.act", actions);
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    //	A step left: the menu of a phone, opened for it, closes again
+    private Task LeaveAsync() => ActAsync("menu-close");
+
+    //	The last button: a signed-in user gets the tutorial campaign made (or given back) and its guide opened; a visitor
+    //	goes to the account page to sign in
+    private async Task FinalAsync()
+    {
+        if (!signedIn)
+        {
+            Navigation.NavigateTo("account");
+            return;
+        }
+        if (await Tutorial.StartAsync(Lang) is { } campaignId)
+        {
+            Navigation.NavigateTo($"campaigns/{campaignId}?tour=1");
+        }
+        else
+        {
+            Navigation.NavigateTo(SiteTourPlan.CampaignsPage);
+        }
+    }
+
+    public void Dispose()
+    {
+        SiteTour.Changed -= OnTourChanged;
+        LanguageState.OnLanguageChanged -= Refresh;
+        Navigation.LocationChanged -= OnLocationChanged;
+    }
+}
