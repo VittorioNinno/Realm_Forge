@@ -15377,9 +15377,15 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
 
 .rf-dice-log-foot {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 8px;
+}
+
+/* The export buttons wrap too on a narrow screen (a phone on its side), never sticking out of the window */
+.rf-dice-log-foot > .d-flex {
+    flex-wrap: wrap;
 }
 
 .rf-dice-synced {
@@ -19900,8 +19906,9 @@ button.rf-qs-spell {
     border-bottom: 1px solid #1f1f1f;
 }
 
+/* One row while it fits; the log column of a phone on its side is narrow, so the head wraps rather than stick out */
 .rf-dice-table.floating.docked .rf-dice-log-head .rf-dice-console-head {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     padding-bottom: 8px;
     border-bottom: 1px solid #1f1f1f;
 }
@@ -20062,7 +20069,10 @@ button.rf-qs-spell {
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
-    white-space: nowrap;
+    /* One line when there is room; in the narrow log column of a phone on its side it wraps instead of sticking out */
+    max-width: 100%;
+    text-align: right;
+    white-space: normal;
 }
 
 /* No roll yet: what to do, and where the rolls are kept */

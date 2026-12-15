@@ -60,9 +60,9 @@ namespace RealmForge.Shared.Tour
 
 			//	5. Characters
 			new("characters", "characters", "[data-test=new-character]", null, SiteTourAudience.SignedIn),
-			new("wizard", "characters/new", "[data-test=wizard-edition]", null, SiteTourAudience.SignedIn),
-			new("wizard-heroes", "characters/new", "[data-test=wizard-heroes] || [data-test=wizard-edition]", null, SiteTourAudience.SignedIn),
-			new("wizard-import", "characters/new", "[data-test=wizard-import]", null, SiteTourAudience.SignedIn),
+			new("wizard", "characters/new", "[data-test=wizard-edition]", "wizard-top", SiteTourAudience.SignedIn),
+			new("wizard-heroes", "characters/new", "[data-test=wizard-heroes] || [data-test=wizard-edition]", "wizard-top", SiteTourAudience.SignedIn),
+			new("wizard-import", "characters/new", "[data-test=wizard-import]", "wizard-top", SiteTourAudience.SignedIn),
 			new("wizard-assistant", "characters/new", "[data-test=wizard-step-title]", null, SiteTourAudience.SignedIn),
 			new("sheet", "characters", "[data-test=characters-grid] || [data-test=characters-empty] || [data-test=new-character]", null, SiteTourAudience.SignedIn),
 			new("characters-visitor", "", "[data-test=nav-characters]", Menu, SiteTourAudience.Visitor),

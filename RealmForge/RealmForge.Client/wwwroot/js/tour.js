@@ -120,13 +120,25 @@ window.rfTour = (() => {
 
     // What a step of the site tour asks the page to open (comma-separated): the side menu of a phone, a group of it.
     // Each action is idempotent and does nothing when the menu is not there
-    function act(actions) {
+    async function act(actions) {
         const shown = (el) => el && (el.offsetWidth > 0 || el.offsetHeight > 0);
         for (const action of (actions || '').split(',').map(a => a.trim()).filter(a => a)) {
             const burger = document.querySelector('.sb-mobile-btn');
             const closed = document.querySelector('.sb-body.mobile-closed');
             if (action === 'menu-open' && shown(burger) && closed) burger.click();
             if (action === 'menu-close' && shown(burger) && !closed) burger.click();
+            // A character wizard that restored a draft opens on a later step: back to the first one (the draft stays)
+            if (action === 'wizard-top') {
+                // The page may still be coming up: wait for the wizard, then step back until the first step shows
+                const until = Date.now() + 5000;
+                while (Date.now() < until && !document.querySelector('[data-test=wizard-step-title]')) await new Promise(r => setTimeout(r, 100));
+                for (let i = 0; i < 16; i++) {
+                    const back = document.querySelector('[data-test=wizard-back]:not([disabled])');
+                    if (!back) break;
+                    back.click();
+                    await new Promise(r => setTimeout(r, 60));
+                }
+            }
             if (action === 'tools-open' || action === 'compendium-open') {
                 const toggle = document.querySelector(`[data-test=nav-${action === 'tools-open' ? 'tools' : 'compendium'}] .rf-nav-group-toggle`);
                 if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();

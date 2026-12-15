@@ -109,13 +109,26 @@ const walkSiteTour = async (pg) => {
         wide: document.documentElement.scrollWidth > vw + 1
       };
     });
+    // A page still settling (a panel sliding in) can be wider for a moment: look again before blaming it, and say who sticks out
+    const widest = () => pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      if (document.documentElement.scrollWidth <= vw + 1) return '';
+      return [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().width > 0 && e.getBoundingClientRect().right > vw + 1)
+        .slice(0, 3).map(e => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} to ${Math.round(e.getBoundingClientRect().right)} of ${vw}`).join(', ') || `scrollWidth ${document.documentElement.scrollWidth} of ${vw}`;
+    });
+    let wideBy = '';
+    if (info.wide) {
+      await pg.waitForTimeout(800);
+      wideBy = await widest();
+      info.wide = !!wideBy;
+    }
     seen.push(info);
     const label = `${info.step} "${info.title}" at ${info.path}`;
     if (!info.title || /^[a-z-]+$/.test(info.title)) problems.push(`no text: ${label}`);
     if (!info.spot) problems.push(`no lit element: ${label}`);
     if (info.spotOut) problems.push(`light outside the window: ${label}`);
     if (info.cardOut) problems.push(`card outside the window: ${label}`);
-    if (info.wide) problems.push(`page wider than the window: ${label}`);
+    if (info.wide) problems.push(`page wider than the window: ${label} (${wideBy})`);
     total = Number(/(\d+)\D*$/.exec(info.step)?.[1] ?? 0);
     if (await pg.locator('[data-test=tour-final]').count()) break;
     await pg.locator('[data-test=tour-next]').click();
@@ -2640,45 +2653,59 @@ try {
   await page.locator('[data-test=vtt-tool-tokens]').click();
   await page.locator('[data-test=map-add-prop][data-type=Chest]').waitFor({ timeout: 10000 });
   await page.waitForTimeout(1000);
-  const stageBox = await page.locator('[data-test=vtt] [data-test=map-stage]').boundingBox();
-  const boardBox = await page.locator('[data-test=vtt] [data-board]').boundingBox();
-  const heroBox = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
-  // Two cells from the hero towards the middle of the map's visible part (always on the map, never under the hero)
-  const seen = {
-    left: Math.max(stageBox.x, boardBox.x), right: Math.min(stageBox.x + stageBox.width, boardBox.x + boardBox.width),
-    top: Math.max(stageBox.y, boardBox.y), bottom: Math.min(stageBox.y + stageBox.height, boardBox.y + boardBox.height)
-  };
-  const heroMid = { x: heroBox.x + heroBox.width / 2, y: heroBox.y + heroBox.height / 2 };
-  const dropPoint = {
-    x: heroMid.x + (heroMid.x < (seen.left + seen.right) / 2 ? 2 : -2) * heroBox.width,
-    y: heroMid.y + (heroMid.y < (seen.top + seen.bottom) / 2 ? 1 : -1) * heroBox.height
-  };
-  // The drag and drop of the browser, as its events (a mouse drag can end as a plain click on a busy runner)
-  await page.evaluate(({ x, y }) => {
-    const chip = document.querySelector('[data-test=map-add-prop][data-type=Chest]');
-    const stage = document.querySelector('[data-test=vtt] [data-test=map-stage]');
-    const data = new DataTransfer();
-    chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: data }));
-    for (const type of ['dragenter', 'dragover', 'drop']) {
-      stage.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: data }));
-    }
-    chip.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: data }));
-  }, dropPoint);
-  const chest = page.locator('[data-test=vtt] [data-test=map-token][data-label="Forziere"]');
-  await chest.waitFor({ timeout: 15000 });
-  const chestBox = await chest.boundingBox();
-  // Measured from the hero, as both are now: the table may have scrolled the map meanwhile (it did once, both tokens
-  // moved by the same few cells on the screen)
-  const heroNow = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
-  const shift = { x: heroNow.x - heroBox.x, y: heroNow.y - heroBox.y };
-  const dropUi = {
-    off: Math.round(Math.hypot(chestBox.x + chestBox.width / 2 - shift.x - dropPoint.x, chestBox.y + chestBox.height / 2 - shift.y - dropPoint.y)),
-    cell: Math.round(heroBox.width),
-    drop: [Math.round(dropPoint.x), Math.round(dropPoint.y)],
-    landed: [Math.round(chestBox.x + chestBox.width / 2), Math.round(chestBox.y + chestBox.height / 2)],
-    scrolled: [Math.round(shift.x), Math.round(shift.y)],
-    hint: await page.locator('[data-test=map-drag-hint]').count()
-  };
+  let chest, dropUi;
+  // On a slow runner the map can still be settling when the drop lands (it fell on the first free cell once): one more try
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const stageBox = await page.locator('[data-test=vtt] [data-test=map-stage]').boundingBox();
+    const boardBox = await page.locator('[data-test=vtt] [data-board]').boundingBox();
+    const heroBox = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
+    // Two cells from the hero towards the middle of the map's visible part (always on the map, never under the hero)
+    const seen = {
+      left: Math.max(stageBox.x, boardBox.x), right: Math.min(stageBox.x + stageBox.width, boardBox.x + boardBox.width),
+      top: Math.max(stageBox.y, boardBox.y), bottom: Math.min(stageBox.y + stageBox.height, boardBox.y + boardBox.height)
+    };
+    const heroMid = { x: heroBox.x + heroBox.width / 2, y: heroBox.y + heroBox.height / 2 };
+    const dropPoint = {
+      x: heroMid.x + (heroMid.x < (seen.left + seen.right) / 2 ? 2 : -2) * heroBox.width,
+      y: heroMid.y + (heroMid.y < (seen.top + seen.bottom) / 2 ? 1 : -1) * heroBox.height
+    };
+    // The drag and drop of the browser, as its events (a mouse drag can end as a plain click on a busy runner)
+    await page.evaluate(({ x, y }) => {
+      const chip = document.querySelector('[data-test=map-add-prop][data-type=Chest]');
+      const stage = document.querySelector('[data-test=vtt] [data-test=map-stage]');
+      const data = new DataTransfer();
+      chip.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer: data }));
+      for (const type of ['dragenter', 'dragover', 'drop']) {
+        stage.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y, dataTransfer: data }));
+      }
+      chip.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer: data }));
+    }, dropPoint);
+    chest = page.locator('[data-test=vtt] [data-test=map-token][data-label="Forziere"]');
+    await chest.waitFor({ timeout: 15000 });
+    const chestBox = await chest.boundingBox();
+    // Measured from the hero, as both are now: the table may have scrolled the map meanwhile (it did once, both tokens
+    // moved by the same few cells on the screen)
+    const heroNow = await page.locator('[data-test=vtt] [data-test=map-token][data-label="Eroe di prova"]').boundingBox();
+    const shift = { x: heroNow.x - heroBox.x, y: heroNow.y - heroBox.y };
+    dropUi = {
+      off: Math.round(Math.hypot(chestBox.x + chestBox.width / 2 - shift.x - dropPoint.x, chestBox.y + chestBox.height / 2 - shift.y - dropPoint.y)),
+      cell: Math.round(heroBox.width),
+      drop: [Math.round(dropPoint.x), Math.round(dropPoint.y)],
+      landed: [Math.round(chestBox.x + chestBox.width / 2), Math.round(chestBox.y + chestBox.height / 2)],
+      scrolled: [Math.round(shift.x), Math.round(shift.y)],
+      hint: await page.locator('[data-test=map-drag-hint]').count()
+    };
+    if (dropUi.off <= dropUi.cell || attempt === 1) break;
+    results.push(`INFO vtt drop retried: ${JSON.stringify(dropUi)}`);
+    await page.locator('[data-test=vtt-tool-tokens]').click();
+    await chest.click();
+    await page.locator('[data-test=map-token-tab-more]').click();
+    await page.locator('[data-test=map-token-remove]').click();
+    await chest.waitFor({ state: 'detached', timeout: 15000 });
+    await page.locator('[data-test=vtt-tool-tokens]').click();
+    await page.locator('[data-test=map-add-prop][data-type=Chest]').waitFor({ timeout: 10000 });
+    await page.waitForTimeout(2000);
+  }
   await page.locator('[data-test=vtt-tool-tokens]').click();
   await chest.click();
   await page.locator('[data-test=map-token-tab-more]').click();
@@ -3060,6 +3087,7 @@ try {
   for (let i = 0; i < 5; i++) await page.locator('[data-test=tour-next]').click();
   await page.locator('[data-test=campaign-tab-sessions].active').waitFor({ timeout: 15000 });
   const tourTitle = (await page.locator('[data-test=tour-title]').innerText()).trim();
+  await page.locator('[data-test=session]').first().waitFor({ timeout: 15000 }).catch(() => {});
   const tutorialSessions = await page.locator('[data-test=session]').count();
   await page.locator('[data-test=tour-close]').click();
   await page.locator('[data-test=campaign-tab-members]').click();

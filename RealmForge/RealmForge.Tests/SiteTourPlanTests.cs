@@ -98,7 +98,7 @@ public class SiteTourPlanTests
 	[Fact]
 	public void Actions_AreKnown()
 	{
-		var known = new[] { "menu-open", "menu-close", "tools-open", "compendium-open" };
+		var known = new[] { "menu-open", "menu-close", "tools-open", "compendium-open", "wizard-top" };
 		foreach (var step in SiteTourPlan.All.Where(s => s.Action is not null))
 		{
 			Assert.All(step.Action!.Split(','), a => Assert.Contains(a, known));
