@@ -87,8 +87,8 @@ namespace RealmForge.Api.Achievements
 		{
 			var stats = new UserDiceStats { UserId = userId };
 			var rolls = await context.CampaignRolls.AsNoTracking().Where(r => r.UserId == userId && !r.Campaign.IsTutorial)
-				.OrderBy(r => r.CreatedAt).Select(r => new { r.CampaignId, r.CreatedAt, r.Dice }).ToListAsync(cancel);
-			foreach (var roll in rolls)
+				.Select(r => new { r.CampaignId, r.CreatedAt, r.Dice }).ToListAsync(cancel);
+			foreach (var roll in rolls.OrderBy(r => r.CreatedAt))
 			{
 				Apply(stats, roll.CampaignId, roll.CreatedAt, Dice(roll.Dice), moments: false);
 			}

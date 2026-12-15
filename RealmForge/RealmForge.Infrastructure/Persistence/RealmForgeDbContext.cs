@@ -80,6 +80,9 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<UserDiceSkin> UserDiceSkins => Set<UserDiceSkin>();
 		public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
 		public DbSet<UserDiceStats> UserDiceStats => Set<UserDiceStats>();
+		public DbSet<CampaignTrophyStat> CampaignTrophyStats => Set<CampaignTrophyStat>();
+		public DbSet<UserCampaignTrophy> UserCampaignTrophies => Set<UserCampaignTrophy>();
+		public DbSet<UserTokenFrame> UserTokenFrames => Set<UserTokenFrame>();
 		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
 		public DbSet<CampaignSoundScene> CampaignSoundScenes => Set<CampaignSoundScene>();
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
@@ -93,10 +96,10 @@ namespace RealmForge.Infrastructure.Persistence
 		public DbSet<CampaignShopItem> CampaignShopItems => Set<CampaignShopItem>();
 		public DbSet<CampaignEncounter> CampaignEncounters => Set<CampaignEncounter>();
 		public DbSet<CampaignSession> CampaignSessions => Set<CampaignSession>();
+		public DbSet<CampaignSessionSnapshot> CampaignSessionSnapshots => Set<CampaignSessionSnapshot>();
 		public DbSet<CampaignRoll> CampaignRolls => Set<CampaignRoll>();
 		public DbSet<CampaignMap> CampaignMaps => Set<CampaignMap>();
 		public DbSet<CampaignToken> CampaignTokens => Set<CampaignToken>();
-		public DbSet<CampaignSessionSnapshot> CampaignSessionSnapshots => Set<CampaignSessionSnapshot>();
 		public DbSet<CampaignMapShape> CampaignMapShapes => Set<CampaignMapShape>();
 		public DbSet<CampaignMapEdit> CampaignMapEdits => Set<CampaignMapEdit>();
 		public DbSet<CampaignMonsterGroup> CampaignMonsterGroups => Set<CampaignMonsterGroup>();
@@ -796,6 +799,31 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(s => s.TimeZone).HasMaxLength(64);
 			});
 
+			//	What a person did in a campaign (for its trophies), the trophies earned there, and the frame they picked for their tokens
+			modelBuilder.Entity<CampaignTrophyStat>(entity =>
+			{
+				entity.HasKey(s => new { s.UserId, s.CampaignId });
+				entity.Property(s => s.UserId).HasMaxLength(450);
+				entity.HasIndex(s => s.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(s => s.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<UserCampaignTrophy>(entity =>
+			{
+				entity.HasKey(t => new { t.UserId, t.CampaignId, t.Key });
+				entity.Property(t => t.UserId).HasMaxLength(450);
+				entity.Property(t => t.Key).IsRequired().HasMaxLength(30);
+				entity.HasIndex(t => t.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(t => t.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<UserTokenFrame>(entity =>
+			{
+				entity.HasKey(f => f.UserId);
+				entity.Property(f => f.UserId).HasMaxLength(450);
+				entity.Property(f => f.Frame).IsRequired().HasMaxLength(30);
+			});
+
 			modelBuilder.Entity<CampaignSoundScene>(entity =>
 			{
 				entity.HasKey(s => s.Id);
@@ -868,6 +896,19 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasOne(e => e.Campaign).WithMany(c => c.Sessions).HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
+			modelBuilder.Entity<CampaignSessionSnapshot>(entity =>
+			{
+				entity.HasKey(e => e.Id);
+				entity.Property(e => e.AuthorId).IsRequired().HasMaxLength(450);
+				entity.Property(e => e.Caption).IsRequired().HasMaxLength(140);
+				entity.Property(e => e.MapName).IsRequired().HasMaxLength(120);
+				entity.Property(e => e.Image).IsRequired();
+				entity.Property(e => e.Thumb).IsRequired();
+				entity.HasIndex(e => new { e.CampaignId, e.SessionId, e.CreatedAt });
+				entity.HasOne(e => e.Campaign).WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
+				entity.HasOne(e => e.Session).WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.Cascade);
+			});
+
 			//	Virtual tabletop: maps with their picture, tokens on them
 			modelBuilder.Entity<CampaignMap>(entity =>
 			{
@@ -896,19 +937,6 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasIndex(e => e.CampaignId);
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
-			modelBuilder.Entity<CampaignSessionSnapshot>(entity =>
-			{
-				entity.HasKey(e => e.Id);
-				entity.Property(e => e.AuthorId).IsRequired().HasMaxLength(450);
-				entity.Property(e => e.Caption).IsRequired().HasMaxLength(140);
-				entity.Property(e => e.MapName).IsRequired().HasMaxLength(120);
-				entity.Property(e => e.Image).IsRequired();
-				entity.Property(e => e.Thumb).IsRequired();
-				entity.HasIndex(e => new { e.CampaignId, e.SessionId, e.CreatedAt });
-				entity.HasOne(e => e.Campaign).WithMany().HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
-				entity.HasOne(e => e.Session).WithMany().HasForeignKey(e => e.SessionId).OnDelete(DeleteBehavior.Cascade);
-			});
-
 
 			modelBuilder.Entity<UserImage>(entity =>
 			{

@@ -1,0 +1,54 @@
+namespace RealmForge.Shared.Campaigns;
+
+///	<summary>
+///	Decorative frames for the tokens of a player, each unlocked by one trophy: an account trophy (RealmForge.Shared.Dice
+///	.Achievements) or a campaign trophy. A person picks one among those they have earned; it is drawn on their character
+///	tokens for everyone at the table.
+///	</summary>
+public static class TokenFrames
+{
+	public const string RunicBronze = "runic-bronze";
+	public const string RoyalGold = "royal-gold";
+	public const string ArcaneFlame = "arcane-flame";
+	public const string AncientStone = "ancient-stone";
+	public const string DragonScale = "dragon-scale";
+
+	///	<summary>The frame and the trophy that unlocks it: an account trophy key, or a campaign trophy key.</summary>
+	public sealed record Source(string Frame, string? AccountKey, string? CampaignKey);
+
+	public static readonly IReadOnlyList<Source> All =
+	[
+		new(RunicBronze, "hero", null),
+		new(RoyalGold, "midas", null),
+		new(AncientStone, null, "veteran"),
+		new(ArcaneFlame, null, "tpk-survivor"),
+		new(DragonScale, null, "boss-slayer")
+	];
+
+	///	<summary>The frames that move (a flame): the table keeps them still under reduced or off visual effects.</summary>
+	public static readonly IReadOnlySet<string> Animated = new HashSet<string> { ArcaneFlame };
+
+	public static bool IsKnown(string? frame) => All.Any(s => s.Frame == frame);
+
+	public static Source? Find(string? frame) => All.FirstOrDefault(s => s.Frame == frame);
+
+	public static string? OfAccountTrophy(string? key) => key is null ? null : All.FirstOrDefault(s => s.AccountKey == key)?.Frame;
+
+	public static string? OfCampaignTrophy(string? key) => key is null ? null : All.FirstOrDefault(s => s.CampaignKey == key)?.Frame;
+
+	///	<summary>The frames a person has unlocked, from the trophies they hold (account keys and campaign keys, none revoked).</summary>
+	public static HashSet<string> Unlocked(IEnumerable<string> accountKeys, IEnumerable<string> campaignKeys)
+	{
+		var account = accountKeys.ToHashSet();
+		var campaign = campaignKeys.ToHashSet();
+		return All.Where(s => (s.AccountKey is not null && account.Contains(s.AccountKey)) || (s.CampaignKey is not null && campaign.Contains(s.CampaignKey)))
+			.Select(s => s.Frame).ToHashSet();
+	}
+
+	///	<summary>What a person may pick: no frame (null or empty) always, else a known frame they have unlocked.</summary>
+	public static bool CanUse(string? frame, IReadOnlySet<string> unlocked) =>
+		string.IsNullOrEmpty(frame) || (IsKnown(frame) && unlocked.Contains(frame));
+
+	///	<summary>The frame as stored: empty means none.</summary>
+	public static string? Normalize(string? frame) => string.IsNullOrWhiteSpace(frame) ? null : frame.Trim();
+}

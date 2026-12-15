@@ -37,11 +37,13 @@ namespace RealmForge.Api
 			builder.Services.AddSingleton<RealmForge.Api.Realtime.TableSignals>();
 			builder.Services.AddSingleton<RealmForge.Api.Realtime.TableChangeInterceptor>();
 			builder.Services.AddSingleton<RealmForge.Api.Achievements.DiceStatsInterceptor>();
+			builder.Services.AddSingleton<RealmForge.Api.Achievements.CampaignTrophyInterceptor>();
 			builder.Services.AddSingleton<RealmForge.Api.Wrapped.WrappedInterceptor>();
 			builder.Services.AddDbContext<RealmForgeDbContext>((services, options) =>
 				options.UseNpgsql(connectionString ?? string.Empty)
 					.AddInterceptors(services.GetRequiredService<RealmForge.Api.Realtime.TableChangeInterceptor>(),
 						services.GetRequiredService<RealmForge.Api.Achievements.DiceStatsInterceptor>(),
+						services.GetRequiredService<RealmForge.Api.Achievements.CampaignTrophyInterceptor>(),
 						services.GetRequiredService<RealmForge.Api.Wrapped.WrappedInterceptor>()));
 
 			//	Accounts: ASP.NET Core Identity with bearer tokens (endpoints mapped under /api/auth)
@@ -109,6 +111,8 @@ namespace RealmForge.Api
 			builder.Services.AddScoped<RealmForge.Infrastructure.Persistence.Content.ContentCopier>();
 			builder.Services.AddScoped<AccountDeletion>();
 			builder.Services.AddScoped<RealmForge.Api.Achievements.AchievementService>();
+			builder.Services.AddScoped<RealmForge.Api.Achievements.CampaignTrophyService>();
+			builder.Services.AddScoped<RealmForge.Api.Achievements.TokenFrameService>();
 			builder.Services.AddHostedService<RealmForge.Api.Trash.TrashPurgeService>();
 
 			//	E-mails for account confirmation and password reset (SMTP settings in the "Email" section / user-secrets)

@@ -71,6 +71,82 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>The frame for the tokens was picked: whatever shows it reads it again.</summary>
+		public static event Action? FrameChanged;
+
+		///	<summary>The trophies of each campaign the person is in (null when the server cannot be reached).</summary>
+		public async Task<List<CampaignTrophyDto>?> GetCampaignTrophiesAsync()
+		{
+			try
+			{
+				return await _http.GetFromJsonAsync<List<CampaignTrophyDto>>("api/account/campaign-trophies");
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+
+		///	<summary>Campaign trophies earned and not told yet.</summary>
+		public async Task<List<CampaignTrophyDto>> CampaignNewsAsync()
+		{
+			try
+			{
+				if (!await SignedInAsync())
+				{
+					return new();
+				}
+				var response = await _http.GetAsync("api/account/campaign-trophies/news");
+				return response.IsSuccessStatusCode ? await response.Content.ReadFromJsonAsync<List<CampaignTrophyDto>>() ?? new() : new();
+			}
+			catch (Exception)
+			{
+				return new();
+			}
+		}
+
+		public async Task CampaignSeenAsync(IEnumerable<CampaignTrophyDto> told)
+		{
+			try
+			{
+				await _http.PostAsJsonAsync("api/account/campaign-trophies/seen", new CampaignTrophiesSeenDto { Trophies = told.Select(t => new CampaignTrophySeenKey(t.CampaignId, t.Key)).ToList() });
+				Earned?.Invoke();
+			}
+			catch (Exception)
+			{
+			}
+		}
+
+		public async Task<TokenFramesDto?> GetFramesAsync()
+		{
+			try
+			{
+				return await _http.GetFromJsonAsync<TokenFramesDto>("api/account/token-frame");
+			}
+			catch (Exception)
+			{
+				return null;
+			}
+		}
+
+		///	<summary>Picks a frame (null: none); false when the server refuses it (not unlocked).</summary>
+		public async Task<bool> PickFrameAsync(string? frame)
+		{
+			try
+			{
+				var response = await _http.PutAsJsonAsync("api/account/token-frame", new TokenFrameChoiceDto { Frame = frame });
+				if (response.IsSuccessStatusCode)
+				{
+					FrameChanged?.Invoke();
+				}
+				return response.IsSuccessStatusCode;
+			}
+			catch (Exception)
+			{
+				return false;
+			}
+		}
+
 		private async Task SendClockAsync()
 		{
 			if (clockSent)

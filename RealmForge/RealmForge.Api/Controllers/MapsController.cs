@@ -1704,6 +1704,11 @@ namespace RealmForge.Api.Controllers
 			var characterIds = map.Tokens.Where(t => t.CharacterId is not null).Select(t => t.CharacterId!.Value).Distinct().ToList();
 			var characters = await _context.Characters.AsNoTracking()
 				.Where(c => characterIds.Contains(c.Id)).Select(c => new { c.Id, c.OwnerId, c.Sheet, c.MaxHitPoints, c.Darkvision }).ToListAsync();
+			//	The frame each player picked for their tokens (everyone at the table sees it)
+			var ownerIds = characters.Select(c => c.OwnerId).Distinct().ToList();
+			var frames = ownerIds.Count == 0 ? new Dictionary<string, string>()
+				: await _context.UserTokenFrames.AsNoTracking().Where(f => ownerIds.Contains(f.UserId)).ToDictionaryAsync(f => f.UserId, f => f.Frame);
+			var frameOf = characters.Where(c => frames.ContainsKey(c.OwnerId)).ToDictionary(c => c.Id, c => frames[c.OwnerId]);
 			//	When each sheet and statblock last changed: the tables read again what changed
 			var sheetIds = map.Tokens.Select(t => t.CharacterId ?? t.SheetCharacterId).OfType<Guid>().Distinct().ToList();
 			var sheetStamps = await _context.Characters.AsNoTracking().Where(c => sheetIds.Contains(c.Id))
@@ -1728,6 +1733,10 @@ namespace RealmForge.Api.Controllers
 					if (t.MonsterId is { } monsterId && creatures.TryGetValue(monsterId, out var creature))
 					{
 						dto = dto with { CreatureSize = creature.Size, CreatureType = creature.Type, SheetStamp = creature.UpdatedAt.ToUnixTimeMilliseconds() };
+					}
+					if (t.CharacterId is { } framed && frameOf.TryGetValue(framed, out var frame))
+					{
+						dto = dto with { Frame = frame };
 					}
 					if ((t.CharacterId ?? t.SheetCharacterId) is { } stampedSheet && sheetStamps.TryGetValue(stampedSheet, out var sheetStamp))
 					{

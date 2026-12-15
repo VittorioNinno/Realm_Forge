@@ -95,7 +95,10 @@ namespace RealmForge.Shared.DTOs
 		List<TokenTimerDto>? Timers = null,
 
 		//	A trap: what it does when sprung (to the masters only)
-		TrapSetup? Trap = null);
+		TrapSetup? Trap = null,
+
+		//	The frame its player picked for their tokens (a TokenFrames key), seen by everyone at the table
+		string? Frame = null);
 
 	///	<summary>
 	///	A short effect on a token in a fight (see RoundTimers): its name (a spell or a feature; for a condition its key in
