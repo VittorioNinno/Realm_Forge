@@ -101,6 +101,8 @@ const walkSiteTour = async (pg) => {
       const card = document.querySelector('[data-test=tour-card]')?.getBoundingClientRect();
       return {
         title: document.querySelector('[data-test=tour-title]')?.innerText.trim() ?? '',
+        // The marks of the source text never reach the screen: ** around the names of controls, no backticks
+        marks: /\*\*|`/.test(document.querySelector('[data-test=tour-card]')?.innerText ?? ''),
         step: document.querySelector('.rf-tour-progress .rf-ov-kicker')?.innerText.trim() ?? '',
         path: location.pathname,
         spot: !!spot && spot.width > 0,
@@ -126,6 +128,7 @@ const walkSiteTour = async (pg) => {
     const label = `${info.step} "${info.title}" at ${info.path}`;
     if (!info.title || /^[a-z-]+$/.test(info.title)) problems.push(`no text: ${label}`);
     if (!info.spot) problems.push(`no lit element: ${label}`);
+    if (info.marks) problems.push(`formatting marks shown: ${label}`);
     if (info.spotOut) problems.push(`light outside the window: ${label}`);
     if (info.cardOut) problems.push(`card outside the window: ${label}`);
     if (info.wide) problems.push(`page wider than the window: ${label} (${wideBy})`);
@@ -3124,14 +3127,28 @@ try {
     'emote: il pulsante', 'emote sul gettone', 'ispirazione: la moneta', 'ispirazione: regalarla', 'trappole: il pulsante', 'trappole: cosa fanno',
     'cornici: il pulsante', 'cornici dei trofei', 'anteprima di tiro', 'effetti a round: il pulsante', 'effetti a round', 'colpo di grazia e premi']);
   const newSeen = new Map();
+  // Every step lights its element (only the welcome at the table shows its card in the middle, with nothing to light),
+  // and its card, however long the text, stays inside the window (the card scrolls)
+  const unlit = [];
+  const cardOut = [];
   const noteNewStep = async () => {
     await page.locator('[data-test=tour-next]:not([disabled]), [data-test=tour-finish]:not([disabled])').waitFor({ timeout: 20000 }).catch(() => {});
     const title = (await page.locator('[data-test=tour-title]').innerText()).trim().toLowerCase();
-    if (newSteps.has(title)) {
+    if (title !== 'benvenuto al tavolo') {
       await page.locator('.rf-tour-spot').waitFor({ timeout: 8000 }).catch(() => {});
-      newSeen.set(title, await page.locator('.rf-tour-spot').count());
+      const lit = await page.locator('.rf-tour-spot').count();
+      if (newSteps.has(title)) newSeen.set(title, lit);
+      else if (!lit) unlit.push(title);
     }
+    const out = await page.evaluate(() => {
+      const r = document.querySelector('[data-test=tour-card]')?.getBoundingClientRect();
+      return !r || r.left < -0.5 || r.top < -0.5 || r.right > document.documentElement.clientWidth + 0.5 || r.bottom > document.documentElement.clientHeight + 0.5;
+    });
+    if (out) cardOut.push(title);
+    if (await page.evaluate(() => /\*\*|`/.test(document.querySelector('[data-test=tour-card]')?.innerText ?? ''))) cardOut.push(`${title} (formatting marks shown)`);
   };
+  // The first step too, before the first Next
+  await noteNewStep();
   for (let i = 0; i < 80 && !page.url().includes('/vtt'); i++) {
     await page.locator('[data-test=tour-next]').click();
     await page.waitForTimeout(300);
@@ -3162,10 +3179,11 @@ try {
   const demoLeft = await page.getByText('Brunilde').count();
   const newMissing = [...newSteps].filter((t) => !newSeen.has(t));
   const newUnlit = [...newSeen].filter(([, lit]) => !lit).map(([t]) => t);
-  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft || newMissing.length || newUnlit.length) {
-    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft} missing steps=${JSON.stringify(newMissing)} steps with no target=${JSON.stringify(newUnlit)}`);
+  if (tourOut.length || tableTourTitle.toLowerCase() !== 'benvenuto al tavolo' || tableDrawer < 1 || demoTokens < 2 || demoLeft || newMissing.length || newUnlit.length
+    || unlit.length || cardOut.length) {
+    throw new Error(`tutorial guide: light off screen ${JSON.stringify(tourOut)} table step "${tableTourTitle}" drawer=${tableDrawer} demo tokens=${demoTokens} left=${demoLeft} missing steps=${JSON.stringify(newMissing)} steps with no target=${JSON.stringify(newUnlit)} unlit=${JSON.stringify(unlit)} card off screen=${JSON.stringify(cardOut)}`);
   }
-  ok(`tutorial guide: every step lit inside the window, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them; the ${newSteps.size} steps of the newer features all there and lit`);
+  ok(`tutorial guide: every step lit (but the welcome at the table) with its card inside the window, the light never past the edges, on into the table with its panels and a demo hero and NPC, finished back on the campaign without them; the ${newSteps.size} steps of the newer features all there and lit`);
 
   // The tour of the whole site, started from the Home, signed in: every step finds its element across the pages, on the
   // desktop and on a phone upright and sideways, and the last button makes the tutorial campaign and opens its guide
