@@ -1,5 +1,8 @@
 ﻿@typeparam TValue
 
+@* The drop-down list of the app, drawn in the site's style instead of the browser's: a button that opens the options,
+   keyboard navigation, and a placeholder while nothing is chosen. *@
+
 <div class="rf-custom-select-wrapper" @onclick:stopPropagation="true">
     @* Select bar (keeps the full width of its container) *@
     <div class="rf-custom-select-trigger @(isOpen ? "active" : "")" @onclick="ToggleOpen">

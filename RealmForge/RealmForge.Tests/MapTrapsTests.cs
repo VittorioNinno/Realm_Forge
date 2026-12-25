@@ -3,6 +3,7 @@ using Xunit;
 
 namespace RealmForge.Tests
 {
+	///	<summary>Tests of the traps: the area of a trap, and which cell of a movement springs it for creatures of every size.</summary>
 	public class MapTrapsTests
 	{
 		private static TrapZone Zone(int col, int row, int size = 1, bool stops = true, GridType type = GridType.Square) =>
@@ -12,6 +13,7 @@ namespace RealmForge.Tests
 		private static List<(int Col, int Row)> Row(int fromCol, int toCol, int row) =>
 			Enumerable.Range(fromCol + 1, toCol - fromCol).Select(c => (c, row)).ToList();
 
+		///	<summary>Checks that Area is the space of the prop.</summary>
 		[Fact]
 		public void Area_IsTheSpaceOfTheProp()
 		{
@@ -21,6 +23,7 @@ namespace RealmForge.Tests
 			Assert.Single(MapTraps.Area(GridType.HexRows, 2, 3, 3));
 		}
 
+		///	<summary>Checks that Hits stops on the first cell of the trap.</summary>
 		[Fact]
 		public void Hits_StopsOnTheFirstCellOfTheTrap()
 		{
@@ -32,6 +35,7 @@ namespace RealmForge.Tests
 			Assert.Equal((4, 0), MapTraps.StopAt(hits, new[] { pit }, (8, 0)));
 		}
 
+		///	<summary>Checks that Hits entering the last cell counts.</summary>
 		[Fact]
 		public void Hits_EnteringTheLastCellCounts()
 		{
@@ -40,6 +44,7 @@ namespace RealmForge.Tests
 			Assert.Equal(4, hit.Step);
 		}
 
+		///	<summary>Checks that Hits nothing when the way misses the area.</summary>
 		[Fact]
 		public void Hits_NothingWhenTheWayMissesTheArea()
 		{
@@ -47,6 +52,7 @@ namespace RealmForge.Tests
 			Assert.Empty(MapTraps.Hits(GridType.Square, (0, 0), new List<(int, int)>(), 1, new[] { Zone(0, 0) }));
 		}
 
+		///	<summary>Checks that Hits a trap it starts in does not spring again.</summary>
 		[Fact]
 		public void Hits_ATrapItStartsInDoesNotSpringAgain()
 		{
@@ -54,6 +60,7 @@ namespace RealmForge.Tests
 			Assert.Empty(MapTraps.Hits(GridType.Square, (0, 0), Row(0, 6, 0), 1, new[] { under }));
 		}
 
+		///	<summary>Checks that Hits a large creature springs it with any of its cells.</summary>
 		[Fact]
 		public void Hits_ALargeCreatureSpringsItWithAnyOfItsCells()
 		{
@@ -64,6 +71,7 @@ namespace RealmForge.Tests
 			Assert.Equal((4, 0), hit.At);
 		}
 
+		///	<summary>Checks that Hits a trap that does not stop lets the way go on to the next.</summary>
 		[Fact]
 		public void Hits_ATrapThatDoesNotStopLetsTheWayGoOnToTheNext()
 		{
@@ -79,6 +87,7 @@ namespace RealmForge.Tests
 			Assert.Equal((9, 0), MapTraps.StopAt(only, new[] { wire }, (9, 0)));
 		}
 
+		///	<summary>Checks that Hits a wide trap springs once.</summary>
 		[Fact]
 		public void Hits_AWideTrapSpringsOnce()
 		{
@@ -87,6 +96,7 @@ namespace RealmForge.Tests
 			Assert.Equal((3, 0), hit.At);
 		}
 
+		///	<summary>Checks that Clean keeps a valid setup and trims it.</summary>
 		[Fact]
 		public void Clean_KeepsAValidSetupAndTrimsIt()
 		{
@@ -113,6 +123,7 @@ namespace RealmForge.Tests
 			Assert.True(clean.Reveal);
 		}
 
+		///	<summary>Checks that Clean an alarm without a save is valid.</summary>
 		[Fact]
 		public void Clean_AnAlarmWithoutASaveIsValid()
 		{
@@ -122,6 +133,7 @@ namespace RealmForge.Tests
 			Assert.True(alarm.Stops);
 		}
 
+		///	<summary>Checks that Clean refuses an invalid setup.</summary>
 		[Theory]
 		[InlineData(2, 0, null, null, null)]          // a save without its DC
 		[InlineData(7, 12, null, null, null)]         // no such ability
@@ -135,6 +147,7 @@ namespace RealmForge.Tests
 			Assert.Null(MapTraps.Clean(new TrapSetup { SaveAbility = ability, SaveDc = dc, Damage = damage, Condition = condition, SpotDc = spot }));
 		}
 
+		///	<summary>Checks that Clean drops half and type without damage.</summary>
 		[Fact]
 		public void Clean_DropsHalfAndTypeWithoutDamage()
 		{

@@ -11,6 +11,9 @@ namespace RealmForge.Client.Components
 	///	</summary>
 	public partial class CampaignMap
 	{
+		///	<summary>
+		///	A monster waiting in the master's drawer: which one, its name and how many tokens of it are ready to be placed.
+		///	</summary>
 		private sealed record DrawerEntry(Guid MonsterId, string Name, int Count);
 
 		private List<DrawerEntry> drawer = new();

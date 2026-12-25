@@ -25,11 +25,13 @@ public enum TerrainKind
 ///	</summary>
 public static class MapTerrain
 {
+	//	The most terrain cells a map holds
 	public const int MaxCells = 20_000;
 
 	//	The longest path looked for, in cells: well past any speed (a move further than this is not checked for walls)
 	public const int MaxPath = 120;
 
+	///	<summary>Whether the terrain is well formed: groups of three numbers, within the limits.</summary>
 	public static bool Valid(IReadOnlyList<int>? cells) =>
 		cells is not null && cells.Count % 3 == 0 && cells.Count / 3 <= MaxCells
 		&& Enumerable.Range(0, cells.Count / 3).All(i => cells[i * 3] is >= -1 and < 1000 && cells[i * 3 + 1] is >= -1 and < 1000
@@ -191,6 +193,7 @@ public static class MapTerrain
 		FindPath(type, Read(cells), closed.ToHashSet(), from, to, size, MaxPath,
 			(col, row) => MapGeometry.Inside(type, grid, offsetX, offsetY, col, row, size, width, height));
 
+	//	The cover that blocks a shot altogether
 	public const int TotalCover = 99;
 
 	///	<summary>

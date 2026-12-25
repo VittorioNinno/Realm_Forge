@@ -3,19 +3,32 @@ using System.Text;
 
 namespace RealmForge.Shared.Pdf;
 
+///	<summary>The two fonts of the PDF writer: regular and bold.</summary>
 public enum PdfFont
 {
 	Regular = 1,
 	Bold = 2
 }
 
+///	<summary>A colour of the PDF in RGB from 0 to 1, with the few shades the sheet uses.</summary>
 public readonly record struct PdfColor(double R, double G, double B)
 {
+	//	The text colour
 	public static readonly PdfColor Black = new(0.1, 0.1, 0.1);
+
+	//	Secondary text
 	public static readonly PdfColor Grey = new(0.42, 0.42, 0.42);
+
+	//	Thin lines
 	public static readonly PdfColor Light = new(0.85, 0.85, 0.85);
+
+	//	The warm background of the boxes
 	public static readonly PdfColor Paper = new(0.97, 0.96, 0.94);
+
+	//	The accent colour
 	public static readonly PdfColor Orange = new(0.86, 0.45, 0.0);
+
+	//	White
 	public static readonly PdfColor White = new(1, 1, 1);
 }
 
@@ -26,7 +39,10 @@ public readonly record struct PdfColor(double R, double G, double B)
 ///	</summary>
 public sealed class PdfDocument
 {
+	//	The width of an A4 page in points
 	public const double Width = 595.28;
+
+	//	The height of an A4 page in points
 	public const double Height = 841.89;
 
 	private readonly List<StringBuilder> _pages = new();
@@ -37,6 +53,7 @@ public sealed class PdfDocument
 		AddPage();
 	}
 
+	//	How many pages there are
 	public int PageCount => _pages.Count;
 
 	///	<summary>
@@ -44,12 +61,14 @@ public sealed class PdfDocument
 	///	</summary>
 	public void UsePage(int index) => _page = _pages[index];
 
+	///	<summary>Starts a new page and draws on it.</summary>
 	public void AddPage()
 	{
 		_page = new StringBuilder();
 		_pages.Add(_page);
 	}
 
+	///	<summary>Writes a line of text with its top left corner at (x, y).</summary>
 	public void Text(double x, double y, string text, PdfFont font = PdfFont.Regular, double size = 10, PdfColor? color = null)
 	{
 		if (string.IsNullOrEmpty(text))
@@ -63,15 +82,19 @@ public sealed class PdfDocument
 		_page.Append(") Tj ET\n");
 	}
 
+	///	<summary>Writes a line of text that ends at the right edge given.</summary>
 	public void TextRight(double right, double y, string text, PdfFont font = PdfFont.Regular, double size = 10, PdfColor? color = null) =>
 		Text(right - Measure(text, font, size), y, text, font, size, color);
 
+	///	<summary>Writes a line of text centred on the position given.</summary>
 	public void TextCenter(double center, double y, string text, PdfFont font = PdfFont.Regular, double size = 10, PdfColor? color = null) =>
 		Text(center - Measure(text, font, size) / 2, y, text, font, size, color);
 
+	///	<summary>Draws a straight line.</summary>
 	public void Line(double x1, double y1, double x2, double y2, PdfColor color, double width = 0.6) =>
 		_page.Append(CultureInfo.InvariantCulture, $"{Rgb(color)} RG {N(width)} w {N(x1)} {N(Height - y1)} m {N(x2)} {N(Height - y2)} l S\n");
 
+	///	<summary>Draws a rectangle, filled, stroked or both.</summary>
 	public void Rect(double x, double y, double w, double h, PdfColor? fill, PdfColor? stroke, double width = 0.6)
 	{
 		var op = (fill, stroke) switch
@@ -213,6 +236,7 @@ public sealed class PdfDocument
 		return lines;
 	}
 
+	///	<summary>The bytes of the PDF file.</summary>
 	public byte[] ToBytes()
 	{
 		var output = new MemoryStream();

@@ -8,8 +8,13 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.ClassesData;
 ///	</summary>
 public static class LifeDomain2014Seeder
 {
+	//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 	public static readonly Guid SubclassId = DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2014, "subclass", "life-domain");
 
+	///	<summary>
+	///	The subclass of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Subclass Build()
 	{
 		return new Subclass

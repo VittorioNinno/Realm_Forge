@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class StoneGolem2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("stone-golem", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Construct,
 		17, 178, "17d10 + 85", 30, new[] { 22, 9, 20, 3, 11, 1 }, 10m, 5900, 4, 10,
 		new Text(

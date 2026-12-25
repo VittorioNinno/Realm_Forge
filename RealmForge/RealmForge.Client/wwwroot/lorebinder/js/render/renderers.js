@@ -1,10 +1,10 @@
 import { esc, inline, bullets, lines, modifier } from '../utils/format.js';
 
 /*
- * Un renderer per tipo di blocco: (data, ctx) => stringa HTML.
- * Markup e classi replicano 1:1 il manuale di riferimento (Sol-Aeterna.html):
+ * One renderer per block type: (data, ctx) => HTML string.
+ * Markup and classes match the reference manual (Sol-Aeterna.html) one to one:
  * poi-card, poi-sub-block, npc/item/faction-inline-card, stat-block.
- * L'apertura e la chiusura di schede e sotto-blocchi è gestita da DocumentRenderer.
+ * Opening and closing cards and sub-blocks is handled by DocumentRenderer.
  */
 
 const field = (cls, label, v) =>
@@ -14,7 +14,7 @@ const withSub = (name, s) => esc(name) + (s ? ` (${esc(s)})` : '');
 const statLine = (label, v) => (v ? `<div class="stat-line"><strong>${label}:</strong> ${inline(v)}</div>` : '');
 const statLines = (v) => lines(v).map((l) => `<div class="stat-line">${inline(l)}</div>`).join('');
 
-/** Apertura di un sotto-blocco con titolo (Vie d'accesso, Fazioni, Aree, Architettura...). */
+/** Opens a sub-block with a title (Vie d'accesso, Fazioni, Aree, Architettura...). */
 export const subBlock = (title, body = '') =>
   `<div class="poi-sub-block"><span class="poi-sub-block-title">${esc(title)}:</span>${body}`;
 
@@ -25,7 +25,7 @@ const specItem = (line) => {
 };
 
 export const renderers = {
-  /** Restituisce l'intestazione della scheda (APERTA): titolo, immagine, lettura e specifiche. */
+  /** Returns the header of the card (left OPEN): title, picture, read-aloud text and specifications. */
   luogo(d, { number }) {
     const specs = [['Orari', d.orari], ['Permessi', d.permessi], ['Sorveglianza &amp; Rischi', d.sorv],
       ['Pericoli Ambientali', d.pericoli]]
@@ -39,7 +39,7 @@ export const renderers = {
       + (specs ? `<div class="poi-specs">${specs}</div>` : '');
   },
 
-  /** Testo della sotto-area (il contenitore è aperto/chiuso da DocumentRenderer). */
+  /** Text of the sub-area (the container is opened and closed by DocumentRenderer). */
   area(d) {
     return (d.settore ? `<div class="settore-title">${esc(d.settore)}</div>` : '')
       + `<div class="area-block"><div class="area-text">&bull; <strong>${esc(d.titolo)}:</strong> ${inline(d.descr)}</div>`;

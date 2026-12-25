@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GelatinousCube2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("gelatinous-cube", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Ooze,
 		6, 84, "8d10 + 40", 15, new[] { 14, 3, 20, 1, 6, 1 }, 2m, 450, 2, 8,
 		new Text(

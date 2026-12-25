@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class AdultBlueDragon2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("adult-blue-dragon", null, ContentSource.Srd51, CreatureSize.Huge, CreatureType.Dragon,
 		19, 225, "18d12 + 108", 40, new[] { 25, 10, 23, 16, 15, 19 }, 16m, 15000, 5, 22,
 		new Text(

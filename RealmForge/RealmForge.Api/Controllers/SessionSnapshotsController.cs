@@ -158,6 +158,7 @@ namespace RealmForge.Api.Controllers
 		[AllowAnonymous]
 		public Task<IActionResult> GetFile(Guid campaignId, Guid id) => ServeAsync(campaignId, id, thumb: false);
 
+		///	<summary>The thumbnail of a snapshot.</summary>
 		[HttpGet("{id:guid}/thumb")]
 		[AllowAnonymous]
 		public Task<IActionResult> GetThumb(Guid campaignId, Guid id) => ServeAsync(campaignId, id, thumb: true);

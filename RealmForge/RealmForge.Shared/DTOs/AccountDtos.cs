@@ -14,8 +14,10 @@
 		string? Nickname = null
 	);
 
+	///	<summary>The public name the account chooses; null or empty removes it.</summary>
 	public class NicknameRequestDto
 	{
+		//	The new nickname
 		public string? Nickname { get; set; }
 	}
 
@@ -24,11 +26,14 @@
 	///	</summary>
 	public record HomebrewCountsDto(int Feats, int Species, int Subspecies, int Backgrounds, int Spells = 0, int Classes = 0, int Subclasses = 0, int Equipment = 0, int Monsters = 0, int MagicItems = 0)
 	{
+		//	Every Homebrew entry of the account
 		public int Total => Feats + Species + Subspecies + Backgrounds + Spells + Classes + Subclasses + Equipment + Monsters + MagicItems;
 	}
 
+	///	<summary>The current password, asked again before the account is deleted.</summary>
 	public class DeleteAccountRequestDto
 	{
+		//	The password of the account, to confirm
 		public string Password { get; set; } = string.Empty;
 	}
 

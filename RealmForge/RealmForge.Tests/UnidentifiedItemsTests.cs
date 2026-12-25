@@ -29,6 +29,7 @@ public class UnidentifiedItemsTests
 
 	// ===== Rules =====
 
+	///	<summary>Checks that Reveal a magic item takes its name and rules.</summary>
 	[Fact]
 	public void Reveal_AMagicItem_TakesItsNameAndRules()
 	{
@@ -45,6 +46,7 @@ public class UnidentifiedItemsTests
 		Assert.Equal(Look, entry.Notes);
 	}
 
+	///	<summary>Checks that Reveal equipment is named by the compendium.</summary>
 	[Fact]
 	public void Reveal_Equipment_IsNamedByTheCompendium()
 	{
@@ -59,6 +61,7 @@ public class UnidentifiedItemsTests
 		Assert.Null(entry.Lore);
 	}
 
+	///	<summary>Checks that Stow an unidentified item never joins another entry.</summary>
 	[Fact]
 	public async Task Stow_AnUnidentifiedItem_NeverJoinsAnotherEntry()
 	{
@@ -74,6 +77,7 @@ public class UnidentifiedItemsTests
 		Assert.All(sheet.Inventory.Skip(1), i => Assert.Equal(1, i.Quantity));
 	}
 
+	///	<summary>Checks that Stow an item with a secret joins only the entry that tells the same.</summary>
 	[Fact]
 	public async Task Stow_AnItemWithASecret_JoinsOnlyTheEntryThatTellsTheSame()
 	{
@@ -88,6 +92,7 @@ public class UnidentifiedItemsTests
 
 	// ===== From the chest to the sheet =====
 
+	///	<summary>Checks that Give identified the secret goes with the item.</summary>
 	[Fact]
 	public async Task Give_Identified_TheSecretGoesWithTheItem()
 	{
@@ -102,6 +107,7 @@ public class UnidentifiedItemsTests
 		Assert.Equal(7, entry.Magic!.Charges);
 	}
 
+	///	<summary>Checks that Give unidentified the sheet holds nothing real.</summary>
 	[Fact]
 	public async Task Give_Unidentified_TheSheetHoldsNothingReal()
 	{
@@ -120,6 +126,7 @@ public class UnidentifiedItemsTests
 		Assert.Null(entry.Magic);
 	}
 
+	///	<summary>Checks that Identify from the sheet gives the real item with its magic.</summary>
 	[Fact]
 	public async Task Identify_FromTheSheet_GivesTheRealItemWithItsMagic()
 	{
@@ -144,6 +151,7 @@ public class UnidentifiedItemsTests
 		Assert.Equal(sheet.StoreStamp, vitals.StoreStamp);
 	}
 
+	///	<summary>Checks that Identify by who does not keep the sheet is not found.</summary>
 	[Fact]
 	public async Task Identify_ByWhoDoesNotKeepTheSheet_IsNotFound()
 	{
@@ -157,6 +165,7 @@ public class UnidentifiedItemsTests
 		Assert.DoesNotContain(TrueName, await table.SheetJsonAsync());
 	}
 
+	///	<summary>Checks that Identify away from the table it came from is forbidden.</summary>
 	[Fact]
 	public async Task Identify_AwayFromTheTableItCameFrom_IsForbidden()
 	{
@@ -171,7 +180,9 @@ public class UnidentifiedItemsTests
 		Assert.DoesNotContain(TrueName, await table.SheetJsonAsync());
 	}
 
-	//	A table with a player, their character and an unidentified wand in the chest
+	///	<summary>
+	///	A table with a player, their character and an unidentified wand in the chest
+	///	</summary>
 	private sealed class Table : IDisposable
 	{
 		private readonly SqliteConnection _connection = new("DataSource=:memory:;Foreign Keys=False");
@@ -179,8 +190,12 @@ public class UnidentifiedItemsTests
 		private Guid _characterId;
 		private Guid _lootId;
 
+		//	The magic item in the chest
 		public Guid MagicItemId { get; private set; }
 
+		///	<summary>
+		///	Creates the table: the database, the campaign, the player, the character and the wand in the chest.
+		///	</summary>
 		public static async Task<Table> CreateAsync()
 		{
 			var table = new Table();
@@ -217,6 +232,7 @@ public class UnidentifiedItemsTests
 			return table;
 		}
 
+		///	<summary>Gives the wand to the character.</summary>
 		public async Task GiveAsync()
 		{
 			using var context = Context();
@@ -225,6 +241,7 @@ public class UnidentifiedItemsTests
 			Assert.IsType<NoContentResult>(answer);
 		}
 
+		///	<summary>Identifies an inventory entry of the character on behalf of an account.</summary>
 		public async Task<ActionResult<SheetVitalsDto>> IdentifyAsync(string user, Guid entryId)
 		{
 			using var context = Context();
@@ -232,26 +249,31 @@ public class UnidentifiedItemsTests
 			return await characters.IdentifyItem(_characterId, entryId, LanguageCode.En);
 		}
 
+		///	<summary>Identifies the wand in the chest.</summary>
 		public async Task IdentifyInTheChestAsync()
 		{
 			using var context = Context();
 			await context.CampaignLoot.ExecuteUpdateAsync(s => s.SetProperty(l => l.Identified, true));
 		}
 
+		///	<summary>Takes the player out of the campaign.</summary>
 		public async Task LeaveAsync()
 		{
 			using var context = Context();
 			await context.CampaignMembers.ExecuteDeleteAsync();
 		}
 
+		///	<summary>The sheet of the character as stored, JSON.</summary>
 		public async Task<string> SheetJsonAsync()
 		{
 			using var context = Context();
 			return (await context.Characters.AsNoTracking().SingleAsync(c => c.Id == _characterId)).Sheet;
 		}
 
+		///	<summary>The sheet of the character as stored.</summary>
 		public async Task<CharacterSheetState> SheetAsync() => CharactersController.ReadSheet(await SheetJsonAsync());
 
+		///	<summary>Closes the database.</summary>
 		public void Dispose() => _connection.Dispose();
 
 		private RealmForgeDbContext Context() => new(new DbContextOptionsBuilder<RealmForgeDbContext>().UseSqlite(_connection).Options);

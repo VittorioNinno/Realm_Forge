@@ -2,12 +2,16 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the campaign roles: who changes roles, invites, approves content, edits characters and reads each kind of note.
+///	</summary>
 public class CampaignRulesTests
 {
 	private const CampaignRole Master = CampaignRole.Master;
 	private const CampaignRole CoMaster = CampaignRole.CoMaster;
 	private const CampaignRole Player = CampaignRole.Player;
 
+	///	<summary>Checks that only masters change roles and run the campaign.</summary>
 	[Fact]
 	public void Only_masters_change_roles_and_run_the_campaign()
 	{
@@ -21,6 +25,7 @@ public class CampaignRulesTests
 		Assert.True(CampaignRules.CanRemoveMember(Player, self: true));
 	}
 
+	///	<summary>Checks that co-masters invite players only.</summary>
 	[Fact]
 	public void Co_masters_invite_players_only()
 	{
@@ -31,6 +36,7 @@ public class CampaignRulesTests
 		Assert.False(CampaignRules.CanInvite(Player, Player));
 	}
 
+	///	<summary>Checks that a campaign keeps a master.</summary>
 	[Fact]
 	public void A_campaign_keeps_a_master()
 	{
@@ -41,6 +47,7 @@ public class CampaignRulesTests
 		Assert.True(CampaignRules.LeavesAMaster(1, Master, Master));
 	}
 
+	///	<summary>Checks that players wait for approval masters do not.</summary>
 	[Fact]
 	public void Players_wait_for_approval_masters_do_not()
 	{
@@ -51,6 +58,7 @@ public class CampaignRulesTests
 		Assert.False(CampaignRules.CanReview(Player));
 	}
 
+	///	<summary>Checks that content removal follows the hierarchy.</summary>
 	[Fact]
 	public void Content_removal_follows_the_hierarchy()
 	{
@@ -68,6 +76,7 @@ public class CampaignRulesTests
 		Assert.False(CampaignRules.CanRemoveContent(Player, sharedByMe: false, sharerRole: Player));
 	}
 
+	///	<summary>Checks that masters and co-masters edit the characters.</summary>
 	[Fact]
 	public void Masters_and_co_masters_edit_the_characters()
 	{
@@ -77,6 +86,7 @@ public class CampaignRulesTests
 		Assert.True(CampaignRules.CanEditCharacter(Player, owner: true));
 	}
 
+	///	<summary>Checks that notes follow their kind.</summary>
 	[Fact]
 	public void Notes_follow_their_kind()
 	{

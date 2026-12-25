@@ -13,14 +13,22 @@ public sealed record LootFacts(Guid Id, Guid? EquipmentId, Guid? MagicItemId, st
 ///	</summary>
 public static class LootCards
 {
+	//	The kind of an item of the compendium equipment
 	public const string EquipmentKind = "equipment";
+
+	//	The kind of a magic item of the compendium
 	public const string MagicItemKind = "magic-item";
+
+	//	The kind of a free item written by the masters
 	public const string FreeKind = "free";
 
 	//	An unidentified item does not even tell whether it is magic
 	public const string UnknownKind = "unknown";
 
+	//	The longest secret of a free item
 	public const int MaxDescription = 4000;
+
+	//	The heaviest item, in pounds
 	public const decimal MaxWeight = 100_000;
 
 	///	<summary>The masters know every item; the players only the identified ones.</summary>

@@ -25,9 +25,13 @@ namespace RealmForge.Shared.Text
 	///	</summary>
 	public sealed partial class EquipmentLoadout
 	{
+		//	The kits to choose among (A, B…)
 		public IReadOnlyList<LoadoutOption> Kits { get; }
+
+		//	The rows to choose in one by one
 		public IReadOnlyList<LoadoutRow> Rows { get; }
 
+		//	Whether there is nothing
 		public bool IsEmpty => Kits.Count == 0 && Rows.Count == 0;
 
 		private EquipmentLoadout(IReadOnlyList<LoadoutOption> kits, IReadOnlyList<LoadoutRow> rows)

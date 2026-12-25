@@ -19,6 +19,7 @@ public class CharacterEngineTests
 
 	// ===== Starting equipment in both languages =====
 
+	///	<summary>Checks that every class loadout has the same choices in English and Italian.</summary>
 	[Fact]
 	public void Every_class_loadout_has_the_same_choices_in_English_and_Italian()
 	{
@@ -31,6 +32,7 @@ public class CharacterEngineTests
 		}
 	}
 
+	///	<summary>Checks that every background loadout has the same items in English and Italian.</summary>
 	[Fact]
 	public void Every_background_loadout_has_the_same_items_in_English_and_Italian()
 	{
@@ -43,6 +45,7 @@ public class CharacterEngineTests
 		}
 	}
 
+	///	<summary>Checks that loadout choices follow the English structure with localized labels.</summary>
 	[Fact]
 	public void Loadout_choices_follow_the_English_structure_with_localized_labels()
 	{
@@ -60,6 +63,7 @@ public class CharacterEngineTests
 		Assert.DoesNotContain(loadout.Rows.SelectMany(r => r.Options).SelectMany(o => o.Items), i => i.Label.Contains("martial", StringComparison.OrdinalIgnoreCase));
 	}
 
+	///	<summary>Checks that background coins become an amount of gold.</summary>
 	[Fact]
 	public void Background_coins_become_an_amount_of_gold()
 	{
@@ -73,6 +77,7 @@ public class CharacterEngineTests
 
 	// ===== Tool proficiencies to choose =====
 
+	///	<summary>Checks that tool proficiencies split into fixed tools and choices.</summary>
 	[Theory]
 	[InlineData("One kind of Gaming Set of your choice", 1, 0)]
 	[InlineData("Three musical instruments of your choice", 3, 0)]
@@ -89,6 +94,7 @@ public class CharacterEngineTests
 		Assert.Null(CharacterTextRules.Tools("None", "Nessuno"));
 	}
 
+	///	<summary>Checks that every background and class tool choice offers a kind of tool.</summary>
 	[Fact]
 	public void Every_background_and_class_tool_choice_offers_a_kind_of_tool()
 	{
@@ -103,6 +109,7 @@ public class CharacterEngineTests
 		}
 	}
 
+	///	<summary>Checks that the gaming set chosen above is the tool of the proficiency.</summary>
 	[Fact]
 	public void The_gaming_set_chosen_above_is_the_tool_of_the_proficiency()
 	{
@@ -132,6 +139,7 @@ public class CharacterEngineTests
 
 	// ===== Eldritch Invocations =====
 
+	///	<summary>Checks that invocations come from the warlock feature in both languages.</summary>
 	[Theory]
 	[InlineData(RulesetVersion.Dnd5e_2014, 32, 9, "Deflagrazione Agonizzante", 2, 2)]
 	[InlineData(RulesetVersion.Dnd5e_2024, 28, 5, "Deflagrazione agonizzante", 1, 1)]
@@ -156,6 +164,7 @@ public class CharacterEngineTests
 
 	// ===== Keys of the Base content =====
 
+	///	<summary>Checks that the rules find the Base content they apply to.</summary>
 	[Theory]
 	[InlineData("dwarf")]
 	[InlineData("hill-dwarf")]
@@ -186,6 +195,7 @@ public class CharacterEngineTests
 	public void The_rules_find_the_Base_content_they_apply_to(string key) =>
 		Assert.Contains(key, BaseContentKeys.All.Values);
 
+	///	<summary>Checks that feat increases are read from the English texts.</summary>
 	[Fact]
 	public void Feat_increases_are_read_from_the_English_texts()
 	{
@@ -202,6 +212,7 @@ public class CharacterEngineTests
 		Assert.Empty(none);
 	}
 
+	///	<summary>Checks that background languages of choice are counted.</summary>
 	[Theory]
 	[InlineData("Two of your choice", 2)]
 	[InlineData("One of your choice", 1)]
@@ -212,6 +223,7 @@ public class CharacterEngineTests
 
 	// ===== Languages =====
 
+	///	<summary>Checks that language tables follow each Players Handbook.</summary>
 	[Fact]
 	public void Language_tables_follow_each_Players_Handbook()
 	{
@@ -269,6 +281,7 @@ public class CharacterEngineTests
 		return input;
 	}
 
+	///	<summary>Checks that multiclassing needs 13 in the primary abilities of both classes.</summary>
 	[Fact]
 	public void Multiclassing_needs_13_in_the_primary_abilities_of_both_classes()
 	{
@@ -286,6 +299,7 @@ public class CharacterEngineTests
 		Assert.Contains(refused.Issues, i => i.Code == IssueCodes.Multiclass && i.Blocking);
 	}
 
+	///	<summary>Checks that hit points add the full first die then fixed or rolled values.</summary>
 	[Fact]
 	public void Hit_points_add_the_full_first_die_then_fixed_or_rolled_values()
 	{
@@ -303,6 +317,7 @@ public class CharacterEngineTests
 		Assert.Contains(CharacterCalculator.Compute(input, context).Issues, i => i.Code == IssueCodes.HitPointRoll);
 	}
 
+	///	<summary>Checks that ability Score Improvement levels open a choice and raise the scores.</summary>
 	[Fact]
 	public void Ability_Score_Improvement_levels_open_a_choice_and_raise_the_scores()
 	{
@@ -322,6 +337,7 @@ public class CharacterEngineTests
 		Assert.DoesNotContain(computed.Issues, i => i.Code is IssueCodes.ImprovementMissing or IssueCodes.Improvement);
 	}
 
+	///	<summary>Checks that the wizard offers only the feats whose prerequisites are met at that level.</summary>
 	[Fact]
 	public void The_wizard_offers_only_the_feats_whose_prerequisites_are_met_at_that_level()
 	{
@@ -352,6 +368,7 @@ public class CharacterEngineTests
 		Assert.Equal(8, computed.ScoresBeforeLevel.Count);
 	}
 
+	///	<summary>Checks that multiclass spellcasters share the slots of the combined caster level.</summary>
 	[Fact]
 	public void Multiclass_spellcasters_share_the_slots_of_the_combined_caster_level()
 	{
@@ -372,6 +389,7 @@ public class CharacterEngineTests
 		Assert.Equal(new[] { 4, 2, 0, 0, 0, 0, 0, 0, 0 }, alone.SpellSlots);
 	}
 
+	///	<summary>Checks that warlock pact slots are separate.</summary>
 	[Fact]
 	public void Warlock_pact_slots_are_separate()
 	{
@@ -380,6 +398,7 @@ public class CharacterEngineTests
 		Assert.Equal((1, 1), CharacterRules.PactSlots(1));
 	}
 
+	///	<summary>Checks that races of 2014 give their increases and languages.</summary>
 	[Fact]
 	public void Races_of_2014_give_their_increases_and_languages()
 	{
@@ -397,6 +416,7 @@ public class CharacterEngineTests
 		Assert.Contains(computed.Spellcasting, s => s.Source == "species" && s.Cantrips == 1);
 	}
 
+	///	<summary>Checks that armor from the inventory sets the Armor Class.</summary>
 	[Fact]
 	public void Armor_from_the_inventory_sets_the_Armor_Class()
 	{
@@ -420,6 +440,7 @@ public class CharacterEngineTests
 
 	// ===== PDF =====
 
+	///	<summary>Checks that the character PDF is a valid document with Italian text.</summary>
 	[Fact]
 	public void The_character_PDF_is_a_valid_document_with_Italian_text()
 	{
@@ -472,6 +493,7 @@ public class CharacterEngineTests
 		Magic = new MagicItemProperties { RequiresAttunement = attunement, Effects = effects.ToList() }
 	};
 
+	///	<summary>Checks that magic items work only when worn and attuned.</summary>
 	[Fact]
 	public void Magic_items_work_only_when_worn_and_attuned()
 	{
@@ -499,6 +521,9 @@ public class CharacterEngineTests
 
 	// ===== Spellbook and spell changes =====
 
+	///	<summary>
+	///	Checks that the wizard prepares spells from a spellbook of six free spells plus the copied ones.
+	///	</summary>
 	[Fact]
 	public void The_wizard_prepares_spells_from_a_spellbook_of_six_free_spells_plus_the_copied_ones()
 	{
@@ -523,6 +548,7 @@ public class CharacterEngineTests
 		Assert.False(SpellError(Wizard(spells.Take(8), spells.Take(2), spells.Skip(6).Take(2))));
 	}
 
+	///	<summary>Checks that classes change their spells as the rules say.</summary>
 	[Theory]
 	[InlineData(RulesetVersion.Dnd5e_2014, "cleric", SpellChangeKind.All, false, false)]
 	[InlineData(RulesetVersion.Dnd5e_2014, "sorcerer", null, true, false)]

@@ -9,8 +9,13 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.ClassesData;
 ///	</summary>
 public static class Warlock2024Seeder
 {
+	//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 	public static readonly Guid ClassId = DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2024, "class", "warlock");
 
+	///	<summary>
+	///	The class of this file, with its features and progression table, as Base content: inserted at startup when
+	///	missing, brought back to this version when changed.
+	///	</summary>
 	public static CharacterClass Build()
 	{
 		return new CharacterClass

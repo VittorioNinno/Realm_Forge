@@ -14,6 +14,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public sealed class Dice3dService
 	{
+		//	The colours of the resin dice
 		public static readonly string[] Colors = { "forge", "ivory", "graphite", "ruby", "emerald", "sapphire", "amethyst", "teal" };
 
 		private readonly IJSRuntime _js;
@@ -28,14 +29,23 @@ namespace RealmForge.Client.Services
 			_http = http;
 		}
 
+		///	<summary>
+		///	The 3D dice preferences of this device: on or off, the die look, its colour, the sound, and whether the rolls of the
+		///	other people at the table are shown too.
+		///	</summary>
 		public sealed class Settings
 		{
+			//	Whether the 3D dice are on
 			public bool Enabled { get; set; } = true;
 			//	resin, or a special die unlocked by the account
 			public string Skin { get; set; } = DiceSkins.Resin;
 			//	A colour of the palette or "#rrggbb" (resin only)
 			public string Color { get; set; } = "forge";
+
+			//	Whether the dice make a sound
 			public bool Sound { get; set; } = true;
+
+			//	Whether the rolls of the other people at the table are shown too
 			public bool Others { get; set; } = true;
 		}
 
@@ -70,6 +80,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>The preferences of this device.</summary>
 		public async Task<Settings> GetAsync()
 		{
 			try
@@ -82,6 +93,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the preferences of this device.</summary>
 		public async Task<Settings> SaveAsync(Settings settings)
 		{
 			try
@@ -147,6 +159,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Clears the dice from the screen.</summary>
 		public async Task ClearAsync()
 		{
 			try

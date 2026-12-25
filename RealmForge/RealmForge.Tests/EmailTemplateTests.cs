@@ -2,11 +2,15 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the e-mail templates: logo, buttons and encoded link in the HTML, both languages and the link in the plain text.
+///	</summary>
 public class EmailTemplateTests
 {
 	private static readonly EmailTemplate.Section It = new("Conferma il tuo indirizzo email", "Testo <italiano>", "Conferma email");
 	private static readonly EmailTemplate.Section En = new("Confirm your e-mail address", "English text", "Confirm e-mail");
 
+	///	<summary>Checks that action email has logo buttons and encoded link.</summary>
 	[Fact]
 	public void Action_email_has_logo_buttons_and_encoded_link()
 	{
@@ -23,6 +27,7 @@ public class EmailTemplateTests
 		Assert.DoesNotContain("<italiano>", html);
 	}
 
+	///	<summary>Checks that plain text alternative contains both languages and the link.</summary>
 	[Fact]
 	public void Plain_text_alternative_contains_both_languages_and_the_link()
 	{

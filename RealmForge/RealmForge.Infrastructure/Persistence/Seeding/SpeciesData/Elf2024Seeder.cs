@@ -7,8 +7,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.SpeciesData
 	{
 		//	Deterministic GUIDs for 2024 SRD Elf aggregate
 		public static readonly Guid SpeciesId = Guid.Parse("20000000-0000-0000-0000-000000000005");
+		//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 		public static readonly Guid DrowSubspeciesId = Guid.Parse("20000000-0000-0000-0005-000000000001");
 		public static readonly Guid HighElfSubspeciesId = Guid.Parse("20000000-0000-0000-0005-000000000002");
+		//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 		public static readonly Guid WoodElfSubspeciesId = Guid.Parse("20000000-0000-0000-0005-000000000003");
 
 		///	<summary>

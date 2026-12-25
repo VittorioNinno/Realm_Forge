@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Ghast2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("ghast", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Undead,
 		13, 36, "8d8", 30, new[] { 16, 17, 10, 11, 10, 8 }, 2m, 450, 2, 10,
 		new Text(

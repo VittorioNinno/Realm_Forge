@@ -5,8 +5,10 @@
 	///	</summary>
 	public static class TrashRules
 	{
+		//	Days an entry stays in the bin
 		public const int RetentionDays = 3;
 
+		//	How long an entry stays in the bin
 		public static readonly TimeSpan Retention = TimeSpan.FromDays(RetentionDays);
 
 		//	The kinds of content that go through the bin

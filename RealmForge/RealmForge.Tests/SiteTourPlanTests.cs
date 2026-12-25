@@ -3,8 +3,12 @@ using Xunit;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the site tour route: unique keys, the steps each audience sees, the order of the sections and the known actions.
+///	</summary>
 public class SiteTourPlanTests
 {
+	///	<summary>Checks that Keys are unique and named.</summary>
 	[Fact]
 	public void Keys_AreUniqueAndNamed()
 	{
@@ -16,6 +20,7 @@ public class SiteTourPlanTests
 		});
 	}
 
+	///	<summary>Checks that Visitor never sees account only steps.</summary>
 	[Fact]
 	public void Visitor_NeverSeesAccountOnlySteps()
 	{
@@ -27,6 +32,7 @@ public class SiteTourPlanTests
 		Assert.Contains(steps, s => s.Key == "account-visitor");
 	}
 
+	///	<summary>Checks that SignedIn never sees visitor notes.</summary>
 	[Fact]
 	public void SignedIn_NeverSeesVisitorNotes()
 	{
@@ -37,6 +43,7 @@ public class SiteTourPlanTests
 		Assert.Contains(steps, s => s.Key == "trophies");
 	}
 
+	///	<summary>Checks that Tour starts at the home and ends in the campaigns area.</summary>
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
@@ -51,6 +58,7 @@ public class SiteTourPlanTests
 		Assert.Equal(signedIn ? SiteTourPlan.CampaignsPage : "", last.Page);
 	}
 
+	///	<summary>Checks that Sections follow the announced order.</summary>
 	[Theory]
 	[InlineData(true)]
 	[InlineData(false)]
@@ -65,6 +73,7 @@ public class SiteTourPlanTests
 		Assert.True(keys.IndexOf("rules") < keys.FindIndex(k => k.StartsWith("campaigns")));
 	}
 
+	///	<summary>Checks that SignedIn homebrew characters and account come in order.</summary>
 	[Fact]
 	public void SignedIn_HomebrewCharactersAndAccountComeInOrder()
 	{
@@ -75,6 +84,7 @@ public class SiteTourPlanTests
 		Assert.Equal(at.OrderBy(i => i), at);
 	}
 
+	///	<summary>Checks that Wrapped only when the app shows it.</summary>
 	[Fact]
 	public void Wrapped_OnlyWhenTheAppShowsIt()
 	{
@@ -83,6 +93,7 @@ public class SiteTourPlanTests
 		Assert.DoesNotContain(SiteTourPlan.For(signedIn: false, wrappedAvailable: true), s => s.Key == "wrapped");
 	}
 
+	///	<summary>Checks that Pages list each visit in order without repeats in a row.</summary>
 	[Fact]
 	public void Pages_ListEachVisitInOrderWithoutRepeatsInARow()
 	{
@@ -95,10 +106,11 @@ public class SiteTourPlanTests
 		Assert.Equal(SiteTourPlan.CampaignsPage, pages[^1]);
 	}
 
+	///	<summary>Checks that Actions are known.</summary>
 	[Fact]
 	public void Actions_AreKnown()
 	{
-		var known = new[] { "menu-open", "menu-close", "tools-open", "compendium-open", "wizard-top" };
+		var known = new[] { "menu-open", "menu-close", "tools-open", "compendium-open", "wizard-top", "tab-profile", "tab-device", "tab-achievements" };
 		foreach (var step in SiteTourPlan.All.Where(s => s.Action is not null))
 		{
 			Assert.All(step.Action!.Split(','), a => Assert.Contains(a, known));

@@ -2,11 +2,17 @@ using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the round timers: durations read in both languages, and when a counter goes down and ends in the initiative order.
+///	</summary>
 public class RoundTimersTests
 {
-	//	A fight of three in initiative order (A, B, C), stepped on as the table does: the next turn, a new round after C
+	///	<summary>
+	///	A fight of three in initiative order (A, B, C), stepped on as the table does: the next turn, a new round after C
+	///	</summary>
 	private sealed class Fight
 	{
+		//	Three combatants in initiative order, A first
 		public List<EncounterCombatant> Combatants { get; } = new()
 		{
 			new EncounterCombatant { Name = "A", Initiative = 20, MaxHp = 10, Hp = 10 },
@@ -14,7 +20,10 @@ public class RoundTimersTests
 			new EncounterCombatant { Name = "C", Initiative = 10, MaxHp = 10, Hp = 10 }
 		};
 
+		//	The round
 		public int Round { get; private set; } = 1;
+
+		//	The combatant whose turn it is
 		public Guid? CurrentId { get; private set; }
 
 		public Fight()
@@ -22,12 +31,18 @@ public class RoundTimersTests
 			CurrentId = A.Id;
 		}
 
+		//	The first combatant
 		public EncounterCombatant A => Combatants[0];
+
+		//	The second combatant
 		public EncounterCombatant B => Combatants[1];
+
+		//	The third combatant
 		public EncounterCombatant C => Combatants[2];
 
 		private List<EncounterCombatant> Acting => EncounterRules.Order(Combatants).Where(c => c.Kind == CombatantKind.Character || c.MaxHp == 0 || c.Hp > 0).ToList();
 
+		///	<summary>Moves the initiative to the next combatant, returning the timers that ended.</summary>
 		public List<RoundTimerEnd> Next()
 		{
 			var order = Acting;
@@ -42,6 +57,7 @@ public class RoundTimersTests
 			return RoundTimers.Advance(Combatants, order.Select(c => c.Id).ToHashSet(), fromRound, fromId, Round, CurrentId);
 		}
 
+		///	<summary>Takes the turn back to the previous combatant.</summary>
 		public void Previous()
 		{
 			var order = Acting;
@@ -65,12 +81,14 @@ public class RoundTimersTests
 			return ended;
 		}
 
+		///	<summary>Starts a timer on a carrier, tied to the turn of an anchor.</summary>
 		public RoundTimer Start(EncounterCombatant carrier, EncounterCombatant anchor, int rounds, RoundTick tick, string? condition = null,
 			bool concentration = false, List<RoundTimerEnd>? ended = null) =>
 			RoundTimers.Start(Combatants, Round, CurrentId, carrier.Id, anchor.Id, condition ?? "Bless", rounds, tick, condition,
 				casterId: anchor.Id, concentration: concentration, ended: ended);
 	}
 
+	///	<summary>Checks that durations in rounds are read in both languages.</summary>
 	[Theory]
 	[InlineData("1 round", 1)]
 	[InlineData("3 rounds", 3)]
@@ -86,6 +104,7 @@ public class RoundTimersTests
 	public void Durations_in_rounds_are_read_in_both_languages(string? text, int? rounds) =>
 		Assert.Equal(rounds, RoundTimers.RoundsOf(text));
 
+	///	<summary>Checks that one minute is ten rounds.</summary>
 	[Fact]
 	public void One_minute_is_ten_rounds()
 	{
@@ -94,6 +113,7 @@ public class RoundTimersTests
 		Assert.Equal(30, RoundTimers.FromMinutes(3));
 	}
 
+	///	<summary>Checks that the counter goes down at the start of the casters turn and ends at zero.</summary>
 	[Fact]
 	public void The_counter_goes_down_at_the_start_of_the_casters_turn_and_ends_at_zero()
 	{
@@ -120,6 +140,9 @@ public class RoundTimersTests
 		Assert.Empty(RoundTimers.Live(fight.B));
 	}
 
+	///	<summary>
+	///	Checks that a condition tied to its target ends at the end of the targets turn and comes off.
+	///	</summary>
 	[Fact]
 	public void A_condition_tied_to_its_target_ends_at_the_end_of_the_targets_turn_and_comes_off()
 	{
@@ -140,6 +163,7 @@ public class RoundTimersTests
 		Assert.DoesNotContain("stunned", fight.C.Conditions);
 	}
 
+	///	<summary>Checks that started during the anchors own turn that turn does not count.</summary>
 	[Fact]
 	public void Started_during_the_anchors_own_turn_that_turn_does_not_count()
 	{
@@ -153,6 +177,7 @@ public class RoundTimersTests
 		Assert.DoesNotContain("invisible", fight.A.Conditions);
 	}
 
+	///	<summary>Checks that counters tied to another turn wait for it.</summary>
 	[Fact]
 	public void Counters_tied_to_another_turn_wait_for_it()
 	{
@@ -166,6 +191,7 @@ public class RoundTimersTests
 		Assert.True(timer.Ended);
 	}
 
+	///	<summary>Checks that each round of one minute counts once.</summary>
 	[Fact]
 	public void Each_round_of_one_minute_counts_once()
 	{
@@ -179,6 +205,7 @@ public class RoundTimersTests
 		Assert.Single(fight.NextUntil(fight.A, 11));
 	}
 
+	///	<summary>Checks that a turn taken back and given again does not count twice.</summary>
 	[Fact]
 	public void A_turn_taken_back_and_given_again_does_not_count_twice()
 	{
@@ -191,6 +218,7 @@ public class RoundTimersTests
 		Assert.Equal(2, timer.Rounds);
 	}
 
+	///	<summary>Checks that an anchor out of the turns counts at every new round.</summary>
 	[Fact]
 	public void An_anchor_out_of_the_turns_counts_at_every_new_round()
 	{
@@ -206,6 +234,7 @@ public class RoundTimersTests
 		Assert.Single(fight.NextUntil(fight.A, 3));
 	}
 
+	///	<summary>Checks that ended timers stay for one step for the notices then go.</summary>
 	[Fact]
 	public void Ended_timers_stay_for_one_step_for_the_notices_then_go()
 	{
@@ -218,6 +247,7 @@ public class RoundTimersTests
 		Assert.Empty(fight.B.Timers);
 	}
 
+	///	<summary>Checks that a condition kept by another running timer stays.</summary>
 	[Fact]
 	public void A_condition_kept_by_another_running_timer_stays()
 	{
@@ -229,6 +259,7 @@ public class RoundTimersTests
 		Assert.False(longer.Ended);
 	}
 
+	///	<summary>Checks that a new concentration of the same caster ends the old one.</summary>
 	[Fact]
 	public void A_new_concentration_of_the_same_caster_ends_the_old_one()
 	{
@@ -242,6 +273,7 @@ public class RoundTimersTests
 		Assert.Single(RoundTimers.Live(fight.B));
 	}
 
+	///	<summary>Checks that a monster loses its concentration with the last effect.</summary>
 	[Fact]
 	public void A_monster_loses_its_concentration_with_the_last_effect()
 	{
@@ -252,6 +284,7 @@ public class RoundTimersTests
 		Assert.DoesNotContain(EncounterRules.Concentrating, fight.B.Conditions);
 	}
 
+	///	<summary>Checks that the same effect started again replaces the old one.</summary>
 	[Fact]
 	public void The_same_effect_started_again_replaces_the_old_one()
 	{
@@ -263,6 +296,7 @@ public class RoundTimersTests
 		Assert.Single(fight.B.Conditions, "prone");
 	}
 
+	///	<summary>Checks that durations are kept within limits.</summary>
 	[Fact]
 	public void Durations_are_kept_within_limits()
 	{
@@ -271,6 +305,7 @@ public class RoundTimersTests
 		Assert.Equal(RoundTimers.MaxRounds, RoundTimers.Start(fight.Combatants, 1, null, fight.B.Id, fight.B.Id, "Long", 500, RoundTick.TurnStart).Rounds);
 	}
 
+	///	<summary>Checks that stopping a timer takes its condition off.</summary>
 	[Fact]
 	public void Stopping_a_timer_takes_its_condition_off()
 	{
@@ -284,6 +319,7 @@ public class RoundTimersTests
 		Assert.Null(RoundTimers.Stop(fight.Combatants, timer.Id));
 	}
 
+	///	<summary>Checks that closing the fight clears every timer and its condition.</summary>
 	[Fact]
 	public void Closing_the_fight_clears_every_timer_and_its_condition()
 	{
@@ -303,6 +339,7 @@ public class RoundTimersTests
 		Assert.Contains("prone", fight.C.Conditions);
 	}
 
+	///	<summary>Checks that resetting the fight ends only the timers still running.</summary>
 	[Fact]
 	public void Resetting_the_fight_ends_only_the_timers_still_running()
 	{
@@ -314,6 +351,7 @@ public class RoundTimersTests
 		Assert.Empty(RoundTimers.JustEnded(fight.Combatants));
 	}
 
+	///	<summary>Checks that a combatant leaving takes its timers and the ones tied to it count by rounds.</summary>
 	[Fact]
 	public void A_combatant_leaving_takes_its_timers_and_the_ones_tied_to_it_count_by_rounds()
 	{

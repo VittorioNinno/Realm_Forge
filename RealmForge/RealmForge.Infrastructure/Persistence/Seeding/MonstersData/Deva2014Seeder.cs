@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Deva2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("deva", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Celestial,
 		17, 136, "16d8 + 64", 30, new[] { 18, 18, 18, 17, 20, 20 }, 10m, 5900, 4, 19,
 		new Text(

@@ -17,6 +17,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the board (GET api/campaigns/{campaignId}/board).</summary>
 		public async Task<CampaignBoardDto?> GetAsync(Guid campaignId, LanguageCode lang)
 		{
 			try
@@ -58,21 +59,27 @@ namespace RealmForge.Client.Services
 		public async Task<(BoardChangeDto? Change, int Status)> AddCardAsync(Guid campaignId, SaveBoardCardDto dto) =>
 			await SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{campaignId}/board/cards", dto));
 
+		///	<summary>Changes the card (PUT api/campaigns/{campaignId}/board/cards/{id}).</summary>
 		public async Task<(BoardChangeDto? Change, int Status)> UpdateCardAsync(Guid campaignId, Guid id, SaveBoardCardDto dto) =>
 			await SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{campaignId}/board/cards/{id}", dto));
 
+		///	<summary>Moves the card (PUT api/campaigns/{campaignId}/board/cards/{id}/position).</summary>
 		public async Task<(BoardChangeDto? Change, int Status)> MoveCardAsync(Guid campaignId, Guid id, int x, int y) =>
 			await SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{campaignId}/board/cards/{id}/position", new MoveBoardCardDto { X = x, Y = y }));
 
+		///	<summary>Deletes the card (DELETE api/campaigns/{campaignId}/board/cards/{id}).</summary>
 		public async Task<(BoardChangeDto? Change, int Status)> DeleteCardAsync(Guid campaignId, Guid id) =>
 			await SendAsync(() => _http.DeleteAsync($"api/campaigns/{campaignId}/board/cards/{id}"));
 
+		///	<summary>Adds the string (POST api/campaigns/{campaignId}/board/strings).</summary>
 		public async Task<(BoardChangeDto? Change, int Status)> AddStringAsync(Guid campaignId, SaveBoardStringDto dto) =>
 			await SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{campaignId}/board/strings", dto));
 
+		///	<summary>Changes the string (PUT api/campaigns/{campaignId}/board/strings/{id}).</summary>
 		public async Task<(BoardChangeDto? Change, int Status)> UpdateStringAsync(Guid campaignId, Guid id, SaveBoardStringDto dto) =>
 			await SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{campaignId}/board/strings/{id}", dto));
 
+		///	<summary>Deletes the string (DELETE api/campaigns/{campaignId}/board/strings/{id}).</summary>
 		public async Task<(BoardChangeDto? Change, int Status)> DeleteStringAsync(Guid campaignId, Guid id) =>
 			await SendAsync(() => _http.DeleteAsync($"api/campaigns/{campaignId}/board/strings/{id}"));
 

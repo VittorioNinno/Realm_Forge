@@ -7,6 +7,8 @@
 @inject TrashDataService Bin
 @inject LanguageStateService LanguageState
 
+@* The bin: what the account deleted in the last days, to restore or to delete for good, one by one or as a selection. *@
+
 <PageTitle>RealmForge - @UiText.TrashTitle(Lang)</PageTitle>
 
 <div class="rf-hb container-fluid px-0 py-4 @(selecting ? "is-selecting" : null)" data-test="trash-page">

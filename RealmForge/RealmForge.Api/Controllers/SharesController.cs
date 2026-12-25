@@ -21,6 +21,7 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class SharesController : ControllerBase
 	{
+		//	The most accounts an entry can be shared with
 		public const int MaxSharesPerEntry = 50;
 
 		private readonly RealmForgeDbContext _context;
@@ -36,7 +37,7 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
-		//	GET: api/shares/content/mine — entries shared with me
+		//	GET: api/shares/content/mine — entries shared with the account
 		[HttpGet("content/mine")]
 		public async Task<ActionResult<List<SharedEntryDto>>> GetMine()
 		{
@@ -93,7 +94,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(new ShareUserDto(target.Id, target.Email ?? string.Empty));
 		}
 
-		//	POST: api/shares/content/{id}/collect — a link-only entry added to my collection
+		//	POST: api/shares/content/{id}/collect — a link-only entry added to the account's collection
 		[HttpPost("content/{id:guid}/collect")]
 		public async Task<IActionResult> Collect(Guid id)
 		{
@@ -150,6 +151,7 @@ namespace RealmForge.Api.Controllers
 			?? (GameEntity?)await _context.RuleModules.FirstOrDefaultAsync(e => e.Id == id)
 			?? await _context.RandomTables.FirstOrDefaultAsync(e => e.Id == id);
 
+		///	<summary>The account with an e-mail address, or the problem to answer with when there is none.</summary>
 		internal async Task<(ApplicationUser? User, ActionResult? Problem)> FindUserAsync(string? email)
 		{
 			var address = email?.Trim();
@@ -169,6 +171,7 @@ namespace RealmForge.Api.Controllers
 			return (user, null);
 		}
 
+		///	<summary>The accounts with these ids, as the share lists show them.</summary>
 		internal async Task<List<ShareUserDto>> ToUsersAsync(IEnumerable<string> ids)
 		{
 			var list = ids.Distinct().ToList();

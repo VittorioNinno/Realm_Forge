@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class HobgoblinWarlord2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("hobgoblin-warlord", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		20, 97, "13d8 + 39", 30, new[] { 16, 14, 16, 14, 11, 15 }, 6m, 2300, 3, 10,
 		new Text(

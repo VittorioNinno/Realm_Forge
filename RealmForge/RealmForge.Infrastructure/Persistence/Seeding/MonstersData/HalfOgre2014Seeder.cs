@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class HalfOgre2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("half-ogre", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Giant,
 		12, 30, "4d10 + 8", 30, new[] { 17, 10, 14, 7, 9, 10 }, 1m, 200, 2, 9,
 		new Text(

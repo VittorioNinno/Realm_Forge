@@ -1,3 +1,4 @@
+/** The preview pane: the document rendered as the printed manual, and the tab title kept to its title. */
 export class Preview {
   constructor(element, renderer) {
     this.element = element;
@@ -6,6 +7,6 @@ export class Preview {
 
   render(doc) {
     this.element.innerHTML = this.renderer.render(doc);
-    document.title = doc.title || 'Lore PDF Generator';
+    document.title = doc.title || 'Lorebinder';
   }
 }

@@ -12,8 +12,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class RulesGlossarySeeder
 {
+	//	The namespace of the data classes the glossary entries are read from
 	public const string DataNamespace = "RealmForge.Infrastructure.Persistence.Seeding.RulesGlossaryData";
 
+	///	<summary>Every Base entry of the data classes, built.</summary>
 	public static IReadOnlyList<RuleEntry> GetDefinitions()
 	{
 		var definitions = typeof(RulesGlossarySeeder).Assembly.GetTypes()
@@ -63,6 +65,10 @@ public static class RulesGlossarySeeder
 		}
 	}
 
+	///	<summary>
+	///	Inserts the missing Base glossary entries and updates the existing ones to match their definition; Homebrew
+	///	is never touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

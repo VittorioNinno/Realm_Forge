@@ -12,6 +12,9 @@
 @inject GlossaryService Glossary
 @inject ApiErrorState ApiErrors
 
+@* The compendium of classes and subclasses: the list with filters, the opened class with its progression table and
+   features, and the Homebrew forms. *@
+
 <PageTitle>RealmForge - @UiText.ClassesTitle(Lang)</PageTitle>
 
 <div class="container-fluid px-0 py-4">
@@ -668,15 +671,23 @@
 
     private async void HandleLanguageChanged()
     {
-        await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
-
-        if (SelectedClass != null)
+        try
         {
-            SelectedClass = await ClassService.GetClassDetailAsync(SelectedClass.Id, Lang);
-        }
+            await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
 
-        await LoadClassesAsync();
-        StateHasChanged();
+            if (SelectedClass != null)
+            {
+                SelectedClass = await ClassService.GetClassDetailAsync(SelectedClass.Id, Lang);
+            }
+
+            await LoadClassesAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadClassesAsync()

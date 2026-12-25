@@ -24,6 +24,7 @@ namespace RealmForge.Client.Services
 			return (from, from.AddHours(30));
 		}
 
+		///	<summary>The log of a session as Markdown: its recap and its rolls.</summary>
 		public static string Markdown(string campaign, CampaignSessionDto? session, IReadOnlyList<CampaignRollDto> rolls, LanguageCode lang)
 		{
 			var culture = CultureInfo.GetCultureInfo(lang == LanguageCode.It ? "it-IT" : "en-GB");
@@ -81,6 +82,7 @@ namespace RealmForge.Client.Services
 			return md.ToString();
 		}
 
+		///	<summary>The rolls as CSV, separated by semicolons.</summary>
 		public static string Csv(IReadOnlyList<CampaignRollDto> rolls, LanguageCode lang)
 		{
 			var csv = new StringBuilder();

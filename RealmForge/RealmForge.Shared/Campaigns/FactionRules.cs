@@ -7,8 +7,13 @@
 ///	</summary>
 public static class FactionRules
 {
+	//	The lowest standing
 	public const int Hostile = -3;
+
+	//	The highest standing
 	public const int Allied = 3;
+
+	//	The segments a progress clock can have
 	public static readonly int[] Segments = { 4, 6, 8, 12 };
 
 	//	The prices of a shop tied to a faction, as a percentage of its own: +50% for an enemy, -20% for an ally
@@ -23,6 +28,7 @@ public static class FactionRules
 		_ => 80
 	};
 
+	///	<summary>The price percentage of a shop once its faction's standing is applied, at most 1000%.</summary>
 	public static int Effective(int shopPercent, int? standing) =>
 		standing is { } s ? (int)Math.Min(1000, Math.Round(shopPercent * (decimal)PricePercent(s) / 100m, MidpointRounding.AwayFromZero)) : shopPercent;
 

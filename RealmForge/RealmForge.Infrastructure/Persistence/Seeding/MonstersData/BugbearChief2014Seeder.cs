@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class BugbearChief2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("bugbear-chief", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		17, 65, "10d8 + 20", 30, new[] { 17, 14, 14, 11, 12, 11 }, 3m, 700, 2, 11,
 		new Text(

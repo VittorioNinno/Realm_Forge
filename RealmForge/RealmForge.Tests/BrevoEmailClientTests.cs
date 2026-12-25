@@ -4,6 +4,9 @@ using RealmForge.Api.Email;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Brevo e-mail client: it takes precedence over SMTP, posts the message with the API key and reports a refusal.
+///	</summary>
 public class BrevoEmailClientTests
 {
 	//	Generated at runtime: a literal that looks like a key is flagged by secret scanners
@@ -17,6 +20,7 @@ public class BrevoEmailClientTests
 		FromName = "RealmForge"
 	};
 
+	///	<summary>Checks that brevo takes precedence over smtp.</summary>
 	[Fact]
 	public void Brevo_takes_precedence_over_smtp()
 	{
@@ -30,6 +34,7 @@ public class BrevoEmailClientTests
 		Assert.False(new EmailOptions().IsConfigured);
 	}
 
+	///	<summary>Checks that it posts the message with the API key.</summary>
 	[Fact]
 	public async Task Posts_the_message_with_the_api_key()
 	{
@@ -53,6 +58,7 @@ public class BrevoEmailClientTests
 		Assert.Equal("Text", root.GetProperty("textContent").GetString());
 	}
 
+	///	<summary>Checks that a refusal reports the Brevo answer.</summary>
 	[Fact]
 	public async Task A_refusal_reports_brevo_answer()
 	{
@@ -65,13 +71,24 @@ public class BrevoEmailClientTests
 		Assert.Contains("Key not found", error.Message);
 	}
 
+	///	<summary>
+	///	An HTTP handler that answers with a fixed status and body and keeps the request it received, so the test can check it.
+	///	</summary>
 	private sealed class RecordingHandler(HttpStatusCode status, string answer = "{\"messageId\":\"<1@test>\"}") : HttpMessageHandler
 	{
+		//	The method of the request received
 		public HttpMethod? Method { get; private set; }
+
+		//	Its address
 		public Uri? Uri { get; private set; }
+
+		//	The API key it carried
 		public string? ApiKey { get; private set; }
+
+		//	Its body
 		public string? Body { get; private set; }
 
+		///	<summary>Keeps the request and answers with the fixed status and body.</summary>
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			Method = request.Method;

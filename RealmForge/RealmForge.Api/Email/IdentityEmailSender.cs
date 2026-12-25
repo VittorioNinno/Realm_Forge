@@ -34,6 +34,7 @@ namespace RealmForge.Api.Email
 			_logger = logger;
 		}
 
+		///	<summary>Sends the link that confirms the e-mail address of an account.</summary>
 		public Task SendConfirmationLinkAsync(ApplicationUser user, string email, string confirmationLink)
 		{
 			var link = ToClientLink("confirm-email", confirmationLink);

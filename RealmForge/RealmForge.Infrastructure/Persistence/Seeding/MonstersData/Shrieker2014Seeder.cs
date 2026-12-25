@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Shrieker2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("shrieker", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Plant,
 		5, 13, "3d8", 0, new[] { 1, 1, 10, 1, 3, 1 }, 0m, 10, 2, 6,
 		new Text(

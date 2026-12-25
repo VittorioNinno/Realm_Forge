@@ -1,3 +1,7 @@
+/*
+ * Start of Lorebinder: the document is loaded from RealmForge (?doc=<id>) or from this browser, and the editor, the
+ * preview, the toolbar and the RealmForge dialogs are wired to it.
+ */
 import { Store } from './core/Store.js';
 import { DocumentRenderer } from './render/DocumentRenderer.js';
 import { Preview } from './ui/Preview.js';
@@ -7,7 +11,7 @@ import { cloudSource } from './cloud/cloudSource.js';
 import { CloudStatus, Documents } from './cloud/Documents.js';
 import { Compendium } from './cloud/Compendium.js';
 
-// ?doc=<id>: un documento salvato su RealmForge; senza, quello di questo browser (come sempre)
+// ?doc=<id>: a document saved on RealmForge; without it, the one of this browser
 const docId = new URLSearchParams(location.search).get('doc');
 const status = new CloudStatus(document.getElementById('cloud-status'));
 const source = docId ? cloudSource(docId, status) : null;
@@ -47,7 +51,7 @@ if (loaded) {
     if (!readOnly) editor.render();
     preview.render(store.doc);
   } catch (e) {
-    // Documento salvato non visualizzabile: niente pagina bianca, si offre un backup e il ripristino
+    // A saved document that cannot be shown: no blank page, a backup and a restore are offered instead
     const root = document.getElementById('editor');
     root.innerHTML = `<p class="hint"><strong>Il documento salvato non può essere mostrato</strong> (${e.message}).
       Prova prima a ricaricare la pagina con Ctrl+F5; se il problema resta, scarica il backup e ripristina l'esempio.</p>

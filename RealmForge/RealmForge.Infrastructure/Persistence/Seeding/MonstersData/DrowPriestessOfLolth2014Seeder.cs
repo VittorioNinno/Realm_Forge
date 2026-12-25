@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class DrowPriestessOfLolth2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("drow-priestess-of-lolth", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		16, 71, "13d8 + 13", 30, new[] { 10, 14, 12, 13, 17, 18 }, 8m, 3900, 3, 16,
 		new Text(

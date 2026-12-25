@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Tarrasque2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("tarrasque", null, ContentSource.Srd51, CreatureSize.Gargantuan, CreatureType.Monstrosity,
 		25, 676, "33d20 + 330", 40, new[] { 30, 11, 30, 3, 11, 11 }, 30m, 155000, 9, 10,
 		new Text(

@@ -9,6 +9,7 @@ namespace RealmForge.Api.Security
 	///	</summary>
 	public static class PublicNames
 	{
+		///	<summary>The nicknames of accounts by id, for what others see of them.</summary>
 		public static async Task<Dictionary<string, string>> LoadAsync(RealmForgeDbContext context, IEnumerable<string?> ids)
 		{
 			var list = ids.OfType<string>().Distinct().ToList();

@@ -71,7 +71,7 @@ namespace RealmForge.Client.Services
 		//	Something changed what the user can use (an entry shared or collected): the next context is loaded again
 		public void InvalidateContexts() => _contexts.Clear();
 
-		//	campaign: a new character made for one of my campaigns (its Homebrew may take the place of Base entries)
+		//	campaign: a new character made for one of the account's campaigns (its Homebrew may take the place of Base entries)
 		public Task<CharacterContextDto?> GetContextAsync(RulesetVersion ruleset, LanguageCode language, bool refresh = false, Guid? campaign = null)
 		{
 			var key = (ruleset, language, campaign);
@@ -100,7 +100,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
-		//	Rules of a character shared with me: the compendium its owner sees (not cached)
+		//	Rules of a character shared with the account: the compendium its owner sees (not cached)
 		//	campaign: one its owner picks while editing it, whose Homebrew joins that of the campaigns it is in
 		public async Task<CharacterContextDto?> GetCharacterContextAsync(Guid characterId, RulesetVersion ruleset, LanguageCode language, Guid? campaign = null)
 		{
@@ -116,6 +116,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the shared characters (GET api/characters/shared).</summary>
 		public async Task<List<SharedCharacterDto>?> GetSharedCharactersAsync(LanguageCode language)
 		{
 			try
@@ -129,12 +130,16 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the character shares (api/characters/{id}/shares).</summary>
 		public Task<List<ShareUserDto>?> GetCharacterSharesAsync(Guid id) => ShareRequests.GetUsersAsync(_http, $"api/characters/{id}/shares", _logger);
 
+		///	<summary>Shares the character (api/characters/{id}/shares).</summary>
 		public Task<ShareResult> ShareCharacterAsync(Guid id, string email) => ShareRequests.AddAsync(_http, $"api/characters/{id}/shares", email, _logger);
 
+		///	<summary>Stops sharing a character with an account (DELETE api/characters/{id}/shares/{userId}).</summary>
 		public Task<bool> UnshareCharacterAsync(Guid id, string userId) => ShareRequests.RemoveAsync(_http, $"api/characters/{id}/shares/{Uri.EscapeDataString(userId)}", _logger);
 
+		///	<summary>Reads the characters (GET api/characters).</summary>
 		public async Task<List<CharacterSummaryDto>?> GetCharactersAsync(LanguageCode language)
 		{
 			try
@@ -148,6 +153,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the character (GET api/characters/{id}).</summary>
 		public async Task<CharacterDto?> GetCharacterAsync(Guid id)
 		{
 			try
@@ -184,7 +190,7 @@ namespace RealmForge.Client.Services
 					return (await response.Content.ReadFromJsonAsync<CharacterDto>(), null);
 				}
 
-				return (null, await ReadProblemTitleAsync(response) ?? response.ReasonPhrase ?? response.StatusCode.ToString());
+				return (null, await ApiProblem.TitleAsync(response) ?? response.ReasonPhrase ?? response.StatusCode.ToString());
 			}
 			catch (Exception ex)
 			{
@@ -207,7 +213,7 @@ namespace RealmForge.Client.Services
 				{
 					return (await response.Content.ReadFromJsonAsync<RealmForge.Shared.Characters.Import.CharacterImportResult>(), null, null);
 				}
-				return (null, response.StatusCode, await ReadProblemTitleAsync(response));
+				return (null, response.StatusCode, await ApiProblem.TitleAsync(response));
 			}
 			catch (Exception ex)
 			{
@@ -230,6 +236,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the sheet (PUT api/characters/{id}/sheet).</summary>
 		public async Task<CharacterSavedDto?> SaveSheetAsync(Guid id, CharacterSheetState sheet)
 		{
 			try
@@ -273,6 +280,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the character (DELETE api/characters/{id}).</summary>
 		public async Task<bool> DeleteCharacterAsync(Guid id)
 		{
 			try
@@ -285,24 +293,6 @@ namespace RealmForge.Client.Services
 				_logger.LogError(ex, "Failed to delete character {CharacterId}", id);
 				return false;
 			}
-		}
-
-		private static async Task<string?> ReadProblemTitleAsync(HttpResponseMessage response)
-		{
-			try
-			{
-				var problem = await response.Content.ReadFromJsonAsync<ProblemTitle>();
-				return string.IsNullOrWhiteSpace(problem?.Title) ? null : problem.Title;
-			}
-			catch
-			{
-				return null;
-			}
-		}
-
-		private sealed class ProblemTitle
-		{
-			public string? Title { get; set; }
 		}
 	}
 }

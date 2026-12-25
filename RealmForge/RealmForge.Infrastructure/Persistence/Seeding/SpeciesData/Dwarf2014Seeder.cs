@@ -7,6 +7,7 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.SpeciesData
 	{
 		//	Deterministic GUIDs for 2014 SRD Dwarf aggregate
 		public static readonly Guid SpeciesId = Guid.Parse("10000000-0000-0000-0000-000000000009");
+		//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 		public static readonly Guid HillDwarfSubspeciesId = Guid.Parse("10000000-0000-0000-0009-000000000001");
 		public static readonly Guid MountainDwarfSubspeciesId = Guid.Parse("10000000-0000-0000-0009-000000000002");
 

@@ -17,6 +17,7 @@ public class CharacterTraitsTests
 
 	// ===== Subclass spell tables =====
 
+	///	<summary>Checks that every subclass spell is a Base spell of its edition.</summary>
 	[Fact]
 	public void Every_subclass_spell_is_a_Base_spell_of_its_edition()
 	{
@@ -31,6 +32,7 @@ public class CharacterTraitsTests
 		}
 	}
 
+	///	<summary>Checks that the subclass spell tables match the feature texts.</summary>
 	[Fact]
 	public void The_subclass_spell_tables_match_the_feature_texts()
 	{
@@ -69,6 +71,7 @@ public class CharacterTraitsTests
 		Assert.True(found > 300, $"only {found} subclass spells checked");
 	}
 
+	///	<summary>Checks that domain spells come with the levels.</summary>
 	[Fact]
 	public void Domain_spells_come_with_the_levels()
 	{
@@ -93,6 +96,7 @@ public class CharacterTraitsTests
 	private static ContextSpecies Species(string key, params string[] subspecies) => new(Guid.NewGuid(), key, key, new List<CreatureSize> { CreatureSize.Medium }, 30,
 		subspecies.Select(s => new ContextSubspecies(Guid.NewGuid(), s, s, null)).ToList());
 
+	///	<summary>Checks that species senses and resistances.</summary>
 	[Fact]
 	public void Species_senses_and_resistances()
 	{
@@ -111,6 +115,7 @@ public class CharacterTraitsTests
 		Assert.Equal(new[] { DamageType.Fire }, CharacterTraits.SpeciesResistances(RulesetVersion.Dnd5e_2024, infernal, infernal.Subspecies[0], null));
 	}
 
+	///	<summary>Checks that the Breath Weapon grows with the level.</summary>
 	[Fact]
 	public void Breath_Weapon_grows_with_the_level()
 	{
@@ -122,6 +127,7 @@ public class CharacterTraitsTests
 		Assert.Null(CharacterTraits.Breath(RulesetVersion.Dnd5e_2024, dragonborn, null, 11, 1, 4));
 	}
 
+	///	<summary>Checks that lineage spells follow the character level.</summary>
 	[Fact]
 	public void Lineage_spells_follow_the_character_level()
 	{
@@ -177,6 +183,7 @@ public class CharacterTraitsTests
 	private static ContextSpell Spell(string key, int level, SpellcastingClass list) =>
 		new(Guid.NewGuid(), key, level, SpellSchool.Evocation, new List<SpellcastingClass> { list }, false, false, key);
 
+	///	<summary>Checks that a life cleric has heavy armor and its domain spells prepared.</summary>
 	[Fact]
 	public void A_life_cleric_has_heavy_armor_and_its_domain_spells_prepared()
 	{
@@ -194,6 +201,7 @@ public class CharacterTraitsTests
 		Assert.Contains("warhammer", computed.ExtraWeapons);
 	}
 
+	///	<summary>Checks that lore skills must be chosen and count.</summary>
 	[Fact]
 	public void Lore_skills_must_be_chosen_and_count()
 	{
@@ -210,6 +218,7 @@ public class CharacterTraitsTests
 		Assert.Contains(Skill.Medicine, done.SkillProficiencies);
 	}
 
+	///	<summary>Checks that Primal Champion raises Strength and Constitution.</summary>
 	[Fact]
 	public void Primal_Champion_raises_Strength_and_Constitution()
 	{
@@ -220,6 +229,7 @@ public class CharacterTraitsTests
 		Assert.Equal(17, computed.Score(AbilityScore.Constitution));
 	}
 
+	///	<summary>Checks that gloom Stalker adds Wisdom to initiative and sees in the dark.</summary>
 	[Fact]
 	public void Gloom_Stalker_adds_Wisdom_to_initiative_and_sees_in_the_dark()
 	{
@@ -236,6 +246,7 @@ public class CharacterTraitsTests
 		Assert.Equal(40, computed.ClimbSpeed);
 	}
 
+	///	<summary>Checks that the ancestry of a dragonborn is a choice.</summary>
 	[Fact]
 	public void The_ancestry_of_a_dragonborn_is_a_choice()
 	{

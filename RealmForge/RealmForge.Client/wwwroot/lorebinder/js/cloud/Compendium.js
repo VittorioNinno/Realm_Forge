@@ -1,9 +1,12 @@
+/*
+ * The "Dal compendio" dialog of Lorebinder: monsters and NPCs of RealmForge turned into the fields of a block.
+ */
 import { api } from './api.js';
 import { esc } from '../utils/format.js';
 
 const LANG_IT = 2;
 
-// "***Morso.*** Attacco con arma..." (un paragrafo per voce) -> "**Morso:** Attacco con arma..." (una riga per voce)
+// "***Morso.*** Attacco con arma..." (one paragraph per entry) -> "**Morso:** Attacco con arma..." (one line per entry)
 function entries(markdown, prefix = '') {
   return String(markdown ?? '')
     .split(/\n\s*\n/)
@@ -20,7 +23,7 @@ const paragraphs = (markdown) => String(markdown ?? '').split(/\n\s*\n/).map((p)
 
 const crLabel = (cr) => ({ 0.125: '1/8', 0.25: '1/4', 0.5: '1/2' }[cr] ?? String(cr));
 
-/** Campi del blocco "Mostro / Statistiche" da una scheda del compendio. */
+/** Fields of the "Mostro / Statistiche" block, from a statblock of the compendium. */
 export function monsterFields(m) {
   const t = m.text ?? {};
   const extra = [
@@ -44,7 +47,7 @@ export function monsterFields(m) {
   };
 }
 
-/** Campi del blocco "PNG" da un PNG del compendio (le statistiche restano nella sua scheda su RealmForge). */
+/** Fields of the "PNG" block, from an NPC of the compendium (its statistics stay on its sheet in RealmForge). */
 export function npcFields(m) {
   const t = m.text ?? {};
   const fields = {
@@ -63,8 +66,8 @@ export function npcFields(m) {
 }
 
 /**
- * Finestra "Dal compendio": cerca un mostro o un PNG fra quelli di RealmForge (le schede Base e la Homebrew che
- * l'account vede) e ne copia i dati nel blocco. Il blocco resta modificabile: è una copia, non un collegamento.
+ * The "Dal compendio" dialog: it searches a monster or an NPC among those of RealmForge (the Base statblocks and the
+ * Homebrew the account sees) and copies its data into the block. The block stays editable: it is a copy, not a link.
  */
 export class Compendium {
   constructor(store, onFilled) {
@@ -77,7 +80,7 @@ export class Compendium {
     this.dialog.addEventListener('input', (e) => { if (e.target.matches('[data-comp-search]')) this.#renderList(); });
   }
 
-  /** Apre la ricerca per il blocco s/b: kind 'monster' o 'npc'. */
+  /** Opens the search for block s/b: kind 'monster' or 'npc'. */
   async open(s, b, kind) {
     this.target = { s, b, kind };
     const title = kind === 'npc' ? 'PNG dal compendio' : 'Mostro dal compendio';

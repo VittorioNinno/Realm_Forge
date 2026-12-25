@@ -19,6 +19,7 @@ public static class MonsterMath
 		(27m, 105000), (28m, 120000), (29m, 135000), (30m, 155000)
 	};
 
+	///	<summary>Whether a number is a challenge rating.</summary>
 	public static bool IsChallenge(decimal rating) => Challenges.Any(c => c.Rating == rating);
 
 	///	<summary>
@@ -26,6 +27,7 @@ public static class MonsterMath
 	///	</summary>
 	public static int XpFor(decimal rating) => Challenges.FirstOrDefault(c => c.Rating == rating).Xp;
 
+	///	<summary>The proficiency bonus of a challenge rating.</summary>
 	public static int ProficiencyFor(decimal rating) => rating switch
 	{
 		< 5 => 2,
@@ -49,8 +51,10 @@ public static class MonsterMath
 		_ => ((int)rating).ToString()
 	};
 
+	///	<summary>The modifier of an ability score.</summary>
 	public static int Modifier(int score) => (int)Math.Floor((score - 10) / 2.0);
 
+	///	<summary>A number with its sign.</summary>
 	public static string Signed(int value) => value >= 0 ? $"+{value}" : value.ToString();
 
 	///	<summary>

@@ -18,6 +18,10 @@ namespace RealmForge.Api.Campaigns
 	{
 		private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+		///	<summary>
+		///	Creates the tutorial campaign of an account, with its maps, encounters, handouts and the rest of its
+		///	content.
+		///	</summary>
 		public static async Task<Campaign> BuildAsync(RealmForgeDbContext context, string userId, LanguageCode lang)
 		{
 			var it = lang == LanguageCode.It;

@@ -1,4 +1,4 @@
-/** Documento di esempio con contenuti INVENTATI, solo per mostrare i blocchi disponibili. */
+/** A sample document with MADE-UP contents, only to show the blocks available. */
 export const SAMPLE = {
   title: 'Le Cronache di Brumafonda',
   subtitle: 'Guida del Master — testo di esempio',

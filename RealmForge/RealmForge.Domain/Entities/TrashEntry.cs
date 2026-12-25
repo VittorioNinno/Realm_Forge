@@ -6,6 +6,7 @@
 	///	</summary>
 	public class TrashEntry
 	{
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 
 		//	Who deleted it, and so who can restore it
@@ -14,10 +15,19 @@
 		//	character, campaign, species, subspecies, class, subclass, background, feat, spell, equipment, monster
 		public string Kind { get; set; } = string.Empty;
 
+		//	The id of the entry deleted
 		public Guid EntityId { get; set; }
+
+		//	Its Italian name
 		public string NameIt { get; set; } = string.Empty;
+
+		//	Its English name
 		public string NameEn { get; set; } = string.Empty;
+
+		//	When it was deleted
 		public DateTimeOffset DeletedAt { get; set; } = DateTimeOffset.UtcNow;
+
+		//	When it leaves the bin for good
 		public DateTimeOffset ExpiresAt { get; set; }
 
 		//	The rows deleted with the entry and the references the deletion set to null (TrashBin's format)

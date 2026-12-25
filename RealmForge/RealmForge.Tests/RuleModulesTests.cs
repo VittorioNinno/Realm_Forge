@@ -63,6 +63,7 @@ public class RuleModulesTests
 		return input;
 	}
 
+	///	<summary>Checks that fortuna enters the standard array and gives its resource.</summary>
 	[Fact]
 	public void Fortuna_enters_the_standard_array_and_gives_its_resource()
 	{
@@ -82,6 +83,7 @@ public class RuleModulesTests
 		Assert.Contains(DamageType.Fire, computed.Resistances);
 	}
 
+	///	<summary>Checks that a module applies when chosen or when the campaign has it.</summary>
 	[Fact]
 	public void A_module_applies_when_chosen_or_when_the_campaign_has_it()
 	{
@@ -105,6 +107,7 @@ public class RuleModulesTests
 		Assert.Equal(plain.ArmorClass + 1, fromCampaign.ArmorClass);
 	}
 
+	///	<summary>Checks that effects unlock at their level.</summary>
 	[Fact]
 	public void Effects_unlock_at_their_level()
 	{
@@ -115,6 +118,7 @@ public class RuleModulesTests
 		Assert.Equal(2, high.Initiative - low.Initiative);
 	}
 
+	///	<summary>Checks that the 2014 improvement can raise the added ability.</summary>
 	[Fact]
 	public void The_2014_improvement_can_raise_the_added_ability()
 	{
@@ -130,6 +134,7 @@ public class RuleModulesTests
 		Assert.Contains(CharacterCalculator.Compute(input, context).Issues, i => i.Code == IssueCodes.Improvement);
 	}
 
+	///	<summary>Checks that point buy counts the added ability and the module points.</summary>
 	[Fact]
 	public void Point_buy_counts_the_added_ability_and_the_module_points()
 	{
@@ -145,6 +150,7 @@ public class RuleModulesTests
 		Assert.Contains(CharacterCalculator.Compute(input, context).Issues, i => i.Code == IssueCodes.BaseScores);
 	}
 
+	///	<summary>Checks that invalid effects are refused.</summary>
 	[Fact]
 	public void Invalid_effects_are_refused()
 	{
@@ -158,6 +164,7 @@ public class RuleModulesTests
 		Assert.Equal("Text", RuleEffectRules.Validate(new[] { new RuleEffect { Kind = RuleEffectKind.ArmorTraining, Text = "mithral" } }));
 	}
 
+	///	<summary>Checks that homebrew species and class features apply their effects from their level.</summary>
 	[Fact]
 	public void Homebrew_species_and_class_features_apply_their_effects_from_their_level()
 	{

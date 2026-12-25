@@ -3,8 +3,12 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of damage resistances and immunities: read from statblocks in both languages, and kept for a character across saves.
+///	</summary>
 public class DamageDefensesTests
 {
+	///	<summary>Checks that a statblock is read with its nonmagical clause.</summary>
 	[Fact]
 	public void A_statblock_is_read_with_its_nonmagical_clause()
 	{
@@ -17,6 +21,7 @@ public class DamageDefensesTests
 		Assert.Equal((8, null), d.Apply(8, DamageType.Fire, magical: true));
 	}
 
+	///	<summary>Checks that the Italian lines and damage types are read.</summary>
 	[Fact]
 	public void The_italian_lines_and_damage_types_are_read()
 	{
@@ -28,6 +33,7 @@ public class DamageDefensesTests
 		Assert.Equal((3, "resist"), d.Apply(6, DamageDefenses.TypeOf("perforanti"), magical: false));
 	}
 
+	///	<summary>Checks that a characters defenses round trip.</summary>
 	[Fact]
 	public void A_characters_defenses_round_trip()
 	{

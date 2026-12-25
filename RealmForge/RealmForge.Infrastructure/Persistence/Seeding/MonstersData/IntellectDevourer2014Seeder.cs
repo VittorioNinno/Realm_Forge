@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class IntellectDevourer2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("intellect-devourer", null, ContentSource.RealmForge, CreatureSize.Tiny, CreatureType.Aberration,
 		12, 21, "6d4 + 6", 40, new[] { 6, 14, 13, 12, 11, 10 }, 2m, 450, 2, 12,
 		new Text(

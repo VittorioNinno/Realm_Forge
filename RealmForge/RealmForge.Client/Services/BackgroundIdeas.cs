@@ -9,8 +9,14 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class BackgroundIdeas
 	{
+		///	<summary>
+		///	An idea for the background step: a theme, a hook, the four personality lines and a short backstory, ready to fill the sheet.
+		///	</summary>
 		public sealed record Idea(string Theme, string Hook, string Traits, string Ideals, string Bonds, string Flaws, string Backstory);
 
+		///	<summary>
+		///	A theme the ideas are built from, in Italian and English, with the classes it suits and the alignment axis it leans to.
+		///	</summary>
 		private sealed record Theme(
 			string Key, string NameIt, string NameEn, string HookIt, string HookEn, string BondIt, string BondEn, string FlawIt, string FlawEn,
 			string StoryIt, string StoryEn, string[] Classes, string? Axis);
@@ -120,6 +126,7 @@ namespace RealmForge.Client.Services
 			return weight;
 		}
 
+		///	<summary>Three backstory ideas drawn from different themes, fitting the character.</summary>
 		public static IReadOnlyList<Idea> Three(StorySeed seed, Random? random = null)
 		{
 			var rng = random ?? Random.Shared;

@@ -13,6 +13,7 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class MonsterSeeder
 {
+	//	The namespace of the data classes the monsters are read from
 	public const string DataNamespace = "RealmForge.Infrastructure.Persistence.Seeding.MonstersData";
 
 	//	The nonplayer characters of the SRD (appendix "Nonplayer Characters"): listed on the NPC page, not with the monsters
@@ -35,6 +36,7 @@ public static class MonsterSeeder
 		["cultist"] = NpcArchetype.Threat
 	};
 
+	///	<summary>Every Base entry of the data classes, checked for repeated ids.</summary>
 	public static IReadOnlyList<Monster> GetDefinitions()
 	{
 		var definitions = typeof(MonsterSeeder).Assembly.GetTypes()
@@ -158,6 +160,10 @@ public static class MonsterSeeder
 		target.Description = source.Description;
 	}
 
+	///	<summary>
+	///	Inserts the missing Base monsters and updates the existing ones to match their definition; Homebrew is never
+	///	touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

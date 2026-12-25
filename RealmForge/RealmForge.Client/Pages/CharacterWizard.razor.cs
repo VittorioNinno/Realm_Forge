@@ -10,6 +10,7 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Client.Pages
 {
+	///	<summary>What the wizard is doing: creating a character, editing its choices, or adding a level.</summary>
 	public enum WizardMode
 	{
 		Create = 1,
@@ -26,6 +27,7 @@ namespace RealmForge.Client.Pages
 	{
 		[Parameter] public Guid? Id { get; set; }
 
+		//	Whether the wizard opened to level the character up
 		[SupplyParameterFromQuery(Name = "levelup")]
 		public bool LevelUpQuery { get; set; }
 
@@ -33,6 +35,7 @@ namespace RealmForge.Client.Pages
 		[SupplyParameterFromQuery(Name = "back")]
 		public string? BackQuery { get; set; }
 
+		//	The safe place to go back to after saving, when the editing started in a campaign
 		public string? ReturnTo => ReturnPath.Safe(BackQuery);
 
 		[Inject] public LanguageStateService LanguageState { get; set; } = default!;
@@ -43,27 +46,46 @@ namespace RealmForge.Client.Pages
 		[Inject] public GlossaryService Glossary { get; set; } = default!;
 		[Inject] public CampaignDataService CampaignData { get; set; } = default!;
 
-		//	A new character made for one of my campaigns: its Homebrew may take the place of Base entries in the choices,
+		//	A new character made for one of the account's campaigns: its Homebrew may take the place of Base entries in the choices,
 		//	and the character joins it when saved
 		[SupplyParameterFromQuery(Name = "campaign")]
 		public Guid? CampaignQuery { get; set; }
+
+		//	The campaign the character is created for, when there is one
 		public Guid? CampaignId { get; private set; }
+
+		//	The campaigns of the account, to bring the new character to
 		public List<CampaignSummaryDto> MyCampaigns { get; private set; } = new();
 
-		//	Editing my character: the campaigns it is in (one alone is picked at once); one picked that it is not in, it joins on save
+		//	Editing one of the account's characters: the campaigns it is in (one alone is picked at once); one picked that it is not in, it joins on save
 		public List<Guid> CharacterCampaigns { get; private set; } = new();
 		[Inject] private NavigationManager Navigation { get; set; } = default!;
 
+		//	The reader's language
 		public LanguageCode Lang => LanguageState.CurrentLanguage;
+
+		//	Creation, editing or level up
 		public WizardMode Mode { get; private set; } = WizardMode.Create;
 
+		//	The character being built
 		public CharacterInput Input { get; private set; } = new();
+
+		//	The compendium of the edition
 		public CharacterContextDto? Context { get; private set; }
+
+		//	The character as computed now
 		public ComputedCharacter Computed { get; private set; } = null!;
+
+		//	The state of the ability score step
 		public WizardAbilityState Abilities { get; } = new();
 
+		//	The edition of the character
 		public RulesetVersion Ruleset => Input.Ruleset;
+
+		//	Every rules choice of the character
 		public CharacterBuild Build => Input.Build;
+
+		//	Whether the edition is 2024
 		public bool Is2024 => Input.Ruleset == RulesetVersion.Dnd5e_2024;
 
 		private bool loading = true;
@@ -76,28 +98,40 @@ namespace RealmForge.Client.Pages
 
 		//	Details loaded on demand (descriptions, traits, features)
 		public Dictionary<Guid, SpeciesDetailResponseDto> SpeciesDetails { get; } = new();
+
+		//	The details of the backgrounds opened, by id
 		public Dictionary<Guid, BackgroundDetailResponseDto> BackgroundDetails { get; } = new();
+
+		//	The details of the classes opened, by id
 		public Dictionary<Guid, ClassDetailResponseDto> ClassDetails { get; } = new();
 
+		//	The steps of the wizard in the order of the edition
 		public List<WizardStep> Steps => (Is2024
 				? new[] { WizardStep.Identity, WizardStep.Class, WizardStep.Background, WizardStep.Species, WizardStep.Abilities, WizardStep.Progression, WizardStep.Languages, WizardStep.Equipment, WizardStep.Spells, WizardStep.Details, WizardStep.Summary }
 				: new[] { WizardStep.Identity, WizardStep.Species, WizardStep.Class, WizardStep.Abilities, WizardStep.Background, WizardStep.Progression, WizardStep.Languages, WizardStep.Equipment, WizardStep.Spells, WizardStep.Details, WizardStep.Summary })
 			.Where(s => (Mode == WizardMode.Create && Imported is null) || s != WizardStep.Equipment)
 			.ToList();
 
+		//	The step shown
 		public WizardStep CurrentStep => Steps[Math.Clamp(stepIndex, 0, Steps.Count - 1)];
 
 		//	For the recap at the side: where the wizard is, how far it went, a step to go back to
 		private bool ShowRecap => !loading && !loadFailed && Context is not null;
 
+		//	The index of the step shown
 		public int StepIndex => stepIndex;
+
+		//	The furthest step reached
 		public int FurthestIndex => furthestIndex;
+
+		///	<summary>Shows a step.</summary>
 		public void GoToStep(int index)
 		{
 			GoTo(index);
 			StateHasChanged();
 		}
 
+		///	<summary>Loads what the wizard needs and follows the changes of language.</summary>
 		protected override async Task OnInitializedAsync()
 		{
 			LanguageState.OnLanguageChanged += OnLanguageChanged;
@@ -117,9 +151,10 @@ namespace RealmForge.Client.Pages
 			StateHasChanged();
 		});
 
+		///	<summary>Stops following the changes of language.</summary>
 		public void Dispose() => LanguageState.OnLanguageChanged -= OnLanguageChanged;
 
-		//	A character of a campaign I run (edited as master): its rules come from the compendium its owner sees
+		//	A character of a campaign the account runs (edited as master): its rules come from the compendium its owner sees
 		private Guid? ownerContextOf;
 
 		private Task<CharacterContextDto?> ContextAsync(RulesetVersion ruleset) => ownerContextOf is { } characterId
@@ -284,6 +319,7 @@ namespace RealmForge.Client.Pages
 			FixClassEquipment();
 		}
 
+		///	<summary>Switches the edition of a new character, keeping what still fits.</summary>
 		public async Task ChangeRulesetAsync(RulesetVersion ruleset)
 		{
 			if (Mode != WizardMode.Create || ruleset == Input.Ruleset)
@@ -431,6 +467,7 @@ namespace RealmForge.Client.Pages
 			StateHasChanged();
 		}
 
+		///	<summary>Recomputes the character and loads the details of its choices.</summary>
 		public async Task UpdateAsync()
 		{
 			Update();
@@ -530,15 +567,31 @@ namespace RealmForge.Client.Pages
 
 		// ===== Lookups =====
 
+		///	<summary>A class of the compendium by id.</summary>
 		public ContextClass? Class(Guid id) => Context?.Classes.FirstOrDefault(c => c.Id == id);
+
+		//	The species chosen
 		public ContextSpecies? Species => Context?.Species.FirstOrDefault(s => s.Id == Input.SpeciesId);
+
+		//	The subspecies chosen
 		public ContextSubspecies? Subspecies => Species?.Subspecies.FirstOrDefault(s => s.Id == Input.SubspeciesId);
+
+		//	The background chosen
 		public ContextBackground? Background => Context?.Backgrounds.FirstOrDefault(b => b.Id == Input.BackgroundId);
+
+		//	The starting class
 		public ContextClass? StartingClass => Build.Levels.Count > 0 ? Class(Build.Levels[0].ClassId) : null;
+
+		//	The choices of the starting class
 		public CharacterClassBuild? StartingClassBuild => Build.Classes.FirstOrDefault();
+
+		///	<summary>A feat of the compendium by id.</summary>
 		public ContextFeat? Feat(Guid? id) => id is null ? null : Context?.Feats.FirstOrDefault(f => f.Id == id);
+
+		///	<summary>A spell of the compendium by id.</summary>
 		public ContextSpell? Spell(Guid id) => Context?.Spells.FirstOrDefault(s => s.Id == id);
 
+		///	<summary>Loads the details of the species, background and classes chosen that are not loaded yet.</summary>
 		public async Task LoadDetailsAsync()
 		{
 			var tasks = new List<Task>();
@@ -586,6 +639,7 @@ namespace RealmForge.Client.Pages
 
 		// ===== Changes =====
 
+		///	<summary>Chooses a species, clearing the choices that came from the previous one.</summary>
 		public async Task SetSpeciesAsync(Guid id)
 		{
 			Input.SpeciesId = id;
@@ -605,6 +659,7 @@ namespace RealmForge.Client.Pages
 			await UpdateAsync();
 		}
 
+		///	<summary>Chooses a subspecies, clearing the choices that came from the previous one.</summary>
 		public void SetSubspecies(Guid? id)
 		{
 			Input.SubspeciesId = id;
@@ -652,6 +707,7 @@ namespace RealmForge.Client.Pages
 			}
 		}
 
+		///	<summary>Chooses a background, clearing the choices that came from the previous one.</summary>
 		public async Task SetBackgroundAsync(Guid id)
 		{
 			Input.BackgroundId = id;
@@ -692,6 +748,7 @@ namespace RealmForge.Client.Pages
 			}
 		}
 
+		///	<summary>Changes the starting class, clearing the choices that came from the previous one.</summary>
 		public async Task SetStartingClassAsync(Guid id)
 		{
 			if (Build.Levels.Count == 0 || Build.Levels[0].ClassId == id)
@@ -717,6 +774,7 @@ namespace RealmForge.Client.Pages
 			await UpdateAsync();
 		}
 
+		///	<summary>Clears the class equipment choices that no longer fit the starting class.</summary>
 		public void FixClassEquipment()
 		{
 			var loadout = StartingClass?.Equipment ?? ContextLoadout.Empty;
@@ -733,6 +791,7 @@ namespace RealmForge.Client.Pages
 			}
 		}
 
+		///	<summary>Sets how many levels the character has, adding or removing them at the end.</summary>
 		public void SetLevelCount(int count)
 		{
 			count = Math.Clamp(count, 1, 20);
@@ -755,6 +814,7 @@ namespace RealmForge.Client.Pages
 		private int? KeptRoll(int index, Guid classId) =>
 			Class(classId) is { } cls && RolledHitPoints.TryGetValue($"{index + 1}:{cls.HitDie}", out var roll) ? roll : null;
 
+		///	<summary>The hit points rolled for a level, rolled once and kept.</summary>
 		public int RollHitPoints(int index, int die)
 		{
 			var key = $"{index + 1}:{die}";
@@ -768,6 +828,7 @@ namespace RealmForge.Client.Pages
 			return roll;
 		}
 
+		///	<summary>Adds a level in a class.</summary>
 		public void AddLevel(Guid classId)
 		{
 			if (Build.Levels.Count >= 20)
@@ -778,6 +839,7 @@ namespace RealmForge.Client.Pages
 			Update();
 		}
 
+		///	<summary>Removes the last level.</summary>
 		public void RemoveLastLevel()
 		{
 			if (Build.Levels.Count > 1)
@@ -787,6 +849,7 @@ namespace RealmForge.Client.Pages
 			}
 		}
 
+		///	<summary>Changes the class of a level after the first.</summary>
 		public async Task SetLevelClassAsync(int index, Guid classId)
 		{
 			if (index <= 0 || index >= Build.Levels.Count)
@@ -803,6 +866,7 @@ namespace RealmForge.Client.Pages
 			await UpdateAsync();
 		}
 
+		///	<summary>The choices made in a class.</summary>
 		public CharacterClassBuild ClassBuild(Guid classId) => Build.Classes.First(c => c.ClassId == classId);
 
 		// ===== Navigation =====
@@ -945,32 +1009,58 @@ namespace RealmForge.Client.Pages
 	///	</summary>
 	public sealed class WizardAbilityState
 	{
+		//	How the base scores are generated
 		public AbilityMethod Method { get; set; } = AbilityMethod.StandardArray;
 
 		//	One slot per ability: the six, then the ones added by rule modules (index 6 + i of Extras)
 		public List<int?> Assigned { get; } = Enumerable.Repeat<int?>(null, 6).ToList();
+
+		//	The point buy values of each ability
 		public List<int> PointBuy { get; } = Enumerable.Repeat(8, 6).ToList();
+
+		//	The standard array values not assigned yet
 		public List<int> Pool { get; set; } = CharacterMath.StandardArray.ToList();
+
+		//	The value of the array picked, waiting for an ability
 		public int? SelectedPool { get; set; }
+
+		//	The scores rolled
 		public List<int> Rolled { get; set; } = new();
+
+		//	The rolled score given to each ability (index among the rolled)
 		public List<int?> RolledAssigned { get; } = Enumerable.Repeat<int?>(null, 6).ToList();
+
+		//	The rolls left
 		public int RollsLeft { get; set; } = 3;
+
+		//	Whether the dice are rolling
 		public bool Rolling { get; set; }
+
+		//	The dice of each rolled score
 		public List<DiceRow> DiceRows { get; set; } = new();
 
 		//	Definitions of the abilities added by the active rule modules (Fortuna…), in the calculator's order
 		public List<RuleEffect> Extras { get; private set; } = new();
 
+		//	How many abilities there are: the six and the added ones
 		public int Count => 6 + Extras.Count;
 
 		//	The standard array with one more value per added ability, and the point buy budget with their points
 		public List<int> ArrayValues => CharacterMath.StandardArray.Concat(Extras.Select(RuleModules.ArrayValue)).OrderByDescending(v => v).ToList();
+
+		//	The point buy budget, with the points of the added abilities
 		public int PointBudget => CharacterMath.PointBuyBudget + Extras.Sum(e => Math.Max(0, e.Points));
 
+		///	<summary>One rolled ability score: four d6 and the one dropped, the total being the sum of the other three.</summary>
 		public sealed class DiceRow
 		{
+			//	The four d6
 			public int[] Dice { get; } = new int[4];
+
+			//	The die dropped; -1 before the roll
 			public int Dropped { get; set; } = -1;
+
+			//	The sum of the three dice kept
 			public int Total => Dropped < 0 ? 0 : Dice.Where((_, i) => i != Dropped).Sum();
 		}
 
@@ -980,6 +1070,7 @@ namespace RealmForge.Client.Pages
 			list.AddRange(Enumerable.Repeat(value, count));
 		}
 
+		///	<summary>Starts the step over with the standard array.</summary>
 		public void Reset()
 		{
 			Method = AbilityMethod.StandardArray;
@@ -1094,18 +1185,35 @@ namespace RealmForge.Client.Pages
 			list.AddRange(extras);
 		}
 
+		///	<summary>The state of the ability score step in a form that can be saved with the draft and restored.</summary>
 		public sealed class Snapshot
 		{
+			//	How the base scores are generated
 			public AbilityMethod Method { get; set; } = AbilityMethod.StandardArray;
+
+			//	The array value given to each ability
 			public List<int?> Assigned { get; set; } = new();
+
+			//	The point buy values
 			public List<int> PointBuy { get; set; } = new();
+
+			//	The array values not assigned yet
 			public List<int> Pool { get; set; } = new();
+
+			//	The scores rolled
 			public List<int> Rolled { get; set; } = new();
+
+			//	The rolled score given to each ability
 			public List<int?> RolledAssigned { get; set; } = new();
+
+			//	The rolls left
 			public int RollsLeft { get; set; } = 3;
+
+			//	The keys of the added abilities, in order
 			public List<string> ExtraKeys { get; set; } = new();
 		}
 
+		///	<summary>The state as a snapshot to save.</summary>
 		public Snapshot ToSnapshot() => new()
 		{
 			Method = Method,
@@ -1135,6 +1243,7 @@ namespace RealmForge.Client.Pages
 			RollsLeft = Math.Clamp(snapshot.RollsLeft, 0, 3);
 		}
 
+		///	<summary>The base score of an ability by the method chosen; null when not assigned.</summary>
 		public int? Base(int index) => Method switch
 		{
 			AbilityMethod.PointBuy => PointBuy[index],

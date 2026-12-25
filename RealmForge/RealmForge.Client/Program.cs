@@ -12,6 +12,7 @@ namespace RealmForge.Client
 	///	</summary>
 	public class Program
 	{
+		///	<summary>Builds and runs the client: the root components, the HTTP clients and handlers, and the services.</summary>
 		public static async Task Main(string[] args)
 		{
 			var builder = WebAssemblyHostBuilder.CreateDefault(args);

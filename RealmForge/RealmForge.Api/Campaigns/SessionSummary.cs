@@ -18,8 +18,12 @@ namespace RealmForge.Api.Campaigns
 	{
 		private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+		///	<summary>
+		///	A roll of the session as the summary lists it: who rolled, what for, the total and whether it was a natural 20 or 1.
+		///	</summary>
 		public sealed record Roll(string Name, string Label, int Total, bool Twenty, bool One, DateTimeOffset At);
 
+		///	<summary>The draft recap of a session in Markdown, from what happened at the table between two times.</summary>
 		public static string Write(CampaignSession session, DateTimeOffset from, DateTimeOffset to, TimeZoneInfo zone, LanguageCode lang,
 			IReadOnlyList<CampaignRoll> rolls, IReadOnlyList<CampaignEncounter> encounters, IReadOnlyList<CampaignLoot> loot, IReadOnlyList<CampaignNote> journal, IReadOnlyList<string>? snapshots = null)
 		{

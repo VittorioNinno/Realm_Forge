@@ -57,6 +57,7 @@ public static class CampaignTrophies
 	///	<summary>A party needs at least this many characters in the fight for its fall to be a party wipe.</summary>
 	public const int MinPartyForWipe = 2;
 
+	//	Every campaign trophy
 	public static readonly IReadOnlyList<CampaignTrophy> All =
 	[
 		new("tpk-survivor", CampaignTrophyMeasure.PartyWipeSurvived, 1, TokenFrames.ArcaneFlame),
@@ -67,11 +68,13 @@ public static class CampaignTrophies
 		new("lucky", CampaignTrophyMeasure.NaturalTwenties, 10, null)
 	];
 
+	///	<summary>A trophy by its key; null for an unknown one.</summary>
 	public static CampaignTrophy? Find(string? key) => All.FirstOrDefault(t => t.Key == key);
 
 	///	<summary>Whether something that happened in a campaign counts at all: never in the tutorial.</summary>
 	public static bool Counts(bool isTutorial) => !isTutorial;
 
+	///	<summary>How far the counters have got on what a trophy counts.</summary>
 	public static int ValueOf(CampaignTrophyMeasure measure, CampaignCounters c) => measure switch
 	{
 		CampaignTrophyMeasure.PartyWipeSurvived => c.PartyWipes > 0 && c.RollsSinceWipe >= RollsToSurvive ? 1 : 0,
@@ -83,6 +86,7 @@ public static class CampaignTrophies
 		_ => 0
 	};
 
+	///	<summary>Whether the counters have reached a trophy.</summary>
 	public static bool Reached(CampaignTrophy trophy, CampaignCounters counters) => ValueOf(trophy.Measure, counters) >= trophy.Target;
 
 	///	<summary>The trophies the counters have reached.</summary>

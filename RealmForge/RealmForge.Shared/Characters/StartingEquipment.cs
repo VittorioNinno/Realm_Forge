@@ -9,6 +9,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static partial class StartingEquipment
 {
+	///	<summary>The items and coins of the starting equipment chosen in a build.</summary>
 	public static (List<InventoryItem> Items, CoinPurse Coins) Build(CharacterBuild build, CharacterContextDto context, Guid backgroundId)
 	{
 		var items = context.Items.ToDictionary(i => i.Id);

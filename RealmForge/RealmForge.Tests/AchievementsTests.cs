@@ -6,6 +6,10 @@ using AchievementRules = RealmForge.Shared.Dice.Achievements;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the dice achievements: one achievement per special die, and the sequences counted on the person's own clock
+///	(a 1 then a 20, two 20s in a sitting, a 20 after midnight).
+///	</summary>
 public class AchievementsTests
 {
 	private static readonly Guid Table = Guid.NewGuid();
@@ -13,6 +17,7 @@ public class AchievementsTests
 	private static List<RollDieDto> D20(int value, int? dropped = null) =>
 		dropped is { } other ? [new(20, value), new(20, other, true)] : [new(20, value)];
 
+	///	<summary>Checks that every die has one achievement.</summary>
 	[Fact]
 	public void EveryDieHasOneAchievement()
 	{
@@ -30,6 +35,7 @@ public class AchievementsTests
 		Assert.Null(AchievementRules.Find("gold"));
 	}
 
+	///	<summary>Checks that the kept d20s count.</summary>
 	[Fact]
 	public void TheKeptD20sCount()
 	{
@@ -44,6 +50,7 @@ public class AchievementsTests
 		Assert.Equal(1, stats.LastD20);
 	}
 
+	///	<summary>Checks a one then a twenty.</summary>
 	[Fact]
 	public void AOneThenATwenty()
 	{
@@ -61,6 +68,7 @@ public class AchievementsTests
 		Assert.False(other.OneThenTwenty);
 	}
 
+	///	<summary>Checks two twenties in a sitting.</summary>
 	[Fact]
 	public void TwoTwentiesInASitting()
 	{
@@ -77,6 +85,7 @@ public class AchievementsTests
 		Assert.True(close.TwoTwentiesInASitting);
 	}
 
+	///	<summary>Checks a twenty after midnight on the person's clock.</summary>
 	[Fact]
 	public void ATwentyAfterMidnightOnThePersonsClock()
 	{

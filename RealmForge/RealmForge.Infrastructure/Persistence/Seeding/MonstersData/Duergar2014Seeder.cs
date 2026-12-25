@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Duergar2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("duergar", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Humanoid,
 		16, 26, "4d8 + 8", 25, new[] { 14, 11, 14, 11, 10, 9 }, 1m, 200, 2, 10,
 		new Text(

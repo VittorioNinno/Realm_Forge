@@ -2,6 +2,7 @@
 
 namespace RealmForge.Shared.Characters;
 
+///	<summary>The armor categories a character is trained with, combined as flags.</summary>
 [Flags]
 public enum ArmorTraining
 {
@@ -12,6 +13,7 @@ public enum ArmorTraining
 	Shield = 8
 }
 
+///	<summary>The class features that compute the armor class without armor, each with its own formula.</summary>
 public enum UnarmoredDefense
 {
 	None = 0,
@@ -44,6 +46,7 @@ public sealed record RuleOption(string Key, string NameEn, string NameIt);
 ///	</summary>
 public static class CharacterRules
 {
+	//	The score each prerequisite ability of a class needs for multiclassing
 	public const int MulticlassMinimum = 13;
 
 	// ===== Classes =====
@@ -68,6 +71,10 @@ public static class CharacterRules
 		_ => (cls.PrimaryAbilities, true)
 	};
 
+	///	<summary>
+	///	Whether the scores meet the multiclass prerequisite of a class (all its abilities, or any one for the
+	///	classes that allow it).
+	///	</summary>
 	public static bool MeetsMulticlassPrerequisite(ContextClass cls, IReadOnlyList<int> scores)
 	{
 		var (abilities, any) = MulticlassPrerequisite(cls);
@@ -90,6 +97,7 @@ public static class CharacterRules
 		_ => (0, false)
 	};
 
+	///	<summary>The armour training a class gives, as the starting class or as a class taken later.</summary>
 	public static ArmorTraining Armor(ContextClass cls, RulesetVersion ruleset, bool startingClass)
 	{
 		const ArmorTraining LMS = ArmorTraining.Light | ArmorTraining.Medium | ArmorTraining.Shield;
@@ -169,10 +177,15 @@ public static class CharacterRules
 		return levels.OrderBy(l => l).ToList();
 	}
 
+	///	<summary>The level of the Epic Boon feat (2024: 19); null in 2014.</summary>
 	public static int? EpicBoonLevel(RulesetVersion ruleset) => ruleset == RulesetVersion.Dnd5e_2024 ? 19 : null;
 
+	///	<summary>
+	///	Expertise granted by a class: the class level, how many skills, and the skills allowed (null for any proficient skill).
+	///	</summary>
 	public sealed record ExpertiseGrant(int Level, int Count, IReadOnlyList<Skill>? Allowed);
 
+	///	<summary>The Expertise grants of a class in an edition.</summary>
 	public static IReadOnlyList<ExpertiseGrant> Expertise(ContextClass cls, RulesetVersion ruleset)
 	{
 		var is2024 = ruleset == RulesetVersion.Dnd5e_2024;
@@ -188,9 +201,11 @@ public static class CharacterRules
 		};
 	}
 
+	///	<summary>How many skills with expertise a class grants up to a class level.</summary>
 	public static int ExpertiseCount(ContextClass cls, RulesetVersion ruleset, int classLevel) =>
 		Expertise(cls, ruleset).Where(g => g.Level <= classLevel).Sum(g => g.Count);
 
+	///	<summary>The class level that grants a Fighting Style; null for a class without one.</summary>
 	public static int? FightingStyleLevel(ContextClass cls) => cls.Key switch
 	{
 		"fighter" => 1,
@@ -200,12 +215,23 @@ public static class CharacterRules
 
 	//	2014 Fighting Style options of each class (SRD 5.1)
 	public static readonly RuleOption Archery = new("archery", "Archery", "Tiro");
+
+	//	Defense
 	public static readonly RuleOption Defense = new("defense", "Defense", "Difesa");
+
+	//	Dueling
 	public static readonly RuleOption Dueling = new("dueling", "Dueling", "Duellare");
+
+	//	Great Weapon Fighting
 	public static readonly RuleOption GreatWeapon = new("great-weapon-fighting", "Great Weapon Fighting", "Combattere con Armi Possenti");
+
+	//	Protection
 	public static readonly RuleOption Protection = new("protection", "Protection", "Protezione");
+
+	//	Two-Weapon Fighting
 	public static readonly RuleOption TwoWeapon = new("two-weapon-fighting", "Two-Weapon Fighting", "Combattere con Due Armi");
 
+	///	<summary>The 2014 Fighting Style options of a class.</summary>
 	public static IReadOnlyList<RuleOption> FightingStyles2014(ContextClass cls) => cls.Key switch
 	{
 		"fighter" => new[] { Archery, Defense, Dueling, GreatWeapon, Protection, TwoWeapon },
@@ -222,6 +248,10 @@ public static class CharacterRules
 		_ => null
 	};
 
+	///	<summary>
+	///	The spell list of the 2024 alternatives to a Fighting Style (Blessed Warrior, Druidic Warrior); null for the
+	///	others.
+	///	</summary>
 	public static SpellcastingClass? StyleAlternativeList(string? style) => style switch
 	{
 		"blessed-warrior" => SpellcastingClass.Cleric,
@@ -229,6 +259,7 @@ public static class CharacterRules
 		_ => null
 	};
 
+	///	<summary>The 2024 Divine Order or Primal Order options of a class; empty for the others.</summary>
 	public static IReadOnlyList<RuleOption> Orders2024(ContextClass cls) => cls.Key switch
 	{
 		"cleric" => new[] { new RuleOption("protector", "Protector", "Protettore"), new RuleOption("thaumaturge", "Thaumaturge", "Taumaturgo") },
@@ -256,6 +287,7 @@ public static class CharacterRules
 	//	Barbarian: Simple or Martial Melee weapons; the others: weapons they are proficient with
 	public static bool MasteryMeleeOnly(ContextClass cls) => cls.Key == "barbarian";
 
+	///	<summary>The class feature that computes the armour class without armour, at a class level.</summary>
 	public static UnarmoredDefense UnarmoredDefenseOf(ContextClass cls, ContextSubclass? subclass, int classLevel) =>
 		cls.Key switch
 		{
@@ -286,6 +318,7 @@ public static class CharacterRules
 	public static IReadOnlyList<Skill> ClassSkillOptions(ContextClass cls) =>
 		cls.SkillOptions.Count == 0 ? Enum.GetValues<Skill>() : cls.SkillOptions;
 
+	///	<summary>How many languages a class lets choose up to a class level.</summary>
 	public static int ClassLanguageChoices(ContextClass cls, RulesetVersion ruleset, int classLevel) => (cls.Key, ruleset) switch
 	{
 		//	2024 Deft Explorer; 2014 Favored Enemy (one language per favored enemy, at levels 1, 6 and 14)
@@ -350,8 +383,10 @@ public static class CharacterRules
 		new[] { 4, 3, 3, 3, 3, 2, 2, 1, 1 }
 	};
 
+	///	<summary>The spell slots per level of a full caster of a caster level.</summary>
 	public static int[] SlotsForCasterLevel(int casterLevel) => FullCasterSlots[Math.Clamp(casterLevel, 0, 20)].ToArray();
 
+	///	<summary>The highest spell level with at least one slot; 0 when there is none.</summary>
 	public static int HighestSlot(int[] slots)
 	{
 		for (var i = slots.Length - 1; i >= 0; i--)
@@ -436,6 +471,7 @@ public static class CharacterRules
 		return (bonus, choices);
 	}
 
+	///	<summary>Whether a 2014 species is a race of the Base content (with its rules in code) rather than Homebrew.</summary>
 	public static bool IsBaseRace2014(ContextSpecies? species) => species?.Key is not null;
 
 	///	<summary>
@@ -532,8 +568,10 @@ public static class CharacterRules
 
 	// ===== Feats =====
 
+	///	<summary>Whether a feat can be taken more than once.</summary>
 	public static bool IsRepeatable(ContextFeat feat) => feat.Key == "ability-score-improvement";
 
+	///	<summary>How many skills a feat lets choose.</summary>
 	public static int FeatSkillChoices(ContextFeat feat, RulesetVersion ruleset) => feat.Key switch
 	{
 		"skilled" => 3,
@@ -543,6 +581,7 @@ public static class CharacterRules
 		_ => 0
 	};
 
+	///	<summary>The skills a feat lets choose from; null for any skill.</summary>
 	public static IReadOnlyList<Skill>? FeatSkillOptions(ContextFeat feat, RulesetVersion ruleset) => (feat.Key, ruleset) switch
 	{
 		("keen-mind", RulesetVersion.Dnd5e_2024) => new[] { Skill.Arcana, Skill.History, Skill.Investigation, Skill.Nature, Skill.Religion },
@@ -553,10 +592,13 @@ public static class CharacterRules
 	//	Skill Expert (2024): Expertise in one skill you are proficient in
 	public static int FeatExpertise(ContextFeat feat) => feat.Key == "skill-expert" ? 1 : 0;
 
+	///	<summary>How many languages a feat grants.</summary>
 	public static int FeatLanguages(ContextFeat feat) => feat.Key == "linguist" ? 3 : 0;
 
+	///	<summary>Whether a feat is Magic Initiate.</summary>
 	public static bool IsMagicInitiate(ContextFeat feat) => feat.Key == "magic-initiate";
 
+	///	<summary>The spell lists Magic Initiate can draw from in an edition.</summary>
 	public static IReadOnlyList<SpellcastingClass> MagicInitiateLists(RulesetVersion ruleset) => ruleset == RulesetVersion.Dnd5e_2024
 		? new[] { SpellcastingClass.Cleric, SpellcastingClass.Druid, SpellcastingClass.Wizard }
 		: new[] { SpellcastingClass.Bard, SpellcastingClass.Cleric, SpellcastingClass.Druid, SpellcastingClass.Sorcerer, SpellcastingClass.Warlock, SpellcastingClass.Wizard };
@@ -569,6 +611,7 @@ public static class CharacterRules
 		_ => AbilityScore.Charisma
 	};
 
+	///	<summary>The armour training a feat grants.</summary>
 	public static ArmorTraining FeatArmor(ContextFeat feat) => feat.Key switch
 	{
 		"lightly-armored" => ArmorTraining.Light,
@@ -577,5 +620,6 @@ public static class CharacterRules
 		_ => ArmorTraining.None
 	};
 
+	///	<summary>Whether a feat grants martial weapons.</summary>
 	public static bool FeatMartialWeapons(ContextFeat feat) => feat.Key == "martial-weapon-training";
 }

@@ -24,6 +24,7 @@ namespace RealmForge.Client.Services
 		public sealed record Support(bool WebGpu, bool F16, string? Model, int SizeMb, bool Cached,
 			string? Reason = null, int FreeMb = -1, bool Metered = false, double MemoryGb = 0);
 
+		///	<summary>What the browser supports for the local model (WebGPU, memory, space).</summary>
 		public async Task<Support> SupportAsync()
 		{
 			try
@@ -36,6 +37,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Downloads and starts the local model, reporting the progress to the listener.</summary>
 		public async Task<bool> LoadAsync(string model, object listener)
 		{
 			try
@@ -62,6 +64,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Stops the answer being written.</summary>
 		public async Task StopAsync()
 		{
 			try
@@ -86,6 +89,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Silences the reading aloud.</summary>
 		public async Task HushAsync()
 		{
 			try
@@ -97,6 +101,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Removes the downloaded model from the browser.</summary>
 		public async Task<bool> RemoveAsync(string model)
 		{
 			try

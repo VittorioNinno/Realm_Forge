@@ -4,6 +4,9 @@
 @inject ApiErrorState ErrorState
 @inject LanguageStateService LanguageState
 
+@* The banner shown when a call to the API fails (server unreachable, error, refusal): it explains the problem in the
+   reader's language and can be closed. *@
+
 @if (ErrorState.Current is ApiErrorKind kind)
 {
     <div class="alert alert-warning bg-dark border-warning text-warning d-flex justify-content-between align-items-center p-2 small mb-3" role="alert" data-test="api-error">

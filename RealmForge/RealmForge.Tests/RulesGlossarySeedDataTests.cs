@@ -6,6 +6,10 @@ using RealmForge.Shared.Text;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the rules glossary: both editions from the SRD, official Italian names, links between entries, and terms linked
+///	in the other texts.
+///	</summary>
 public class RulesGlossarySeedDataTests
 {
 	private static readonly IReadOnlyList<RuleEntry> Entries = RulesGlossarySeeder.GetDefinitions();
@@ -23,6 +27,7 @@ public class RulesGlossarySeedDataTests
 			return new GlossaryTerm(e.Id, text.Name, e.Category.ToString(), MarkdownPreview.ToPlainText(text.Description, 320), text.Aliases);
 		}));
 
+	///	<summary>Checks that both editions are seeded from the SRD.</summary>
 	[Fact]
 	public void Both_editions_are_seeded_from_the_SRD()
 	{
@@ -41,6 +46,7 @@ public class RulesGlossarySeedDataTests
 			entries2024.Count(e => e.Category == RuleCategory.AreaOfEffect), entries2024.Count(e => e.Category == RuleCategory.Attitude), entries2024.Count(e => e.Category == RuleCategory.Hazard)));
 	}
 
+	///	<summary>Checks that conditions use the official Italian names.</summary>
 	[Fact]
 	public void Conditions_use_the_official_Italian_names()
 	{
@@ -59,6 +65,7 @@ public class RulesGlossarySeedDataTests
 		Assert.Equal("Scatto", Text(Entry(RulesetVersion.Dnd5e_2014, "dash"), LanguageCode.It).Name);
 	}
 
+	///	<summary>Checks that every entry has both languages and metric Italian texts.</summary>
 	[Fact]
 	public void Every_entry_has_both_languages_and_metric_Italian_texts()
 	{
@@ -82,6 +89,7 @@ public class RulesGlossarySeedDataTests
 		}
 	}
 
+	///	<summary>Checks that see also links point to entries of the same edition.</summary>
 	[Fact]
 	public void See_also_links_point_to_entries_of_the_same_edition()
 	{
@@ -93,6 +101,7 @@ public class RulesGlossarySeedDataTests
 		RulesGlossarySeeder.EnsureConsistency(Entries.ToList());
 	}
 
+	///	<summary>Checks that Italian terms are linked once and never inside links or headings.</summary>
 	[Fact]
 	public void Italian_terms_are_linked_once_and_never_inside_links_or_headings()
 	{
@@ -115,6 +124,7 @@ public class RulesGlossarySeedDataTests
 		Assert.DoesNotContain($"id={Entry(RulesetVersion.Dnd5e_2024, "advantage").Id}", self);
 	}
 
+	///	<summary>Checks that special forms respect case and exclusions.</summary>
 	[Fact]
 	public void Special_forms_respect_case_and_exclusions()
 	{
@@ -134,6 +144,7 @@ public class RulesGlossarySeedDataTests
 		Assert.Contains($"id={unarmed}", it.Link("<p>Effettua un colpo senz’armi.</p>"));
 	}
 
+	///	<summary>Checks that seeded spell texts link the rules terms.</summary>
 	[Fact]
 	public void Seeded_spell_texts_link_the_rules_terms()
 	{
@@ -145,6 +156,7 @@ public class RulesGlossarySeedDataTests
 		Assert.Equal(new[] { "prono", "azione bonus" }, linked);
 	}
 
+	///	<summary>Checks that ids are deterministic.</summary>
 	[Fact]
 	public void Ids_are_deterministic()
 	{

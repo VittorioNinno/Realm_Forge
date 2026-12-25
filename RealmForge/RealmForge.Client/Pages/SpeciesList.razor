@@ -14,6 +14,9 @@
 @inject ApiErrorState ApiErrors
 @inject NavigationManager NavManager
 
+@* The compendium of species: the list with filters, the opened species with its traits and subspecies, and the Homebrew
+   form. *@
+
 <PageTitle>RealmForge - @UiText.SpeciesTitle(LanguageState.CurrentLanguage)</PageTitle>
 
 <div class="container-fluid px-0 py-4">
@@ -671,15 +674,23 @@
 
     private async void HandleLanguageChanged()
     {
-        await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
-
-        if (isDetailModalOpen && selectedDetail != null)
+        try
         {
-            selectedDetail = await SpeciesService.GetSpeciesDetailAsync(selectedDetail.Id, LanguageState.CurrentLanguage);
-        }
+            await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
 
-        await LoadData();
-        StateHasChanged();
+            if (isDetailModalOpen && selectedDetail != null)
+            {
+                selectedDetail = await SpeciesService.GetSpeciesDetailAsync(selectedDetail.Id, LanguageState.CurrentLanguage);
+            }
+
+            await LoadData();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadData()

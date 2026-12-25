@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class OrcWarChief2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("orc-war-chief", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		16, 93, "11d8 + 44", 30, new[] { 18, 12, 18, 11, 11, 16 }, 4m, 1100, 2, 10,
 		new Text(

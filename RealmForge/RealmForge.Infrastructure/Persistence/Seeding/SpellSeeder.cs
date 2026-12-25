@@ -13,8 +13,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class SpellSeeder
 {
+	//	The namespace of the data classes the spells are read from
 	public const string DataNamespace = "RealmForge.Infrastructure.Persistence.Seeding.SpellsData";
 
+	///	<summary>Every Base entry of the data classes, checked for repeated ids.</summary>
 	public static IReadOnlyList<Spell> GetDefinitions()
 	{
 		var definitions = typeof(SpellSeeder).Assembly.GetTypes()
@@ -33,6 +35,7 @@ public static class SpellSeeder
 		return definitions;
 	}
 
+	///	<summary>Throws when two definitions, or their translations, share an id.</summary>
 	public static void EnsureUniqueIds(IEnumerable<Spell> definitions)
 	{
 		var ids = definitions.SelectMany(s => s.Translations.Select(t => t.Id).Prepend(s.Id)).ToList();
@@ -44,6 +47,10 @@ public static class SpellSeeder
 		}
 	}
 
+	///	<summary>
+	///	Inserts the missing Base spells and updates the existing ones to match their definition; Homebrew is never
+	///	touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

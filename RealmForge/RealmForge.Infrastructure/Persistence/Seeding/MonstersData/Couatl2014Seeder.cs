@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Couatl2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("couatl", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Celestial,
 		19, 97, "13d8 + 39", 30, new[] { 16, 20, 17, 18, 20, 18 }, 4m, 1100, 2, 15,
 		new Text(

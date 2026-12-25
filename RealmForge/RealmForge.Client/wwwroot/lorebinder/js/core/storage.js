@@ -1,7 +1,7 @@
 /*
- * Salvataggio del documento nel browser.
- * Usa IndexedDB (centinaia di MB disponibili) al posto di localStorage, che si ferma a circa 5 MB
- * e si riempie in fretta con le immagini incorporate. Se IndexedDB non è disponibile si torna a localStorage.
+ * Saving the document in the browser.
+ * IndexedDB (hundreds of MB available) is used instead of localStorage, which stops at about 5 MB and fills quickly
+ * with embedded pictures. When IndexedDB is not available, localStorage is used.
  */
 const DB_NAME = 'lorebinder';
 const STORE = 'documenti';
@@ -30,27 +30,27 @@ function run(mode, fn) {
 }
 
 export const storage = {
-  /** Legge il testo salvato (IndexedDB, poi eventuale vecchio salvataggio in localStorage). */
+  /** Reads the saved text (IndexedDB, then an old save in localStorage). */
   async read(key) {
     try {
       const value = await run('readonly', (s) => s.get(key));
       if (value != null) return value;
-    } catch { /* si prova con localStorage */ }
+    } catch { /* localStorage is tried */ }
     try { return localStorage.getItem(key); } catch { return null; }
   },
 
-  /** Scrive il testo; restituisce true se il salvataggio è riuscito. */
+  /** Writes the text; returns true when the save succeeded. */
   async write(key, text) {
     try {
       await run('readwrite', (s) => s.put(text, key));
-      // il vecchio salvataggio in localStorage non serve più e occuperebbe spazio
-      try { localStorage.removeItem(key); } catch { /* ignora */ }
+      // the old save in localStorage is no longer needed and would take up room
+      try { localStorage.removeItem(key); } catch { /* ignored */ }
       return true;
     } catch {
       try { localStorage.setItem(key, text); return true; } catch { return false; }
     }
   },
 
-  /** Chiede al browser di non cancellare i dati quando manca spazio sul disco. */
-  persist() { try { navigator.storage?.persist?.(); } catch { /* ignora */ } },
+  /** Asks the browser not to clear the data when the disk runs out of space. */
+  persist() { try { navigator.storage?.persist?.(); } catch { /* ignored */ } },
 };

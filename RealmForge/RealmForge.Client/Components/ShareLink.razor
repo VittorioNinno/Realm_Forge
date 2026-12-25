@@ -70,7 +70,7 @@ else if (CanEdit)
     private bool copied;
     private bool copyFailed;
 
-    //	Entries shared with me (null: visitor, or not loaded)
+    //	Entries shared with the account (null: visitor, or not loaded)
     private List<SharedEntryDto>? mine;
 
     private string AbsoluteUrl => Navigation.ToAbsoluteUri(Path).ToString();

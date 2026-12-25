@@ -5,10 +5,15 @@ using RealmForge.Shared.Tables;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the random tables: valid ranges, refusals with their reason, picks with inline dice, JSON round trip and the Base
+///	tables.
+///	</summary>
 public class RandomTableTests
 {
 	private static RandomTableRow Row(int min, int max, string text = "x") => new() { Min = min, Max = max, Text = new() { [LanguageCode.It] = text } };
 
+	///	<summary>Checks that valid table covers every total once.</summary>
 	[Fact]
 	public void ValidTableCoversEveryTotalOnce()
 	{
@@ -16,6 +21,7 @@ public class RandomTableTests
 		Assert.Null(RandomTableRules.Validate("2d6", [Row(2, 6), Row(7, 7), Row(8, 12)]));
 	}
 
+	///	<summary>Checks that invalid tables say why.</summary>
 	[Theory]
 	[InlineData("d", "dice")]
 	[InlineData("1d6", "gap")]
@@ -24,6 +30,7 @@ public class RandomTableTests
 		Assert.Equal(code, RandomTableRules.Validate(dice, [Row(1, 2), Row(4, 6)]));
 	}
 
+	///	<summary>Checks that overlap range and text are refused.</summary>
 	[Fact]
 	public void OverlapRangeAndTextAreRefused()
 	{
@@ -32,6 +39,7 @@ public class RandomTableTests
 		Assert.Equal("text", RandomTableRules.Validate("1d6", [Row(1, 6, " ")]));
 	}
 
+	///	<summary>Checks range of an expression.</summary>
 	[Fact]
 	public void RangeOfAnExpression()
 	{
@@ -41,6 +49,7 @@ public class RandomTableTests
 		Assert.Equal((3, 18), RandomTableRules.RangeOf(keep));
 	}
 
+	///	<summary>Checks that spread covers the die.</summary>
 	[Theory]
 	[InlineData(6, "1d6")]
 	[InlineData(20, "1d20")]
@@ -53,6 +62,7 @@ public class RandomTableTests
 		Assert.Null(RandomTableRules.Validate(spread, rows));
 	}
 
+	///	<summary>Checks that pick and inline dice.</summary>
 	[Fact]
 	public void PickAndInlineDice()
 	{
@@ -62,6 +72,7 @@ public class RandomTableTests
 		Assert.Equal("[[nope]] resta", RandomTableRules.RollInline("[[nope]] resta", _ => 1));
 	}
 
+	///	<summary>Checks that rows round trip as json.</summary>
 	[Fact]
 	public void RowsRoundTripAsJson()
 	{
@@ -72,6 +83,7 @@ public class RandomTableTests
 		Assert.Equal("a", back[0].Text[LanguageCode.It]);
 	}
 
+	///	<summary>Checks that base tables are valid in both languages.</summary>
 	[Fact]
 	public void BaseTablesAreValidInBothLanguages()
 	{

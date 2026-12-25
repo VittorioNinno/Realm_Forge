@@ -21,6 +21,7 @@ namespace RealmForge.Api.Campaigns
 	{
 		private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+		///	<summary>The ready-made hero of the tutorial for an account, created when it is not there yet.</summary>
 		public static async Task<Character> HeroAsync(RealmForgeDbContext context, CharacterContextBuilder builder, ClaimsPrincipal user, string userId,
 			LanguageCode lang, ILogger logger)
 		{

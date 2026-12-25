@@ -8,10 +8,16 @@ namespace RealmForge.Shared.Tables;
 ///	<summary>A result of a random table: the range of the die that lands on it and its text in each language.</summary>
 public sealed class RandomTableRow
 {
+	//	The lowest total that lands on this result
 	public int Min { get; set; } = 1;
+
+	//	The highest total that lands on this result
 	public int Max { get; set; } = 1;
+
+	//	The text in each language
 	public Dictionary<LanguageCode, string> Text { get; set; } = new();
 
+	///	<summary>The text in a language, the other one when it is missing.</summary>
 	public string TextIn(LanguageCode lang) =>
 		Text.TryGetValue(lang, out var t) && !string.IsNullOrWhiteSpace(t) ? t : Text.Values.FirstOrDefault(v => !string.IsNullOrWhiteSpace(v)) ?? string.Empty;
 }
@@ -23,11 +29,15 @@ public sealed class RandomTableRow
 ///	</summary>
 public static partial class RandomTableRules
 {
+	//	The most results a table holds
 	public const int MaxRows = 200;
+
+	//	The longest text of a result
 	public const int MaxText = 300;
 
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+	///	<summary>The results of a JSON text; an empty list when it is missing or not valid.</summary>
 	public static List<RandomTableRow> Read(string? json)
 	{
 		if (string.IsNullOrWhiteSpace(json))
@@ -44,6 +54,7 @@ public static partial class RandomTableRules
 		}
 	}
 
+	///	<summary>The JSON of the results, ordered by their lowest total.</summary>
 	public static string Write(IEnumerable<RandomTableRow> rows) => JsonSerializer.Serialize(rows.OrderBy(r => r.Min).ToList(), Json);
 
 	///	<summary>The lowest and highest total of a die expression.</summary>
@@ -134,6 +145,7 @@ public static partial class RandomTableRules
 		return ("1d100", ranges);
 	}
 
+	///	<summary>The result a total lands on; null when none covers it.</summary>
 	public static RandomTableRow? Pick(IReadOnlyList<RandomTableRow> rows, int total) =>
 		rows.FirstOrDefault(r => total >= r.Min && total <= r.Max);
 

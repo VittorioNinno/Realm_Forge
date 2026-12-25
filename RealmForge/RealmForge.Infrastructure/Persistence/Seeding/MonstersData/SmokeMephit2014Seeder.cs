@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class SmokeMephit2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("smoke-mephit", null, ContentSource.RealmForge, CreatureSize.Small, CreatureType.Elemental,
 		12, 22, "5d6 + 5", 30, new[] { 6, 14, 12, 10, 10, 11 }, 0.25m, 50, 2, 12,
 		new Text(

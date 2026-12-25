@@ -22,6 +22,7 @@ namespace RealmForge.Shared.Text
 			}
 		}
 
+		///	<summary>The item named in a line; null when none matches.</summary>
 		public Guid? Find(string text)
 		{
 			foreach (var candidate in Candidates(text))

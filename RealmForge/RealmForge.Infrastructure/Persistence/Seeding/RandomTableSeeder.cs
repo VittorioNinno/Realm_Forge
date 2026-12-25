@@ -11,6 +11,9 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class RandomTableSeeder
 {
+	///	<summary>
+	///	The definition of a Base random table: key, category, die expression, Italian and English texts and its results in both languages.
+	///	</summary>
 	private sealed record Def(string Key, RandomTableCategory Category, string Dice, (string Name, string Description) It, (string Name, string Description) En,
 		(string It, string En)[] Results);
 
@@ -97,6 +100,7 @@ public static class RandomTableSeeder
 			])
 	];
 
+	///	<summary>Every Base entry of the data classes, built.</summary>
 	public static IReadOnlyList<RandomTable> GetDefinitions() => Tables.Select(Build).ToList();
 
 	private static RandomTable Build(Def d)
@@ -126,6 +130,10 @@ public static class RandomTableSeeder
 		};
 	}
 
+	///	<summary>
+	///	Inserts the missing Base random tables and updates the existing ones to match their definition; Homebrew is
+	///	never touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

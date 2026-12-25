@@ -28,6 +28,7 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
+		///	<summary>What a note of the campaign can mention, in a language.</summary>
 		[HttpGet]
 		public async Task<ActionResult<List<MentionDto>>> Get(Guid campaignId, [FromQuery] LanguageCode lang = LanguageCode.It)
 		{

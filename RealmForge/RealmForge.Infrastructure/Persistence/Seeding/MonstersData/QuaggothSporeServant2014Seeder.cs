@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class QuaggothSporeServant2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("quaggoth-spore-servant", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Plant,
 		13, 45, "6d8 + 18", 20, new[] { 17, 12, 16, 2, 6, 1 }, 1m, 200, 2, 8,
 		new Text(

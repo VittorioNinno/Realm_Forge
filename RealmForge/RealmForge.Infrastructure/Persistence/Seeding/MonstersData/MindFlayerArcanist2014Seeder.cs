@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class MindFlayerArcanist2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("mind-flayer-arcanist", "mind-flayer", ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Aberration,
 		15, 71, "13d8 + 13", 30, new[] { 11, 12, 12, 19, 17, 17 }, 8m, 3900, 3, 16,
 		new Text(

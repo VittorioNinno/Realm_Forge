@@ -6,6 +6,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class ReturnPath
 	{
+		///	<summary>
+		///	A path to go back to, when it is a page of a campaign; null for anything else (so a link cannot lead
+		///	elsewhere).
+		///	</summary>
 		public static string? Safe(string? back) =>
 			back is { Length: > 0 and < 300 } b && b.StartsWith("campaigns/", StringComparison.Ordinal)
 				&& !b.Contains("//", StringComparison.Ordinal) && !b.Contains(':') && !b.Contains('\\')

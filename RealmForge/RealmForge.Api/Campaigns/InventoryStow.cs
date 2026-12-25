@@ -11,10 +11,15 @@ namespace RealmForge.Api.Campaigns
 	///	</summary>
 	public static class InventoryStow
 	{
+		//	The most items an inventory holds
 		public const int MaxInventory = 300;
 
 		private static readonly JsonSerializerOptions MechanicsJson = new(JsonSerializerDefaults.Web);
 
+		///	<summary>
+		///	Puts an item in an inventory (adding to the same entry when it stacks); false when the inventory is
+		///	full.
+		///	</summary>
 		public static async Task<bool> StowAsync(RealmForgeDbContext context, CharacterSheetState sheet, Guid? equipmentId, Guid? magicItemId, string name, int quantity,
 			string? notes = null, Guid? unidentifiedId = null, string? lore = null)
 		{
@@ -57,6 +62,7 @@ namespace RealmForge.Api.Campaigns
 			return properties;
 		}
 
+		///	<summary>The magic properties of an item from their JSON; null when missing or not valid.</summary>
 		public static MagicItemProperties? ReadMechanics(string? json)
 		{
 			if (string.IsNullOrWhiteSpace(json))

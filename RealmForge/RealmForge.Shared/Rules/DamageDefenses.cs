@@ -15,8 +15,10 @@ public sealed record DamageDefenses(
 	IReadOnlyCollection<DamageType> ResistMundane,
 	IReadOnlyCollection<DamageType> ImmuneMundane)
 {
+	//	No defences
 	public static readonly DamageDefenses None = new(Array.Empty<DamageType>(), Array.Empty<DamageType>(), Array.Empty<DamageType>(), Array.Empty<DamageType>(), Array.Empty<DamageType>());
 
+	//	Whether there are none
 	public bool IsEmpty => Resist.Count + Immune.Count + Vulnerable.Count + ResistMundane.Count + ImmuneMundane.Count == 0;
 
 	//	The stems of the names of each type, Italian and English
@@ -87,6 +89,7 @@ public sealed record DamageDefenses(
 	public static string Write(IEnumerable<DamageType> resist, IEnumerable<DamageType> immune) =>
 		$"r:{string.Join(",", resist.Distinct().Select(t => (int)t))}|i:{string.Join(",", immune.Distinct().Select(t => (int)t))}|v:";
 
+	///	<summary>Reads the defences kept with a character ("r:4,12|i:9|v:").</summary>
 	public static DamageDefenses Read(string? text)
 	{
 		if (string.IsNullOrWhiteSpace(text))

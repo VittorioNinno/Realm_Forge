@@ -11,6 +11,7 @@ namespace RealmForge.Client.Components
 	{
 		private int undoLeft;
 
+		///	<summary>The undo shortcut: takes back the master's last edit while the table is open.</summary>
 		[JSInvokable]
 		public Task UndoPressed() => RunsTheTable && Table ? UndoAsync() : Task.CompletedTask;
 

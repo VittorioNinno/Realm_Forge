@@ -8,8 +8,10 @@
 	///	</summary>
 	public static class SearchRank
 	{
+		//	The rank of an entry found only in its description
 		public const int TextOnly = 4;
 
+		///	<summary>The rank of an entry for the text typed.</summary>
 		public static int Of(string? term, string name, IEnumerable<string?>? aliases = null)
 		{
 			var text = term?.Trim() ?? string.Empty;

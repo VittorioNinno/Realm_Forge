@@ -8,6 +8,7 @@ namespace RealmForge.Api.Security
 	///	</summary>
 	public static class PasskeyOrigins
 	{
+		///	<summary>The origins passkeys are accepted from: those allowed by CORS.</summary>
 		public static string[] Allowed(IConfiguration configuration) =>
 			(configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? Array.Empty<string>())
 				.Where(o => !string.IsNullOrWhiteSpace(o))

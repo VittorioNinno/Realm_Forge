@@ -5,38 +5,103 @@ namespace RealmForge.Client.Localization
 	///	<summary>Texts of the achievements (some unlock a die, the others are trophies of the shelf).</summary>
 	public static partial class UiText
 	{
+		///	<summary>The title "Achievements", in the reader's language.</summary>
 		public static string AchievementsTitle(LanguageCode lang) => T(lang, "Trofei", "Achievements");
+
+		///	<summary>
+		///	The hint "Complete the missions to earn the achievements: those with the die icon…", in the reader's
+		///	language.
+		///	</summary>
 		public static string AchievementsHint(LanguageCode lang) => T(lang,
 			"Completa le missioni per ottenere i trofei: quelli con l'icona del dado sbloccano anche un nuovo set di dadi. Alcune missioni sono segrete: le scopri solo completandole.",
 			"Complete the missions to earn the achievements: those with the die icon unlock a new set of dice too. Some missions are secret: you find them only by completing them.");
+
+		///	<summary>The text "Unlocks a die", in the reader's language.</summary>
 		public static string AchievementUnlocksDie(LanguageCode lang) => T(lang, "Sblocca un dado", "Unlocks a die");
+
+		///	<summary>The text "Shelf trophy", in the reader's language.</summary>
 		public static string AchievementTrophyOnly(LanguageCode lang) => T(lang, "Trofeo della bacheca", "Shelf trophy");
+
+		///	<summary>The text "With a die", in the reader's language.</summary>
 		public static string AchievementsFilterDice(LanguageCode lang) => T(lang, "Con dado", "With a die");
+
+		///	<summary>The text "More secret achievements await you as you play…", in the reader's language.</summary>
 		public static string AchievementsSecretLeft(LanguageCode lang) => T(lang, "Altri trofei segreti ti aspettano mentre giochi…", "More secret achievements await you as you play…");
+
+		///	<summary>The text "{earned} / {total} earned", with earned and total, in the reader's language.</summary>
 		public static string AchievementsOf(int earned, int total, LanguageCode lang) => T(lang, $"{earned} / {total} ottenuti", $"{earned} / {total} earned");
+
+		///	<summary>The text "Completion", in the reader's language.</summary>
 		public static string AchievementsCompletion(LanguageCode lang) => T(lang, "Completamento", "Completion");
+
+		///	<summary>The text "All", in the reader's language.</summary>
 		public static string AchievementsFilterAll(LanguageCode lang) => T(lang, "Tutti", "All");
+
+		///	<summary>The text "Earned", in the reader's language.</summary>
 		public static string AchievementsFilterEarned(LanguageCode lang) => T(lang, "Ottenuti", "Earned");
+
+		///	<summary>The text "Locked", in the reader's language.</summary>
 		public static string AchievementsFilterLocked(LanguageCode lang) => T(lang, "Bloccati", "Locked");
+
+		///	<summary>The text "Hidden secrets", in the reader's language.</summary>
 		public static string AchievementsFilterHidden(LanguageCode lang) => T(lang, "Segreti nascosti", "Hidden secrets");
+
+		///	<summary>The text "No achievements here, for now.", in the reader's language.</summary>
 		public static string AchievementsNone(LanguageCode lang) => T(lang, "Nessun trofeo qui, per ora.", "No achievements here, for now.");
+
+		///	<summary>The text "Locked", in the reader's language.</summary>
 		public static string AchievementLocked(LanguageCode lang) => T(lang, "Bloccato", "Locked");
+
+		///	<summary>The text "Not earned yet", in the reader's language.</summary>
 		public static string AchievementNotYet(LanguageCode lang) => T(lang, "Non ancora ottenuto", "Not earned yet");
+
+		///	<summary>The text "Secret achievement", in the reader's language.</summary>
 		public static string AchievementSealedName(LanguageCode lang) => T(lang, "Trofeo segreto", "Secret achievement");
+
+		///	<summary>
+		///	The text "Complete a hidden mission to reveal this achievement.", in the reader's language.
+		///	</summary>
 		public static string AchievementSealedGoal(LanguageCode lang) => T(lang, "Completa una missione nascosta per rivelare questo trofeo.", "Complete a hidden mission to reveal this achievement.");
+
+		///	<summary>The text "Find it as you play", in the reader's language.</summary>
 		public static string AchievementSealedWhen(LanguageCode lang) => T(lang, "Scoprilo giocando", "Find it as you play");
+
+		///	<summary>The text "Unknown reward", in the reader's language.</summary>
 		public static string AchievementSealedReward(LanguageCode lang) => T(lang, "Ricompensa sconosciuta", "Unknown reward");
+
+		///	<summary>The text "Earned on {at}", with at, in the reader's language.</summary>
 		public static string AchievementEarnedOn(DateTimeOffset at, LanguageCode lang) => T(lang, $"Ottenuto il {at.ToLocalTime():dd/MM/yyyy}", $"Earned on {at.ToLocalTime():MMM d, yyyy}");
+
+		///	<summary>The text "Given", in the reader's language.</summary>
 		public static string AchievementGiven(LanguageCode lang) => T(lang, "Assegnato", "Given");
+
+		///	<summary>The text "Revoked", in the reader's language.</summary>
 		public static string AchievementRevoked(LanguageCode lang) => T(lang, "Revocato", "Revoked");
+
+		///	<summary>The text "Secret", in the reader's language.</summary>
 		public static string AchievementSecret(LanguageCode lang) => T(lang, "Segreto", "Secret");
+
+		///	<summary>The text "Unlocks: {die}", with die, in the reader's language.</summary>
 		public static string AchievementUnlocks(string die, LanguageCode lang) => T(lang, $"Sblocca: {die}", $"Unlocks: {die}");
+
+		///	<summary>
+		///	The text "{progress} / {target}", with progress and target, the same in both languages.
+		///	</summary>
 		public static string AchievementProgress(int progress, int target, LanguageCode lang) => $"{progress} / {target}";
+
+		///	<summary>The title "Achievement earned: {name}", with name, in the reader's language.</summary>
 		public static string AchievementNoticeTitle(string name, LanguageCode lang) => T(lang, $"Trofeo ottenuto: {name}", $"Achievement earned: {name}");
+
+		///	<summary>The text "New die unlocked: {die}", with die, in the reader's language.</summary>
 		public static string AchievementNoticeDie(string die, LanguageCode lang) => T(lang, $"Nuovo dado sbloccato: {die}", $"New die unlocked: {die}");
+
+		///	<summary>The text "See the achievements", in the reader's language.</summary>
 		public static string AchievementNoticeOpen(LanguageCode lang) => T(lang, "Vedi i trofei", "See the achievements");
+
+		///	<summary>The text "Close", in the reader's language.</summary>
 		public static string AchievementNoticeClose(LanguageCode lang) => T(lang, "Chiudi", "Close");
 
+		///	<summary>The name of each value of key, in the reader's language.</summary>
 		public static string AchievementName(string key, LanguageCode lang) => key switch
 		{
 			"ember" => T(lang, "Prima scintilla", "First spark"),
@@ -72,6 +137,7 @@ namespace RealmForge.Client.Localization
 			_ => key
 		};
 
+		///	<summary>The goal of each value of key, in the reader's language.</summary>
 		public static string AchievementGoal(string key, LanguageCode lang) => key switch
 		{
 			"ember" => T(lang, "Fai 100 tiri al tavolo.", "Make 100 rolls at the table."),
@@ -109,11 +175,22 @@ namespace RealmForge.Client.Localization
 
 		//	Administration
 		public static string AdminAchievements(LanguageCode lang) => T(lang, "Trofei", "Achievements");
+
+		///	<summary>The title "Achievements of {who}", with who, in the reader's language.</summary>
 		public static string AdminAchievementsTitle(string who, LanguageCode lang) => T(lang, $"Trofei di {who}", $"Achievements of {who}");
+
+		///	<summary>
+		///	The hint "Give or revoke an achievement: if it has a die, the die is unlocked (or…", in the reader's
+		///	language.
+		///	</summary>
 		public static string AdminAchievementsHint(LanguageCode lang) => T(lang,
 			"Assegna o revoca un trofeo: se ha un dado, si sblocca (o si toglie) insieme al trofeo. Un trofeo revocato non si ottiene più da solo finché non lo riassegni.",
 			"Give or revoke an achievement: if it has a die, the die is unlocked (or taken away) with it. A revoked achievement is not earned again on its own until you give it back.");
+
+		///	<summary>The label of the button "Give", in the reader's language.</summary>
 		public static string BtnGrant(LanguageCode lang) => T(lang, "Assegna", "Give");
+
+		///	<summary>The label of the button "Revoke", in the reader's language.</summary>
 		public static string BtnRevoke(LanguageCode lang) => T(lang, "Revoca", "Revoke");
 	}
 }

@@ -18,6 +18,9 @@ namespace RealmForge.Client.Pages
 
 		// ===== Spells of the items =====
 
+		///	<summary>
+		///	A spell a magic item lets the character cast: the item, the spell entry of the item, the compendium spell when found, and its name.
+		///	</summary>
 		public sealed record ItemSpellEntry(InventoryItem Item, MagicItemSpell Spell, Guid Id, string Name, ContextSpell? Context);
 
 		//	Open while casting a spell from an item (the cast panel spends its charges)

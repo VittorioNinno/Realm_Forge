@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GrickAlpha2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("grick-alpha", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Monstrosity,
 		18, 75, "10d10 + 20", 30, new[] { 18, 16, 15, 4, 14, 9 }, 7m, 2900, 3, 12,
 		new Text(

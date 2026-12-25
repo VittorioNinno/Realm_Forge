@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Vrock2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("vrock", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Fiend,
 		15, 104, "11d10 + 44", 40, new[] { 17, 15, 18, 8, 13, 8 }, 6m, 2300, 3, 11,
 		new Text(

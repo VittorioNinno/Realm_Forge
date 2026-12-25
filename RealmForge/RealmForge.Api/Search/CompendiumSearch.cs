@@ -17,6 +17,7 @@ namespace RealmForge.Api.Search
 	///	</summary>
 	public class CompendiumSearch
 	{
+		//	The most results of a search
 		public const int MaxResults = 60;
 		private const int PerSection = 40;
 
@@ -27,20 +28,34 @@ namespace RealmForge.Api.Search
 			_context = context;
 		}
 
+		///	<summary>
+		///	One result of the search before it becomes a DTO: id, kind, link, edition, Base or Homebrew, author, names per language and details.
+		///	</summary>
 		private sealed record Hit(Guid Id, string Kind, string Link, RulesetVersion Ruleset, bool IsBase, string? AuthorId, Dictionary<LanguageCode, string> Names,
 			SearchDetailDto? Detail);
 
-		//	One section of the compendium: its kind (the client's words for it), the table, its translations and the page link
+		///	<summary>
+		///	One section of the compendium: its kind (the client's words for it), the table, its translations and the page link
+		///	</summary>
 		private abstract record Section(string Kind)
 		{
+			//	The entries of the section matching a pattern that the user can see.
 			public abstract Task<List<Hit>> SearchAsync(CompendiumSearch search, string pattern, ClaimsPrincipal user, IReadOnlySet<Guid> shared);
+
+			//	A Base entry of the section, at random.
 			public abstract Task<Hit?> RandomAsync(CompendiumSearch search);
+
+			//	How many Base entries of each edition the section has.
 			public abstract Task<(int Edition2024, int Edition2014)> CountAsync(CompendiumSearch search);
 		}
 
+		///	<summary>
+		///	A section of the compendium bound to its entity and translation types, so that search, random pick and counts share one query shape.
+		///	</summary>
 		private sealed record Section<T, TT>(string Kind, Func<RealmForgeDbContext, IQueryable<T>> Set, string ForeignKey, Func<T, string> Link,
 			Func<T, SearchDetailDto?> Detail) : Section(Kind) where T : GameEntity where TT : class, ITranslation
 		{
+			///	<summary>The entries of the section matching a pattern that the user can see.</summary>
 			public override Task<List<Hit>> SearchAsync(CompendiumSearch search, string pattern, ClaimsPrincipal user, IReadOnlySet<Guid> shared) =>
 				search.SectionAsync<T, TT>(Set(search._context), ForeignKey, Kind, Link, Detail, pattern, user, shared);
 
@@ -51,6 +66,7 @@ namespace RealmForge.Api.Search
 				return row is null ? null : (await search.HitsAsync<T, TT>(new List<T> { row }, ForeignKey, Kind, Link, Detail)).FirstOrDefault();
 			}
 
+			///	<summary>How many Base entries of each edition the section has.</summary>
 			public override async Task<(int Edition2024, int Edition2014)> CountAsync(CompendiumSearch search)
 			{
 				var counts = await Set(search._context).AsNoTracking().Where(e => e.IsOfficialSRD).GroupBy(e => e.Ruleset)
@@ -76,6 +92,7 @@ namespace RealmForge.Api.Search
 			new Section<RuleEntry, RuleEntryTranslation>("rule", c => c.RuleEntries, "RuleEntryId", e => $"rules?id={e.Id}", e => new SearchDetailDto(Rule: e.Category))
 		];
 
+		//	The kinds of the sections, as the client names them
 		public static IReadOnlyList<string> Kinds { get; } = Sections.Select(s => s.Kind).ToList();
 
 		///	<summary>
@@ -121,6 +138,7 @@ namespace RealmForge.Api.Search
 			return list;
 		}
 
+		///	<summary>The entries matching a text that the user can see, best first, optionally of some kinds only.</summary>
 		public async Task<List<SearchResultDto>> SearchAsync(string text, LanguageCode lang, ClaimsPrincipal user, IReadOnlySet<Guid> shared,
 			IReadOnlySet<string>? kinds = null)
 		{

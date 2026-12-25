@@ -12,8 +12,10 @@ public static partial class BaseContentKeys
 {
 	private static readonly Lazy<IReadOnlyDictionary<Guid, string>> Keys = new(Discover);
 
+	///	<summary>The key of a Base entry; null for Homebrew.</summary>
 	public static string? Of(Guid id) => Keys.Value.TryGetValue(id, out var key) ? key : null;
 
+	//	Every Base entry with its key
 	public static IReadOnlyDictionary<Guid, string> All => Keys.Value;
 
 	private static IReadOnlyDictionary<Guid, string> Discover()

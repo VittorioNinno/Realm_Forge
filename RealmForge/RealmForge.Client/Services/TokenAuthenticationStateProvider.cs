@@ -28,6 +28,7 @@ namespace RealmForge.Client.Services
 			_tokens.OnChange += HandleTokensChanged;
 		}
 
+		///	<summary>The signed-in user, read once from the stored tokens.</summary>
 		public override Task<AuthenticationState> GetAuthenticationStateAsync() =>
 			_cached ??= LoadAsync();
 
@@ -98,6 +99,7 @@ namespace RealmForge.Client.Services
 			NotifyAuthenticationStateChanged(GetAuthenticationStateAsync());
 		}
 
+		///	<summary>Stops following the changes of the tokens.</summary>
 		public void Dispose()
 		{
 			_tokens.OnChange -= HandleTokensChanged;

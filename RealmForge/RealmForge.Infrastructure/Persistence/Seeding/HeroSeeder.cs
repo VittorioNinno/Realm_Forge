@@ -11,8 +11,13 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class HeroSeeder
 {
+	///	<summary>The id of a ready-made hero by its key.</summary>
 	public static Guid IdOf(string key) => DeterministicGuid.Create($"hero:{key}");
 
+	///	<summary>
+	///	Inserts the missing Base ready-made heroes and updates the existing ones to match their definition; Homebrew
+	///	is never touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var existing = await context.HeroTemplates.ToDictionaryAsync(h => h.Key, cancellationToken);

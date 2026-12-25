@@ -19,6 +19,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the equipment (GET api/equipment).</summary>
 		public async Task<List<EquipmentResponseDto>> GetEquipmentAsync(LanguageCode language, RulesetVersion? ruleset = null)
 		{
 			try
@@ -38,6 +39,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the item (GET api/equipment/{id}).</summary>
 		public async Task<EquipmentDetailResponseDto?> GetItemAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -51,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates the item (POST api/equipment).</summary>
 		public async Task<bool> CreateItemAsync(SaveEquipmentDto dto)
 		{
 			try
@@ -65,6 +68,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the item (PUT api/equipment/{id}).</summary>
 		public async Task<bool> UpdateItemAsync(Guid id, SaveEquipmentDto dto)
 		{
 			try
@@ -79,6 +83,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the item (DELETE api/equipment/{id}).</summary>
 		public async Task<bool> DeleteItemAsync(Guid id)
 		{
 			try

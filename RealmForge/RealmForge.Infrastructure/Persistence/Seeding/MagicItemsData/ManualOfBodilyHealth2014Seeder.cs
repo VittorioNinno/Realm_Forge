@@ -10,6 +10,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MagicItemsData;
 ///	</summary>
 public static class ManualOfBodilyHealth2014Seeder
 {
+	///	<summary>
+	///	The magic item of this file as Base content: inserted at startup when missing, brought back to this version
+	///	when changed.
+	///	</summary>
 	public static IEnumerable<MagicItem> Build()
 	{
 		yield return Item("manual-of-bodily-health", null, 0, MagicItemType.WondrousItem, ItemRarity.VeryRare, false, ContentSource.Srd51,

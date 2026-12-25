@@ -54,11 +54,13 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the campaigns (GET api/campaigns).</summary>
 		public Task<List<CampaignSummaryDto>?> GetCampaignsAsync() => GetAsync<List<CampaignSummaryDto>>("api/campaigns");
 
 		//	The devices linked as table screens (masters), and where a link leads (any device)
 		public Task<List<TableScreenLinkDto>?> GetScreensAsync(Guid id) => GetAsync<List<TableScreenLinkDto>>($"api/campaigns/{id}/screens");
 
+		///	<summary>Creates the screen (POST api/campaigns/{id}/screens).</summary>
 		public async Task<TableScreenLinkDto?> CreateScreenAsync(Guid id)
 		{
 			try
@@ -72,6 +74,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Revokes the screen (DELETE api/campaigns/{id}/screens/{linkId}).</summary>
 		public async Task<bool> RevokeScreenAsync(Guid id, Guid linkId)
 		{
 			try
@@ -84,16 +87,22 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the screen target (GET api/screens/{key}).</summary>
 		public Task<TableScreenTargetDto?> GetScreenTargetAsync(string key) => GetAsync<TableScreenTargetDto>($"api/screens/{Uri.EscapeDataString(key)}");
 
+		///	<summary>Reads the invitations (GET api/campaigns/invitations).</summary>
 		public Task<List<CampaignInvitationDto>?> GetInvitationsAsync() => GetAsync<List<CampaignInvitationDto>>("api/campaigns/invitations");
 
+		///	<summary>Reads the campaign (GET api/campaigns/{id}).</summary>
 		public Task<CampaignDetailDto?> GetCampaignAsync(Guid id, LanguageCode lang) => GetAsync<CampaignDetailDto>($"api/campaigns/{id}?lang={(int)lang}");
 
+		///	<summary>Reads the account's Homebrew that could be shared with the campaign (GET api/campaigns/{id}/shareable).</summary>
 		public Task<List<ShareableEntryDto>?> GetShareableAsync(Guid id, LanguageCode lang) => GetAsync<List<ShareableEntryDto>>($"api/campaigns/{id}/shareable?lang={(int)lang}");
 
+		///	<summary>Reads the join preview (GET api/campaigns/join/{code}).</summary>
 		public Task<CampaignJoinPreviewDto?> GetJoinPreviewAsync(string code) => GetAsync<CampaignJoinPreviewDto>($"api/campaigns/join/{Uri.EscapeDataString(code)}");
 
+		///	<summary>Creates a campaign (POST api/campaigns).</summary>
 		public async Task<(CampaignDetailDto? Campaign, HttpStatusCode? Status)> CreateAsync(SaveCampaignDto dto, LanguageCode lang)
 		{
 			try
@@ -108,21 +117,29 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the campaign (PUT api/campaigns/{id}).</summary>
 		public Task<CampaignResult> UpdateAsync(Guid id, SaveCampaignDto dto) => SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}", dto), "update");
 
+		///	<summary>Deletes the campaign (DELETE api/campaigns/{id}).</summary>
 		public Task<CampaignResult> DeleteAsync(Guid id) => SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}"), "delete");
 
+		///	<summary>Invites an account to the campaign (POST api/campaigns/{id}/invites).</summary>
 		public Task<CampaignResult> InviteAsync(Guid id, string email, CampaignRole role) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/invites", new CampaignInviteRequestDto { Email = email.Trim(), Role = role }), "invite");
 
+		///	<summary>Accepts an invitation (POST api/campaigns/invitations/{inviteId}/accept).</summary>
 		public Task<CampaignResult> AcceptAsync(Guid inviteId) => SendAsync(() => _http.PostAsync($"api/campaigns/invitations/{inviteId}/accept", null), "accept");
 
+		///	<summary>Deletes the invite (DELETE api/campaigns/invitations/{inviteId}).</summary>
 		public Task<CampaignResult> DeleteInviteAsync(Guid inviteId) => SendAsync(() => _http.DeleteAsync($"api/campaigns/invitations/{inviteId}"), "decline");
 
+		///	<summary>Makes a new invite link (POST api/campaigns/{id}/invite-code).</summary>
 		public Task<CampaignResult> NewInviteCodeAsync(Guid id) => SendAsync(() => _http.PostAsync($"api/campaigns/{id}/invite-code", null), "invite code");
 
+		///	<summary>Disables the invite code (DELETE api/campaigns/{id}/invite-code).</summary>
 		public Task<CampaignResult> DisableInviteCodeAsync(Guid id) => SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/invite-code"), "disable code");
 
+		///	<summary>Joins a campaign by its invite code (POST api/campaigns/join).</summary>
 		public async Task<Guid?> JoinAsync(string code)
 		{
 			try
@@ -137,9 +154,11 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the role (PUT api/campaigns/{id}/members/{userId}).</summary>
 		public Task<CampaignResult> ChangeRoleAsync(Guid id, string userId, CampaignRole role) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/members/{Uri.EscapeDataString(userId)}", new CampaignRoleRequestDto { Role = role }), "role");
 
+		///	<summary>Removes the member (DELETE api/campaigns/{id}/members/{userId}).</summary>
 		public Task<CampaignResult> RemoveMemberAsync(Guid id, string userId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/members/{Uri.EscapeDataString(userId)}"), "remove member");
 
@@ -164,37 +183,49 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the handouts (GET api/campaigns/{id}/handouts).</summary>
 		public Task<List<CampaignHandoutDto>?> GetHandoutsAsync(Guid id, LanguageCode lang) =>
 			GetAsync<List<CampaignHandoutDto>>($"api/campaigns/{id}/handouts?lang={(int)lang}");
 
+		///	<summary>Reads the handout (GET api/campaigns/{id}/handouts/{handoutId}).</summary>
 		public Task<CampaignHandoutDto?> GetHandoutAsync(Guid id, Guid handoutId, LanguageCode lang) =>
 			GetAsync<CampaignHandoutDto>($"api/campaigns/{id}/handouts/{handoutId}?lang={(int)lang}");
 
+		///	<summary>Adds the handout (POST api/campaigns/{id}/handouts).</summary>
 		public Task<(CampaignHandoutDto? Value, string? Error)> AddHandoutAsync(Guid id, SaveCampaignHandoutDto dto, LanguageCode lang) =>
 			TableAsync<CampaignHandoutDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/handouts?lang={(int)lang}", dto), "add handout");
 
+		///	<summary>Reads the puzzle doors (GET api/campaigns/{id}/handouts/doors).</summary>
 		public Task<List<PuzzleDoorDto>?> GetPuzzleDoorsAsync(Guid id) => GetAsync<List<PuzzleDoorDto>>($"api/campaigns/{id}/handouts/doors");
 
+		///	<summary>Answers the puzzle (POST api/campaigns/{id}/handouts/{handoutId}/solve).</summary>
 		public Task<(PuzzleResultDto? Value, string? Error)> SolvePuzzleAsync(Guid id, Guid handoutId, string answer) =>
 			TableAsync<PuzzleResultDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/handouts/{handoutId}/solve", new SolvePuzzleDto { Answer = answer }), "solve puzzle");
 
+		///	<summary>Changes the handout (PUT api/campaigns/{id}/handouts/{handoutId}).</summary>
 		public Task<CampaignResult> UpdateHandoutAsync(Guid id, Guid handoutId, SaveCampaignHandoutDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/handouts/{handoutId}", dto), "update handout");
 
+		///	<summary>Deletes the handout (DELETE api/campaigns/{id}/handouts/{handoutId}).</summary>
 		public Task<CampaignResult> DeleteHandoutAsync(Guid id, Guid handoutId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/handouts/{handoutId}"), "delete handout");
 
+		///	<summary>Reveals or hides a handout (POST api/campaigns/{id}/handouts/{handoutId}/reveal or /hide).</summary>
 		public Task<CampaignResult> RevealHandoutAsync(Guid id, Guid handoutId, bool reveal) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/handouts/{handoutId}/{(reveal ? "reveal" : "hide")}", null), "reveal handout");
 
+		///	<summary>Shows the scene (POST api/campaigns/{id}/handouts/{handoutId}/scene).</summary>
 		public Task<CampaignResult> ShowSceneAsync(Guid id, Guid handoutId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/handouts/{handoutId}/scene", null), "show scene");
 
+		///	<summary>Ends the scene (DELETE api/campaigns/{id}/handouts/scene).</summary>
 		public Task<CampaignResult> EndSceneAsync(Guid id) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/handouts/scene"), "end scene");
 
+		///	<summary>Reads the sounds (GET api/campaigns/{id}/sounds).</summary>
 		public Task<CampaignSoundboardDto?> GetSoundsAsync(Guid id) => GetAsync<CampaignSoundboardDto>($"api/campaigns/{id}/sounds");
 
+		///	<summary>Adds the sound (POST api/campaigns/{id}/sounds).</summary>
 		public Task<(CampaignSoundDto? Value, string? Error)> AddSoundAsync(Guid id, SaveCampaignSoundDto dto) =>
 			TableAsync<CampaignSoundDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/sounds", dto), "add sound");
 
@@ -216,60 +247,83 @@ namespace RealmForge.Client.Services
 				return _http.PostAsync($"api/campaigns/{id}/sounds/file", form);
 			}, "upload sound");
 
+		///	<summary>Changes the sound (PUT api/campaigns/{id}/sounds/{soundId}).</summary>
 		public Task<CampaignResult> UpdateSoundAsync(Guid id, Guid soundId, SaveCampaignSoundDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/sounds/{soundId}", dto), "update sound");
 
+		///	<summary>Deletes the sound (DELETE api/campaigns/{id}/sounds/{soundId}).</summary>
 		public Task<CampaignResult> DeleteSoundAsync(Guid id, Guid soundId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sounds/{soundId}"), "delete sound");
 
+		///	<summary>Plays the sound (POST api/campaigns/{id}/sounds/{soundId}/play).</summary>
 		public Task<CampaignResult> PlaySoundAsync(Guid id, Guid soundId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/sounds/{soundId}/play", null), "play sound");
 
+		///	<summary>Adds the sound scene (POST api/campaigns/{id}/sounds/scenes).</summary>
 		public Task<(SoundSceneDto? Value, string? Error)> AddSoundSceneAsync(Guid id, SaveSoundSceneDto dto) =>
 			TableAsync<SoundSceneDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/sounds/scenes", dto), "add sound scene");
 
+		///	<summary>Plays the sound scene (POST api/campaigns/{id}/sounds/scenes/{sceneId}/play).</summary>
 		public Task<CampaignResult> PlaySoundSceneAsync(Guid id, Guid sceneId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/sounds/scenes/{sceneId}/play", null), "play sound scene");
 
+		///	<summary>Deletes the sound scene (DELETE api/campaigns/{id}/sounds/scenes/{sceneId}).</summary>
 		public Task<CampaignResult> DeleteSoundSceneAsync(Guid id, Guid sceneId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sounds/scenes/{sceneId}"), "delete sound scene");
 
+		///	<summary>Stops the sounds (POST api/campaigns/{id}/sounds/stop).</summary>
 		public Task<CampaignResult> StopSoundsAsync(Guid id) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/sounds/stop", null), "stop sounds");
 
+		///	<summary>Reads the clock (GET api/campaigns/{id}/clock).</summary>
 		public Task<CampaignClockDto?> GetClockAsync(Guid id) => GetAsync<CampaignClockDto>($"api/campaigns/{id}/clock");
 
+		///	<summary>Moves the clock (POST api/campaigns/{id}/clock).</summary>
 		public Task<(ClockMovedDto? Value, string? Error)> MoveClockAsync(Guid id, MoveClockDto dto) =>
 			TableAsync<ClockMovedDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/clock", dto), "move clock");
 
 		// ----- Progress clocks and factions -----
 
+		///	<summary>Reads the progress (GET api/campaigns/{id}/progress).</summary>
 		public Task<CampaignProgressDto?> GetProgressAsync(Guid id) => GetAsync<CampaignProgressDto>($"api/campaigns/{id}/progress");
 
+		///	<summary>Adds the progress clock (POST api/campaigns/{id}/progress/clocks).</summary>
 		public Task<(ProgressClockDto? Value, string? Error)> AddProgressClockAsync(Guid id, SaveProgressClockDto dto) =>
 			TableAsync<ProgressClockDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/progress/clocks", dto), "add clock");
 
+		///	<summary>Changes the progress clock (PUT api/campaigns/{id}/progress/clocks/{clockId}).</summary>
 		public Task<CampaignResult> UpdateProgressClockAsync(Guid id, Guid clockId, SaveProgressClockDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/progress/clocks/{clockId}", dto), "update clock");
 
+		///	<summary>
+		///	Moves one step the progress clock (POST api/campaigns/{id}/progress/clocks/{clockId}/step).
+		///	</summary>
 		public Task<(ProgressClockDto? Value, string? Error)> StepProgressClockAsync(Guid id, Guid clockId, int delta) =>
 			TableAsync<ProgressClockDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/progress/clocks/{clockId}/step", new StepDto { Delta = delta }), "step clock");
 
+		///	<summary>Deletes the progress clock (DELETE api/campaigns/{id}/progress/clocks/{clockId}).</summary>
 		public Task<CampaignResult> DeleteProgressClockAsync(Guid id, Guid clockId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/progress/clocks/{clockId}"), "delete clock");
 
+		///	<summary>Adds the faction (POST api/campaigns/{id}/progress/factions).</summary>
 		public Task<(FactionDto? Value, string? Error)> AddFactionAsync(Guid id, SaveFactionDto dto) =>
 			TableAsync<FactionDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/progress/factions", dto), "add faction");
 
+		///	<summary>Changes the faction (PUT api/campaigns/{id}/progress/factions/{factionId}).</summary>
 		public Task<CampaignResult> UpdateFactionAsync(Guid id, Guid factionId, SaveFactionDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/progress/factions/{factionId}", dto), "update faction");
 
+		///	<summary>
+		///	Moves one step the faction (POST api/campaigns/{id}/progress/factions/{factionId}/step).
+		///	</summary>
 		public Task<(FactionDto? Value, string? Error)> StepFactionAsync(Guid id, Guid factionId, int delta) =>
 			TableAsync<FactionDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/progress/factions/{factionId}/step", new StepDto { Delta = delta }), "step faction");
 
+		///	<summary>Deletes the faction (DELETE api/campaigns/{id}/progress/factions/{factionId}).</summary>
 		public Task<CampaignResult> DeleteFactionAsync(Guid id, Guid factionId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/progress/factions/{factionId}"), "delete faction");
 
+		///	<summary>Reads the treasure (GET api/campaigns/{id}/treasure).</summary>
 		public Task<CampaignTreasureDto?> GetTreasureAsync(Guid id, LanguageCode lang) =>
 			GetAsync<CampaignTreasureDto>($"api/campaigns/{id}/treasure?lang={(int)lang}");
 
@@ -297,57 +351,77 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the treasure look (PUT api/campaigns/{id}/treasure/items/{itemId}/look).</summary>
 		public Task<CampaignResult> SaveTreasureLookAsync(Guid id, Guid itemId, SaveTreasureLookDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}/look", dto), "save treasure look");
 
+		///	<summary>Sets the treasure coins (PUT api/campaigns/{id}/treasure/coins).</summary>
 		public Task<CampaignResult> SetTreasureCoinsAsync(Guid id, CoinPurse coins) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/coins", coins), "treasure coins");
 
+		///	<summary>Shares out the treasure (POST api/campaigns/{id}/treasure/split).</summary>
 		public Task<(TreasureSplitDto? Value, string? Error)> SplitTreasureAsync(Guid id, SplitTreasureDto dto) =>
 			TableAsync<TreasureSplitDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/split", dto), "split treasure");
 
+		///	<summary>Adds the treasure item (POST api/campaigns/{id}/treasure/items).</summary>
 		public Task<(TreasureItemDto? Value, string? Error)> AddTreasureItemAsync(Guid id, SaveTreasureItemDto dto, LanguageCode lang) =>
 			TableAsync<TreasureItemDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/items?lang={(int)lang}", dto), "add treasure item");
 
+		///	<summary>Changes the treasure item (PUT api/campaigns/{id}/treasure/items/{itemId}).</summary>
 		public Task<CampaignResult> UpdateTreasureItemAsync(Guid id, Guid itemId, SaveTreasureItemDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}", dto), "update treasure item");
 
+		///	<summary>Deletes the treasure item (DELETE api/campaigns/{id}/treasure/items/{itemId}).</summary>
 		public Task<CampaignResult> DeleteTreasureItemAsync(Guid id, Guid itemId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/treasure/items/{itemId}"), "delete treasure item");
 
+		///	<summary>
+		///	Identifies the treasure item (POST api/campaigns/{id}/treasure/items/{itemId}/identify).
+		///	</summary>
 		public Task<CampaignResult> IdentifyTreasureItemAsync(Guid id, Guid itemId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/treasure/items/{itemId}/identify", null), "identify treasure item");
 
+		///	<summary>Gives the treasure item (POST api/campaigns/{id}/treasure/items/{itemId}/give).</summary>
 		public Task<CampaignResult> GiveTreasureItemAsync(Guid id, Guid itemId, GiveTreasureDto dto, LanguageCode lang) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}/give?lang={(int)lang}", dto), "give treasure item");
 
+		///	<summary>Places the treasure item (POST api/campaigns/{id}/treasure/items/{itemId}/place).</summary>
 		public Task<CampaignResult> PlaceTreasureItemAsync(Guid id, Guid itemId, PlaceTreasureDto dto, LanguageCode lang) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}/place?lang={(int)lang}", dto), "place treasure item");
 
+		///	<summary>Reads the shops (GET api/campaigns/{id}/shops).</summary>
 		public Task<CampaignShopsDto?> GetShopsAsync(Guid id, LanguageCode lang) =>
 			GetAsync<CampaignShopsDto>($"api/campaigns/{id}/shops?lang={(int)lang}");
 
+		///	<summary>Generates the shop (POST api/campaigns/{id}/shops/generate).</summary>
 		public Task<(CampaignShopDto? Value, string? Error)> GenerateShopAsync(Guid id, GenerateShopDto dto, LanguageCode lang) =>
 			TableAsync<CampaignShopDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/shops/generate?lang={(int)lang}", dto), "generate shop");
 
+		///	<summary>Adds the shop (POST api/campaigns/{id}/shops).</summary>
 		public Task<(CampaignShopDto? Value, string? Error)> AddShopAsync(Guid id, SaveCampaignShopDto dto, LanguageCode lang) =>
 			TableAsync<CampaignShopDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/shops?lang={(int)lang}", dto), "add shop");
 
+		///	<summary>Changes the shop (PUT api/campaigns/{id}/shops/{shopId}).</summary>
 		public Task<CampaignResult> UpdateShopAsync(Guid id, Guid shopId, SaveCampaignShopDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/shops/{shopId}", dto), "update shop");
 
+		///	<summary>Deletes the shop (DELETE api/campaigns/{id}/shops/{shopId}).</summary>
 		public Task<CampaignResult> DeleteShopAsync(Guid id, Guid shopId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/shops/{shopId}"), "delete shop");
 
+		///	<summary>Adds the shop item (POST api/campaigns/{id}/shops/{shopId}/items).</summary>
 		public Task<(ShopItemDto? Value, string? Error)> AddShopItemAsync(Guid id, Guid shopId, SaveShopItemDto dto, LanguageCode lang) =>
 			TableAsync<ShopItemDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/shops/{shopId}/items?lang={(int)lang}", dto), "add shop item");
 
+		///	<summary>Changes the shop item (PUT api/campaigns/{id}/shops/{shopId}/items/{itemId}).</summary>
 		public Task<CampaignResult> UpdateShopItemAsync(Guid id, Guid shopId, Guid itemId, SaveShopItemDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/shops/{shopId}/items/{itemId}", dto), "update shop item");
 
+		///	<summary>Deletes the shop item (DELETE api/campaigns/{id}/shops/{shopId}/items/{itemId}).</summary>
 		public Task<CampaignResult> DeleteShopItemAsync(Guid id, Guid shopId, Guid itemId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/shops/{shopId}/items/{itemId}"), "delete shop item");
 
+		///	<summary>Buys the shop item (POST api/campaigns/{id}/shops/{shopId}/items/{itemId}/buy).</summary>
 		public async Task<(ShopPurchaseDto? Value, HttpStatusCode? Status)> BuyShopItemAsync(Guid id, Guid shopId, Guid itemId, BuyShopItemDto dto, LanguageCode lang)
 		{
 			try
@@ -362,38 +436,50 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the mentions (GET api/campaigns/{id}/mentions).</summary>
 		public Task<List<MentionDto>?> GetMentionsAsync(Guid id, LanguageCode lang) => GetAsync<List<MentionDto>>($"api/campaigns/{id}/mentions?lang={(int)lang}");
 
+		///	<summary>Reads the notes (GET api/campaigns/{id}/notes).</summary>
 		public Task<List<CampaignNoteDto>?> GetNotesAsync(Guid id) => GetAsync<List<CampaignNoteDto>>($"api/campaigns/{id}/notes");
 
+		///	<summary>Adds the note (POST api/campaigns/{id}/notes).</summary>
 		public Task<CampaignResult> AddNoteAsync(Guid id, SaveCampaignNoteDto note) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/notes", note), "add note");
 
+		///	<summary>Changes the note (PUT api/campaigns/{id}/notes/{noteId}).</summary>
 		public Task<CampaignResult> UpdateNoteAsync(Guid id, Guid noteId, SaveCampaignNoteDto note) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/notes/{noteId}", note), "update note");
 
+		///	<summary>Deletes the note (DELETE api/campaigns/{id}/notes/{noteId}).</summary>
 		public Task<CampaignResult> DeleteNoteAsync(Guid id, Guid noteId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/notes/{noteId}"), "delete note");
 
+		///	<summary>Removes the character (DELETE api/campaigns/{id}/characters/{characterId}).</summary>
 		public Task<CampaignResult> RemoveCharacterAsync(Guid id, Guid characterId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/characters/{characterId}"), "remove character");
 
+		///	<summary>Sets the character active (PUT api/campaigns/{id}/characters/{characterId}/active).</summary>
 		public Task<CampaignResult> SetCharacterActiveAsync(Guid id, Guid characterId, bool active) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/characters/{characterId}/active", new CampaignCharacterActiveDto { Active = active }), "set character active");
 
+		///	<summary>Shares a Homebrew entry with the campaign (POST api/campaigns/{id}/contents).</summary>
 		public Task<CampaignResult> ShareAsync(Guid id, Guid entityId) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/contents", new CampaignContentRequestDto { EntityId = entityId }), "share");
 
+		///	<summary>Approves an entry shared with the campaign (POST api/campaigns/{id}/contents/{entityId}/approve).</summary>
 		public Task<CampaignResult> ApproveAsync(Guid id, Guid entityId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/contents/{entityId}/approve", null), "approve");
 
+		///	<summary>Removes the content (DELETE api/campaigns/{id}/contents/{entityId}).</summary>
 		public Task<CampaignResult> RemoveContentAsync(Guid id, Guid entityId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/contents/{entityId}"), "remove content");
 
 		// ===== Sessions =====
 
+		///	<summary>Reads the sessions (GET api/campaigns/{id}/sessions).</summary>
 		public Task<List<CampaignSessionDto>?> GetSessionsAsync(Guid id) => GetAsync<List<CampaignSessionDto>>($"api/campaigns/{id}/sessions");
 
+		///	<summary>Saves the session (PUT api/campaigns/{id}/sessions/{existing}).</summary>
 		public Task<CampaignResult> SaveSessionAsync(Guid id, Guid? sessionId, SaveCampaignSessionDto session) =>
 			SendAsync(() => sessionId is { } existing
 				? _http.PutAsJsonAsync($"api/campaigns/{id}/sessions/{existing}", session)
@@ -405,17 +491,20 @@ namespace RealmForge.Client.Services
 				+ (from is { } f ? $"&from={Uri.EscapeDataString(f.ToUniversalTime().ToString("O"))}" : string.Empty)
 				+ (to is { } t ? $"&to={Uri.EscapeDataString(t.ToUniversalTime().ToString("O"))}" : string.Empty));
 
+		///	<summary>Deletes the session (DELETE api/campaigns/{id}/sessions/{sessionId}).</summary>
 		public Task<CampaignResult> DeleteSessionAsync(Guid id, Guid sessionId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sessions/{sessionId}"), "delete session");
 
 		// ===== Snapshots of the map, kept with the sessions =====
 
+		///	<summary>Reads the snapshots (GET api/campaigns/{id}/session-snapshots).</summary>
 		public Task<List<SessionSnapshotDto>?> GetSnapshotsAsync(Guid id) => GetAsync<List<SessionSnapshotDto>>($"api/campaigns/{id}/session-snapshots");
 
 		//	The thumbnail or the picture of a snapshot, served by id (an <img> cannot carry the token)
 		public string SnapshotUrl(Guid id, Guid snapshotId, bool thumb) =>
 			new Uri(_http.BaseAddress!, $"api/campaigns/{id}/session-snapshots/{snapshotId}/{(thumb ? "thumb" : "file")}").ToString();
 
+		///	<summary>Adds the snapshot (POST api/campaigns/{id}/session-snapshots).</summary>
 		public async Task<(SessionSnapshotDto? Snapshot, HttpStatusCode? Status)> AddSnapshotAsync(Guid id, NewSessionSnapshotDto snapshot)
 		{
 			try
@@ -430,14 +519,17 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the snapshot caption (PUT api/campaigns/{id}/session-snapshots/{snapshotId}).</summary>
 		public Task<CampaignResult> SaveSnapshotCaptionAsync(Guid id, Guid snapshotId, string caption) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/session-snapshots/{snapshotId}", new SaveSnapshotCaptionDto { Caption = caption }), "save snapshot caption");
 
+		///	<summary>Deletes the snapshot (DELETE api/campaigns/{id}/session-snapshots/{snapshotId}).</summary>
 		public Task<CampaignResult> DeleteSnapshotAsync(Guid id, Guid snapshotId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/session-snapshots/{snapshotId}"), "delete snapshot");
 
 		// ===== Dice log =====
 
+		///	<summary>Reads the rolls (GET api/campaigns/{id}/rolls).</summary>
 		public Task<List<CampaignRollDto>?> GetRollsAsync(Guid id, DateTimeOffset? after = null, bool wait = false) =>
 			GetAsync<List<CampaignRollDto>>($"api/campaigns/{id}/rolls" + (after is { } since ? $"?after={Uri.EscapeDataString(since.ToUniversalTime().ToString("O"))}{(wait ? "&wait=true" : string.Empty)}" : string.Empty));
 
@@ -447,6 +539,7 @@ namespace RealmForge.Client.Services
 				+ (from is { } f ? $"&after={Uri.EscapeDataString(f.ToUniversalTime().ToString("O"))}" : string.Empty)
 				+ (to is { } t ? $"&before={Uri.EscapeDataString(t.ToUniversalTime().ToString("O"))}" : string.Empty));
 
+		///	<summary>Rolls in the dice log (POST api/campaigns/{id}/rolls).</summary>
 		public async Task<(CampaignRollDto? Roll, HttpStatusCode? Status)> RollAsync(Guid id, NewCampaignRollDto roll)
 		{
 			try
@@ -461,6 +554,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reveals the roll (POST api/campaigns/{id}/rolls/{rollId}/reveal).</summary>
 		public async Task<CampaignRollDto?> RevealRollAsync(Guid id, Guid rollId)
 		{
 			try
@@ -477,10 +571,13 @@ namespace RealmForge.Client.Services
 
 		// ===== Virtual tabletop =====
 
+		///	<summary>Reads the maps (GET api/campaigns/{id}/maps).</summary>
 		public Task<List<CampaignMapSummaryDto>?> GetMapsAsync(Guid id) => GetAsync<List<CampaignMapSummaryDto>>($"api/campaigns/{id}/maps");
 
+		///	<summary>Reads the map (GET api/campaigns/{id}/maps/{mapId}).</summary>
 		public Task<CampaignMapDto?> GetMapAsync(Guid id, Guid mapId) => GetAsync<CampaignMapDto>($"api/campaigns/{id}/maps/{mapId}");
 
+		///	<summary>Reads the map state (GET api/campaigns/{id}/maps/{mapId}/state).</summary>
 		public Task<MapStateDto?> GetMapStateAsync(Guid id, Guid mapId) => GetAsync<MapStateDto>($"api/campaigns/{id}/maps/{mapId}/state");
 
 		//	The state of a map as soon as it changes after a moment (the API waits up to 20 seconds). Reached false: the
@@ -507,6 +604,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates the map (POST api/campaigns/{id}/maps).</summary>
 		public async Task<CampaignMapSummaryDto?> CreateMapAsync(Guid id, SaveMapDto map)
 		{
 			try
@@ -521,9 +619,11 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the map (PUT api/campaigns/{id}/maps/{mapId}).</summary>
 		public Task<CampaignResult> UpdateMapAsync(Guid id, Guid mapId, SaveMapDto map) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}", map), "update map");
 
+		///	<summary>Duplicates the map (POST api/campaigns/{id}/maps/{mapId}/duplicate).</summary>
 		public async Task<CampaignMapSummaryDto?> DuplicateMapAsync(Guid id, Guid mapId, string name)
 		{
 			try
@@ -542,9 +642,11 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> DisplayMapAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/display", null), "display map");
 
+		///	<summary>Deletes the map (DELETE api/campaigns/{id}/maps/{mapId}).</summary>
 		public Task<CampaignResult> DeleteMapAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}"), "delete map");
 
+		///	<summary>Adds the token (POST api/campaigns/{id}/maps/{mapId}/tokens).</summary>
 		public async Task<MapTokenDto?> AddTokenAsync(Guid id, Guid mapId, SaveTokenDto token)
 		{
 			try
@@ -559,6 +661,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the token (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}).</summary>
 		public Task<CampaignResult> UpdateTokenAsync(Guid id, Guid mapId, Guid tokenId, SaveTokenDto token) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}", token), "update token");
 
@@ -586,9 +689,11 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> SaveTrapAsync(Guid id, Guid mapId, Guid tokenId, TrapSetup setup) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/trap", setup), "save trap");
 
+		///	<summary>Deletes the token (DELETE api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}).</summary>
 		public Task<CampaignResult> DeleteTokenAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}"), "delete token");
 
+		///	<summary>Adds the shape (POST api/campaigns/{id}/maps/{mapId}/shapes).</summary>
 		public async Task<MapShapeDto?> AddShapeAsync(Guid id, Guid mapId, SaveShapeDto shape)
 		{
 			try
@@ -603,6 +708,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Moves the shape (PUT api/campaigns/{id}/maps/{mapId}/shapes/{shapeId}/move).</summary>
 		public async Task<MapShapeDto?> MoveShapeAsync(Guid id, Guid mapId, Guid shapeId, List<double> points)
 		{
 			try
@@ -619,8 +725,10 @@ namespace RealmForge.Client.Services
 
 		// ===== The table open now =====
 
+		///	<summary>Reads the live tables (GET api/campaigns/live).</summary>
 		public Task<List<CampaignLiveTableDto>?> GetLiveTablesAsync() => GetAsync<List<CampaignLiveTableDto>>("api/campaigns/live");
 
+		///	<summary>Opens the table (POST api/campaigns/{id}/table).</summary>
 		public async Task<CampaignLiveTableDto?> OpenTableAsync(Guid id)
 		{
 			try
@@ -635,18 +743,23 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Closes the table (DELETE api/campaigns/{id}/table).</summary>
 		public Task<CampaignResult> CloseTableAsync(Guid id) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/table"), "close table");
 
+		///	<summary>Deletes the shape (DELETE api/campaigns/{id}/maps/{mapId}/shapes/{shapeId}).</summary>
 		public Task<CampaignResult> DeleteShapeAsync(Guid id, Guid mapId, Guid shapeId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/shapes/{shapeId}"), "delete shape");
 
+		///	<summary>Clears the shapes (DELETE api/campaigns/{id}/maps/{mapId}/shapes).</summary>
 		public Task<CampaignResult> ClearShapesAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/shapes"), "clear shapes");
 
+		///	<summary>Saves the fog (PUT api/campaigns/{id}/maps/{mapId}/fog).</summary>
 		public Task<CampaignResult> SaveFogAsync(Guid id, Guid mapId, bool enabled, List<double> fog) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/fog", new SaveFogDto { Enabled = enabled, Fog = fog }), "save fog");
 
+		///	<summary>Saves the terrain (PUT api/campaigns/{id}/maps/{mapId}/terrain).</summary>
 		public async Task<MapTerrainDto?> SaveTerrainAsync(Guid id, Guid mapId, SaveTerrainDto terrain)
 		{
 			try
@@ -661,15 +774,19 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Sets the token height (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/height).</summary>
 		public Task<CampaignResult> SetTokenHeightAsync(Guid id, Guid mapId, Guid tokenId, TokenHeightDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/height", dto), "token height");
 
+		///	<summary>Sets the high ground (PUT api/campaigns/{id}/maps/{mapId}/highground).</summary>
 		public Task<CampaignResult> SetHighGroundAsync(Guid id, Guid mapId, bool on) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/highground", new HighGroundDto { On = on }), "high ground");
 
+		///	<summary>Locks the players (PUT api/campaigns/{id}/maps/{mapId}/lock).</summary>
 		public Task<CampaignResult> LockPlayersAsync(Guid id, Guid mapId, bool locked) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/lock", new PlayersLockDto { Locked = locked }), "lock players");
 
+		///	<summary>Sets the token extras (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/state).</summary>
 		public Task<CampaignResult> SetTokenExtrasAsync(Guid id, Guid mapId, Guid tokenId, List<string> conditions, bool? showHp, int? armorClass) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/state", new TokenStateDto { Conditions = conditions, ShowHp = showHp, ArmorClass = armorClass }), "token extras");
 
@@ -701,65 +818,88 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Makes the attack (POST api/campaigns/{id}/maps/{mapId}/attack).</summary>
 		public Task<(MapAttackResultDto? Value, string? Error)> AttackAsync(Guid id, Guid mapId, MapAttackDto dto, LanguageCode lang) =>
 			TableAsync<MapAttackResultDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/attack?lang={(int)lang}", dto), "attack");
 
+		///	<summary>Summons a creature next to a token (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon).</summary>
 		public Task<(MapTokenDto? Value, string? Error)> SummonAsync(Guid id, Guid mapId, Guid tokenId, SummonDto dto) =>
 			TableAsync<MapTokenDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon", dto), "summon");
 
+		///	<summary>Dismisses a summoned creature (DELETE api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon).</summary>
 		public Task<CampaignResult> DismissAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon"), "dismiss");
 
+		///	<summary>Mounts a token on another (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/mount).</summary>
 		public Task<(bool Value, string? Error)> MountAsync(Guid id, Guid mapId, Guid tokenId, Guid mountId, LanguageCode lang) =>
 			TableAsync<bool>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/mount?lang={(int)lang}", new MountDto { MountId = mountId }), "mount");
 
+		///	<summary>Gets a token off its mount (DELETE api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/mount).</summary>
 		public Task<CampaignResult> DismountAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/mount"), "dismount");
 
+		///	<summary>Saves the aura (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/aura).</summary>
 		public Task<CampaignResult> SaveAuraAsync(Guid id, Guid mapId, Guid tokenId, SaveAuraDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/aura", dto), "save aura");
 
+		///	<summary>Saves the token vision (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/vision).</summary>
 		public Task<CampaignResult> SaveTokenVisionAsync(Guid id, Guid mapId, Guid tokenId, SaveTokenVisionDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/vision", dto), "save token vision");
 
+		///	<summary>Reads the map links (GET api/campaigns/{id}/maps/links).</summary>
 		public Task<List<MapLinkDto>?> GetMapLinksAsync(Guid id) => GetAsync<List<MapLinkDto>>($"api/campaigns/{id}/maps/links");
 
+		///	<summary>Saves the link (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/link).</summary>
 		public Task<CampaignResult> SaveLinkAsync(Guid id, Guid mapId, Guid tokenId, SaveLinkDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/link", dto), "save link");
 
+		///	<summary>Takes a token through stairs or a portal (POST api/campaigns/{id}/maps/{mapId}/tokens/{wayId}/travel).</summary>
 		public Task<(TravelResultDto? Value, string? Error)> TravelAsync(Guid id, Guid mapId, Guid wayId, TravelDto dto) =>
 			TableAsync<TravelResultDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{wayId}/travel", dto), "travel");
 
+		///	<summary>Reads the monster groups (GET api/campaigns/{id}/maps/groups).</summary>
 		public Task<List<MonsterGroupDto>?> GetMonsterGroupsAsync(Guid id, LanguageCode lang) =>
 			GetAsync<List<MonsterGroupDto>>($"api/campaigns/{id}/maps/groups?lang={(int)lang}");
 
+		///	<summary>Saves the monster group (POST api/campaigns/{id}/maps/groups).</summary>
 		public Task<(MonsterGroupDto? Value, string? Error)> SaveMonsterGroupAsync(Guid id, SaveMonsterGroupDto dto, LanguageCode lang) =>
 			TableAsync<MonsterGroupDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/groups?lang={(int)lang}", dto), "save monster group");
 
+		///	<summary>Deletes the monster group (DELETE api/campaigns/{id}/maps/groups/{groupId}).</summary>
 		public Task<CampaignResult> DeleteMonsterGroupAsync(Guid id, Guid groupId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/groups/{groupId}"), "delete monster group");
 
+		///	<summary>Places the monsters (POST api/campaigns/{id}/maps/{mapId}/tokens/monsters).</summary>
 		public Task<(List<MapTokenDto>? Value, string? Error)> PlaceMonstersAsync(Guid id, Guid mapId, PlaceMonstersDto dto, LanguageCode lang) =>
 			TableAsync<List<MapTokenDto>>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/monsters?lang={(int)lang}", dto), "place monsters");
 
+		///	<summary>Takes back the undo (POST api/campaigns/{id}/maps/{mapId}/undo).</summary>
 		public Task<(MapUndoDto? Value, string? Error)> UndoAsync(Guid id, Guid mapId) =>
 			TableAsync<MapUndoDto>(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/undo", null), "undo");
 
+		///	<summary>Saves the lighting (PUT api/campaigns/{id}/maps/{mapId}/lighting).</summary>
 		public Task<CampaignResult> SaveLightingAsync(Guid id, Guid mapId, SaveLightingDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/lighting", dto), "save lighting");
 
+		///	<summary>Makes a grapple, shove or escape (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/grapple).</summary>
 		public Task<(MapAttackResultDto? Value, string? Error)> GrappleAsync(Guid id, Guid mapId, Guid tokenId, GrappleDto dto, LanguageCode lang) =>
 			TableAsync<MapAttackResultDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/grapple?lang={(int)lang}", dto), "grapple");
 
+		///	<summary>Calls the saves (POST api/campaigns/{id}/maps/{mapId}/saves).</summary>
 		public Task<(MapSaveCallDto? Value, string? Error)> CallSavesAsync(Guid id, Guid mapId, CallSavesDto dto, LanguageCode lang) =>
 			TableAsync<MapSaveCallDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/saves?lang={(int)lang}", dto), "call saves");
 
+		///	<summary>
+		///	Resolves the save (POST api/campaigns/{id}/maps/{mapId}/saves/{callId}/targets/{tokenId}).
+		///	</summary>
 		public Task<(MapSaveCallDto? Value, string? Error)> ResolveSaveAsync(Guid id, Guid mapId, Guid callId, Guid tokenId, ResolveSaveDto dto, LanguageCode lang) =>
 			TableAsync<MapSaveCallDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/saves/{callId}/targets/{tokenId}?lang={(int)lang}", dto), "resolve save");
 
+		///	<summary>Dismisses the saves (DELETE api/campaigns/{id}/maps/{mapId}/saves/{callId}).</summary>
 		public Task<CampaignResult> DismissSavesAsync(Guid id, Guid mapId, Guid callId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/saves/{callId}"), "dismiss saves");
 
+		///	<summary>Takes the action (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/turn).</summary>
 		public Task<(bool Value, string? Error)> TurnActionAsync(Guid id, Guid mapId, Guid tokenId, TurnActionDto dto, LanguageCode lang) =>
 			TableAsync<bool>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/turn?lang={(int)lang}", dto), "turn action");
 
@@ -767,15 +907,19 @@ namespace RealmForge.Client.Services
 		public Task<(MapInspirationDto? Value, string? Error)> InspirationAsync(Guid id, Guid mapId, Guid tokenId, InspirationActionDto dto, LanguageCode lang) =>
 			TableAsync<MapInspirationDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/inspiration?lang={(int)lang}", dto), "inspiration");
 
+		///	<summary>Drops the item (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/drop).</summary>
 		public Task<(MapTokenDto? Value, string? Error)> DropItemAsync(Guid id, Guid mapId, Guid tokenId, DropItemDto dto) =>
 			TableAsync<MapTokenDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/drop", dto), "drop item");
 
+		///	<summary>Takes the item (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/take).</summary>
 		public async Task<string?> TakeItemAsync(Guid id, Guid mapId, Guid tokenId, Guid byTokenId, int index, LanguageCode lang, bool equip = false) =>
 			(await TableAsync<bool>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/take?lang={(int)lang}", new TakeItemDto { ByTokenId = byTokenId, Index = index, Equip = equip }), "take item")).Error;
 
+		///	<summary>Saves the loot (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/loot).</summary>
 		public Task<CampaignResult> SaveLootAsync(Guid id, Guid mapId, Guid tokenId, SaveLootDto dto) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/loot", dto), "save loot");
 
+		///	<summary>Pings a point of the map (POST api/campaigns/{id}/maps/{mapId}/ping).</summary>
 		public Task<CampaignResult> PingAsync(Guid id, Guid mapId, double x, double y, PingKind kind = PingKind.Look, double? angle = null) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/ping", new SendPingDto { X = x, Y = y, Kind = kind, Angle = angle }), "ping");
 
@@ -783,9 +927,11 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> EmoteAsync(Guid id, Guid mapId, Guid tokenId, EmoteKind kind, string? text) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/emote", new SendEmoteDto { Kind = kind, Text = text }), "emote");
 
+		///	<summary>Brings everyone to the focus (POST api/campaigns/{id}/maps/{mapId}/focus).</summary>
 		public Task<CampaignResult> FocusAsync(Guid id, Guid mapId, double x, double y, double zoom) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/focus", new MapPointDto { X = x, Y = y, Zoom = zoom }), "focus");
 
+		///	<summary>Starts the combat (POST api/campaigns/{id}/maps/{mapId}/combat).</summary>
 		public Task<CampaignResult> StartCombatAsync(Guid id, Guid mapId, Guid encounterId) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat", new StartCombatDto { EncounterId = encounterId }), "start combat");
 
@@ -793,6 +939,7 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> NextTurnAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/next{LangQuery(lang)}", null), "next turn");
 
+		///	<summary>Ends the combat (POST api/campaigns/{id}/maps/{mapId}/combat/end).</summary>
 		public Task<CampaignResult> EndCombatAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/end{LangQuery(lang)}", null), "end combat");
 
@@ -800,38 +947,51 @@ namespace RealmForge.Client.Services
 		public Task<(TokenTimerDto? Value, string? Error)> StartTimerAsync(Guid id, Guid mapId, Guid tokenId, StartTimerDto dto, LanguageCode lang) =>
 			TableAsync<TokenTimerDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/timers?lang={(int)lang}", dto), "start timer");
 
+		///	<summary>Stops the timer (DELETE api/campaigns/{id}/maps/{mapId}/timers/{timerId}).</summary>
 		public Task<CampaignResult> StopTimerAsync(Guid id, Guid mapId, Guid timerId, LanguageCode lang) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/timers/{timerId}?lang={(int)lang}"), "stop timer");
 
 		private static string LangQuery(LanguageCode? lang) => lang is { } l ? $"?lang={(int)l}" : string.Empty;
 
+		///	<summary>Sets the token state (PUT api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/state).</summary>
 		public Task<CampaignResult> SetTokenStateAsync(Guid id, Guid mapId, Guid tokenId, List<string> conditions, int? hp, int? tempHp = null, int? maxHp = null) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/state", new TokenStateDto { Conditions = conditions, Hp = hp, TempHp = tempHp, MaxHp = maxHp }), "token state");
 
+		///	<summary>Hides the map (DELETE api/campaigns/{id}/maps/{mapId}/display).</summary>
 		public Task<CampaignResult> HideMapAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/display"), "hide map");
 
+		///	<summary>Begins the combat (POST api/campaigns/{id}/maps/{mapId}/combat/begin).</summary>
 		public Task<CampaignResult> BeginCombatAsync(Guid id, Guid mapId, LanguageCode? lang = null) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/begin{LangQuery(lang)}", null), "begin combat");
 
+		///	<summary>Goes back to the turn (POST api/campaigns/{id}/maps/{mapId}/combat/previous).</summary>
 		public Task<CampaignResult> PreviousTurnAsync(Guid id, Guid mapId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/previous", null), "previous turn");
 
+		///	<summary>Shows the combat health (PUT api/campaigns/{id}/maps/{mapId}/combat/health).</summary>
 		public Task<CampaignResult> ShowCombatHealthAsync(Guid id, Guid mapId, bool show) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat/health", new CombatHealthDto { Show = show }), "combat health");
 
+		///	<summary>Erases the area (POST api/campaigns/{id}/maps/{mapId}/shapes/erase).</summary>
 		public Task<CampaignResult> EraseAreaAsync(Guid id, Guid mapId, double x, double y, double width, double height) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/shapes/erase", new EraseAreaDto { X = x, Y = y, Width = width, Height = height }), "erase area");
 
+		///	<summary>Starts a quick fight with the tokens chosen (POST api/campaigns/{id}/maps/{mapId}/combat/quick).</summary>
 		public Task<CampaignResult> QuickCombatAsync(Guid id, Guid mapId, List<Guid> tokenIds) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat/quick", new QuickCombatDto { TokenIds = tokenIds }), "quick combat");
 
+		///	<summary>Joins the fight (POST api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}).</summary>
 		public Task<CampaignResult> JoinFightAsync(Guid id, Guid mapId, Guid tokenId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}", null), "join fight");
 
+		///	<summary>
+		///	Leaves the fight (DELETE api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}).
+		///	</summary>
 		public Task<CampaignResult> LeaveFightAsync(Guid id, Guid mapId, Guid tokenId, LanguageCode? lang = null) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/maps/{mapId}/combat/tokens/{tokenId}{LangQuery(lang)}"), "leave fight");
 
+		///	<summary>Sets the initiative (PUT api/campaigns/{id}/maps/{mapId}/combat/initiative).</summary>
 		public Task<CampaignResult> SetInitiativeAsync(Guid id, Guid mapId, Guid combatantId, int initiative) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/combat/initiative", new SetInitiativeDto { CombatantId = combatantId, Initiative = initiative }), "initiative");
 
@@ -854,6 +1014,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Clears the rolls (DELETE api/campaigns/{id}/rolls).</summary>
 		public Task<CampaignResult> ClearRollsAsync(Guid id) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/rolls"), "clear rolls");
 	}

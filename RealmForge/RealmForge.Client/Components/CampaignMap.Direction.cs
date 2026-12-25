@@ -11,6 +11,7 @@ namespace RealmForge.Client.Components
 	///	</summary>
 	public partial class CampaignMap
 	{
+		///	<summary>The scene curtain on screen: when it was raised and the title and subtitle it shows.</summary>
 		private sealed record CurtainShown(DateTimeOffset At, string Title, string? Subtitle);
 
 		private CurtainShown? curtain;

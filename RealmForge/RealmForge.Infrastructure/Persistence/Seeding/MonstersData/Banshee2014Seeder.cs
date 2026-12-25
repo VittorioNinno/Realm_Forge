@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Banshee2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("banshee", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Undead,
 		12, 58, "13d8", 0, new[] { 1, 14, 10, 12, 11, 17 }, 4m, 1100, 2, 10,
 		new Text(

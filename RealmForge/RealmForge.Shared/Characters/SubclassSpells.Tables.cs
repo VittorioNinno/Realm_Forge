@@ -8,6 +8,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static partial class SubclassSpells
 {
+	//	The spells every subclass grants, by edition and class level
 	public static readonly IReadOnlyList<SubclassSpellTable> Tables = new SubclassSpellTable[]
 	{
 		new(RulesetVersion.Dnd5e_2024, "aberrant-sorcery", null, GrantedSpellKind.Prepared, new SubclassSpellRow[] { new(3, new[] { "arms-of-hadar", "calm-emotions", "detect-thoughts", "dissonant-whispers", "mind-sliver" }), new(5, new[] { "hunger-of-hadar", "sending" }), new(7, new[] { "black-tentacles", "summon-aberration" }), new(9, new[] { "telekinesis", "telepathic-bond" }) }),

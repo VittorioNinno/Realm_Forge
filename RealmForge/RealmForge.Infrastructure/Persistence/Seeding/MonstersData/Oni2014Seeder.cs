@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Oni2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("oni", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Giant,
 		16, 110, "13d10 + 39", 30, new[] { 19, 11, 16, 14, 12, 15 }, 7m, 2900, 3, 14,
 		new Text(

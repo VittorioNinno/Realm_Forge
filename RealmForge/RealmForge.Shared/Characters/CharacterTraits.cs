@@ -58,6 +58,7 @@ public static class CharacterTraits
 		new("storm", "Storm's Thunder", "Tuono della Tempesta")
 	};
 
+	///	<summary>The choices a species offers (ancestries); empty for a species without them.</summary>
 	public static IReadOnlyList<SpeciesOption> SpeciesOptions(RulesetVersion ruleset, ContextSpecies? species) => species?.Key switch
 	{
 		"dragonborn" => DraconicAncestries,
@@ -70,8 +71,10 @@ public static class CharacterTraits
 		(ruleset == RulesetVersion.Dnd5e_2024 && species?.Key is "elf" or "gnome" or "tiefling")
 		|| HomebrewChoices.ChoosesSpellAbility(species, subspecies);
 
+	//	The abilities a species may choose for its spells
 	public static readonly IReadOnlyList<AbilityScore> SpellAbilities = new[] { AbilityScore.Intelligence, AbilityScore.Wisdom, AbilityScore.Charisma };
 
+	///	<summary>The darkvision of a species or subspecies, in feet; 0 for none.</summary>
 	public static int Darkvision(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies)
 	{
 		if (ruleset == RulesetVersion.Dnd5e_2014)
@@ -94,6 +97,7 @@ public static class CharacterTraits
 		};
 	}
 
+	///	<summary>The damage types a species resists.</summary>
 	public static IReadOnlyList<DamageType> SpeciesResistances(RulesetVersion ruleset, ContextSpecies? species, ContextSubspecies? subspecies, string? option)
 	{
 		var list = new List<DamageType>();
@@ -192,6 +196,10 @@ public static class CharacterTraits
 	public static int SpeciesFlyLevel(RulesetVersion ruleset, ContextSpecies? species) =>
 		ruleset == RulesetVersion.Dnd5e_2024 && species?.Key == "dragonborn" ? 5 : 0;
 
+	///	<summary>
+	///	The breath weapon of the dragonborn, from the ancestry chosen and the character level; null for other
+	///	species.
+	///	</summary>
 	public static BreathWeapon? Breath(RulesetVersion ruleset, ContextSpecies? species, string? option, int level, int constitution, int proficiency)
 	{
 		if (species?.Key != "dragonborn" || DraconicAncestries.FirstOrDefault(a => a.Key == option) is not { Damage: { } type } ancestry)
@@ -213,6 +221,7 @@ public static class CharacterTraits
 
 	// ===== Subclasses =====
 
+	///	<summary>The armour training a subclass grants.</summary>
 	public static ArmorTraining SubclassArmor(RulesetVersion ruleset, string? subclass) => (ruleset, subclass) switch
 	{
 		(RulesetVersion.Dnd5e_2014, "life-domain" or "nature-domain" or "tempest-domain" or "war-domain") => ArmorTraining.Heavy,
@@ -220,6 +229,7 @@ public static class CharacterTraits
 		_ => ArmorTraining.None
 	};
 
+	///	<summary>Whether a subclass grants martial weapons.</summary>
 	public static bool SubclassMartial(RulesetVersion ruleset, string? subclass) => (ruleset, subclass) switch
 	{
 		(RulesetVersion.Dnd5e_2014, "tempest-domain" or "war-domain") => true,
@@ -293,6 +303,7 @@ public static class CharacterTraits
 		return (lore, lore, lore > 0 ? lists : Array.Empty<SpellcastingClass>());
 	}
 
+	///	<summary>The darkvision a subclass grants at a class level, in feet.</summary>
 	public static int SubclassDarkvision(RulesetVersion ruleset, string? subclass, int classLevel) =>
 		ruleset == RulesetVersion.Dnd5e_2024 && subclass is "gloom-stalker" or "warrior-of-shadow" && classLevel >= 3 ? 60 : 0;
 
@@ -347,12 +358,16 @@ public static class CharacterTraits
 
 	// ===== Feats =====
 
+	///	<summary>The blindsight a feat grants, in feet.</summary>
 	public static int FeatBlindsight(ContextFeat feat, RulesetVersion ruleset) => ruleset == RulesetVersion.Dnd5e_2024 && feat.Key == "skulker" ? 10 : 0;
 
+	///	<summary>The truesight a feat grants, in feet.</summary>
 	public static int FeatTruesight(ContextFeat feat) => feat.Key == "boon-of-truesight" ? 60 : 0;
 
+	///	<summary>The extra hit points a feat grants.</summary>
 	public static int FeatHitPoints(ContextFeat feat) => feat.Key == "boon-of-fortitude" ? 40 : 0;
 
+	///	<summary>The extra speed a feat grants, in feet.</summary>
 	public static int FeatSpeed(ContextFeat feat) => feat.Key == "boon-of-speed" ? 30 : 0;
 
 	//	2024 Athlete: Climb Speed equal to the Speed

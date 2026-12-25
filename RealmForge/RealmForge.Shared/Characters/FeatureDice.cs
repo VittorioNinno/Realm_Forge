@@ -8,8 +8,10 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class FeatureDice
 {
+	///	<summary>The dice a class resource rolls when used, and whether they heal.</summary>
 	public sealed record Roll(string Dice, bool Heals);
 
+	///	<summary>The dice a class resource rolls and whether they heal; null when it rolls none.</summary>
 	public static Roll? Of(ClassResource resource, ComputedCharacter c)
 	{
 		static string Die(int level, params (int From, int Size)[] steps) => $"1d{steps.Where(s => level >= s.From).Select(s => s.Size).DefaultIfEmpty(6).Last()}";

@@ -32,17 +32,20 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class CharactersController : ControllerBase
 	{
+		//	The most characters an account can own
 		public const int MaxCharactersPerUser = 50;
 
 		//	Portrait: a small JPEG resized in the browser (about 60 KB), stored as a data URL
 		public const int MaxPortraitLength = 400_000;
 
+		//	How characters are written as JSON
 		public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
 		private readonly RealmForgeDbContext _context;
 		private readonly CharacterContextBuilder _builder;
 		private readonly UserManager<ApplicationUser> _users;
 
+		//	The most accounts a character can be shared with
 		public const int MaxSharesPerCharacter = 20;
 
 		public CharactersController(RealmForgeDbContext context, CharacterContextBuilder builder, UserManager<ApplicationUser> users)
@@ -54,13 +57,13 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
-		//	Characters of the campaigns I run as master or co-master
+		//	Characters of the campaigns the account runs as master or co-master
 		private IQueryable<Guid> RunByMe => _context.CampaignCharacters
 			.Where(cc => _context.CampaignMembers.Any(m => m.CampaignId == cc.CampaignId && m.UserId == UserId
 				&& (m.Role == CampaignRole.Master || m.Role == CampaignRole.CoMaster)))
 			.Select(cc => cc.CharacterId);
 
-		//	Characters of the tokens a master gave me to play (ControlledBy) in a campaign of mine: I read them and keep their
+		//	Characters of the tokens a master gave the account to play (ControlledBy) in one of its campaigns: it reads them and keeps their
 		//	play state, as at the table
 		//	(the character's own token, or a copy of it used as an NPC)
 		private IQueryable<Guid> GivenToMe => _context.CampaignTokens
@@ -69,7 +72,7 @@ namespace RealmForge.Api.Controllers
 				&& _context.CampaignCharacters.Any(cc => cc.CharacterId == (t.CharacterId ?? t.SheetCharacterId) && cc.CampaignId == t.Map.CampaignId))
 			.Select(t => (t.CharacterId ?? t.SheetCharacterId)!.Value);
 
-		//	Characters whose token stands on a map shown to a table I sit at: read only (the quick sheet of an ally)
+		//	Characters whose token stands on a map shown to a table the account sits at: read only (the quick sheet of an ally)
 		private IQueryable<Guid> AtMyTable => _context.CampaignTokens
 			.Where(t => t.CharacterId != null && t.Map.Shown && !t.Hidden
 				&& _context.CampaignMembers.Any(m => m.CampaignId == t.Map.CampaignId && m.UserId == UserId))
@@ -140,7 +143,7 @@ namespace RealmForge.Api.Controllers
 				return Ok(await _builder.BuildAsync(ruleset, lang, Owner(found.OwnerId), await CampaignModulesAsync(characterId), replace));
 			}
 
-			//	A new character made for a campaign of mine: the choices follow its Homebrew
+			//	A new character made for one of the account's campaigns: the choices follow its Homebrew
 			if (campaign is { } campaignId && UserId.Length > 0
 				&& await _context.CampaignMembers.AnyAsync(m => m.CampaignId == campaignId && m.UserId == UserId))
 			{
@@ -175,7 +178,7 @@ namespace RealmForge.Api.Controllers
 			}).ToList());
 		}
 
-		//	GET: api/characters/shared?lang=2 — characters other players shared with me
+		//	GET: api/characters/shared?lang=2 — characters other players shared with the account
 		[HttpGet("shared")]
 		public async Task<ActionResult<List<SharedCharacterDto>>> GetShared([FromQuery] LanguageCode lang = LanguageCode.It)
 		{
@@ -691,6 +694,7 @@ namespace RealmForge.Api.Controllers
 		private static string Describe(ComputedCharacter computed) =>
 			"The character does not follow the rules: " + string.Join("; ", computed.Issues.Where(i => i.Blocking).Select(i => i.ToString()).Distinct().Take(5));
 
+		///	<summary>The rules choices of a character from their JSON; empty ones when not valid.</summary>
 		public static CharacterBuild ReadBuild(string json)
 		{
 			try
@@ -703,6 +707,7 @@ namespace RealmForge.Api.Controllers
 			}
 		}
 
+		///	<summary>The play state of a character from its JSON; an empty one when not valid.</summary>
 		public static CharacterSheetState ReadSheet(string json)
 		{
 			try

@@ -145,7 +145,7 @@
     private void OpenCampaign(CampaignTrophyDto notice)
     {
         DismissCampaign(notice);
-        Navigation.NavigateTo("account#achievements");
+        Navigation.NavigateTo("account?tab=achievements");
     }
 
     private void DismissCampaign(CampaignTrophyDto notice) => campaignNotices.RemoveAll(n => n.CampaignId == notice.CampaignId && n.Key == notice.Key);
@@ -170,7 +170,7 @@
     private void Open(AchievementDto notice)
     {
         Dismiss(notice);
-        Navigation.NavigateTo("account#achievements");
+        Navigation.NavigateTo("account?tab=achievements");
     }
 
     private void Dismiss(AchievementDto notice) => notices.RemoveAll(n => n.Key == notice.Key);

@@ -6,9 +6,9 @@ const OPEN_KEY = 'lorebinder:editor-aperti';
 const OLD_COLLAPSE_KEY = 'lorebinder:editor-compressi';
 
 /**
- * Calcola la gerarchia dei blocchi di una sezione, con le stesse regole dell'impaginazione:
- * i blocchi annidati appartengono all'ultimo Luogo; PNG, Oggetti, Mostri e Tabelle all'ultima Area.
- * Restituisce per ogni blocco l'indice del genitore (o -1) e la profondità.
+ * Works out the hierarchy of the blocks of a section with the same rules as the layout:
+ * nested blocks belong to the last Luogo; NPCs, items, monsters and tables to the last Area.
+ * For each block it returns the index of its parent (or -1) and its depth.
  */
 function hierarchy(blocks) {
   let luogo = -1;
@@ -24,21 +24,21 @@ function hierarchy(blocks) {
 }
 
 /**
- * Pannello di modifica: form generati dalla definizione dei tipi di blocco.
- * Ogni voce dell'elenco (sezione o blocco) è aperta o compressa: compressa mostra solo l'intestazione,
- * aperta mostra i campi e le voci annidate (ognuna con il proprio stato).
- * È sincronizzato con l'anteprima: un clic sul titolo porta l'anteprima a quel punto e,
- * scorrendo l'anteprima, l'elenco segue la voce in lettura.
+ * The editing panel: forms generated from the definition of the block types.
+ * Each entry of the list (section or block) is open or collapsed: collapsed it shows only its header, open it shows
+ * its fields and the nested entries (each with its own state).
+ * It is kept in step with the preview: a click on a title brings the preview there and, as the preview scrolls,
+ * the list follows the entry being read.
  */
 export class Editor {
   constructor(root, store, { preview, compendium } = {}) {
     this.root = root;
     this.store = store;
     this.pane = preview ?? null;
-    this.compendium = compendium ?? null; // ricerca dei mostri e dei PNG di RealmForge (cloud/Compendium.js)
-    this.parentOf = new Map();   // id voce -> id del genitore (sezione o blocco)
+    this.compendium = compendium ?? null; // search of the monsters and NPCs of RealmForge (cloud/Compendium.js)
+    this.parentOf = new Map();   // entry id -> id of its parent (section or block)
     this.activeId = null;
-    this.lockUntil = 0;          // durante lo scorrimento comandato dall'elenco non si risincronizza
+    this.lockUntil = 0;          // no resync while the list itself drives the scrolling
     this.renderedAt = 0;
     this.open = this.#loadOpen();
     root.addEventListener('input', (e) => this.#onInput(e));
@@ -58,7 +58,7 @@ export class Editor {
     }
   }
 
-  /** Stato iniziale: voci aperte salvate oppure, la prima volta, ricavate dal vecchio stato "compresso". */
+  /** Initial state: the open entries saved or, the first time, derived from the old "collapsed" state. */
   #loadOpen() {
     try {
       const saved = localStorage.getItem(OPEN_KEY);
@@ -212,7 +212,7 @@ export class Editor {
     }
   }
 
-  /** Comprimere chiude anche tutte le voci annidate; espandere apre solo la voce scelta. */
+  /** Collapsing also closes every nested entry; expanding opens only the chosen one. */
   #toggle(id) {
     if (this.open.has(id)) {
       this.open.delete(id);
@@ -229,9 +229,9 @@ export class Editor {
     return false;
   }
 
-  /** Apre una voce (e i suoi genitori) dopo averla creata. */
+  /** Opens an entry (and its parents) after creating it. */
   #reveal(id) {
-    this.render(); // aggiorna la mappa dei genitori
+    this.render(); // refreshes the map of parents
     for (let x = id; x; x = this.parentOf.get(x)) this.open.add(x);
     this.#saveOpen();
     this.render();
@@ -250,19 +250,19 @@ export class Editor {
   }
 
   #saveOpen() {
-    // si tengono solo gli id ancora presenti nel documento
+    // only the ids still in the document are kept
     const ids = new Set(this.store.doc.sections.flatMap((s) => [s.id, ...s.blocks.map((b) => b.id)]));
     this.open = new Set([...this.open].filter((id) => ids.has(id)));
-    try { localStorage.setItem(OPEN_KEY, JSON.stringify([...this.open])); } catch { /* ignora */ }
+    try { localStorage.setItem(OPEN_KEY, JSON.stringify([...this.open])); } catch { /* ignored */ }
   }
 
-  // --- sincronizzazione con l'anteprima ---
+  // --- keeping in step with the preview ---
 
   #scrollPreviewTo(id) {
     this.#markActive(id);
     const target = this.pane?.querySelector(`[data-anchor="${CSS.escape(id)}"]`);
     if (!target) return;
-    if (!this.pane.offsetParent) document.body.classList.add('show-preview'); // schermi stretti: si passa all'anteprima
+    if (!this.pane.offsetParent) document.body.classList.add('show-preview'); // narrow screens: switch to the preview
     const top = target.getBoundingClientRect().top - this.pane.getBoundingClientRect().top + this.pane.scrollTop - 12;
     this.lockUntil = performance.now() + 1200;
     this.pane.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
@@ -273,7 +273,7 @@ export class Editor {
     if (now < this.lockUntil || now - this.renderedAt < 300 || !this.root.offsetParent) return;
     const anchors = this.pane.querySelectorAll('[data-anchor]');
     if (!anchors.length) return;
-    // ultima ancora il cui inizio è sopra la linea di lettura (ricerca binaria: l'ordine è quello del documento)
+    // last anchor starting above the reading line (binary search: the order is the document's)
     const line = this.pane.getBoundingClientRect().top + 60;
     let lo = 0;
     let hi = anchors.length - 1;
@@ -284,7 +284,7 @@ export class Editor {
     }
     const id = anchors[found].dataset.anchor;
     if (id === this.activeId) return;
-    // se la voce è nascosta in un genitore compresso si segue il genitore visibile più vicino
+    // an entry hidden in a collapsed parent is followed by its nearest visible parent
     let item = null;
     for (let x = id; x && !item; x = this.parentOf.get(x)) item = this.root.querySelector(`[data-item="${CSS.escape(x)}"]`);
     this.#markActive(id);

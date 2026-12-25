@@ -48,11 +48,14 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the stats (GET api/admin/stats).</summary>
 		public Task<(AdminStatsDto? Value, HttpStatusCode? Status)> GetStatsAsync() => GetAsync<AdminStatsDto>("api/admin/stats");
 
+		///	<summary>Reads the users (GET api/admin/users).</summary>
 		public Task<(List<AdminUserDto>? Value, HttpStatusCode? Status)> GetUsersAsync(string? query) =>
 			GetAsync<List<AdminUserDto>>("api/admin/users" + (string.IsNullOrWhiteSpace(query) ? string.Empty : $"?q={Uri.EscapeDataString(query.Trim())}"));
 
+		///	<summary>Reads the homebrew (GET api/admin/homebrew).</summary>
 		public Task<(List<AdminHomebrewDto>? Value, HttpStatusCode? Status)> GetHomebrewAsync(ContentVisibility? visibility, LanguageCode lang) =>
 			GetAsync<List<AdminHomebrewDto>>($"api/admin/homebrew?lang={(int)lang}" + (visibility is { } v ? $"&visibility={(int)v}" : string.Empty));
 
@@ -60,15 +63,19 @@ namespace RealmForge.Client.Services
 		public Task<HttpStatusCode?> LockAsync(string userId, int days) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/admin/users/{Uri.EscapeDataString(userId)}/lock", new AdminLockDto { Days = days }), "lock");
 
+		///	<summary>Deletes the user (DELETE api/admin/users/{userId}).</summary>
 		public Task<HttpStatusCode?> DeleteUserAsync(string userId) =>
 			SendAsync(() => _http.DeleteAsync($"api/admin/users/{Uri.EscapeDataString(userId)}"), "delete user");
 
+		///	<summary>Sets the visibility (PUT api/admin/homebrew/{id}/visibility).</summary>
 		public Task<HttpStatusCode?> SetVisibilityAsync(Guid id, ContentVisibility visibility) =>
 			SendAsync(() => _http.PutAsJsonAsync($"api/admin/homebrew/{id}/visibility", new AdminVisibilityDto { Visibility = visibility }), "visibility");
 
+		///	<summary>Reads the achievements (GET api/admin/users/{userId}/achievements).</summary>
 		public Task<(List<AchievementDto>? Value, HttpStatusCode? Status)> GetAchievementsAsync(string userId) =>
 			GetAsync<List<AchievementDto>>($"api/admin/users/{Uri.EscapeDataString(userId)}/achievements");
 
+		///	<summary>Sets the achievement (PUT api/admin/users/{userId}/achievements/{key}).</summary>
 		public Task<HttpStatusCode?> SetAchievementAsync(string userId, string key, bool grant) =>
 			SendAsync(() => grant
 				? _http.PutAsync($"api/admin/users/{Uri.EscapeDataString(userId)}/achievements/{Uri.EscapeDataString(key)}", null)
@@ -77,6 +84,7 @@ namespace RealmForge.Client.Services
 		private static string KindsQuery(IReadOnlyCollection<string>? kinds) =>
 			kinds is { Count: > 0 } ? $"&kinds={Uri.EscapeDataString(string.Join(',', kinds))}" : string.Empty;
 
+		///	<summary>A random entry of the compendium, optionally of some kinds (GET api/compendium/random).</summary>
 		public async Task<SearchResultDto?> RandomAsync(LanguageCode lang, IReadOnlyCollection<string>? kinds = null)
 		{
 			try
@@ -90,6 +98,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>How many entries each section of the compendium has (GET api/compendium/counts).</summary>
 		public async Task<List<CompendiumSectionCountDto>?> CountsAsync()
 		{
 			try
@@ -103,6 +112,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Searches the compendium (GET api/compendium/search).</summary>
 		public async Task<List<SearchResultDto>?> SearchAsync(string text, LanguageCode lang, IReadOnlyCollection<string>? kinds = null, CancellationToken token = default)
 		{
 			try

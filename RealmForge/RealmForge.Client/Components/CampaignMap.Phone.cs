@@ -28,6 +28,10 @@ namespace RealmForge.Client.Components
 			initFoldedForPhone = false;
 		}
 
+		///	<summary>
+		///	Called by the browser when the screen crosses the phone width: the table switches between its phone and
+		///	desktop layout.
+		///	</summary>
 		[JSInvokable]
 		public Task PhoneChanged(bool narrow)
 		{

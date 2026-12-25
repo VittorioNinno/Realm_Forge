@@ -38,7 +38,7 @@ namespace RealmForge.Api.Controllers
 			_logger = logger;
 		}
 
-		//	GET: api/passkeys — the passkeys of my account
+		//	GET: api/passkeys — the passkeys of the signed-in account
 		[HttpGet]
 		[Authorize]
 		public async Task<ActionResult<List<PasskeyDto>>> GetPasskeys()
@@ -52,7 +52,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(passkeys.OrderBy(p => p.CreatedAt).Select(ToDto).ToList());
 		}
 
-		//	POST: api/passkeys/creation-options — options to create a passkey for my account
+		//	POST: api/passkeys/creation-options — options to create a passkey for the signed-in account
 		[HttpPost("creation-options")]
 		[Authorize]
 		[EnableRateLimiting(Program.AuthRateLimit)]
@@ -77,7 +77,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(new PasskeyOptionsDto(options.CreationOptionsJson, Protect("create", options.AttestationState)));
 		}
 
-		//	POST: api/passkeys — the browser's answer: the new passkey is saved on my account
+		//	POST: api/passkeys — the browser's answer: the new passkey is saved on the signed-in account
 		[HttpPost]
 		[Authorize]
 		[EnableRateLimiting(Program.AuthRateLimit)]

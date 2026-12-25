@@ -13,6 +13,9 @@
 @inject LiveTableService Live
 @inject TutorialDataService Tutorial
 
+@* The page of a campaign: overview, members and invitations, characters, sessions, notes, shared content and the other
+   tools of the masters, with the entry to the virtual tabletop. *@
+
 <PageTitle>RealmForge - @(campaign?.Name ?? UiText.CampaignsTitle(Lang))</PageTitle>
 
 <div class="container-fluid px-0 py-4">
@@ -724,7 +727,7 @@
         new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Bonds, Tab.Content, Tab.Notes, Tab.Lore, Tab.Vault }
             .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio && t != Tab.Vault));
 
-    //	My characters not yet at the table, of the campaign's edition
+    //	The account's characters not yet at the table, of the campaign's edition
     private List<CharacterSummaryDto> Bringable => campaign is null ? new() : myCharacters
         .Where(c => campaign.Ruleset is null || c.Ruleset == campaign.Ruleset)
         .Where(c => campaign.Characters.All(e => e.Character.Id != c.Id))
@@ -778,8 +781,16 @@
 
     private async void HandleLanguageChanged()
     {
-        await LoadAsync();
-        StateHasChanged();
+        try
+        {
+            await LoadAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadAsync()

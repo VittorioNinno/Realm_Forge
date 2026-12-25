@@ -24,6 +24,7 @@ namespace RealmForge.Api.Controllers
 		private readonly RealmForgeDbContext _context;
 		private readonly Realtime.TableSignals? _signals;
 
+		///	<summary>A controller on the database, with the signals that wake the open tables.</summary>
 		public CampaignBoardController(RealmForgeDbContext context, Realtime.TableSignals? signals = null)
 		{
 			_context = context;

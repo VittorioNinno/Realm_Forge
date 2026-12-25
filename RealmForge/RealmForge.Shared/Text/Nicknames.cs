@@ -7,7 +7,10 @@ namespace RealmForge.Shared.Text;
 ///	</summary>
 public static partial class Nicknames
 {
+	//	The shortest nickname
 	public const int MinLength = 3;
+
+	//	The longest nickname
 	public const int MaxLength = 24;
 
 	//	Letters (accented too), digits, spaces, dots, dashes and underscores; starts with a letter or a digit
@@ -23,6 +26,7 @@ public static partial class Nicknames
 		return text.Length == 0 ? null : text;
 	}
 
+	///	<summary>Whether a nickname has a valid length and only the allowed characters.</summary>
 	public static bool IsValid(string? nickname) =>
 		nickname is not null && nickname.Length is >= MinLength and <= MaxLength && Allowed().IsMatch(nickname);
 

@@ -9,8 +9,10 @@ namespace RealmForge.Shared.Campaigns;
 ///	</summary>
 public sealed record AttackReach(int Reach, int Range, int LongRange)
 {
+	//	An ordinary melee attack: one cell, no range
 	public static readonly AttackReach Melee = new(1, 0, 0);
 
+	//	The farthest it reaches, in cells
 	public int Max => Math.Max(Reach, LongRange);
 
 	//	Whether a target that far can be attacked, and with disadvantage (only past the normal range)
@@ -28,6 +30,9 @@ public sealed record AttackReach(int Reach, int Range, int LongRange)
 ///	</summary>
 public sealed record SpellTarget(bool Attack, bool Melee, string? SaveAbility, string? Damage, string? DamageType, int Range);
 
+///	<summary>
+///	The area of a spell read from its text: its shape, its size and range in feet, and whether it starts from the caster.
+///	</summary>
 public sealed record SpellArea(ShapeKind Kind, int Size, int Range, bool FromCaster);
 
 ///	<summary>
@@ -38,6 +43,8 @@ public static partial class TableCombat
 {
 	//	The keys of what a combatant spent of its turn
 	public const string SpentAttack = "attack";
+
+	//	Something else spent with the action (a spell, Dash, Help…)
 	public const string SpentOther = "other";
 
 	//	A range the map cannot measure (sight, miles): anywhere on it
@@ -194,8 +201,13 @@ public static partial class TableCombat
 		return new SpellTarget(attack.Success, melee, ability, damage, damageType, Math.Clamp(reach, 1, Unlimited));
 	}
 
+	///	<summary>
+	///	What the conditions do to an attack roll: advantage, disadvantage, an automatic critical hit, and the causes to show.
+	///	Mode is 1 for advantage, -1 for disadvantage and 0 when they cancel out or neither applies.
+	///	</summary>
 	public sealed record AttackEffect(bool Advantage, bool Disadvantage, bool AutoCritical, IReadOnlyList<string> Causes)
 	{
+		//	1 for advantage, -1 for disadvantage, 0 for a plain roll
 		public int Mode => Advantage == Disadvantage ? 0 : Advantage ? 1 : -1;
 	}
 
@@ -418,8 +430,13 @@ public static partial class TableCombat
 ///	</summary>
 public sealed class TokenGear
 {
+	//	The items it carries
 	public List<TokenItem> Items { get; set; } = new();
+
+	//	The statblock attacks it can no longer make, by name
 	public List<string> Disarmed { get; set; } = new();
+
+	//	The coins it carries, in gold pieces
 	public int Coins { get; set; }
 
 	//	An aura that moves with the token (Spirit Guardians, a paladin's aura): kept with what it carries
@@ -443,21 +460,26 @@ public sealed class TokenGear
 	//	A trap: what it does when a creature springs it (see MapTraps)
 	public TrapSetup? Trap { get; set; }
 
+	//	Whether it carries nothing
 	public bool IsEmpty => Items.Count == 0 && Disarmed.Count == 0 && Coins == 0;
 
+	//	The most items a token carries
 	public const int MaxItems = 40;
 }
 
 ///	<summary>
-///	An item a token carries: its name, how many, the compendium item it is (if any) and, for one dropped from a
-///	character, the inventory entry as it was (magic, charges) to give it back as it was.
+///	An aura that moves with a token (Spirit Guardians, a paladin's aura): its reach and colour, whom it touches, the save
+///	and damage it asks of a creature that enters it or starts its turn in it, and the creatures already touched.
 ///	</summary>
 public sealed class TokenAura
 {
+	//	The name shown on the map
 	public string Name { get; set; } = string.Empty;
 
 	//	How far it reaches past the token's space, in cells
 	public int Radius { get; set; } = 2;
+
+	//	The colour it is drawn in (CSS)
 	public string Color { get; set; } = "#a78bfa";
 
 	//	Whom it touches: the other side only (the default), or every creature
@@ -466,22 +488,43 @@ public sealed class TokenAura
 	//	What it asks of a creature that enters it or starts its turn in it: a save (ability 1-6, DC), its damage (dice),
 	//	half on a success; none (ability 0): the table is only told
 	public int Ability { get; set; }
+
+	//	The DC of the save
 	public int Dc { get; set; }
+
+	//	The damage dice
 	public string? Damage { get; set; }
+
+	//	The damage type
 	public string? DamageType { get; set; }
+
+	//	Whether a success halves the damage
 	public bool Half { get; set; }
 
 	//	The creatures it touched, once a turn each ("token:round:turn")
 	public List<string> Touched { get; set; } = new();
 
+	//	The largest reach of an aura, in cells
 	public const int MaxRadius = 24;
 }
 
+///	<summary>
+///	An item a token carries on the map (a monster's weapon, the loot of a chest): its name, quantity and the compendium entry it
+///	comes from, when there is one.
+///	</summary>
 public sealed class TokenItem
 {
+	//	The name of the item
 	public string Name { get; set; } = string.Empty;
+
+	//	How many
 	public int Quantity { get; set; } = 1;
+
+	//	The compendium item, when there is one
 	public Guid? EquipmentId { get; set; }
+
+	//	The inventory entry it was (JSON), for one dropped from a character or taken from a treasure, to give it back
+	//	as it was
 	public string? Entry { get; set; }
 
 	//	The statblock attack it is the weapon of (a monster's dropped weapon), to give the attack back

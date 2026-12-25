@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class DeepGnomeSvirfneblin2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("deep-gnome-svirfneblin", null, ContentSource.Srd51, CreatureSize.Small, CreatureType.Humanoid,
 		15, 16, "3d6 + 6", 20, new[] { 15, 14, 14, 12, 10, 9 }, 0.5m, 100, 2, 12,
 		new Text(

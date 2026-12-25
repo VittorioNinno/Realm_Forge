@@ -34,6 +34,7 @@
 			return SendAsync(email, "Account sospeso · Account suspended", "notice:suspended", it, en, null);
 		}
 
+		///	<summary>Tells an account it was reactivated.</summary>
 		public Task ReactivatedAsync(string email)
 		{
 			var it = new EmailTemplate.Section("Account riattivato",
@@ -43,6 +44,7 @@
 			return SendAsync(email, "Account riattivato · Account reactivated", "notice:reactivated", it, en, _sender.ClientPage("account"));
 		}
 
+		///	<summary>Tells an account it was deleted, by its owner or by an administrator.</summary>
 		public Task DeletedAsync(string email, bool byAdministrator)
 		{
 			var it = new EmailTemplate.Section("Account eliminato",

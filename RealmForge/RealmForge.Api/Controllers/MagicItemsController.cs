@@ -25,6 +25,8 @@ namespace RealmForge.Api.Controllers
 	public class MagicItemsController : ControllerBase
 	{
 		private const int ShortDescriptionLength = 160;
+
+		//	The most Homebrew magic items an account can own
 		public const int MaxHomebrewPerUser = 500;
 		private const int MaxMarkdownLength = 20000;
 		private const int MaxEffects = 20;
@@ -406,6 +408,7 @@ namespace RealmForge.Api.Controllers
 
 		private static readonly Regex DicePattern = new(@"^\d{1,2}d\d{1,3}([+-]\d{1,3})?$", RegexOptions.CultureInvariant);
 
+		///	<summary>The first problem of a magic item; null when it is valid.</summary>
 		internal static string? Validate(SaveMagicItemDto dto)
 		{
 			if (dto.Translations is null || dto.Translations.Count == 0 || dto.Translations.Any(t => string.IsNullOrWhiteSpace(t.Name)))

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GrayOoze2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("gray-ooze", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Ooze,
 		8, 22, "3d8 + 9", 10, new[] { 12, 6, 16, 1, 6, 2 }, 0.5m, 100, 2, 8,
 		new Text(

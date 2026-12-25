@@ -441,7 +441,7 @@
         await JS.InvokeVoidAsync("rfDownloadFile", name, mime, Convert.ToBase64String(bytes));
     }
 
-    //	My colour at this table (the colour of my rolls)
+    //	The viewer's colour at this table (the colour of their rolls)
     [Parameter] public string MyColor { get; set; } = PlayerColors.Master;
 
     //	In the side panel of the virtual tabletop: the console above the log, in a narrow column
@@ -466,7 +466,7 @@
     [Parameter] public EventCallback OnMinimize { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
 
-    //	Characters the master gave to me on the map: I roll for them too
+    //	Characters the master gave the viewer on the map: the viewer rolls for them too
     [Parameter] public IReadOnlyCollection<Guid> GivenCharacters { get; set; } = Array.Empty<Guid>();
 
     private RenderFragment WindowButtons => __builder =>
@@ -602,7 +602,7 @@
     //	The dice picked stay for the next roll (kept by this browser)
     private bool keepDice;
 
-    //	The characters I can roll for: a player's own; for masters and co-masters, everyone's
+    //	The characters the viewer can roll for: a player's own; for masters and co-masters, everyone's
     private IEnumerable<CampaignCharacterDto> Playable => Characters.Where(c => c.Active && (RunsTheTable ? c.CanEdit : c.IsMine || GivenCharacters.Contains(c.Character.Id)));
 
     //	A roll shows the character's name: masters roll as themselves ("Master") or for a character; a player rolls for

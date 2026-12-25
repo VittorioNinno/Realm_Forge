@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Djinni2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("djinni", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Elemental,
 		17, 161, "14d10 + 84", 30, new[] { 21, 15, 22, 15, 16, 20 }, 11m, 7200, 4, 13,
 		new Text(

@@ -2,6 +2,7 @@
 
 namespace RealmForge.Shared.Characters;
 
+///	<summary>How a subclass grants its spells: always prepared, or added to the class spell list.</summary>
 public enum GrantedSpellKind
 {
 	//	Always prepared from the class level of the row, not counted among the spells to prepare
@@ -11,6 +12,7 @@ public enum GrantedSpellKind
 	Expanded = 2
 }
 
+///	<summary>A row of a subclass spell table: the level and the keys of the spells it grants.</summary>
 public sealed record SubclassSpellRow(int Level, IReadOnlyList<string> Spells);
 
 ///	<summary>

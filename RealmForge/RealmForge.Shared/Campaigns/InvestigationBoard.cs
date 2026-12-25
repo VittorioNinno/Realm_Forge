@@ -1,7 +1,9 @@
 namespace RealmForge.Shared.Campaigns;
 
-//	What a card of the investigation board stands for: a free clue, an NPC shared with the campaign, a handout, a place
-//	written by hand or a page of the campaign's notes
+///	<summary>
+///	What a card of the investigation board stands for: a free clue, an NPC shared with the campaign, a handout, a place
+///	written by hand or a page of the campaign's notes
+///	</summary>
 public enum BoardCardKind
 {
 	Clue = 0,
@@ -11,7 +13,9 @@ public enum BoardCardKind
 	Note = 4
 }
 
-//	The colours a string between two cards may take (a fixed set: the board never takes a colour from the request)
+///	<summary>
+///	The colours a string between two cards may take (a fixed set: the board never takes a colour from the request)
+///	</summary>
 public enum BoardStringColor
 {
 	Red = 0,
@@ -33,10 +37,14 @@ public sealed record BoardSight(
 	IReadOnlySet<Guid> Handouts,
 	IReadOnlySet<Guid> Notes);
 
-//	A card as the rules need it: what it stands for, whether the masters keep it to themselves and who pinned it
+///	<summary>
+///	A card as the rules need it: what it stands for, whether the masters keep it to themselves and who pinned it
+///	</summary>
 public sealed record BoardCardFacts(Guid Id, BoardCardKind Kind, Guid? RefId, bool Hidden, string CreatedById);
 
-//	A string as the rules need it: its ends, whether it is secret and who tied it
+///	<summary>
+///	A string as the rules need it: its ends, whether it is secret and who tied it
+///	</summary>
 public sealed record BoardStringFacts(Guid Id, Guid FromCardId, Guid ToCardId, bool Hidden, string CreatedById);
 
 ///	<summary>
@@ -49,14 +57,29 @@ public static class InvestigationBoard
 {
 	//	The size of the board, in its own units (pixels at 100% zoom), and of a card on it
 	public const int Width = 2400;
+
+	//	The height of the board
 	public const int Height = 1600;
+
+	//	The width of a card
 	public const int CardWidth = 176;
+
+	//	The height of a card
 	public const int CardHeight = 96;
 
+	//	The most cards a board holds
 	public const int MaxCards = 150;
+
+	//	The most strings a board holds
 	public const int MaxStrings = 300;
+
+	//	The longest title of a card
 	public const int MaxTitle = 80;
+
+	//	The longest text of a card
 	public const int MaxBody = 500;
+
+	//	The longest label of a string
 	public const int MaxLabel = 40;
 
 	//	The kinds that stand for something of the campaign (and need its id); the others are written by hand

@@ -3,6 +3,9 @@ using Xunit;
 
 namespace RealmForge.Tests
 {
+	///	<summary>
+	///	Tests of the table direction: the scene curtain, its subtitle, and the ambience and fight music chosen and restored.
+	///	</summary>
 	public class TableDirectionTests
 	{
 		private static readonly DateTimeOffset Now = new(2026, 12, 14, 18, 0, 0, TimeSpan.Zero);
@@ -13,6 +16,7 @@ namespace RealmForge.Tests
 		private static SoundSceneLink Link(SoundSceneUse use, Guid? map, Guid? encounter, int minutesAgo) =>
 			new(Guid.NewGuid(), use, map, encounter, Now.AddMinutes(-minutesAgo));
 
+		///	<summary>Checks that Fresh only for a few seconds after the curtain.</summary>
 		[Fact]
 		public void Fresh_OnlyForAFewSecondsAfterTheCurtain()
 		{
@@ -23,6 +27,7 @@ namespace RealmForge.Tests
 			Assert.False(TableDirection.Fresh(Now.AddMinutes(5), Now));
 		}
 
+		///	<summary>Checks that CleanSubtitle folds spaces drops controls and cuts.</summary>
 		[Fact]
 		public void CleanSubtitle_FoldsSpacesDropsControlsAndCuts()
 		{
@@ -36,6 +41,7 @@ namespace RealmForge.Tests
 			Assert.False(char.IsHighSurrogate(emoji[^1]));
 		}
 
+		///	<summary>Checks that AmbienceOf the first scene of the map that is not a fight.</summary>
 		[Fact]
 		public void AmbienceOf_TheFirstSceneOfTheMapThatIsNotAFight()
 		{
@@ -47,6 +53,7 @@ namespace RealmForge.Tests
 			Assert.Null(TableDirection.AmbienceOf(new[] { fight }, Map));
 		}
 
+		///	<summary>Checks that FightMusicOf takes the music of the encounter first, then the one of the map.</summary>
 		[Fact]
 		public void FightMusicOf_TheEncounterFirstThenTheMap()
 		{
@@ -60,6 +67,7 @@ namespace RealmForge.Tests
 			Assert.Null(TableDirection.FightMusicOf(new[] { ofMap }, OtherMap, null));
 		}
 
+		///	<summary>Checks that Before keeps the ambience across two fights in a row.</summary>
 		[Fact]
 		public void Before_KeepsTheAmbienceAcrossTwoFightsInARow()
 		{
@@ -79,6 +87,7 @@ namespace RealmForge.Tests
 			Assert.Equal(new SoundBeforeFight(other, null, null, secondFight), TableDirection.Before(first, other, null, null, secondFight));
 		}
 
+		///	<summary>Checks that ComesBack only while the music of the fight plays.</summary>
 		[Fact]
 		public void ComesBack_OnlyWhileTheMusicOfTheFightPlays()
 		{
@@ -90,6 +99,7 @@ namespace RealmForge.Tests
 			Assert.False(TableDirection.ComesBack(null, fight));
 		}
 
+		///	<summary>Checks that ReadBefore round trips and tolerates bad json.</summary>
 		[Fact]
 		public void ReadBefore_RoundTripsAndToleratesBadJson()
 		{

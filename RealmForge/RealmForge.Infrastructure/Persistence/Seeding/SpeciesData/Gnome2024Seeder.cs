@@ -7,6 +7,7 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.SpeciesData
 	{
 		//	Deterministic GUIDs for 2024 SRD Gnome aggregate
 		public static readonly Guid SpeciesId = Guid.Parse("20000000-0000-0000-0000-000000000006");
+		//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 		public static readonly Guid ForestGnomeSubspeciesId = Guid.Parse("20000000-0000-0000-0006-000000000001");
 		public static readonly Guid RockGnomeSubspeciesId = Guid.Parse("20000000-0000-0000-0006-000000000002");
 

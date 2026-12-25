@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class AdultBlueDracolich2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("adult-blue-dracolich", null, ContentSource.RealmForge, CreatureSize.Huge, CreatureType.Undead,
 		19, 225, "18d12 + 108", 40, new[] { 25, 10, 23, 16, 15, 19 }, 17m, 18000, 6, 22,
 		new Text(

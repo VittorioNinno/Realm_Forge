@@ -22,15 +22,17 @@ namespace RealmForge.Shared.DTOs
 		bool IsTutorial = false);
 
 	///	<summary>
-	///	A campaign whose virtual tabletop is open now: who opened it and when. Mine: I opened it.
+	///	A campaign whose virtual tabletop is open now: who opened it and when. Mine: the account itself opened it.
 	///	</summary>
 	public record CampaignLiveTableDto(Guid CampaignId, string CampaignName, DateTimeOffset OpenedAt, string OpenedBy, bool Mine);
 
 	///	<summary>The Obsidian vault of a campaign: its files (notes and pictures), how big, when last uploaded.</summary>
 	public record VaultIndexDto(List<VaultEntryDto> Files, int Notes, int Images, long Bytes, DateTimeOffset? UpdatedAt);
 
+	///	<summary>A file of a campaign's vault: its path, whether it is a note or a picture, and its size in bytes.</summary>
 	public record VaultEntryDto(string Path, bool IsNote, int Size);
 
+	///	<summary>A note of the vault opened for reading: its path, its Markdown text and when it last changed.</summary>
 	public record VaultNoteDto(string Path, string Text, DateTimeOffset UpdatedAt);
 
 	///	<summary>A note found by a search (a piece of its text around the words) or linking to another.</summary>
@@ -39,13 +41,20 @@ namespace RealmForge.Shared.DTOs
 	///	<summary>Files of a vault sent together: a note with its Text, a picture with its bytes in Base64.</summary>
 	public class VaultUploadDto
 	{
+		//	The files sent
 		public List<VaultUploadFileDto> Files { get; set; } = new();
 	}
 
+	///	<summary>One file of a vault upload: its path, and the text of a note or the Base64 bytes of a picture.</summary>
 	public class VaultUploadFileDto
 	{
+		//	The path of the file in the vault ("NPC/Strahd.md")
 		public string Path { get; set; } = string.Empty;
+
+		//	The text of a note
 		public string? Text { get; set; }
+
+		//	The bytes of a picture, in Base64
 		public string? Base64 { get; set; }
 	}
 
@@ -77,8 +86,10 @@ namespace RealmForge.Shared.DTOs
 	public record CampaignCharacterDto(CharacterSummaryDto Character, string OwnerId, string OwnerName, bool IsMine, bool CanOpen, bool CanEdit, bool CanRemove,
 		bool Active = true);
 
+	///	<summary>Whether a character of the campaign takes part in the table or sits out.</summary>
 	public class CampaignCharacterActiveDto
 	{
+		//	Whether the character takes part in the table
 		public bool Active { get; set; }
 	}
 
@@ -120,36 +131,54 @@ namespace RealmForge.Shared.DTOs
 		//	The account's tutorial campaign: nobody else joins (no invites, no link)
 		bool IsTutorial = false);
 
+	///	<summary>A campaign as it is created or changed: its name, description and edition.</summary>
 	public class SaveCampaignDto
 	{
+		//	The name of the campaign
 		public string Name { get; set; } = string.Empty;
+
+		//	The description (Markdown)
 		public string? Description { get; set; }
+
+		//	The edition of its characters; null for any
 		public RulesetVersion? Ruleset { get; set; }
 	}
 
+	///	<summary>An invitation sent to an account by e-mail, with the role it will have.</summary>
 	public class CampaignInviteRequestDto
 	{
+		//	The e-mail address of the account to invite
 		public string Email { get; set; } = string.Empty;
+
+		//	The role it will have
 		public CampaignRole Role { get; set; } = CampaignRole.Player;
 	}
 
+	///	<summary>The new role a master gives a member.</summary>
 	public class CampaignRoleRequestDto
 	{
+		//	The new role
 		public CampaignRole Role { get; set; }
 	}
 
+	///	<summary>The character brought to the campaign.</summary>
 	public class CampaignCharacterRequestDto
 	{
+		//	The character
 		public Guid CharacterId { get; set; }
 	}
 
+	///	<summary>The Homebrew entry shared with the campaign.</summary>
 	public class CampaignContentRequestDto
 	{
+		//	The Homebrew entry
 		public Guid EntityId { get; set; }
 	}
 
+	///	<summary>The code of an invite link, used to join the campaign.</summary>
 	public class CampaignJoinRequestDto
 	{
+		//	The code of the link
 		public string Code { get; set; } = string.Empty;
 	}
 
@@ -164,6 +193,7 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record CampaignCheckIssueDto(CampaignCheckIssue Issue, string? Kind, string? Name, RulesetVersion? Ruleset, Guid? EntityId = null);
 
+	///	<summary>Whether a character can join the campaign, and the issues that stop it or need attention.</summary>
 	public record CampaignCharacterCheckDto(bool Ok, List<CampaignCheckIssueDto> Issues);
 
 	///	<summary>
@@ -172,10 +202,16 @@ namespace RealmForge.Shared.DTOs
 	public record CampaignNoteDto(Guid Id, CampaignNoteKind Kind, string Title, string Body, string AuthorId, string Author, bool IsMine,
 		DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, bool CanEdit, bool CanDelete, string? Secret = null);
 
+	///	<summary>A campaign note as it is created or changed: its kind, title, Markdown body and the masters' secrets.</summary>
 	public class SaveCampaignNoteDto
 	{
+		//	Who reads the note: its author only, the masters, or the whole table in the journal
 		public CampaignNoteKind Kind { get; set; } = CampaignNoteKind.Journal;
+
+		//	The title
 		public string Title { get; set; } = string.Empty;
+
+		//	The text (Markdown)
 		public string Body { get; set; } = string.Empty;
 		//	The masters' secrets (journal pages; only who runs the table)
 		public string? Secret { get; set; }
@@ -198,8 +234,10 @@ namespace RealmForge.Shared.DTOs
 	///	<summary>The account's tutorial campaign (null: not made yet) and whether it is hidden from the list.</summary>
 	public record TutorialStateDto(Guid? CampaignId, bool Hidden);
 
+	///	<summary>Whether the tutorial campaign is hidden from the account's lists.</summary>
 	public class TutorialHiddenDto
 	{
+		//	Whether it is hidden
 		public bool Hidden { get; set; }
 	}
 }

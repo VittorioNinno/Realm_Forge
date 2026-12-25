@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Ultroloth2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("ultroloth", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Fiend,
 		19, 153, "18d8 + 72", 30, new[] { 16, 16, 18, 18, 15, 19 }, 13m, 10000, 5, 17,
 		new Text(

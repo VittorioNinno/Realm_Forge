@@ -144,14 +144,24 @@ namespace RealmForge.Client.Pages
 
 		// ===== Buying =====
 
+		///	<summary>
+		///	An item being bought from the sheet: what it is, how many, whether it is paid for, and its price in gold pieces.
+		///	</summary>
 		private sealed class Purchase
 		{
+			//	The item
 			public required ContextItem Item { get; init; }
+
+			//	How many
 			public int Quantity { get; set; } = 1;
+
+			//	Whether it is paid for (or only added)
 			public bool Buy { get; set; } = true;
 
 			//	Price in gold pieces (decimal), filled from the compendium and changed by hand (a markup, a discount)
 			public decimal Price { get; set; }
+
+			//	Whether the price was changed by hand
 			public bool PriceTouched { get; set; }
 		}
 

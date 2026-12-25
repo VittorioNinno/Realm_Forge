@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.EquipmentData;
 ///	</summary>
 public static class Tools2014Seeder
 {
+	///	<summary>
+	///	The equipment items of this file as Base content: inserted at startup when missing, brought back to this
+	///	version when changed.
+	///	</summary>
 	public static IEnumerable<Equipment> Build()
 	{
 		yield return new Equipment

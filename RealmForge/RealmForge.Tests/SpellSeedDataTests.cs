@@ -7,12 +7,17 @@ using RealmForge.Shared.Localization;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base spells: complete stat blocks in both languages, names without the named wizards, rituals, metric Italian
+///	texts and deterministic ids.
+///	</summary>
 public class SpellSeedDataTests
 {
 	private static readonly IReadOnlyList<Spell> Spells = SpellSeeder.GetDefinitions();
 
 	private static SpellTranslation Tr(Spell spell, LanguageCode lang) => spell.Translations.Single(t => t.Language == lang);
 
+	///	<summary>Checks that all 2014 spells are seeded with the SRD ones labelled.</summary>
 	[Fact]
 	public void All_2014_spells_are_seeded_with_the_SRD_ones_labelled()
 	{
@@ -24,6 +29,7 @@ public class SpellSeedDataTests
 		Assert.All(Spells, s => Assert.True(s.IsOfficialSRD));
 	}
 
+	///	<summary>Checks that all 2024 spells are seeded with the SRD ones labelled.</summary>
 	[Fact]
 	public void All_2024_spells_are_seeded_with_the_SRD_ones_labelled()
 	{
@@ -39,6 +45,7 @@ public class SpellSeedDataTests
 		Assert.DoesNotContain(Spells, s => s.Source == ContentSource.Srd52 && s.Ruleset != RulesetVersion.Dnd5e_2024);
 	}
 
+	///	<summary>Checks that spell names leave out the named wizards.</summary>
 	[Fact]
 	public void Spell_names_leave_out_the_named_wizards()
 	{
@@ -50,6 +57,7 @@ public class SpellSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that rituals 2024 keep the flag out of the casting time.</summary>
 	[Fact]
 	public void Rituals_2024_keep_the_flag_out_of_the_casting_time()
 	{
@@ -62,6 +70,7 @@ public class SpellSeedDataTests
 		Assert.Equal(31, Spells.Count(s => s.Ruleset == RulesetVersion.Dnd5e_2024 && s.Ritual));
 	}
 
+	///	<summary>Checks that every spell has both languages and a complete stat block.</summary>
 	[Fact]
 	public void Every_spell_has_both_languages_and_a_complete_stat_block()
 	{
@@ -96,6 +105,7 @@ public class SpellSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that translations keep the same dice and tables.</summary>
 	[Fact]
 	public void Translations_keep_the_same_dice_and_tables()
 	{
@@ -112,6 +122,7 @@ public class SpellSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that Italian texts use metres.</summary>
 	[Fact]
 	public void Italian_texts_use_metres()
 	{
@@ -123,6 +134,7 @@ public class SpellSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that ids are unique and deterministic.</summary>
 	[Fact]
 	public void Ids_are_unique_and_deterministic()
 	{
@@ -139,6 +151,7 @@ public class SpellSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that fireball and hex match the rules.</summary>
 	[Fact]
 	public void Fireball_and_hex_match_the_rules()
 	{
@@ -156,6 +169,7 @@ public class SpellSeedDataTests
 		Assert.Equal("1 azione bonus", Tr(hex, LanguageCode.It).CastingTime);
 	}
 
+	///	<summary>Checks that spells 2024 match the rules.</summary>
 	[Fact]
 	public void Spells_2024_match_the_rules()
 	{
@@ -185,6 +199,7 @@ public class SpellSeedDataTests
 		Assert.Equal(("Arcane Hand", "Mano Arcana"), (Tr(ArcaneHand2024Seeder.Build(), LanguageCode.En).Name, Tr(ArcaneHand2024Seeder.Build(), LanguageCode.It).Name));
 	}
 
+	///	<summary>Checks that spell subtitles follow the manuals.</summary>
 	[Fact]
 	public void Spell_subtitles_follow_the_manuals()
 	{

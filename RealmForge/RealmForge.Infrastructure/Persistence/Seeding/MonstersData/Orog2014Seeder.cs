@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Orog2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("orog", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		18, 42, "5d8 + 20", 30, new[] { 18, 12, 18, 12, 11, 12 }, 2m, 450, 2, 10,
 		new Text(

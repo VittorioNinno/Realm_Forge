@@ -18,12 +18,16 @@ namespace RealmForge.Client.Services
 			_auth = auth;
 		}
 
+		//	The tables open now in the campaigns of the account
 		public IReadOnlyList<CampaignLiveTableDto> Tables { get; private set; } = Array.Empty<CampaignLiveTableDto>();
 
+		//	Raised when they change
 		public event Action? Changed;
 
+		///	<summary>The open table of a campaign; null when it is closed.</summary>
 		public CampaignLiveTableDto? Of(Guid campaignId) => Tables.FirstOrDefault(t => t.CampaignId == campaignId);
 
+		///	<summary>Reads the open tables again (nothing for an anonymous visitor).</summary>
 		public async Task RefreshAsync()
 		{
 			var state = await _auth.GetAuthenticationStateAsync();

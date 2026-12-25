@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class MyconidSovereign2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("myconid-sovereign", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Plant,
 		13, 60, "8d10 + 16", 30, new[] { 12, 10, 14, 13, 15, 10 }, 2m, 450, 2, 12,
 		new Text(

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class KuoToaWhip2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("kuo-toa-whip", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		11, 65, "10d8 + 20", 30, new[] { 14, 10, 14, 12, 14, 11 }, 1m, 200, 2, 16,
 		new Text(

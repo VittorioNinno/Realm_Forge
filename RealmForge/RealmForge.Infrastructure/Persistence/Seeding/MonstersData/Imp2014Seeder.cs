@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Imp2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("imp", null, ContentSource.Srd51, CreatureSize.Tiny, CreatureType.Fiend,
 		13, 10, "3d4 + 3", 20, new[] { 6, 17, 13, 11, 12, 14 }, 1m, 200, 2, 11,
 		new Text(

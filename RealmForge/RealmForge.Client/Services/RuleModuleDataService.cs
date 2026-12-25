@@ -20,9 +20,12 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
-		//	The result of a save: the error code of the effects (RuleEffectRules.Validate) when the API refuses them
+		///	<summary>
+		///	The result of a save: the error code of the effects (RuleEffectRules.Validate) when the API refuses them
+		///	</summary>
 		public sealed record SaveResult(bool Ok, string? Code = null);
 
+		///	<summary>Reads the modules (GET api/modules).</summary>
 		public async Task<List<RuleModuleResponseDto>> GetModulesAsync(LanguageCode language)
 		{
 			try
@@ -36,6 +39,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the module (GET api/modules/{id}).</summary>
 		public async Task<RuleModuleDetailDto?> GetModuleAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -49,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the module (PUT api/modules/{existing}).</summary>
 		public async Task<SaveResult> SaveAsync(Guid? id, SaveRuleModuleDto dto)
 		{
 			try
@@ -81,6 +86,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the module (DELETE api/modules/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{
 			try

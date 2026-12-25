@@ -8,6 +8,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class NpcGenerator
 	{
+		///	<summary>A generated NPC: a name, an ancestry, a role and a hook, each in Italian and English.</summary>
 		public sealed record Idea(string Name, string AncestryIt, string AncestryEn, string RoleIt, string RoleEn, string HookIt, string HookEn);
 
 		private static readonly string[] Names =
@@ -51,8 +52,10 @@ namespace RealmForge.Client.Services
 				"Wants to leave town and looks for someone foolish enough to escort them past the hills.")
 		];
 
+		///	<summary>A random attitude.</summary>
 		public static NpcAttitude Attitude(Random? random = null) => (NpcAttitude)(random ?? Random.Shared).Next(1, 4);
 
+		///	<summary>A random NPC idea of an archetype: name, ancestry, role, personality and the rest of the dossier.</summary>
 		public static Idea For(NpcArchetype archetype, Random? random = null)
 		{
 			random ??= Random.Shared;

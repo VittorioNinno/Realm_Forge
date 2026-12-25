@@ -11,6 +11,7 @@ public enum TokenLayer
 	Below = 1
 }
 
+///	<summary>The kinds of drawings on a map: freehand lines, texts and the areas of spells.</summary>
 public enum ShapeKind
 {
 	Freehand = 1,
@@ -23,6 +24,9 @@ public enum ShapeKind
 	Cube = 6
 }
 
+///	<summary>
+///	What a token stands for: a character, an NPC, a monster, a plain marker, or an object the table interacts with.
+///	</summary>
 public enum TokenKind
 {
 	Character = 1,
@@ -34,6 +38,7 @@ public enum TokenKind
 	Prop = 5
 }
 
+///	<summary>The objects of the map a token can interact with (doors, gates, windows, chests, levers, traps…).</summary>
 public enum PropType
 {
 	Door = 1,
@@ -53,6 +58,7 @@ public enum PropType
 	Portal = 10
 }
 
+///	<summary>The state of an object of the map: closed, open, ajar, locked, barred, broken and the others its type allows.</summary>
 public enum PropState
 {
 	Closed = 0,
@@ -70,6 +76,7 @@ public enum PropState
 ///	</summary>
 public static class PropRules
 {
+	///	<summary>The states an object of a type can be in.</summary>
 	public static IReadOnlyList<PropState> States(PropType type) => type switch
 	{
 		PropType.Chest => new[] { PropState.Closed, PropState.Open, PropState.Locked, PropState.Empty, PropState.Broken },
@@ -81,6 +88,7 @@ public static class PropRules
 		_ => new[] { PropState.Closed, PropState.Open, PropState.Ajar, PropState.Locked, PropState.Barred, PropState.Broken }
 	};
 
+	///	<summary>Whether an object of a type can be in a state.</summary>
 	public static bool Valid(PropType type, PropState state) => States(type).Contains(state);
 
 	//	Stairs and portals: a way somewhere else
@@ -115,6 +123,7 @@ public static class MapGeometry
 {
 	private const double Sqrt3 = 1.7320508075688772;
 
+	///	<summary>The width and height of a cell in pixels of the picture.</summary>
 	public static (double Width, double Height) Cell(GridType type, int grid) => type switch
 	{
 		GridType.HexRows => (grid, 2 * grid / Sqrt3),
@@ -122,6 +131,7 @@ public static class MapGeometry
 		_ => (grid, grid)
 	};
 
+	///	<summary>The centre of a cell (or of a token of several cells) in pixels of the picture.</summary>
 	public static (double X, double Y) Center(GridType type, int grid, int offsetX, int offsetY, int col, int row, int size = 1)
 	{
 		var (w, h) = Cell(type, grid);
@@ -298,6 +308,10 @@ public static class MapGeometry
 ///	</summary>
 public static class MapAreas
 {
+	///	<summary>
+	///	The corners of the area of a cone, a line or a cube from the caster's centre towards a target; empty for a
+	///	sphere.
+	///	</summary>
 	public static IReadOnlyList<(double X, double Y)> Outline(ShapeKind kind, double ox, double oy, double tx, double ty, double length, double cell)
 	{
 		if (kind == ShapeKind.Sphere)
@@ -324,6 +338,7 @@ public static class MapAreas
 		return new[] { (sx + nx * half, sy + ny * half), (ex + nx * half, ey + ny * half), (ex - nx * half, ey - ny * half), (sx - nx * half, sy - ny * half) };
 	}
 
+	///	<summary>The cells of the grid in an area cast from a centre towards a target.</summary>
 	public static List<(int Col, int Row)> Cells(GridType type, int grid, int offsetX, int offsetY, ShapeKind kind,
 		double ox, double oy, double tx, double ty, int size, int width, int height)
 	{
@@ -414,18 +429,31 @@ public static class MapAreas
 ///	</summary>
 public static class MapFog
 {
+	//	Reveals a rectangle
 	public const int Reveal = 1;
+
+	//	Covers a rectangle
 	public const int Cover = 2;
+
+	//	Reveals a circle
 	public const int RevealCircle = 3;
+
+	//	Covers a circle
 	public const int CoverCircle = 4;
 
 	//	A hexagon of the grid: centre, radius (centre to corner) and the grid's type (1 rows, pointy top; 2 columns, flat top)
 	public const int RevealHex = 5;
+
+	//	Covers a hexagon
 	public const int CoverHex = 6;
+
+	//	The most steps a fog keeps
 	public const int MaxSteps = 6000;
 
+	///	<summary>Whether a step kind reveals.</summary>
 	public static bool Reveals(int kind) => kind is Reveal or RevealCircle or RevealHex;
 
+	///	<summary>Whether a point of the picture is covered, after every step in order.</summary>
 	public static bool Covered(IReadOnlyList<double> fog, double x, double y)
 	{
 		var covered = true;
@@ -454,6 +482,7 @@ public static class MapFog
 		return along <= r * Math.Sqrt(3) / 2 && across <= r - along / Math.Sqrt(3);
 	}
 
+	///	<summary>Whether a fog is well formed: groups of five, known kinds, finite numbers.</summary>
 	public static bool Valid(IReadOnlyList<double> fog) =>
 		fog.Count % 5 == 0 && fog.Count / 5 <= MaxSteps
 		&& Enumerable.Range(0, fog.Count / 5).All(i => fog[5 * i] is Reveal or Cover or RevealCircle or CoverCircle or RevealHex or CoverHex)
@@ -465,18 +494,40 @@ public static class MapFog
 ///	</summary>
 public static class MapRules
 {
+	//	The most maps a campaign keeps
 	public const int MaxMaps = 20;
+
+	//	The most tokens a map holds
 	public const int MaxTokens = 200;
+
+	//	The longest picture, as data URL characters
 	public const int MaxImageLength = 4_000_000;
+
+	//	The longest side of the picture in pixels
 	public const int MaxImageSide = 4096;
+
+	//	The smallest grid size in pixels
 	public const int MinGrid = 16;
+
+	//	The largest grid size in pixels
 	public const int MaxGrid = 300;
+
+	//	The largest token, in cells per side
 	public const int MaxTokenSize = 6;
+
+	//	The most drawings a map holds
 	public const int MaxShapes = 300;
+
+	//	The most points a drawing holds
 	public const int MaxShapePoints = 2000;
+
+	//	The longest text of a drawing
 	public const int MaxShapeText = 200;
+
+	//	The largest area of a spell, in cells
 	public const int MaxAreaSize = 40;
 
+	///	<summary>Whether a drawing is the area of a spell.</summary>
 	public static bool IsArea(ShapeKind kind) => kind is ShapeKind.Cone or ShapeKind.Sphere or ShapeKind.Line or ShapeKind.Cube;
 
 	///	<summary>
@@ -489,6 +540,7 @@ public static class MapRules
 	//	Strokes drawn before they became private (Private false) stay with their author too
 	public static bool Sees(ShapeKind kind, bool isPrivate, bool mine) => mine || (!isPrivate && kind != ShapeKind.Freehand);
 
+	///	<summary>Whether a user may delete a drawing: their own, or as a master one they see.</summary>
 	public static bool CanDeleteShape(ShapeKind kind, bool isPrivate, bool mine, bool runsTheTable) =>
 		mine || (runsTheTable && Sees(kind, isPrivate, mine));
 
@@ -505,18 +557,16 @@ public static class MapRules
 		return false;
 	}
 
+	///	<summary>Whether a user may move a drawing: only texts, their own, or as a master the shared ones.</summary>
 	public static bool CanMoveShape(ShapeKind kind, bool isPrivate, bool mine, bool runsTheTable) =>
 		kind == ShapeKind.Text && (mine || (runsTheTable && !isPrivate));
 
 	//	Cells across a map: the picture over the grid, at least one
 	public static int Columns(int width, int grid, int offset) => Math.Max(1, (width - offset + grid - 1) / grid);
 
+	///	<summary>Rows across a map: the picture over the grid, at least one.</summary>
 	public static int Rows(int height, int grid, int offset) => Math.Max(1, (height - offset + grid - 1) / grid);
 
-	///	<summary>
-	///	Who moves a token: the masters any token; a player only the token of a character they own, on a map shown to the
-	///	table, when the token is not hidden.
-	///	</summary>
 	///	<summary>
 	///	A master moves any token; a player only the tokens they control (their own characters, and those a master assigned
 	///	them), on a map shown to the players and not hidden.
@@ -524,6 +574,7 @@ public static class MapRules
 	public static bool CanMove(CampaignRole role, bool controls, bool mapShown, bool hidden) =>
 		CampaignRules.RunsTheTable(role) || (controls && mapShown && !hidden);
 
+	//	The most players a master can let move a token
 	public const int MaxControllers = 12;
 
 	//	A player pings at most once in this time (the others are not flooded)
@@ -547,12 +598,16 @@ public enum TokenMovement
 ///	</summary>
 public static partial class MapHeight
 {
+	//	The deepest elevation, in feet
 	public const int MinElevation = -500;
+
+	//	The highest elevation, in feet
 	public const int MaxElevation = 5000;
 
 	//	The high ground: an attacker this many feet above the target has advantage (optional rule of the map)
 	public const int HighGroundFeet = 10;
 
+	///	<summary>Whether an elevation is within the limits and a multiple of 5 feet.</summary>
 	public static bool Valid(int elevation) => elevation is >= MinElevation and <= MaxElevation && elevation % 5 == 0;
 
 	///	<summary>The distance in cells counting the height: the larger of the gap on the map and the height between them.</summary>
@@ -561,6 +616,7 @@ public static partial class MapHeight
 	///	<summary>The cells a change of height costs: one per 5 feet, two when the creature lacks the speed for it.</summary>
 	public static int Cost(int from, int to, bool hard) => Math.Abs(to - from) / 5 * (hard ? 2 : 1);
 
+	///	<summary>Whether the attacker stands high enough above the target for the high ground.</summary>
 	public static bool HighGround(int attacker, int target) => attacker - target >= HighGroundFeet;
 
 	///	<summary>

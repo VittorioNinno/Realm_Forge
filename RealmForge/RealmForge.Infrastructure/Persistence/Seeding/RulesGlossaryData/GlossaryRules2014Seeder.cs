@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.RulesGlossaryData;
 ///	</summary>
 public static class GlossaryRules2014Seeder
 {
+	///	<summary>
+	///	The glossary entries of this file as Base content: inserted at startup when missing, brought back to this
+	///	version when changed.
+	///	</summary>
 	public static IEnumerable<RuleEntry> Build()
 	{
 		yield return RuleEntryFactory.Create(RulesetVersion.Dnd5e_2014, ContentSource.Srd51, "cone", RuleCategory.AreaOfEffect,

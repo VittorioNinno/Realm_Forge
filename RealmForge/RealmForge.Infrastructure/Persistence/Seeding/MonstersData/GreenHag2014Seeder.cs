@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GreenHag2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("green-hag", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Fey,
 		17, 82, "11d8 + 33", 30, new[] { 18, 12, 16, 13, 14, 14 }, 3m, 700, 2, 14,
 		new Text(

@@ -8,8 +8,12 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static partial class StatblockEntries
 	{
+		///	<summary>
+		///	One entry of a statblock (a trait or an action): its name, its text, and the attack bonus and damage found in it.
+		///	</summary>
 		public sealed record Entry(string Name, string Body, string? ToHit, string? Damage);
 
+		///	<summary>The entries of a statblock section: "***Name.*** text" paragraphs.</summary>
 		public static List<Entry> Parse(string? markdown)
 		{
 			var entries = new List<Entry>();

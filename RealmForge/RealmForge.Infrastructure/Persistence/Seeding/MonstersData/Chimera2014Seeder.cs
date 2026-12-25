@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Chimera2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("chimera", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Monstrosity,
 		14, 114, "12d10 + 48", 30, new[] { 19, 11, 19, 3, 14, 10 }, 6m, 2300, 3, 18,
 		new Text(

@@ -2,11 +2,13 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of Metamagic: the costs of each edition, and the options allowed on a single spell.</summary>
 public class MetamagicRulesTests
 {
 	private static CastingOptions Sorcerer(bool is2014) =>
 		new("sorcerer-points", CastingOptions.All.Select(o => o.Key).ToList(), 3, false, 0, false, 0, 0, is2014);
 
+	///	<summary>Checks that the costs follow the edition.</summary>
 	[Fact]
 	public void TheCostsFollowTheEdition()
 	{
@@ -20,6 +22,7 @@ public class MetamagicRulesTests
 		Assert.Equal(2, now.Cost("quickened", 1));
 	}
 
+	///	<summary>Checks that one option a spell save empowered and seeking.</summary>
 	[Fact]
 	public void OneOptionASpellSaveEmpoweredAndSeeking()
 	{

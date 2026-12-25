@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Quipper2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("quipper", null, ContentSource.Srd51, CreatureSize.Tiny, CreatureType.Beast,
 		13, 1, "1d4 - 1", 0, new[] { 2, 16, 9, 1, 7, 2 }, 0m, 10, 2, 8,
 		new Text(

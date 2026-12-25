@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class SpiritNaga2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("spirit-naga", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Monstrosity,
 		15, 75, "10d10 + 20", 40, new[] { 18, 17, 14, 16, 15, 16 }, 8m, 3900, 3, 12,
 		new Text(

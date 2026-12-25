@@ -1,3 +1,6 @@
+/*
+ * The documents of Lorebinder on RealmForge: the save status in the top bar and the "Documenti" dialog.
+ */
 import { api, signedIn } from './api.js';
 import { esc } from '../utils/format.js';
 
@@ -13,7 +16,7 @@ const LABELS = {
   login: ['Accedi di nuovo', 'La sessione di RealmForge è scaduta: accedi di nuovo per salvare.'],
 };
 
-/** Indicatore nella barra in alto: dove si salva il documento e se è salvato. */
+/** The indicator in the top bar: where the document is saved, and whether it is saved. */
 export class CloudStatus {
   constructor(element) {
     this.element = element;
@@ -41,8 +44,8 @@ const when = (iso) => {
 const size = (n) => (n >= 1_000_000 ? `${(n / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1000))} KB`);
 
 /**
- * Finestra "Documenti": i documenti salvati su RealmForge (personali e delle campagne), quello di questo browser,
- * il passaggio di un documento del browser sul server e la creazione di uno nuovo.
+ * The "Documenti" dialog: the documents saved on RealmForge (personal and of the campaigns), the one of this browser,
+ * moving a browser document to the server, and creating a new one.
  */
 export class Documents {
   constructor(store, source) {
@@ -62,7 +65,7 @@ export class Documents {
       const response = await api('GET', 'api/lore');
       if (response.ok) list = await response.json();
       else if (response.status === 401) return this.#render(null);
-    } catch { /* il server non risponde */ }
+    } catch { /* the server does not answer */ }
     this.#render(list ?? 'error');
   }
 

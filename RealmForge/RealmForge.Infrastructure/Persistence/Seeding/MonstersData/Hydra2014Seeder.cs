@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Hydra2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("hydra", null, ContentSource.Srd51, CreatureSize.Huge, CreatureType.Monstrosity,
 		15, 172, "15d12 + 75", 30, new[] { 20, 12, 20, 2, 10, 7 }, 8m, 3900, 3, 16,
 		new Text(

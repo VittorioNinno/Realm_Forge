@@ -39,10 +39,14 @@
 
 		//	The class and the species of the characters they rolled for most (weighted by the rolls)
 		public string? FavoriteClass { get; init; }
+
+		//	The species they rolled for most
 		public string? FavoriteSpecies { get; init; }
 
 		//	The sessions played behind the screen (master or co-master) and as a player
 		public int SessionsAsMaster { get; init; }
+
+		//	The sessions played as a player
 		public int SessionsAsPlayer { get; init; }
 	}
 

@@ -20,8 +20,13 @@ namespace RealmForge.Api.Campaigns
 	///	</summary>
 	public static partial class TableScreen
 	{
+		//	The header of a request made by the table screen
 		public const string ScreenHeader = "X-Rf-Screen";
+
+		//	The header that names the player acting on the table screen
 		public const string ActAsHeader = "X-Rf-Act-As";
+
+		//	The header that carries the key of a table-screen link
 		public const string KeyHeader = "X-Rf-Screen-Key";
 
 		///	<summary>How a link's key is kept: its SHA-256, in hex.</summary>
@@ -39,6 +44,10 @@ namespace RealmForge.Api.Campaigns
 		///	<summary>The players of the campaign, when the request is the table screen looking at the table (null otherwise).</summary>
 		public static HashSet<string>? Party => party.Value;
 
+		///	<summary>
+		///	Reads the table-screen headers of a request and makes it the screen's, or the player's it acts for,
+		///	before the rest of the pipeline.
+		///	</summary>
 		public static async Task Middleware(HttpContext http, Func<Task> next)
 		{
 			var key = http.Request.Headers[KeyHeader].ToString();

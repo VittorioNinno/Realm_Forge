@@ -20,7 +20,9 @@ namespace RealmForge.Client.Components
 
 		// ===== Aiming an attack =====
 
-		//	What is aimed: an attack (a weapon, a spell attack) or a spell with a saving throw (its ability and DC)
+		///	<summary>
+		///	What is aimed: an attack (a weapon, a spell attack) or a spell with a saving throw (its ability and DC)
+		///	</summary>
 		private sealed record Aim(Guid AttackerId, SheetLine Attack, string? Save = null, int Dc = 0, bool Half = false, SpellInfo? Info = null, string? Maneuver = null);
 
 		private Aim? aim;
@@ -381,7 +383,7 @@ namespace RealmForge.Client.Components
 			await RefreshAsync();
 		}
 
-		//	Who can take something from a token: my tokens next to it (a master's: any creature next to it)
+		//	Who can take something from a token: the viewer's tokens next to it (a master's: any creature next to it)
 		private List<MapTokenDto> Takers(MapTokenDto source) => tokens
 			.Where(k => k.Id != source.Id && k.PropType is null && k.Kind != TokenKind.Marker)
 			.Where(k => RunsTheTable ? k.Kind != TokenKind.Prop : k.Controlled || CharacterOf(k)?.IsMine == true)
@@ -461,7 +463,7 @@ namespace RealmForge.Client.Components
 			await InvokeAsync(StateHasChanged);
 		}
 
-		//	The nearest of my tokens and how far it is, in the units of the map
+		//	The nearest of the viewer's tokens and how far it is, in the units of the map
 		private (MapTokenDto? Token, string Distance) NearestMine(MapTokenDto source)
 		{
 			var mine = tokens.Where(k => k.Id != source.Id && k.PropType is null && k.Kind != TokenKind.Marker)
@@ -475,12 +477,24 @@ namespace RealmForge.Client.Components
 
 		// ----- The masters fill the loot -----
 
+		///	<summary>
+		///	The loot a master is filling for a beaten creature: the items listed so far, the coins and the item being added.
+		///	</summary>
 		private sealed class LootDraft
 		{
+			//	The token of the creature
 			public Guid TokenId { get; init; }
+
+			//	The items listed so far
 			public List<LootEntryDto> Items { get; init; } = new();
+
+			//	The coins, in gold pieces
 			public int Coins { get; set; }
+
+			//	The name of the item being added
 			public string NewName { get; set; } = string.Empty;
+
+			//	How many of it
 			public int NewQuantity { get; set; } = 1;
 		}
 

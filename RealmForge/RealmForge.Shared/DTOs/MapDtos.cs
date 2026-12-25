@@ -121,50 +121,90 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class StartTimerDto
 	{
+		//	A named effect (a spell, a feature); null when the timer is a condition
 		public string? Name { get; set; }
+
+		//	The key of the condition the timer puts on the token and takes off at the end
 		public string? Condition { get; set; }
+
+		//	The spell the effect comes from, when it is one
 		public Guid? SpellId { get; set; }
+
+		//	Whether the effect lasts while its caster keeps concentration
 		public bool Concentration { get; set; }
+
+		//	How many rounds it lasts (1 minute = 10 rounds)
 		public int Rounds { get; set; }
+
+		//	The token whose turn the counter follows (the caster); null for the token itself
 		public Guid? AnchorTokenId { get; set; }
+
+		//	When the counter goes down; null for the default of the kind of timer
 		public RealmForge.Shared.Campaigns.RoundTick? Tick { get; set; }
 	}
 
-	//	The stairs and portals of the campaign, for the masters to link them
+	///	<summary>
+	///	The stairs and portals of the campaign, for the masters to link them
+	///	</summary>
 	public record MapLinkDto(Guid TokenId, Guid MapId, string MapName, string Label, PropType Type);
 
-	//	Where stairs or a portal lead (null: nowhere), and whether the other end leads back
+	///	<summary>
+	///	Where stairs or a portal lead (null: nowhere), and whether the other end leads back
+	///	</summary>
 	public class SaveLinkDto
 	{
+		//	The stairs or portal it leads to; null leads nowhere
 		public Guid? TargetId { get; set; }
+
+		//	Whether the other end is linked back to this one
 		public bool BothWays { get; set; } = true;
 	}
 
-	//	A creature next to stairs or a portal goes through
+	///	<summary>
+	///	A creature next to stairs or a portal goes through
+	///	</summary>
 	public class TravelDto
 	{
+		//	The creature that goes through
 		public Guid TokenId { get; set; }
 	}
 
-	//	Where it arrived; the map shown to the players changed with it (the last character left the one shown)
+	///	<summary>
+	///	Where it arrived; the map shown to the players changed with it (the last character left the one shown)
+	///	</summary>
 	public record TravelResultDto(Guid MapId, string MapName, int X, int Y, bool Displayed);
 
+	///	<summary>A light a token carries: its name and its bright and dim radius in feet.</summary>
 	public record TokenLightDto(string Name, int Bright, int Dim);
 
-	//	The light and the darkvision set on a token, in feet: null leaves it as it is; a light of 0 and 0 is put out, a
-	//	darkvision of -1 goes back to the sheet's (or the statblock's)
+	///	<summary>
+	///	The light and the darkvision set on a token, in feet: null leaves it as it is; a light of 0 and 0 is put out, a
+	///	darkvision of -1 goes back to the sheet's (or the statblock's)
+	///	</summary>
 	public class SaveTokenVisionDto
 	{
+		//	The name of the light (a torch, a spell)
 		public string Name { get; set; } = string.Empty;
+
+		//	Radius of bright light in feet
 		public int? Bright { get; set; }
+
+		//	Radius of dim light beyond the bright one, in feet
 		public int? Dim { get; set; }
+
+		//	Darkvision in feet; -1 goes back to the sheet's or the statblock's
 		public int? Darkvision { get; set; }
 	}
 
-	//	The light of a map and whether the players see only what their creatures see
+	///	<summary>
+	///	The light of a map and whether the players see only what their creatures see
+	///	</summary>
 	public class SaveLightingDto
 	{
+		//	How lit the map is
 		public MapLighting Lighting { get; set; }
+
+		//	Whether each player sees only what their creatures see
 		public bool DynamicVision { get; set; }
 	}
 
@@ -176,17 +216,26 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record MapVisionDto(List<int> Bright, List<int> Dim, List<int>? Blocking = null);
 
-	//	A creature called by a token: a monster of the compendium next to it, controlled by the same players; in a fight it
-	//	acts right after the one that called it (or rolls its own initiative)
+	///	<summary>
+	///	A creature called by a token: a monster of the compendium next to it, controlled by the same players; in a fight it
+	///	acts right after the one that called it (or rolls its own initiative)
+	///	</summary>
 	public class SummonDto
 	{
+		//	The monster of the compendium that is called
 		public Guid MonsterId { get; set; }
+
+		//	The name shown on its token; null for the monster's own
 		public string? Label { get; set; }
+
+		//	Whether it acts right after the caller instead of rolling its own initiative
 		public bool ShareTurn { get; set; } = true;
 	}
 
+	///	<summary>The token a creature mounts.</summary>
 	public class MountDto
 	{
+		//	The token of the creature ridden
 		public Guid MountId { get; set; }
 	}
 
@@ -196,42 +245,72 @@ namespace RealmForge.Shared.DTOs
 	public record MapCombatDto(Guid EncounterId, string Name, int Round, Guid? CurrentId, List<MapCombatantDto> Order, bool ShowHealth = false,
 		List<MapTimerEndDto>? Ended = null);
 
+	///	<summary>
+	///	A combatant of the fight on a map: its name, kind, initiative and token, whether the players see it, and its initiative bonus.
+	///	</summary>
 	public record MapCombatantDto(Guid Id, string Name, CombatantKind Kind, int? Initiative, Guid? TokenId, bool Hidden, int InitiativeBonus = 0);
 
+	///	<summary>Whether the players see how hurt the enemies are during the fight.</summary>
 	public class CombatHealthDto
 	{
+		//	Whether the players see the health of the enemies
 		public bool Show { get; set; }
 	}
 
-	//	A box of the map (pixels of the picture): what is erased in it
+	///	<summary>
+	///	A box of the map (pixels of the picture): what is erased in it
+	///	</summary>
 	public class EraseAreaDto
 	{
+		//	Left edge of the box, in pixels of the picture
 		public double X { get; set; }
+
+		//	Top edge of the box, in pixels of the picture
 		public double Y { get; set; }
+
+		//	Width of the box, in pixels of the picture
 		public double Width { get; set; }
+
+		//	Height of the box, in pixels of the picture
 		public double Height { get; set; }
 	}
 
+	///	<summary>The prepared encounter a fight on the map starts from.</summary>
 	public class StartCombatDto
 	{
+		//	The prepared encounter of the campaign
 		public Guid EncounterId { get; set; }
 	}
 
+	///	<summary>The tokens of a quick fight, started on the map without a prepared encounter.</summary>
 	public class QuickCombatDto
 	{
+		//	The tokens that take part in the fight
 		public List<Guid> TokenIds { get; set; } = new();
 	}
 
+	///	<summary>The initiative of a combatant, set by hand.</summary>
 	public class SetInitiativeDto
 	{
+		//	The combatant whose initiative is set
 		public Guid CombatantId { get; set; }
+
+		//	The initiative value
 		public int Initiative { get; set; }
 	}
 
+	///	<summary>
+	///	The state of a token as it is changed: conditions, hit points, temporary hit points and the other values of its body.
+	///	</summary>
 	public class TokenStateDto
 	{
+		//	The keys of the conditions the token has
 		public List<string> Conditions { get; set; } = new();
+
+		//	The current hit points; null leaves them as they are
 		public int? Hp { get; set; }
+
+		//	The temporary hit points; null leaves them as they are
 		public int? TempHp { get; set; }
 
 		//	A new maximum (a token outside a fight)
@@ -239,6 +318,8 @@ namespace RealmForge.Shared.DTOs
 
 		//	Masters only: the hit points shown to the players; the armour class (0 or less: the statblock's again)
 		public bool? ShowHp { get; set; }
+
+		//	The armour class shown for a creature
 		public int? ArmorClass { get; set; }
 	}
 
@@ -249,16 +330,37 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class MapAttackDto
 	{
+		//	The token that attacks
 		public Guid AttackerId { get; set; }
+
+		//	The token attacked
 		public Guid TargetId { get; set; }
+
+		//	The name of the attack (a weapon, a statblock action)
 		public string Name { get; set; } = string.Empty;
+
+		//	The bonus to hit
 		public int Bonus { get; set; }
+
+		//	The damage dice and modifier, e.g. "1d8+3"
 		public string? Damage { get; set; }
+
+		//	The damage type, as the rules name it
 		public string? DamageType { get; set; }
+
+		//	How far the attack reaches in cells, for a melee attack
 		public int Reach { get; set; } = 1;
+
+		//	Normal range in feet, for a ranged attack (0: melee)
 		public int Range { get; set; }
+
+		//	Long range in feet, with disadvantage beyond the normal one
 		public int LongRange { get; set; }
+
+		//	1 for advantage, -1 for disadvantage, 0 for a plain roll
 		public int Mode { get; set; }
+
+		//	The key of the condition a hit imposes, when it has one
 		public string? Condition { get; set; }
 
 		//	A character's attacks with one Attack action (Extra Attack); null: not counted
@@ -273,6 +375,8 @@ namespace RealmForge.Shared.DTOs
 		//	The preview waived by the master or the attacker: the cover of the target (half or three-quarters; total cover
 		//	still stops the attack) and the disadvantage of the long range
 		public bool IgnoreCover { get; set; }
+
+		//	Whether the disadvantage of the long range is waived
 		public bool IgnoreLongRange { get; set; }
 	}
 
@@ -282,6 +386,7 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class TurnActionDto
 	{
+		//	What was done: dash, disengage, dodge, help, hide, ready, search, other, bonus, wield, pass or cast
 		public string Kind { get; set; } = string.Empty;
 
 		//	The weapon in hand ("melee", "ranged"); for a spell cast, the part of the turn it takes ("action", "bonus", "reaction")
@@ -292,7 +397,11 @@ namespace RealmForge.Shared.DTOs
 
 		//	A readied action: its trigger, what it is, the spell readied
 		public string? Trigger { get; set; }
+
+		//	What the readied action is
 		public string? What { get; set; }
+
+		//	The spell readied, when it is one
 		public Guid? SpellId { get; set; }
 	}
 
@@ -300,20 +409,35 @@ namespace RealmForge.Shared.DTOs
 	public record TokenTurnDto(bool BonusUsed, int AttacksMade, bool Dashed, bool Disengaged, bool Dodging, bool Interacted, string? Wield, Guid? OpportunityOn, int Moved = 0,
 		TokenReadyDto? Ready = null, Guid? GrappledBy = null);
 
-	//	A grapple, a shove (pushed away or knocked prone), an escape from a grapple, a grapple let go: the bonuses come from
-	//	the sheets (Athletics, Acrobatics, the saves); with a DC (the 2024 rules) the other side rolls against it, without
-	//	one the two sides roll a contest (2014)
+	///	<summary>
+	///	A grapple, a shove (pushed away or knocked prone), an escape from a grapple, a grapple let go: the bonuses come from
+	///	the sheets (Athletics, Acrobatics, the saves); with a DC (the 2024 rules) the other side rolls against it, without
+	///	one the two sides roll a contest (2014)
+	///	</summary>
 	public class GrappleDto
 	{
+		//	The token grappled, shoved, escaped from or let go
 		public Guid TargetId { get; set; }
+
+		//	The move: grapple, push, prone, escape or release
 		public string Kind { get; set; } = string.Empty;
+
+		//	The bonus of the one who acts
 		public int ActorBonus { get; set; }
+
+		//	The bonus of the other side
 		public int OtherBonus { get; set; }
+
+		//	The DC the other side rolls against (2024 rules); null for a contest (2014 rules)
 		public int? Dc { get; set; }
+
+		//	A character's attacks with one Attack action, since a grapple takes the place of one of them
 		public int? ActionAttacks { get; set; }
 	}
 
-	//	A readied action, as the table shows it: its trigger, what it is, the spell readied, whether the trigger came
+	///	<summary>
+	///	A readied action, as the table shows it: its trigger, what it is, the spell readied, whether the trigger came
+	///	</summary>
 	public record TokenReadyDto(string Trigger, string What, Guid? SpellId, int Level, bool Fired);
 
 	///	<summary>
@@ -329,61 +453,106 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record TokenItemDto(int Index, string Name, int Quantity, Guid? EquipmentId = null);
 
+	///	<summary>What a token carries: its items, its coins, and the weapons it has been disarmed of.</summary>
 	public record TokenGearDto(List<TokenItemDto> Items, int Coins, List<string> Disarmed);
 
-	//	An aura around a token, as the table draws it
+	///	<summary>
+	///	An aura around a token, as the table draws it
+	///	</summary>
 	public record TokenAuraDto(string Name, int Radius, string Color, bool Enemies, int Ability, int Dc, string? Damage, string? DamageType, bool Half);
 
-	//	An aura set on a token (a radius of 0 takes it away)
+	///	<summary>
+	///	An aura set on a token (a radius of 0 takes it away)
+	///	</summary>
 	public class SaveAuraDto
 	{
+		//	The name of the aura (a spell, a feature)
 		public string Name { get; set; } = string.Empty;
+
+		//	The radius in feet; 0 takes the aura away
 		public int Radius { get; set; }
+
+		//	The colour it is drawn in
 		public string? Color { get; set; }
+
+		//	Whether it affects only the enemies of the token
 		public bool Enemies { get; set; } = true;
+
+		//	The ability of the save it calls for (0 to 5, Strength to Charisma)
 		public int Ability { get; set; }
+
+		//	The DC of the save
 		public int Dc { get; set; }
+
+		//	The damage dice of a creature in it, when it deals damage
 		public string? Damage { get; set; }
+
+		//	The damage type
 		public string? DamageType { get; set; }
+
+		//	Whether a success halves the damage
 		public bool Half { get; set; }
 	}
 
-	//	A weapon dropped by a token: the inventory entry of a character, or the attack of a statblock
+	///	<summary>
+	///	A weapon dropped by a token: the inventory entry of a character, or the attack of a statblock
+	///	</summary>
 	public class DropItemDto
 	{
+		//	The inventory entry of a character's weapon
 		public Guid? InventoryId { get; set; }
+
+		//	The statblock attack of a creature's weapon
 		public string? Attack { get; set; }
 
 		//	The name the token on the ground shows (the item in the language of who dropped it)
 		public string? Name { get; set; }
 	}
 
-	//	An item taken by a token (an item on the ground, a beaten creature's loot): the index of the item, or -1 for the coins
+	///	<summary>
+	///	An item taken by a token (an item on the ground, a beaten creature's loot): the index of the item, or -1 for the coins
+	///	</summary>
 	public class TakeItemDto
 	{
+		//	The token that takes the item
 		public Guid ByTokenId { get; set; }
+
+		//	The index of the item in what is carried, or -1 for the coins
 		public int Index { get; set; }
 
 		//	Taken in hand (equipped; a creature's own weapon gives its attack back), else into the pack
 		public bool Equip { get; set; }
 	}
 
-	//	The masters fill a creature's loot
+	///	<summary>
+	///	The masters fill a creature's loot
+	///	</summary>
 	public class SaveLootDto
 	{
+		//	The items of the loot
 		public List<LootEntryDto> Items { get; set; } = new();
+
+		//	The coins of the loot
 		public int Coins { get; set; }
 	}
 
+	///	<summary>An item of the loot a master fills for a creature: its name, quantity and compendium entry.</summary>
 	public class LootEntryDto
 	{
+		//	The name of the item
 		public string Name { get; set; } = string.Empty;
+
+		//	How many
 		public int Quantity { get; set; } = 1;
+
+		//	The compendium entry it comes from, when there is one
 		public Guid? EquipmentId { get; set; }
 	}
 
+	///	<summary>Whether the masters freeze the players' tokens and drawings on the map.</summary>
 	public class PlayersLockDto
 	{
+		//	Whether the players' tokens and drawings are frozen
 		public bool Locked { get; set; }
 	}
 
@@ -394,20 +563,32 @@ namespace RealmForge.Shared.DTOs
 	public record MapShapeDto(Guid Id, ShapeKind Kind, List<double> Points, string Color, string? Text, int Size, bool Private, bool CanDelete,
 		bool CanMove = false);
 
+	///	<summary>A drawing as it is placed on the map: its kind, points, colour, text, size and who sees it.</summary>
 	public class SaveShapeDto
 	{
+		//	What is drawn
 		public ShapeKind Kind { get; set; } = ShapeKind.Freehand;
+
+		//	The points of the drawing, as x and y pairs in pixels of the picture
 		public List<double> Points { get; set; } = new();
+
+		//	The colour of the stroke or text; null for the author's colour
 		public string? Color { get; set; }
+
+		//	The text, for a text drawing
 		public string? Text { get; set; }
+
+		//	The size of a stroke or a text, or the length of a spell area in cells
 		public int Size { get; set; }
 
 		//	A master's text for the whole table (the players' texts and every stroke stay with their author)
 		public bool Shared { get; set; }
 	}
 
+	///	<summary>The new points of a drawing moved on the map.</summary>
 	public class MoveShapeDto
 	{
+		//	The new points, as x and y pairs in pixels of the picture
 		public List<double> Points { get; set; } = new();
 	}
 
@@ -455,9 +636,16 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class SaveTerrainDto
 	{
+		//	The cells painted, as column and row pairs (groups of three with the kind when Replace is set)
 		public List<int> Cells { get; set; } = new();
+
+		//	The kind of terrain painted
 		public TerrainKind Kind { get; set; }
+
+		//	Whether the whole terrain of the map is replaced
 		public bool Replace { get; set; }
+
+		//	Whether the players' tokens must go around walls and closed doors
 		public bool BlockPlayers { get; set; } = true;
 	}
 
@@ -490,53 +678,100 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record MapCurtainDto(DateTimeOffset At, string? Title, string? Subtitle, Guid? HandoutId);
 
+	///	<summary>An emote shown over a token: its kind, its text for a text emote, and when it was sent.</summary>
 	public record MapEmoteDto(Guid TokenId, RealmForge.Shared.Campaigns.EmoteKind Kind, string? Text, DateTimeOffset At);
 
-	//	An emote sent over a token by whoever moves it (Text only for EmoteKind.Text)
+	///	<summary>
+	///	An emote sent over a token by whoever moves it (Text only for EmoteKind.Text)
+	///	</summary>
 	public class SendEmoteDto
 	{
+		//	The kind of emote
 		public RealmForge.Shared.Campaigns.EmoteKind Kind { get; set; }
+
+		//	The text, for a text emote
 		public string? Text { get; set; }
 	}
 
-	//	A ping: the point, what it says and, for a "go there" ping, the way in degrees (0 = right, 90 = down)
+	///	<summary>
+	///	A ping: the point, what it says and, for a "go there" ping, the way in degrees (0 = right, 90 = down)
+	///	</summary>
 	public class SendPingDto
 	{
+		//	The point of the ping, horizontally, in pixels of the picture
 		public double X { get; set; }
+
+		//	The point of the ping, vertically, in pixels of the picture
 		public double Y { get; set; }
+
+		//	What the ping says
 		public RealmForge.Shared.Campaigns.PingKind Kind { get; set; }
+
+		//	The way in degrees, for a "go there" ping
 		public double? Angle { get; set; }
 	}
 
-	//	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
+	///	<summary>
+	///	A spell's saving throws waiting at the table (the targets the account sees), with their outcome
+	///	</summary>
 	public record MapSaveCallDto(Guid Id, Guid CasterTokenId, string Caster, string Spell, int Ability, int Dc, int? Damage, string? DamageType, bool Half,
 		DateTimeOffset At, List<MapSaveTargetDto> Targets, string? Condition = null);
 
+	///	<summary>
+	///	A target of a saving throw called from the map: its label, what changes its roll, the die rolled, the result and the
+	///	damage taken.
+	///	</summary>
 	public record MapSaveTargetDto(Guid TokenId, string Label, bool Careful, bool Disadvantage, int? Roll, bool? Saved, int? Dealt);
 
-	//	A spell cast at the table that forces saves: the damage is rolled here once for every target
+	///	<summary>
+	///	A spell cast at the table that forces saves: the damage is rolled here once for every target
+	///	</summary>
 	public class CallSavesDto
 	{
+		//	The token of the caster
 		public Guid CasterId { get; set; }
+
+		//	The name of the spell
 		public string Spell { get; set; } = string.Empty;
+
+		//	The ability of the save (0 to 5, Strength to Charisma)
 		public int Ability { get; set; }
+
+		//	The DC of the save
 		public int Dc { get; set; }
+
+		//	The damage dice, rolled once for every target
 		public string? Damage { get; set; }
+
+		//	The damage type
 		public string? DamageType { get; set; }
+
+		//	Whether a success halves the damage
 		public bool Half { get; set; }
+
+		//	The tokens that must save
 		public List<Guid> TargetIds { get; set; } = new();
 
 		//	Metamagic and the like: the targets that succeed by themselves, the one with disadvantage, the damage dice
 		//	rolled again (Empowered Spell: the lowest ones)
 		public List<Guid> Careful { get; set; } = new();
+
+		//	Heightened Spell: the target that saves with disadvantage
 		public Guid? Heightened { get; set; }
+
+		//	Empowered Spell: how many damage dice are rolled again
 		public int Empowered { get; set; }
 	}
 
-	//	A target's save: rolled here with its bonus, or (a master) told as made or failed
+	///	<summary>
+	///	A target's save: rolled here with its bonus, or (a master) told as made or failed
+	///	</summary>
 	public class ResolveSaveDto
 	{
+		//	The save bonus of the target, used when the server rolls
 		public int Bonus { get; set; }
+
+		//	A master's result told by hand; null rolls the save
 		public bool? Saved { get; set; }
 	}
 
@@ -558,52 +793,89 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class InspirationActionDto
 	{
+		//	What is done with the token
 		public RealmForge.Shared.Characters.InspirationAction Action { get; set; }
+
+		//	The character token it is given to, for a gift
 		public Guid? ToTokenId { get; set; }
 	}
 
-	//	A monster of a group, and how many (MonsterGroups.MaxCount at most)
+	///	<summary>
+	///	A monster of a group, and how many (MonsterGroups.MaxCount at most)
+	///	</summary>
 	public class MonsterGroupEntryDto
 	{
+		//	The monster of the compendium
 		public Guid MonsterId { get; set; }
+
+		//	How many of it
 		public int Count { get; set; } = 1;
 	}
 
-	//	A group of monsters kept ready for the table: its entries with the names of the monsters (in the language asked)
+	///	<summary>
+	///	A group of monsters kept ready for the table: its entries with the names of the monsters (in the language asked)
+	///	</summary>
 	public record MonsterGroupDto(Guid Id, string Name, List<MonsterGroupEntryDto> Entries, List<string> Names);
 
+	///	<summary>A group of monsters saved by a master: its name and the monsters with their numbers.</summary>
 	public class SaveMonsterGroupDto
 	{
+		//	The name of the group
 		public string Name { get; set; } = string.Empty;
+
+		//	The monsters of the group with their numbers
 		public List<MonsterGroupEntryDto> Entries { get; set; } = new();
 	}
 
-	//	Monsters placed on a map in one go, around a point of the picture (the middle of the master's view), hidden or not
+	///	<summary>
+	///	Monsters placed on a map in one go, around a point of the picture (the middle of the master's view), hidden or not
+	///	</summary>
 	public class PlaceMonstersDto
 	{
+		//	The monsters to place with their numbers
 		public List<MonsterGroupEntryDto> Entries { get; set; } = new();
+
+		//	The point they are placed around, horizontally, in pixels of the picture
 		public double X { get; set; }
+
+		//	The point they are placed around, vertically, in pixels of the picture
 		public double Y { get; set; }
+
+		//	Whether they are placed hidden from the players
 		public bool Hidden { get; set; }
 	}
 
-	//	A master's edit taken back: what it was about (MapUndoKinds) and how many are left to take back
+	///	<summary>
+	///	A master's edit taken back: what it was about (MapUndoKinds) and how many are left to take back
+	///	</summary>
 	public record MapUndoDto(string Kind, int Left);
 
+	///	<summary>A ping on the map: where, in whose colour, when, of what kind, and the direction for an arrow ping.</summary>
 	public record MapPingDto(double X, double Y, string Color, DateTimeOffset At, RealmForge.Shared.Campaigns.PingKind Kind = RealmForge.Shared.Campaigns.PingKind.Look, double? Angle = null);
 
+	///	<summary>The view a master brings everyone to: the point, the zoom and when it was asked.</summary>
 	public record MapFocusDto(double X, double Y, double Zoom, DateTimeOffset At);
 
+	///	<summary>The fog of war of a map: switched on or off, and the areas revealed.</summary>
 	public class SaveFogDto
 	{
+		//	Whether the fog of war is on
 		public bool Enabled { get; set; }
+
+		//	The fog steps, in groups of five numbers (see MapFog), applied in order on a map all covered
 		public List<double> Fog { get; set; } = new();
 	}
 
+	///	<summary>A point of the map picture with a zoom, used to bring the table's view there.</summary>
 	public class MapPointDto
 	{
+		//	Horizontal position, in pixels of the picture
 		public double X { get; set; }
+
+		//	Vertical position, in pixels of the picture
 		public double Y { get; set; }
+
+		//	The zoom of the view
 		public double Zoom { get; set; } = 1;
 	}
 
@@ -612,14 +884,31 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class SaveMapDto
 	{
+		//	The name of the map
 		public string Name { get; set; } = string.Empty;
+
+		//	The picture as a data URL; null keeps the current one
 		public string? Image { get; set; }
+
+		//	Width of the picture in pixels
 		public int Width { get; set; }
+
+		//	Height of the picture in pixels
 		public int Height { get; set; }
+
+		//	Square or hexagonal grid
 		public GridType GridType { get; set; } = GridType.Square;
+
+		//	Size of a cell in pixels
 		public int GridSize { get; set; } = 70;
+
+		//	Horizontal shift of the grid, in pixels
 		public int GridOffsetX { get; set; }
+
+		//	Vertical shift of the grid, in pixels
 		public int GridOffsetY { get; set; }
+
+		//	Whether the map is the one shown to the players
 		public bool Shown { get; set; }
 
 		//	The atmospheric line of the curtain (null: kept as it is; empty: none)
@@ -631,29 +920,68 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class SaveTokenDto
 	{
+		//	The name shown under the token
 		public string Label { get; set; } = string.Empty;
+
+		//	The colour of its ring; null for the default
 		public string? Color { get; set; }
+
+		//	What the token stands for
 		public TokenKind Kind { get; set; } = TokenKind.Marker;
+
+		//	The character it stands for, when it is one
 		public Guid? CharacterId { get; set; }
+
+		//	The monster or NPC it stands for, when it is one
 		public Guid? MonsterId { get; set; }
+
+		//	The character whose sheet numbers a copy of its token uses, as a nonplayer character of its own
 		public Guid? SheetCharacterId { get; set; }
+
+		//	Horizontal position of its top-left cell, in pixels of the picture
 		public int X { get; set; }
+
+		//	Vertical position of its top-left cell, in pixels of the picture
 		public int Y { get; set; }
+
+		//	How many cells wide it is
 		public int Size { get; set; } = 1;
+
+		//	Whether the players do not see it
 		public bool Hidden { get; set; }
+
+		//	The layer it is drawn on
 		public TokenLayer Layer { get; set; } = TokenLayer.Tokens;
+
+		//	The players (user ids) a master lets move the token, besides the owner of its character
 		public List<string> ControlledBy { get; set; } = new();
+
+		//	Current hit points, for a token without a sheet
 		public int? Hp { get; set; }
+
+		//	Maximum hit points, for a token without a sheet
 		public int? MaxHp { get; set; }
+
+		//	The type of object, for a prop token
 		public PropType? PropType { get; set; }
+
+		//	The state of the object, for a prop token
 		public PropState PropState { get; set; } = PropState.Closed;
+
+		//	Whether the players may open, close or use the object
 		public bool PlayersInteract { get; set; }
+
+		//	The picture of the account shown on the token
 		public Guid? ImageId { get; set; }
 	}
 
+	///	<summary>The new position of a token, in pixels of the map picture.</summary>
 	public class MoveTokenDto
 	{
+		//	New horizontal position, in pixels of the picture
 		public int X { get; set; }
+
+		//	New vertical position, in pixels of the picture
 		public int Y { get; set; }
 	}
 
@@ -670,16 +998,25 @@ namespace RealmForge.Shared.DTOs
 	public record MapTrapSprungDto(Guid TrapId, string Trap, Guid TokenId, string Token, DateTimeOffset At, bool Revealed,
 		string? Notes = null, int? SpotDc = null, TrapSpot SpotSkill = TrapSpot.Perception, bool Save = false);
 
-	//	A token's height and way of moving; Hard: it lacks the speed for it (climbing or swimming at half speed)
+	///	<summary>
+	///	A token's height and way of moving; Hard: it lacks the speed for it (climbing or swimming at half speed)
+	///	</summary>
 	public class TokenHeightDto
 	{
+		//	Height above the ground in feet
 		public int Elevation { get; set; }
+
+		//	How it moves: walking, flying, climbing, swimming or burrowing
 		public TokenMovement Movement { get; set; } = TokenMovement.Walk;
+
+		//	Whether it lacks the speed for it and moves at half speed
 		public bool Hard { get; set; }
 	}
 
+	///	<summary>Whether the optional high ground rule is on for the map.</summary>
 	public class HighGroundDto
 	{
+		//	Whether the high ground rule is on
 		public bool On { get; set; }
 	}
 }

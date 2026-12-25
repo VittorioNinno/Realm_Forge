@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class HookHorror2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("hook-horror", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Monstrosity,
 		15, 75, "10d10 + 20", 30, new[] { 18, 10, 15, 6, 12, 7 }, 3m, 700, 2, 13,
 		new Text(

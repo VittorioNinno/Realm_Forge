@@ -2,8 +2,13 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the shop generator: the same seed makes the same shop, every kind has a name and fair prices, a tavern has a menu
+///	and a rumour.
+///	</summary>
 public class ShopGeneratorTests
 {
+	///	<summary>Checks that the same seed makes the same shop.</summary>
 	[Fact]
 	public void TheSameSeedMakesTheSameShop()
 	{
@@ -14,6 +19,7 @@ public class ShopGeneratorTests
 		Assert.Equal(a.PricePercent, b.PricePercent);
 	}
 
+	///	<summary>Checks that every kind has a name and fair prices.</summary>
 	[Theory]
 	[InlineData(ShopKind.General)]
 	[InlineData(ShopKind.Blacksmith)]
@@ -33,6 +39,7 @@ public class ShopGeneratorTests
 		}
 	}
 
+	///	<summary>Checks that a tavern has a menu and a rumour.</summary>
 	[Fact]
 	public void ATavernHasAMenuAndARumour()
 	{

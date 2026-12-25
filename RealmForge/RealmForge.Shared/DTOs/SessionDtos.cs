@@ -19,13 +19,25 @@ namespace RealmForge.Shared.DTOs
 		DateTimeOffset UpdatedAt,
 		bool CanEdit);
 
+	///	<summary>A session as it is created or changed: title, date, status, plan and recap.</summary>
 	public class SaveCampaignSessionDto
 	{
+		//	The title
 		public string Title { get; set; } = string.Empty;
+
+		//	When the session is planned; null when not yet set
 		public DateTimeOffset? ScheduledAt { get; set; }
+
+		//	Planned, played or cancelled
 		public CampaignSessionStatus Status { get; set; } = CampaignSessionStatus.Planned;
+
+		//	What the players should know beforehand (Markdown)
 		public string Plan { get; set; } = string.Empty;
+
+		//	What happened (Markdown)
 		public string Recap { get; set; } = string.Empty;
+
+		//	The notes of the masters (Markdown), never shown to the players
 		public string MasterNotes { get; set; } = string.Empty;
 	}
 
@@ -81,13 +93,28 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class NewCampaignRollDto
 	{
+		//	What the roll is for ("Stealth", "Longsword")
 		public string? Label { get; set; }
+
+		//	The dice to roll, when the server rolls them ("2d20kh1+5")
 		public string? Expression { get; set; }
+
+		//	The character the roll was made for
 		public Guid? CharacterId { get; set; }
+
+		//	The dice already rolled, when the sheet rolled them
 		public List<RollDieDto>? Dice { get; set; }
+
+		//	The modifier added to the dice
 		public int Modifier { get; set; }
+
+		//	The total, when the sheet rolled it
 		public int? Total { get; set; }
+
+		//	A short note shown with the roll
 		public string? Note { get; set; }
+
+		//	Whether only the masters and whoever rolled it see it (a roll behind the screen)
 		public bool Hidden { get; set; }
 	}
 }
@@ -115,16 +142,29 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class NewSessionSnapshotDto
 	{
+		//	The picture, as a data URL
 		public string Image { get; set; } = string.Empty;
+
+		//	The thumbnail, as a data URL
 		public string Thumb { get; set; } = string.Empty;
+
+		//	The width of the picture in pixels
 		public int Width { get; set; }
+
+		//	The height of the picture in pixels
 		public int Height { get; set; }
+
+		//	The caption
 		public string? Caption { get; set; }
+
+		//	The name of the map it was taken of
 		public string? MapName { get; set; }
 	}
 
+	///	<summary>The caption of a snapshot of the table.</summary>
 	public class SaveSnapshotCaptionDto
 	{
+		//	The new caption; null or empty to clear it
 		public string? Caption { get; set; }
 	}
 }

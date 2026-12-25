@@ -20,6 +20,7 @@ namespace RealmForge.Shared.Tour
 	///	<summary>The route of the site tour: which steps a visitor and a signed-in user walk, in order. Texts live in the client.</summary>
 	public static class SiteTourPlan
 	{
+		//	The page of the campaigns
 		public const string CampaignsPage = "campaigns";
 
 		///	<summary>Opens the side menu (a bar on phones) and, for the groups, unfolds them.</summary>
@@ -27,9 +28,10 @@ namespace RealmForge.Shared.Tour
 		private const string MenuTools = "menu-open,tools-open";
 		private const string MenuCompendium = "menu-open,compendium-open";
 
+		//	Every step of the tour, in order
 		public static readonly IReadOnlyList<SiteTourStep> All =
 		[
-			//	1. Home and the main navigation
+			//	Stage of the route: home and the main navigation
 			new("welcome", "", "[data-test=home-intro]", null, SiteTourAudience.Everyone),
 			new("menu", "", ".rf-sidebar", Menu, SiteTourAudience.Everyone),
 			new("pins", "", "[data-test=pin-page]", null, SiteTourAudience.Everyone),
@@ -37,12 +39,12 @@ namespace RealmForge.Shared.Tour
 			new("search", "search", "[data-test=search-input]", null, SiteTourAudience.Everyone),
 			new("search-recent", "search", "[data-test=search-recent]", null, SiteTourAudience.Everyone),
 
-			//	2. The 3D dice
+			//	Stage of the route: the 3D dice
 			new("dice-nav", "dice", "[data-test=nav-tools]", MenuTools, SiteTourAudience.Everyone),
 			new("dice-roll", "dice", "[data-test=roll-form]", null, SiteTourAudience.Everyone),
-			new("dice-sets", "account", "[data-test=account-dice3d]", null, SiteTourAudience.SignedIn),
+			new("dice-sets", "account", "[data-test=account-dice3d]", "tab-device", SiteTourAudience.SignedIn),
 
-			//	3. The compendium
+			//	Stage of the route: the compendium
 			new("compendium", "species", "[data-test=nav-compendium]", MenuCompendium, SiteTourAudience.Everyone),
 			new("spells", "spells", "[data-test=spell-filters]", null, SiteTourAudience.Everyone),
 			new("classes", "classes", "[data-test=class-filters]", null, SiteTourAudience.Everyone),
@@ -51,14 +53,14 @@ namespace RealmForge.Shared.Tour
 			new("rules", "rules", "[data-test=rules-filters]", null, SiteTourAudience.Everyone),
 			new("tables", "tables", "[data-test=tables-filter] || [data-test=table-add] || h1", null, SiteTourAudience.Everyone),
 
-			//	4. Homebrew and collections
+			//	Stage of the route: Homebrew and collections
 			new("homebrew", "homebrew", ".rf-hb-actions", null, SiteTourAudience.SignedIn),
 			new("collections", "homebrew", "[data-test=homebrew-collections] || [data-test=homebrew-empty]", null, SiteTourAudience.SignedIn),
 			new("modules", "modules", "[data-test=module-add] || h1", null, SiteTourAudience.SignedIn),
 			new("trash", "trash", "[data-test=trash-bulk] || [data-test=trash-empty] || [data-test=trash-list] || h1", null, SiteTourAudience.SignedIn),
 			new("homebrew-visitor", "", "[data-test=nav-homebrew]", Menu, SiteTourAudience.Visitor),
 
-			//	5. Characters
+			//	Stage of the route: characters
 			new("characters", "characters", "[data-test=new-character]", null, SiteTourAudience.SignedIn),
 			new("wizard", "characters/new", "[data-test=wizard-edition]", "wizard-top", SiteTourAudience.SignedIn),
 			new("wizard-heroes", "characters/new", "[data-test=wizard-heroes] || [data-test=wizard-edition]", "wizard-top", SiteTourAudience.SignedIn),
@@ -67,13 +69,13 @@ namespace RealmForge.Shared.Tour
 			new("sheet", "characters", "[data-test=characters-grid] || [data-test=characters-empty] || [data-test=new-character]", null, SiteTourAudience.SignedIn),
 			new("characters-visitor", "", "[data-test=nav-characters]", Menu, SiteTourAudience.Visitor),
 
-			//	6. Account, trophies and Wrapped
-			new("trophies", "account", "[data-test=account-achievements]", null, SiteTourAudience.SignedIn),
-			new("offline", "account", "[data-test=account-summary] .rf-account-card", null, SiteTourAudience.SignedIn),
-			new("wrapped", "account", "[data-test=wrapped-archive]", null, SiteTourAudience.SignedIn, NeedsWrapped: true),
+			//	Stage of the route: account, trophies and Wrapped
+			new("trophies", "account", "[data-test=account-achievements]", "tab-achievements", SiteTourAudience.SignedIn),
+			new("offline", "account", "[data-test=account-summary] .rf-account-card", "tab-profile", SiteTourAudience.SignedIn),
+			new("wrapped", "account", "[data-test=wrapped-archive]", "tab-profile", SiteTourAudience.SignedIn, NeedsWrapped: true),
 			new("account-visitor", "account", "[data-test=auth-email] || input[type=email]", null, SiteTourAudience.Visitor),
 
-			//	7. The way on: campaigns and the virtual tabletop (the tutorial campaign has its own guide)
+			//	Stage of the route: campaigns and the virtual tabletop (the tutorial campaign has its own guide)
 			new("campaigns", CampaignsPage, "[data-test=tutorial-offer] || [data-test=campaign-card-tutorial] || [data-test=tutorial-show] || [data-test=campaigns-grid] || [data-test=campaigns-empty] || [data-test=campaign-new]", null, SiteTourAudience.SignedIn),
 			new("campaigns-visitor", "", "[data-test=nav-campaigns]", Menu, SiteTourAudience.Visitor)
 		];

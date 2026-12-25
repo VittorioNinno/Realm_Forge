@@ -14,6 +14,10 @@ namespace RealmForge.Client.Services
 			.UseAdvancedExtensions()
 			.Build();
 
+		///	<summary>
+		///	Markdown as safe HTML, with the rules terms linked to the glossary (except one entry, to keep a page
+		///	from linking itself).
+		///	</summary>
 		public static string ToHtml(string? text, GlossaryLinker? glossary = null, Guid? exclude = null)
 		{
 			if (string.IsNullOrWhiteSpace(text))

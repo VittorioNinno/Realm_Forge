@@ -9,6 +9,9 @@
 @inject CharacterDataService Characters
 @inject LanguageStateService LanguageState
 
+@* The page of a Homebrew collection opened from its link: its entries, and adding them to the account or switching the
+   collection on in a campaign. *@
+
 <PageTitle>RealmForge - @(collection?.Name ?? UiText.CollectionsTitle(Lang))</PageTitle>
 
 @* A collection of Homebrew behind its link: the entries, added all at once to the reader's collection or switched on

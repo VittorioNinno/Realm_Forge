@@ -9,31 +9,78 @@ namespace RealmForge.Client.Localization
 	///	</summary>
 	public static partial class UiText
 	{
+		///	<summary>The title "Rule modules", in the reader's language.</summary>
 		public static string ModulesTitle(LanguageCode lang) => T(lang, "Moduli di regole", "Rule modules");
+
+		///	<summary>
+		///	The subtitle "House rules made of data: an extra ability, a resource, bonuses, training…", in the
+		///	reader's language.
+		///	</summary>
 		public static string ModulesSubtitle(LanguageCode lang) => T(lang,
 			"Regole della casa fatte di dati: una caratteristica in più, una risorsa, bonus, competenze e difese che la scheda calcola da sola",
 			"House rules made of data: an extra ability, a resource, bonuses, training and defences the sheet works out on its own");
+
+		///	<summary>
+		///	The introduction "A module applies to the characters that pick it when they are created, and…", in the
+		///	reader's language.
+		///	</summary>
 		public static string ModulesIntro(LanguageCode lang) => T(lang,
 			"Un modulo vale per i personaggi che lo scelgono nella creazione, e per tutti i personaggi delle campagne con cui lo condividi (una volta approvato dal master).",
 			"A module applies to the characters that pick it when they are created, and to every character of the campaigns you share it with (once the master approves it).");
+
+		///	<summary>The label of the button "New module", in the reader's language.</summary>
 		public static string BtnAddModule(LanguageCode lang) => T(lang, "Nuovo modulo", "New module");
+
+		///	<summary>The loading message "Loading the modules...", in the reader's language.</summary>
 		public static string ModulesLoading(LanguageCode lang) => T(lang, "Caricamento dei moduli...", "Loading the modules...");
+
+		///	<summary>
+		///	The text of an empty list "No modules yet. Create the first one: for instance the Luck ability, with…",
+		///	in the reader's language.
+		///	</summary>
 		public static string ModulesEmpty(LanguageCode lang) => T(lang,
 			"Nessun modulo ancora. Crea il primo: ad esempio la caratteristica Fortuna, con i suoi punti che si ricaricano col riposo lungo.",
 			"No modules yet. Create the first one: for instance the Luck ability, with its points that come back on a long rest.");
+
+		///	<summary>
+		///	The title "Edit the module" when edit, else "New rule module", with edit, in the reader's language.
+		///	</summary>
 		public static string ModuleEditTitle(bool edit, LanguageCode lang) => edit ? T(lang, "Modifica il modulo", "Edit the module") : T(lang, "Nuovo modulo di regole", "New rule module");
+
+		///	<summary>The text "e.g. Fortuna", in the reader's language.</summary>
 		public static string ModuleNamePlaceholderIt(LanguageCode lang) => T(lang, "Es. Fortuna", "e.g. Fortuna");
+
+		///	<summary>The text "e.g. Luck", in the reader's language.</summary>
 		public static string ModuleNamePlaceholderEn(LanguageCode lang) => T(lang, "Es. Luck", "e.g. Luck");
+
+		///	<summary>The label of the button "SAVE MODULE", in the reader's language.</summary>
 		public static string BtnSaveModule(LanguageCode lang) => T(lang, "SALVA MODULO", "SAVE MODULE");
+
+		///	<summary>The title "Effects", in the reader's language.</summary>
 		public static string ModuleEffectsTitle(LanguageCode lang) => T(lang, "Effetti", "Effects");
+
+		///	<summary>
+		///	The text "No effects: the module does not change the sheet.", in the reader's language.
+		///	</summary>
 		public static string ModuleNoEffects(LanguageCode lang) => T(lang, "Nessun effetto: il modulo non cambia la scheda.", "No effects: the module does not change the sheet.");
+
+		///	<summary>The text "Module saved.", in the reader's language.</summary>
 		public static string ModuleSaved(LanguageCode lang) => T(lang, "Modulo salvato.", "Module saved.");
+
+		///	<summary>
+		///	The warning "Delete “{name}”? The characters using it lose its effects; it stays in the…", with name, in
+		///	the reader's language.
+		///	</summary>
 		public static string ModuleDeleteWarning(string name, LanguageCode lang) => T(lang,
 			$"Eliminare «{name}»? I personaggi che lo usano perdono i suoi effetti; resta nel cestino per qualche giorno.",
 			$"Delete “{name}”? The characters using it lose its effects; it stays in the bin for a few days.");
+
+		///	<summary>The text "1 effetto", with count, in the reader's language.</summary>
 		public static string ModuleEffectCount(int count, LanguageCode lang) => lang == LanguageCode.It
 			? count == 1 ? "1 effetto" : $"{count} effetti"
 			: count == 1 ? "1 effect" : $"{count} effects";
+
+		///	<summary>The text of each value of code, in the reader's language.</summary>
 		public static string ModuleError(string? code, LanguageCode lang) => code switch
 		{
 			"TooManyEffects" => T(lang, $"Al massimo {RuleEffectRules.MaxEffects} effetti per modulo.", $"At most {RuleEffectRules.MaxEffects} effects per module."),
@@ -47,55 +94,142 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "Un effetto non è valido.", "An effect is not valid.")
 		};
 
+		///	<summary>
+		///	The hint "House rules to apply to this character. Ask the master which ones the table…", in the reader's
+		///	language.
+		///	</summary>
 		public static string WizardModulesHint(LanguageCode lang) => T(lang,
 			"Regole della casa da applicare a questo personaggio. Chiedi al master quali usa il tavolo.",
 			"House rules to apply to this character. Ask the master which ones the table uses.");
+
+		///	<summary>The text "from the campaign", in the reader's language.</summary>
 		public static string WizardModuleFromCampaign(LanguageCode lang) => T(lang, "dalla campagna", "from the campaign");
+
+		///	<summary>The title "House rules", in the reader's language.</summary>
 		public static string SheetModulesTitle(LanguageCode lang) => T(lang, "Regole della casa", "House rules");
 
+		///	<summary>The text "Effects on the sheet ({count})", with count, in the reader's language.</summary>
 		public static string EffectsOnSheet(int count, LanguageCode lang) => T(lang, $"Effetti sulla scheda ({count})", $"Effects on the sheet ({count})");
+
+		///	<summary>The title "On the sheet", in the reader's language.</summary>
 		public static string EffectsOnSheetTitle(LanguageCode lang) => T(lang, "Sulla scheda", "On the sheet");
+
+		///	<summary>
+		///	The hint "What the sheet works out on its own for whoever uses it: the text stays…", in the reader's
+		///	language.
+		///	</summary>
 		public static string EffectsOnSheetHint(LanguageCode lang) => T(lang,
 			"Quello che la scheda calcola da sola per chi lo usa: il testo resta descrittivo, i numeri vengono da qui.",
 			"What the sheet works out on its own for whoever uses it: the text stays descriptive, the numbers come from here.");
 
 		//	Editor
 		public static string EffectAdd(LanguageCode lang) => T(lang, "Aggiungi effetto", "Add effect");
+
+		///	<summary>The label "Effect", in the reader's language.</summary>
 		public static string EffectKindLabel(LanguageCode lang) => T(lang, "Effetto", "Effect");
+
+		///	<summary>The label "Value", in the reader's language.</summary>
 		public static string EffectValueLabel(LanguageCode lang) => T(lang, "Valore", "Value");
+
+		///	<summary>The label "From level", in the reader's language.</summary>
 		public static string EffectLevelLabel(LanguageCode lang) => T(lang, "Dal livello", "From level");
+
+		///	<summary>The label "Ability", in the reader's language.</summary>
 		public static string EffectAbilityLabel(LanguageCode lang) => T(lang, "Caratteristica", "Ability");
+
+		///	<summary>The label "Skill", in the reader's language.</summary>
 		public static string EffectSkillLabel(LanguageCode lang) => T(lang, "Abilità", "Skill");
+
+		///	<summary>The label "Damage type", in the reader's language.</summary>
 		public static string EffectDamageLabel(LanguageCode lang) => T(lang, "Tipo di danno", "Damage type");
+
+		///	<summary>The label "Weapons", in the reader's language.</summary>
 		public static string EffectWeaponLabel(LanguageCode lang) => T(lang, "Armi", "Weapons");
+
+		///	<summary>The text "A weapon (English name)", in the reader's language.</summary>
 		public static string EffectWeaponOther(LanguageCode lang) => T(lang, "Un'arma (nome inglese)", "A weapon (English name)");
+
+		///	<summary>The label "Armor", in the reader's language.</summary>
 		public static string EffectArmorLabel(LanguageCode lang) => T(lang, "Armature", "Armor");
+
+		///	<summary>The label "Tool", in the reader's language.</summary>
 		public static string EffectToolLabel(LanguageCode lang) => T(lang, "Strumento", "Tool");
+
+		///	<summary>The label "Language", in the reader's language.</summary>
 		public static string EffectLanguageLabel(LanguageCode lang) => T(lang, "Lingua", "Language");
+
+		///	<summary>The text "Name (Italian)", in the reader's language.</summary>
 		public static string EffectNameIt(LanguageCode lang) => T(lang, "Nome (italiano)", "Name (Italian)");
+
+		///	<summary>The text "Name (English)", in the reader's language.</summary>
 		public static string EffectNameEn(LanguageCode lang) => T(lang, "Nome (inglese)", "Name (English)");
+
+		///	<summary>The text "Short IT", in the reader's language.</summary>
 		public static string EffectShortIt(LanguageCode lang) => T(lang, "Sigla IT", "Short IT");
+
+		///	<summary>The text "Short EN", in the reader's language.</summary>
 		public static string EffectShortEn(LanguageCode lang) => T(lang, "Sigla EN", "Short EN");
+
+		///	<summary>The text "Array value", in the reader's language.</summary>
 		public static string EffectArrayValue(LanguageCode lang) => T(lang, "Valore nell'array", "Array value");
+
+		///	<summary>
+		///	The hint "It joins the standard array; with point buy it adds the points below, with…", in the reader's
+		///	language.
+		///	</summary>
 		public static string EffectArrayHint(LanguageCode lang) => T(lang,
 			"Si aggiunge ai valori della serie standard; col point buy aggiunge i punti indicati, coi dadi si tira come le altre.",
 			"It joins the standard array; with point buy it adds the points below, with dice it is rolled like the others.");
+
+		///	<summary>The text "Extra points (point buy)", in the reader's language.</summary>
 		public static string EffectPoints(LanguageCode lang) => T(lang, "Punti in più (point buy)", "Extra points (point buy)");
+
+		///	<summary>The text "Has a saving throw", in the reader's language.</summary>
 		public static string EffectHasSave(LanguageCode lang) => T(lang, "Ha un tiro salvezza", "Has a saving throw");
+
+		///	<summary>The label "Uses", in the reader's language.</summary>
 		public static string EffectUsesLabel(LanguageCode lang) => T(lang, "Usi", "Uses");
+
+		///	<summary>The label "Comes back", in the reader's language.</summary>
 		public static string EffectResetLabel(LanguageCode lang) => T(lang, "Si ricarica", "Comes back");
+
+		///	<summary>The text "feet", in the reader's language.</summary>
 		public static string EffectSpeedUnit(LanguageCode lang) => T(lang, "metri", "feet");
+
+		///	<summary>The text "Remove", in the reader's language.</summary>
 		public static string EffectRemove(LanguageCode lang) => T(lang, "Rimuovi", "Remove");
+
+		///	<summary>The label "Movement", in the reader's language.</summary>
 		public static string EffectSpeedModeLabel(LanguageCode lang) => T(lang, "Movimento", "Movement");
+
+		///	<summary>The label "Bonus", in the reader's language.</summary>
 		public static string EffectInitiativeLabel(LanguageCode lang) => T(lang, "Bonus", "Bonus");
+
+		///	<summary>The text "A number", in the reader's language.</summary>
 		public static string EffectInitiativeFixed(LanguageCode lang) => T(lang, "Un numero", "A number");
+
+		///	<summary>The text "Proficiency Bonus", in the reader's language.</summary>
 		public static string EffectInitiativePb(LanguageCode lang) => T(lang, "Bonus di competenza", "Proficiency Bonus");
+
+		///	<summary>The label "Dexterity", in the reader's language.</summary>
 		public static string EffectArmorDexLabel(LanguageCode lang) => T(lang, "Destrezza", "Dexterity");
+
+		///	<summary>The text "Plus Dexterity", in the reader's language.</summary>
 		public static string EffectArmorPlusDex(LanguageCode lang) => T(lang, "Si somma la Destrezza", "Plus Dexterity");
+
+		///	<summary>The text "Fixed value", in the reader's language.</summary>
 		public static string EffectArmorFlat(LanguageCode lang) => T(lang, "Valore fisso", "Fixed value");
+
+		///	<summary>The text "Every saving throw", in the reader's language.</summary>
 		public static string EffectAllSaves(LanguageCode lang) => T(lang, "Tutti i tiri salvezza", "Every saving throw");
+
+		///	<summary>The label "Against", in the reader's language.</summary>
 		public static string EffectAgainstLabel(LanguageCode lang) => T(lang, "Contro", "Against");
+
+		///	<summary>The text "Always", in the reader's language.</summary>
 		public static string EffectAgainstAlways(LanguageCode lang) => T(lang, "Sempre", "Always");
+
+		///	<summary>The name of each value of key, in the reader's language.</summary>
 		public static string EffectAgainstName(string key, LanguageCode lang) => key switch
 		{
 			"spells" => T(lang, "Incantesimi", "Spells"),
@@ -103,16 +237,28 @@ namespace RealmForge.Client.Localization
 			"exhaustion" => T(lang, "Indebolimento", "Exhaustion"),
 			_ => ConditionName(key, lang)
 		};
+
+		///	<summary>The text of each value of key, in the reader's language.</summary>
 		public static string EffectAgainstText(string key, LanguageCode lang) => key switch
 		{
 			"spells" => T(lang, "contro gli incantesimi", "against spells"),
 			"magic" => T(lang, "contro gli effetti magici", "against magical effects"),
 			_ => T(lang, $"per evitare o terminare la condizione {EffectAgainstName(key, lang).ToLowerInvariant()}", $"to avoid or end the {EffectAgainstName(key, lang).ToLowerInvariant()} condition")
 		};
+
+		///	<summary>The label "Damage", in the reader's language.</summary>
 		public static string EffectUnarmedDieLabel(LanguageCode lang) => T(lang, "Danni", "Damage");
+
+		///	<summary>The label "Kind of tool", in the reader's language.</summary>
 		public static string EffectToolKindLabel(LanguageCode lang) => T(lang, "Tipo di strumento", "Kind of tool");
+
+		///	<summary>The text "Any tool", in the reader's language.</summary>
 		public static string EffectAnyTool(LanguageCode lang) => T(lang, "Qualsiasi strumento", "Any tool");
+
+		///	<summary>The text "Saving throw advantages", in the reader's language.</summary>
 		public static string SheetSaveAdvantages(LanguageCode lang) => T(lang, "Vantaggi ai tiri salvezza", "Saving throw advantages");
+
+		///	<summary>The name of each value of mode, in the reader's language.</summary>
 		public static string EffectSpeedModeName(string mode, LanguageCode lang) => mode switch
 		{
 			"climb" => T(lang, "Scalata", "Climb"),
@@ -120,16 +266,35 @@ namespace RealmForge.Client.Localization
 			"fly" => T(lang, "Volo", "Fly"),
 			_ => mode
 		};
+
+		///	<summary>The hint "0: equal to the walking Speed.", in the reader's language.</summary>
 		public static string EffectSpeedModeHint(LanguageCode lang) => T(lang, "0: pari alla velocità sul terreno.", "0: equal to the walking Speed.");
+
+		///	<summary>The label "Among which skills", in the reader's language.</summary>
 		public static string EffectSkillChoiceLabel(LanguageCode lang) => T(lang, "Tra quali abilità", "Among which skills");
+
+		///	<summary>The hint "None selected: any skill.", in the reader's language.</summary>
 		public static string EffectSkillChoiceHint(LanguageCode lang) => T(lang, "Nessuna selezionata: qualsiasi abilità.", "None selected: any skill.");
+
+		///	<summary>The label "Which feat", in the reader's language.</summary>
 		public static string EffectFeatChoiceLabel(LanguageCode lang) => T(lang, "Quale talento", "Which feat");
+
+		///	<summary>The text "An Origin feat", in the reader's language.</summary>
 		public static string EffectFeatOrigin(LanguageCode lang) => T(lang, "Un talento delle origini", "An Origin feat");
+
+		///	<summary>The text "Any feat", in the reader's language.</summary>
 		public static string EffectFeatAny(LanguageCode lang) => T(lang, "Qualsiasi talento", "Any feat");
+
+		///	<summary>The label "Spell", in the reader's language.</summary>
 		public static string EffectSpellLabel(LanguageCode lang) => T(lang, "Incantesimo", "Spell");
+
+		///	<summary>The label "List", in the reader's language.</summary>
 		public static string EffectSpellListLabel(LanguageCode lang) => T(lang, "Lista", "List");
+
+		///	<summary>The text "Chosen (Int, Wis or Cha)", in the reader's language.</summary>
 		public static string EffectAbilityChosen(LanguageCode lang) => T(lang, "A scelta (Int, Sag o Car)", "Chosen (Int, Wis or Cha)");
 
+		///	<summary>The text of each value of group, in the reader's language.</summary>
 		public static string EffectGroup(int group, LanguageCode lang) => group switch
 		{
 			1 => T(lang, "Bonus +N", "+N bonus"),
@@ -140,6 +305,7 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "Caratteristiche e risorse", "Abilities and resources")
 		};
 
+		///	<summary>The group of the effect editor a kind of effect belongs to.</summary>
 		public static int EffectGroupOf(RuleEffectKind kind) => (int)kind switch
 		{
 			< 20 => 1,
@@ -150,6 +316,7 @@ namespace RealmForge.Client.Localization
 			_ => 6
 		};
 
+		///	<summary>The name of each rule effect kind, in the reader's language.</summary>
 		public static string EffectKindName(RuleEffectKind kind, LanguageCode lang) => kind switch
 		{
 			RuleEffectKind.ArmorClass => T(lang, "+N alla Classe Armatura", "+N to Armor Class"),
@@ -190,6 +357,7 @@ namespace RealmForge.Client.Localization
 			_ => kind.ToString()
 		};
 
+		///	<summary>The name of each resource uses, in the reader's language.</summary>
 		public static string EffectUsesName(ResourceUses uses, LanguageCode lang) => uses switch
 		{
 			ResourceUses.AbilityModifier => T(lang, "Modificatore di caratteristica + N", "Ability modifier + N"),
@@ -198,6 +366,7 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "Numero fisso", "Fixed number")
 		};
 
+		///	<summary>The name of each value of text, in the reader's language.</summary>
 		public static string EffectArmorName(string text, LanguageCode lang) => text switch
 		{
 			"light" => T(lang, "armature leggere", "light armor"),
@@ -207,6 +376,7 @@ namespace RealmForge.Client.Localization
 			_ => text
 		};
 
+		///	<summary>The name of each value of text, in the reader's language.</summary>
 		public static string EffectWeaponName(string text, LanguageCode lang) => text switch
 		{
 			"simple" => T(lang, "armi semplici", "simple weapons"),
@@ -307,6 +477,7 @@ namespace RealmForge.Client.Localization
 			return e.Level > 1 ? text + T(lang, $" (dal {e.Level}° livello)", $" (from level {e.Level})") : text;
 		}
 
+		///	<summary>The name of each feature slot, in the reader's language.</summary>
 		public static string EffectSlotName(FeatureSlot slot, LanguageCode lang) => slot switch
 		{
 			FeatureSlot.Bonus => T(lang, "azione bonus", "bonus action"),
@@ -315,6 +486,7 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "azione", "action")
 		};
 
+		///	<summary>The name of each attack reach filter, in the reader's language.</summary>
 		public static string AttacksName(AttackReachFilter attacks, LanguageCode lang) => attacks switch
 		{
 			AttackReachFilter.Melee => T(lang, "in mischia", "melee"),
@@ -322,6 +494,7 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "con armi e colpi senz'armi", "weapon and unarmed")
 		};
 
+		///	<summary>The name of each value of outcome, in the reader's language.</summary>
 		public static string EffectOutcomeName(string? outcome, LanguageCode lang) => outcome switch
 		{
 			"heal" => T(lang, "Recupera punti ferita", "Heals"),
@@ -329,16 +502,43 @@ namespace RealmForge.Client.Localization
 			_ => T(lang, "Solo il tiro (danni o altro)", "Just the roll (damage or else)")
 		};
 
+		///	<summary>The label "Dice", in the reader's language.</summary>
 		public static string EffectRollLabel(LanguageCode lang) => T(lang, "Dadi", "Dice");
+
+		///	<summary>
+		///	The hint "E.g. 2d6+MOD, PBd4, 1d10+LV (MOD: modifier, PB: proficiency bonus, LV: level)", in the reader's
+		///	language.
+		///	</summary>
 		public static string EffectRollHint(LanguageCode lang) => T(lang, "Es. 2d6+MOD, PBd4, 1d10+LV (MOD: modificatore, PB: bonus di competenza, LV: livello)", "E.g. 2d6+MOD, PBd4, 1d10+LV (MOD: modifier, PB: proficiency bonus, LV: level)");
+
+		///	<summary>The label "When", in the reader's language.</summary>
 		public static string EffectSlotLabel(LanguageCode lang) => T(lang, "Quando", "When");
+
+		///	<summary>The label "The roll", in the reader's language.</summary>
 		public static string EffectOutcomeLabel(LanguageCode lang) => T(lang, "Il tiro", "The roll");
+
+		///	<summary>The label "Spends one use of", in the reader's language.</summary>
 		public static string EffectResourceLabel(LanguageCode lang) => T(lang, "Spende un uso di", "Spends one use of");
+
+		///	<summary>The text "No resource", in the reader's language.</summary>
 		public static string EffectNoResource(LanguageCode lang) => T(lang, "Nessuna risorsa", "No resource");
+
+		///	<summary>The label "On attacks", in the reader's language.</summary>
 		public static string EffectAttacksLabel(LanguageCode lang) => T(lang, "Sugli attacchi", "On attacks");
+
+		///	<summary>The text "Once per turn", in the reader's language.</summary>
 		public static string EffectOncePerTurn(LanguageCode lang) => T(lang, "Una volta per turno", "Once per turn");
+
+		///	<summary>The text "Always added (without asking)", in the reader's language.</summary>
 		public static string EffectAutomatic(LanguageCode lang) => T(lang, "Sempre aggiunto (senza chiedere)", "Always added (without asking)");
+
+		///	<summary>The label "Note for the table", in the reader's language.</summary>
 		public static string EffectNoteLabel(LanguageCode lang) => T(lang, "Nota per il tavolo", "Note for the table");
+
+		///	<summary>
+		///	The hint "Features show in the quick sheet of the table with their dice and uses;…", in the reader's
+		///	language.
+		///	</summary>
 		public static string EffectAutomationHint(LanguageCode lang) => T(lang,
 			"Le capacità compaiono nella scheda rapida del tavolo con i loro dadi e gli usi; i danni in più si scelgono prima di tirare i danni di un attacco.",
 			"Features show in the quick sheet of the table with their dice and uses; extra damage is chosen before rolling the damage of an attack.");

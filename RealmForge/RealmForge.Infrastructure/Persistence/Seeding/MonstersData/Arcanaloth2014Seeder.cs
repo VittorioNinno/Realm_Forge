@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Arcanaloth2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("arcanaloth", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Fiend,
 		17, 104, "16d8 + 32", 30, new[] { 17, 12, 14, 20, 16, 17 }, 12m, 8400, 4, 17,
 		new Text(

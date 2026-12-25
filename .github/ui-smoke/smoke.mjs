@@ -897,6 +897,9 @@ try {
   const role = (await page.locator('[data-test=account-role]').innerText()).trim();
   const emailStatus = (await page.locator('[data-test=account-email-status]').innerText()).trim();
   if (emailStatus !== 'verificata' || await page.locator('[data-test=account-verify]').count() !== 0) throw new Error(`unexpected e-mail status: ${emailStatus}`);
+  // The account page is split in tabs: the Homebrew counts, the Base content and the trash are under "I tuoi Homebrew"
+  await page.locator('[data-test=account-tab-content]').click();
+  await page.locator('[data-test=account-homebrew]').waitFor({ timeout: 15000 });
   const stats = (await page.locator('[data-test=account-homebrew] .rf-account-stat').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim());
   results.push(`INFO account role='${role}' homebrew=[${stats.join(' | ')}]`);
   if (!/^utente$/i.test(role) || !stats.some((t) => /^0 talenti$/i.test(t)) || !stats.some((t) => /^1 background$/i.test(t))) throw new Error('unexpected account summary');
@@ -908,6 +911,8 @@ try {
   if (JSON.stringify(compendium) !== JSON.stringify({ rules: '155/88', species: '10/9', backgrounds: '16/13', feats: '75/42', spells: '391/361', classes: '12/12', equipment: '208/242', monsters: '0/441' })) throw new Error('unexpected compendium counts in the account');
   ok('account: Base content per section and edition (glossary 155+88, species 10+9, backgrounds 16+13, feats 75+42, spells 391+361, classes 12+12, equipment 208+242)');
   const newCredential = ['Rf', crypto.randomUUID(), 'B!'].join('-');
+  // Password, e-mail, passkeys and account deletion: under the account details, in the "Profilo" tab
+  await page.locator('[data-test=account-tab-profile]').click();
   await page.locator('[data-test=pwd-current]').fill('wrong-password-1A!');
   await page.locator('[data-test=pwd-new]').fill(newCredential);
   // Live check of the repetition: silent while it is still a beginning of the new password, a warning on a typo, a confirmation when equal
@@ -1908,7 +1913,11 @@ try {
   await page.locator('[data-test=roll-d6]').click();
   await page.locator('[data-test=roll-keep]').check();
   await page.locator('[data-test=roll-go]').click();
+  // On a narrow window the history is a tab of its own: it is opened before the roll is looked for
+  const narrowDice = await page.locator('[data-test=dice-tab-log]').isVisible();
+  if (narrowDice) await page.locator('[data-test=dice-tab-log]').click();
   await page.locator('[data-test=roll]').first().waitFor({ timeout: 15000 });
+  if (narrowDice) await page.locator('[data-test=dice-tab-console]').click();
   await page.locator('[data-test=roll-go]').click();
   await page.waitForFunction(() => document.querySelectorAll('[data-test=roll]').length >= 2, null, { timeout: 15000 });
   const freeDice = {
@@ -2780,7 +2789,7 @@ try {
   await page.goto(`${base}/campaigns`);
   await page.locator('[data-test=campaign-card]').first().waitFor({ timeout: 30000 });
   liveUi.badges = await page.locator('[data-test=campaign-card-live]').count();
-  // Opened by me: no notice for myself
+  // Opened by this account: no notice for the one who opened it
   liveUi.notices = await page.locator('[data-test=live-notice]').count();
   await page.goto(campaignUrl);
   await page.locator('[data-test=campaign-live-join]').click();
@@ -2810,6 +2819,8 @@ try {
   await page.goto(`${base}/account`);
   await page.evaluate(() => localStorage.setItem('rf-dice3d-test', '1'));
   await page.reload();
+  // The 3D dice and the visual effects: the device tab
+  await page.locator('[data-test=account-tab-device]').click();
   await page.locator('[data-test=account-dice3d]').waitFor({ timeout: 30000 });
   await page.locator('[data-test=dice3d-test]').waitFor({ timeout: 15000 });
   const dice3dUnavailable = await page.locator('[data-test=dice3d-unavailable]').count();
@@ -2828,7 +2839,12 @@ try {
     await page.locator('[data-test=dice3d-hex]').blur();
     await page.waitForFunction(() => JSON.parse(localStorage.getItem('rf-dice3d') || '{}').color === '#22c55e', null, { timeout: 15000 });
     const lockedSkins = await page.locator('[data-test=dice3d-skin]:disabled').count();
+    // The secret dice this account has earned along the way (the smoke test reaches some missions): read on the trophies tab
+    await page.locator('[data-test=account-tab-achievements]').click();
     await page.locator('[data-test=account-achievements] [data-test=achievement]').first().waitFor({ timeout: 30000 });
+    const secretEarned = await page.locator('[data-test=account-achievements] [data-test=achievement][data-hidden=true][data-earned=true]').count();
+    await page.locator('[data-test=account-tab-device]').click();
+    await page.locator('[data-test=dice3d-grid]').waitFor({ timeout: 15000 });
     const codeField = await page.locator('[data-test=dice3d-code]').count();
     await shot(page, 'dice3d-settings', '[data-test=account-dice3d]');
     const gallery = {
@@ -2837,8 +2853,8 @@ try {
       secretPill: await page.locator('[data-test=dice3d-filter][data-filter=secret]').count(),
       active: (await page.locator('[data-test=dice3d-active-name]').innerText()).trim(),
       codeField,
-      // The secret dice this account has earned along the way (the smoke test reaches some missions): only those show
-      secretEarned: await page.locator('[data-test=account-achievements] [data-test=achievement][data-hidden=true][data-earned=true]').count()
+      // Only the secret dice already earned show
+      secretEarned
     };
     results.push(`INFO 3D dice gallery: ${JSON.stringify(gallery)}`);
     if (gallery.locked !== 3 || gallery.cards !== 12 + gallery.secretEarned || gallery.secretPill !== (gallery.secretEarned > 0 ? 1 : 0)
@@ -2859,6 +2875,7 @@ try {
   }
   await page.evaluate(() => localStorage.removeItem('rf-dice3d-test'));
   // The achievements of the profile: the three missions of the special dice always shown, with their progress
+  await page.locator('[data-test=account-tab-achievements]').click();
   await page.locator('[data-test=account-achievements] [data-test=achievement]').first().waitFor({ timeout: 30000 });
   const achievementsUi = await page.evaluate(() => ({
     keys: [...document.querySelectorAll('[data-test=account-achievements] [data-test=achievement]')].map((a) => a.dataset.key),
@@ -2879,6 +2896,7 @@ try {
     || achievementsUi.shelf !== 15 || achievementsUi.shelfBadges !== 0) throw new Error(`unexpected achievements: ${JSON.stringify(achievementsUi)}`);
   ok('achievements: the profile shows the missions of the special dice with their progress and a die on the corner, the 15 trophies of the shelf without, the secret ones still to find as sealed cards');
   // Visual effects: switched off they stop the flashes on the whole page; full again, a preview bursts on the canvas
+  await page.locator('[data-test=account-tab-device]').click();
   await page.locator('[data-test=account-fx]').waitFor({ timeout: 15000 });
   await page.locator('[data-test=fx-level]').nth(2).click();
   const fxOff = await page.evaluate(() => document.documentElement.classList.contains('rf-fx-off'));
@@ -2891,7 +2909,7 @@ try {
   if (!fxOff || !fxOn || fxCanvas !== 1) throw new Error(`visual effects: off ${fxOff}, full ${fxOn}, canvas ${fxCanvas}`);
   ok('visual effects: off stops the flashes, full again bursts particles on the canvas');
   // The bin: the deleted campaign is there, restored it opens again; deleted again, it is purged for good
-  await page.goto(`${base}/account`);
+  await page.goto(`${base}/account?tab=content`);
   await page.locator('[data-test=account-trash-open]').click();
   const binRow = page.locator('[data-test=trash-entry]', { hasText: 'Tavola di prova' });
   await binRow.waitFor({ timeout: 30000 });

@@ -2,8 +2,12 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the handout ciphers: every cipher decodes back, known values match, answers ignore case, accents and spaces.
+///	</summary>
 public class CipherTests
 {
+	///	<summary>Checks that every cipher comes back.</summary>
 	[Theory]
 	[InlineData(CipherKind.Caesar, "3")]
 	[InlineData(CipherKind.Vigenere, "DRAGO")]
@@ -17,6 +21,7 @@ public class CipherTests
 		Assert.Equal("LA PORTA E CHIUSA, CITTA!", Ciphers.Decode(kind, secret, key));
 	}
 
+	///	<summary>Checks that known values.</summary>
 	[Fact]
 	public void KnownValues()
 	{
@@ -27,6 +32,7 @@ public class CipherTests
 		Assert.Equal("CIAO MONDO", Ciphers.Decode(CipherKind.Numbers, "3-9-1-15 / 13-15-14-4-15"));
 	}
 
+	///	<summary>Checks that answers ignore case accents and spaces.</summary>
 	[Fact]
 	public void AnswersIgnoreCaseAccentsAndSpaces()
 	{
@@ -36,6 +42,7 @@ public class CipherTests
 		Assert.False(Ciphers.Matches("luce", "buio|oscurita"));
 	}
 
+	///	<summary>Checks that the catalogue is complete.</summary>
 	[Fact]
 	public void TheCatalogueIsComplete()
 	{

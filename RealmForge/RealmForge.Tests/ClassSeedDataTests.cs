@@ -6,6 +6,10 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base classes: every class and feature has both languages and a complete sheet, translations keep dice and
+///	tables, Italian texts use metres and the third person, and ids are unique and deterministic.
+///	</summary>
 public class ClassSeedDataTests
 {
 	private static readonly IReadOnlyList<CharacterClass> Classes = ClassSeeder.GetClassDefinitions();
@@ -14,6 +18,7 @@ public class ClassSeedDataTests
 	private static IEnumerable<ClassFeature> AllFeatures =>
 		Classes.SelectMany(c => c.Features).Concat(Subclasses.SelectMany(s => s.Features));
 
+	///	<summary>Checks that all 2014 classes and subclasses are seeded with the SRD ones labelled.</summary>
 	[Fact]
 	public void All_2014_classes_and_subclasses_are_seeded_with_the_SRD_ones_labelled()
 	{
@@ -36,6 +41,7 @@ public class ClassSeedDataTests
 		Assert.All(Subclasses, s => Assert.Contains(Classes, c => c.Id == s.CharacterClassId && c.Ruleset == s.Ruleset));
 	}
 
+	///	<summary>Checks that all 2024 classes and subclasses are seeded with the SRD ones labelled.</summary>
 	[Fact]
 	public void All_2024_classes_and_subclasses_are_seeded_with_the_SRD_ones_labelled()
 	{
@@ -58,6 +64,7 @@ public class ClassSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that spellcasting 2024 matches the rules.</summary>
 	[Fact]
 	public void Spellcasting_2024_matches_the_rules()
 	{
@@ -77,6 +84,7 @@ public class ClassSeedDataTests
 		Assert.Equal(DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2024, "class", "wizard"), Wizard2024Seeder.ClassId);
 	}
 
+	///	<summary>Checks that every class has both languages and a complete sheet.</summary>
 	[Fact]
 	public void Every_class_has_both_languages_and_a_complete_sheet()
 	{
@@ -108,6 +116,7 @@ public class ClassSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that every feature has both languages.</summary>
 	[Fact]
 	public void Every_feature_has_both_languages()
 	{
@@ -128,6 +137,7 @@ public class ClassSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that translations keep the same dice and tables.</summary>
 	[Fact]
 	public void Translations_keep_the_same_dice_and_tables()
 	{
@@ -142,6 +152,7 @@ public class ClassSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that Italian texts use metres and the third person.</summary>
 	[Fact]
 	public void Italian_texts_use_metres_and_the_third_person()
 	{
@@ -156,6 +167,7 @@ public class ClassSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that ids are unique and deterministic.</summary>
 	[Fact]
 	public void Ids_are_unique_and_deterministic()
 	{
@@ -164,6 +176,7 @@ public class ClassSeedDataTests
 		Assert.Equal(DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2014, "subclass", "school-of-evocation"), SchoolOfEvocation2014Seeder.SubclassId);
 	}
 
+	///	<summary>Checks that spellcasting matches the rules.</summary>
 	[Fact]
 	public void Spellcasting_matches_the_rules()
 	{

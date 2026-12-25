@@ -2,8 +2,12 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of fighting on the map: spell areas, reach of attacks and weapons, distances, conditions on the attack roll, criticals.
+///	</summary>
 public class TableCombatTests
 {
+	///	<summary>Checks that spell areas are read from range and description.</summary>
 	[Theory]
 	[InlineData("Incantatore (cono di 18 metri)", "", ShapeKind.Cone, 12, 0, true)]
 	[InlineData("Self (60-foot cone)", "", ShapeKind.Cone, 12, 0, true)]
@@ -25,6 +29,7 @@ public class TableCombatTests
 		Assert.Equal(fromCaster, area.FromCaster);
 	}
 
+	///	<summary>Checks that spells without an area have none.</summary>
 	[Theory]
 	[InlineData("18 metri", "Una creatura entro gittata deve superare un tiro salvezza su Saggezza.")]
 	[InlineData("Contatto", "Tocchi una creatura.")]
@@ -32,6 +37,7 @@ public class TableCombatTests
 	public void Spells_without_an_area_have_none(string range, string description) =>
 		Assert.Null(TableCombat.AreaOf(range, description));
 
+	///	<summary>Checks that statblock attacks have their reach.</summary>
 	[Theory]
 	[InlineData("*Attacco con arma da mischia:* +4 al tiro per colpire, portata 1,5 m, un bersaglio.", 1, 0, 0)]
 	[InlineData("*Melee Weapon Attack:* +6 to hit, reach 10 ft., one target.", 2, 0, 0)]
@@ -44,6 +50,7 @@ public class TableCombatTests
 		Assert.Equal(new AttackReach(reach, range, longRange), r);
 	}
 
+	///	<summary>Checks that weapon reach follows its properties.</summary>
 	[Fact]
 	public void Weapon_reach_follows_its_properties()
 	{
@@ -53,6 +60,7 @@ public class TableCombatTests
 		Assert.Equal(new AttackReach(0, 30, 120), TableCombat.OfWeapon(true, false, false, 150, 600));
 	}
 
+	///	<summary>Checks that reach tells disadvantage past the normal range.</summary>
 	[Fact]
 	public void Reach_tells_disadvantage_past_the_normal_range()
 	{
@@ -64,6 +72,7 @@ public class TableCombatTests
 		Assert.Equal((false, false), AttackReach.Melee.At(2));
 	}
 
+	///	<summary>Checks that gap counts from the nearest cells.</summary>
 	[Theory]
 	[InlineData(0, 0, 1, 1, 0, 1, 1)]
 	[InlineData(0, 0, 1, 3, 3, 1, 3)]
@@ -73,6 +82,7 @@ public class TableCombatTests
 	public void Gap_counts_from_the_nearest_cells(int x1, int y1, int s1, int x2, int y2, int s2, int expected) =>
 		Assert.Equal(expected, TableCombat.Gap(GridType.Square, x1, y1, s1, x2, y2, s2));
 
+	///	<summary>Checks that conditions change the attack roll.</summary>
 	[Fact]
 	public void Conditions_change_the_attack_roll()
 	{
@@ -87,6 +97,7 @@ public class TableCombatTests
 		Assert.False(TableCombat.Effect(none, new[] { "unconscious" }, 3, false).AutoCritical);
 	}
 
+	///	<summary>Checks that critical doubles the dice.</summary>
 	[Theory]
 	[InlineData("1d8 + 3", "2d8 + 3")]
 	[InlineData("2d6", "4d6")]
@@ -94,6 +105,7 @@ public class TableCombatTests
 	public void Critical_doubles_the_dice(string expression, string critical) =>
 		Assert.Equal(critical, TableCombat.Critical(expression));
 
+	///	<summary>Checks that the damage of an attack joins every group.</summary>
 	[Theory]
 	[InlineData("*Melee Weapon Attack:* +4 to hit, reach 5 ft. *Hit:* 7 (1d8 + 3) slashing damage plus 3 (1d6) fire damage.", "1d8+3+1d6")]
 	[InlineData("*Attacco con arma da mischia:* +4 al tiro per colpire. *Colpito:* 5 (1d6 + 2) danni perforanti.", "1d6+2")]
@@ -102,6 +114,7 @@ public class TableCombatTests
 	public void The_damage_of_an_attack_joins_every_group(string text, string? damage) =>
 		Assert.Equal(damage, TableCombat.DamageOf(text));
 
+	///	<summary>Checks that the condition of an attack is read from its text.</summary>
 	[Theory]
 	[InlineData("*Hit:* 6 (1d8 + 2) bludgeoning damage, and the target is grappled (escape DC 12).", "grappled")]
 	[InlineData("*Colpito:* 5 (1d6 + 2) danni perforanti e il bersaglio deve superare un TS o cadere prono.", "prone")]
@@ -110,6 +123,7 @@ public class TableCombatTests
 	public void The_condition_of_an_attack_is_read_from_its_text(string text, string? condition) =>
 		Assert.Equal(condition, TableCombat.ConditionOf(text));
 
+	///	<summary>Checks that a spell attack is read with its reach and damage.</summary>
 	[Fact]
 	public void A_spell_attack_is_read_with_its_reach_and_damage()
 	{
@@ -126,6 +140,7 @@ public class TableCombatTests
 		Assert.Equal("1d8", grasp.Damage);
 	}
 
+	///	<summary>Checks that a saving throw spell grows with the slot.</summary>
 	[Fact]
 	public void A_saving_throw_spell_grows_with_the_slot()
 	{
@@ -162,6 +177,7 @@ public class TableCombatTests
 		Assert.Equal(size, area.Size);
 	}
 
+	///	<summary>Checks that the light of a spell is no area.</summary>
 	[Theory]
 	[InlineData("Touch", "You touch one object. Until the spell ends, the object sheds bright light in a 20-foot radius and dim light for an additional 20 feet.")]
 	[InlineData("Contatto", "Finché l'incantesimo non termina, l'oggetto emette luce intensa in un raggio di 6 metri e luce fioca per ulteriori 6 metri.")]

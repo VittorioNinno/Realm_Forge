@@ -22,6 +22,7 @@ namespace RealmForge.Api.Controllers
 	[Route("api/modules")]
 	public class RuleModulesController : ControllerBase
 	{
+		//	The most rule modules an account can own
 		public const int MaxModulesPerUser = 50;
 		private readonly RealmForgeDbContext _context;
 		private readonly ContentAccess _access;
@@ -169,6 +170,7 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		///	<summary>The effects of a module from their JSON.</summary>
 		internal static List<RuleEffect> Read(string? json) => RuleEffectJson.Read(json);
 
 		private ActionResult? Validate(SaveRuleModuleDto dto)

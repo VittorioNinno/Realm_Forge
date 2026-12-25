@@ -16,6 +16,7 @@ namespace RealmForge.Shared.Text
 	///	</summary>
 	public sealed class GlossaryLinker
 	{
+		//	The CSS class of a link to a glossary entry
 		public const string CssClass = "rf-term";
 
 		private const int CacheLimit = 400;
@@ -35,6 +36,7 @@ namespace RealmForge.Shared.Text
 		//	Spell names (case-insensitive): an italic text that is exactly a spell name links to the spell
 		private readonly Dictionary<string, Guid> _spells = new(StringComparer.OrdinalIgnoreCase);
 
+		//	A linker for these terms and, optionally, these spell names.
 		public GlossaryLinker(IEnumerable<GlossaryTerm> terms, IEnumerable<(string Name, Guid Id)>? spells = null)
 		{
 			foreach (var (name, id) in spells ?? Enumerable.Empty<(string, Guid)>())
@@ -78,11 +80,17 @@ namespace RealmForge.Shared.Text
 			}
 		}
 
+		///	<summary>
+		///	The same linker with entries moved elsewhere (a Homebrew copy replacing a Base entry); itself when there
+		///	is nothing to redirect.
+		///	</summary>
 		public GlossaryLinker WithRedirects(IReadOnlyDictionary<Guid, Guid>? redirects) =>
 			redirects is { Count: > 0 } ? new GlossaryLinker(this, redirects) : this;
 
+		//	Whether there is anything to link
 		public bool HasTerms => _terms is not null || _spells.Count > 0;
 
+		//	The CSS class of a link to a spell
 		public const string SpellCssClass = "rf-spell-link";
 
 		private static string SpellKey(string name) => Apostrophes.Replace(name.Trim(), "'");

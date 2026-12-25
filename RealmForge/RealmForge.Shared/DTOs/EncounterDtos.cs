@@ -3,6 +3,10 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Shared.DTOs
 {
+	///	<summary>
+	///	An encounter as the campaign lists it: name, status, round, monsters and their XP, whether the players see it, its map,
+	///	and for the masters the party size it is balanced for and its difficulty.
+	///	</summary>
 	public record EncounterSummaryDto(
 		Guid Id,
 		string Name,
@@ -48,16 +52,30 @@ namespace RealmForge.Shared.DTOs
 		DateTimeOffset UpdatedAt,
 		Guid? MapId = null);
 
+	///	<summary>
+	///	An encounter as it is created or changed by the masters: name, notes, status, round and the other settings of the fight.
+	///	</summary>
 	public class SaveEncounterDto
 	{
+		//	The name of the encounter
 		public string Name { get; set; } = string.Empty;
+
+		//	The notes of the masters (Markdown)
 		public string? Notes { get; set; }
+
+		//	Planned, under way or over
 		public EncounterStatus Status { get; set; } = EncounterStatus.Planned;
+
+		//	The round, 0 before the first
 		public int Round { get; set; }
 
 		//	The combatant whose turn it is
 		public Guid? CurrentId { get; set; }
+
+		//	Whether the players see it
 		public bool Shown { get; set; }
+
+		//	The combatants
 		public List<EncounterCombatant> Combatants { get; set; } = new();
 
 		//	The characters the difficulty is computed for

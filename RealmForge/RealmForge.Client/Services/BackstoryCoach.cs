@@ -12,6 +12,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public sealed class BackstoryCoach
 	{
+		///	<summary>
+		///	A motif the rule-based assistant recognises in the player's idea: the words that reveal it, the sentences it can add and the
+		///	questions it can ask, in both languages.
+		///	</summary>
 		private sealed record Motif(string Key, string[] Words, string[] AddIt, string[] AddEn, string[] AskIt, string[] AskEn);
 
 		private static readonly Motif[] Motifs =
@@ -98,11 +102,16 @@ namespace RealmForge.Client.Services
 		private readonly HashSet<string> used = new();
 		private readonly Random random;
 
+		///	<summary>A coach with its own random choices (a fixed seed in tests).</summary>
 		public BackstoryCoach(Random? random = null)
 		{
 			this.random = random ?? new Random();
 		}
 
+		///	<summary>
+		///	The coach's answer to an idea of the player, without the model: questions and hints drawn from the idea
+		///	and the character.
+		///	</summary>
 		public string Reply(StorySeed seed, string idea)
 		{
 			var it = seed.Language == LanguageCode.It;

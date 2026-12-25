@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Spy2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("spy", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Humanoid,
 		12, 27, "6d8", 30, new[] { 10, 15, 10, 12, 14, 16 }, 1m, 200, 2, 16,
 		new Text(

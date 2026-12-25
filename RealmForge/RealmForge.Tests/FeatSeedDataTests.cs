@@ -3,10 +3,14 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base feats: every seeder file is found, ids are unique, both languages, SRD labels and minimum scores.
+///	</summary>
 public class FeatSeedDataTests
 {
 	private static readonly IReadOnlyList<RealmForge.Domain.Entities.Feat> Feats = FeatSeeder.GetDefinitions();
 
+	///	<summary>Checks that all seeder files are discovered.</summary>
 	[Fact]
 	public void All_seeder_files_are_discovered()
 	{
@@ -16,6 +20,7 @@ public class FeatSeedDataTests
 		Assert.Equal(75, Feats.Count(f => f.Ruleset == RulesetVersion.Dnd5e_2024));
 	}
 
+	///	<summary>Checks that ids are unique.</summary>
 	[Fact]
 	public void Ids_are_unique()
 	{
@@ -23,6 +28,7 @@ public class FeatSeedDataTests
 		FeatSeeder.EnsureUniqueIds(Feats);
 	}
 
+	///	<summary>Checks that every feat is official and has both languages.</summary>
 	[Fact]
 	public void Every_feat_is_official_and_has_both_languages()
 	{
@@ -49,6 +55,7 @@ public class FeatSeedDataTests
 		"Boon of Spell Recall", "Boon of the Night Spirit", "Boon of Truesight"
 	};
 
+	///	<summary>Checks that sRD feats are labelled with their SRD version.</summary>
 	[Fact]
 	public void SRD_feats_are_labelled_with_their_SRD_version()
 	{
@@ -66,6 +73,7 @@ public class FeatSeedDataTests
 		Assert.Equal(17, Feats.Count(f => f.Source == ContentSource.Srd52));
 	}
 
+	///	<summary>Checks that ability prerequisites always have a minimum score.</summary>
 	[Fact]
 	public void Ability_prerequisites_always_have_a_minimum_score()
 	{

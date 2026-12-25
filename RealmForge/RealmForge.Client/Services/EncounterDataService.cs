@@ -12,6 +12,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public sealed record EncounterSaveResult(EncounterDto? Encounter, HttpStatusCode? Status, EncounterDto? Current = null)
 	{
+		//	Whether the save went through
 		public bool Ok => Encounter is not null;
 	}
 
@@ -29,6 +30,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the encounters (GET api/campaigns/{campaignId}/encounters).</summary>
 		public async Task<List<EncounterSummaryDto>?> GetEncountersAsync(Guid campaignId)
 		{
 			try
@@ -42,6 +44,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the encounter (GET api/campaigns/{campaignId}/encounters/{id}).</summary>
 		public async Task<EncounterDto?> GetEncounterAsync(Guid campaignId, Guid id)
 		{
 			try
@@ -90,6 +93,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the encounter (DELETE api/campaigns/{campaignId}/encounters/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid campaignId, Guid id)
 		{
 			try

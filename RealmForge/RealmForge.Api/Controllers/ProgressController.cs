@@ -19,7 +19,10 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class ProgressController : ControllerBase
 	{
+		//	The most progress clocks a campaign keeps
 		public const int MaxClocks = 30;
+
+		//	The most factions a campaign keeps
 		public const int MaxFactions = 40;
 
 		private readonly RealmForgeDbContext _context;
@@ -31,6 +34,7 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
+		///	<summary>The progress clocks and factions the user may see.</summary>
 		[HttpGet]
 		public async Task<ActionResult<CampaignProgressDto>> Get(Guid campaignId)
 		{
@@ -46,6 +50,7 @@ namespace RealmForge.Api.Controllers
 
 		// ----- Clocks -----
 
+		///	<summary>Adds a progress clock.</summary>
 		[HttpPost("clocks")]
 		public async Task<ActionResult<ProgressClockDto>> AddClock(Guid campaignId, [FromBody] SaveProgressClockDto dto)
 		{
@@ -67,6 +72,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(ToDto(clock));
 		}
 
+		///	<summary>Changes a progress clock.</summary>
 		[HttpPut("clocks/{id:guid}")]
 		public async Task<IActionResult> UpdateClock(Guid campaignId, Guid id, [FromBody] SaveProgressClockDto dto)
 		{
@@ -97,6 +103,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(ToDto(clock));
 		}
 
+		///	<summary>Deletes a progress clock.</summary>
 		[HttpDelete("clocks/{id:guid}")]
 		public async Task<IActionResult> DeleteClock(Guid campaignId, Guid id)
 		{
@@ -112,6 +119,7 @@ namespace RealmForge.Api.Controllers
 
 		// ----- Factions -----
 
+		///	<summary>Adds a faction.</summary>
 		[HttpPost("factions")]
 		public async Task<ActionResult<FactionDto>> AddFaction(Guid campaignId, [FromBody] SaveFactionDto dto)
 		{
@@ -133,6 +141,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(ToDto(faction));
 		}
 
+		///	<summary>Changes a faction.</summary>
 		[HttpPut("factions/{id:guid}")]
 		public async Task<IActionResult> UpdateFaction(Guid campaignId, Guid id, [FromBody] SaveFactionDto dto)
 		{

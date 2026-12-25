@@ -22,6 +22,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the magic items (GET api/magic-items).</summary>
 		public async Task<List<MagicItemResponseDto>> GetMagicItemsAsync(LanguageCode language, RulesetVersion? ruleset = null)
 		{
 			if (_lists.TryGetValue((language, ruleset), out var cached))
@@ -52,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the magic item (GET api/magic-items/{id}).</summary>
 		public async Task<MagicItemDetailResponseDto?> GetMagicItemAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -108,6 +110,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the magic item (DELETE api/magic-items/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{
 			try

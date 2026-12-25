@@ -3,6 +3,9 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the "previously on" narration: the moments taken from a recap, their order, and the prompt given to the model.
+///	</summary>
 public class PreviouslyNarratorTests
 {
 	private const string Recap = """
@@ -16,6 +19,7 @@ public class PreviouslyNarratorTests
 		- Il drago si sveglia.
 		""";
 
+	///	<summary>Checks that moments are the first sentences without markdown.</summary>
 	[Fact]
 	public void MomentsAreTheFirstSentencesWithoutMarkdown()
 	{
@@ -25,6 +29,7 @@ public class PreviouslyNarratorTests
 		Assert.DoesNotContain(moments, m => m.Contains("**") || m.Contains("](") || m.StartsWith('-') || m.StartsWith('#'));
 	}
 
+	///	<summary>Checks that the strongest moments are kept in order.</summary>
 	[Fact]
 	public void TheStrongestMomentsAreKeptInOrder()
 	{
@@ -35,6 +40,7 @@ public class PreviouslyNarratorTests
 		Assert.True(moments.FindIndex(m => m.Contains("scoprono")) < moments.FindIndex(m => m.Contains("Mirela")));
 	}
 
+	///	<summary>Checks that compose opens with the campaign and closes.</summary>
 	[Fact]
 	public void ComposeOpensWithTheCampaignAndCloses()
 	{
@@ -44,6 +50,7 @@ public class PreviouslyNarratorTests
 		Assert.EndsWith(".", text);
 	}
 
+	///	<summary>Checks that the model reads the recap and the rules.</summary>
 	[Fact]
 	public void TheModelReadsTheRecapAndTheRules()
 	{

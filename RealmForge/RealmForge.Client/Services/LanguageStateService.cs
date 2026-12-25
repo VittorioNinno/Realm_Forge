@@ -18,6 +18,7 @@ namespace RealmForge.Client.Services
 			_js = js;
 		}
 
+		//	The language chosen
 		public LanguageCode CurrentLanguage { get; private set; } = LanguageCode.It;
 
 		//	Event raised to notify registered components when the language changes
@@ -44,6 +45,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the language, remembers it and tells the components.</summary>
 		public void SetLanguage(LanguageCode newLanguage)
 		{
 			if (CurrentLanguage == newLanguage)

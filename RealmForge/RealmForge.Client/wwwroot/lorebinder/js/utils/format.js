@@ -1,3 +1,4 @@
+/* Small text helpers of Lorebinder: ids, HTML escaping, inline formatting, lists and ability modifiers. */
 export const uid = () => Math.random().toString(36).slice(2, 9);
 
 export const esc = (s) =>
@@ -7,7 +8,7 @@ export const esc = (s) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-/** Testo con **grassetto**, *corsivo* e a capo. */
+/** Text with **bold**, *italics* and line breaks. */
 export const inline = (s) =>
   esc(s)
     .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -16,7 +17,7 @@ export const inline = (s) =>
 
 export const lines = (s) => String(s ?? '').split('\n').filter((l) => l.trim());
 
-/** Una riga = un punto elenco (il "- " iniziale è facoltativo). */
+/** One line = one bullet (the leading "- " is optional). */
 export const bullets = (s) =>
   lines(s).map((l) => '&bull; ' + inline(l.replace(/^[-•]\s*/, ''))).join('<br>');
 

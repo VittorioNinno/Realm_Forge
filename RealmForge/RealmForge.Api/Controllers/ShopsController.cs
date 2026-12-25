@@ -24,9 +24,16 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class ShopsController : ControllerBase
 	{
+		//	The most shops a campaign keeps
 		public const int MaxShops = 30;
+
+		//	The most items on sale in a shop
 		public const int MaxItems = 100;
+
+		//	The highest price, in copper
 		public const int MaxPrice = 100_000_000;
+
+		//	The most items in the inventory of a character that buys
 		public const int MaxInventory = 300;
 
 
@@ -206,6 +213,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(ToDto(shop, lang, true, names));
 		}
 
+		///	<summary>Changes a shop.</summary>
 		[HttpPut("{id:guid}")]
 		public async Task<IActionResult> UpdateShop(Guid campaignId, Guid id, [FromBody] SaveCampaignShopDto dto)
 		{

@@ -5,8 +5,10 @@
 	///	</summary>
 	public record ShareUserDto(string UserId, string Email);
 
+	///	<summary>The e-mail of the account something is shared with.</summary>
 	public class ShareRequestDto
 	{
+		//	The e-mail address of the account to share with
 		public string Email { get; set; } = string.Empty;
 	}
 

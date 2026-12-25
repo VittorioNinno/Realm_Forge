@@ -1,4 +1,4 @@
-/** Ridimensiona un'immagine e la restituisce come data URI JPEG (per non appesantire il salvataggio). */
+/** Shrinks a picture and returns it as a JPEG data URI (so the save stays light). */
 export function resizeImage(file, max = 900, quality = 0.8) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

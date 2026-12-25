@@ -7,6 +7,7 @@ namespace RealmForge.Tests;
 ///	</summary>
 public class AttackRidersTests
 {
+	///	<summary>Checks Divine Smite dice.</summary>
 	[Theory]
 	[InlineData(1, false, "2d8")]
 	[InlineData(2, false, "3d8")]

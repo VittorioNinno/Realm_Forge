@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class RedSlaad2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("red-slaad", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Aberration,
 		14, 93, "11d10 + 33", 30, new[] { 16, 12, 16, 6, 6, 7 }, 5m, 1800, 3, 11,
 		new Text(

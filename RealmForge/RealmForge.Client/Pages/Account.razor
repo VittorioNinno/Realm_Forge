@@ -13,210 +13,286 @@
 
 <PageTitle>RealmForge - @UiText.AccountTitle(LanguageState.CurrentLanguage)</PageTitle>
 
+@* The account page. Signed in: the profile header (e-mail, role, account actions) and the tabs Profile, Content,
+   Trophies and Device. Signed out: the sign-in and registration form, with passkeys where the browser supports them. *@
+
 <AuthorizeView>
     <Authorized>
-        <div class="container-fluid px-0 py-4" style="max-width: 760px;" data-test="account-summary">
-            <h1 class="h3 fw-bold mb-4 pb-3 rf-page-title" style="border-bottom: 2px solid var(--rf-orange-primary);">
-                @UiText.AccountProfileTitle(LanguageState.CurrentLanguage)
-            </h1>
+        <div class="rf-account-shell" data-test="account-summary">
 
-            @* Profile *@
-            <div class="rf-account-card mb-3">
-                <div class="d-flex align-items-center gap-3 mb-3">
+            @* The profile header, shown above every tab: initial, e-mail as the heading of the page, role and the account actions *@
+            <header class="rf-account-hero">
+                <div class="rf-account-hero-id">
                     <span class="rf-account-card-avatar">@Initial(summary?.Email ?? context.User.Identity?.Name)</span>
                     <div class="min-w-0">
-                        <div class="fw-bold text-light text-truncate">@(summary?.Email ?? context.User.Identity?.Name)</div>
+                        <div class="rf-account-hero-title-row">
+                            <h1 class="rf-account-hero-email text-truncate">@(summary?.Email ?? context.User.Identity?.Name)</h1>
+                            @if (summary != null)
+                            {
+                                <span class="badge @(summary.IsAdmin ? "badge-edition-2024" : "badge-edition-2014")" data-test="account-role">
+                                    @UiText.AccountRole(summary.IsAdmin, LanguageState.CurrentLanguage)
+                                </span>
+                            }
+                        </div>
                         @if (summary != null)
                         {
-                            <span class="badge @(summary.IsAdmin ? "badge-edition-2024" : "badge-edition-2014") mt-1" data-test="account-role">
-                                @UiText.AccountRole(summary.IsAdmin, LanguageState.CurrentLanguage)
-                            </span>
+                            <p class="rf-account-hero-hint mb-0">@UiText.AccountRoleHint(summary.IsAdmin, LanguageState.CurrentLanguage)</p>
                         }
                     </div>
                 </div>
 
-                @if (summary != null)
-                {
-                    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.AccountRoleHint(summary.IsAdmin, LanguageState.CurrentLanguage)</p>
-                    @if (summary.IsAdmin)
+                <div class="rf-account-hero-actions">
+                    @if (summary?.IsAdmin == true)
                     {
-                        <a class="btn btn-sm btn-rf-orange mb-3" href="admin" data-test="account-admin">@UiText.BtnAdmin(LanguageState.CurrentLanguage)</a>
+                        <a class="btn btn-sm btn-rf-orange" href="admin" data-test="account-admin">@UiText.BtnAdmin(LanguageState.CurrentLanguage)</a>
                     }
-                    <dl class="rf-account-facts mb-0">
-                        <dt>@UiText.LabelMemberSince(LanguageState.CurrentLanguage)</dt>
-                        <dd>@(summary.RegisteredAt is DateTimeOffset at ? UiText.FormatDate(at.ToLocalTime(), LanguageState.CurrentLanguage) : UiText.LabelNotAvailable(LanguageState.CurrentLanguage))</dd>
-                        <dt>@UiText.LabelEmailStatus(LanguageState.CurrentLanguage)</dt>
-                        <dd data-test="account-email-status">@UiText.EmailStatus(summary.EmailConfirmed, LanguageState.CurrentLanguage)</dd>
-                        <dt>@UiText.LabelInterfaceLanguage(LanguageState.CurrentLanguage)</dt>
-                        <dd>@UiText.LanguageName(LanguageState.CurrentLanguage)</dd>
-                    </dl>
-
-                    @if (!summary.EmailConfirmed)
-                    {
-                        @* Unconfirmed address: creation is blocked until the link in the e-mail is opened *@
-                        <div class="rf-account-verify mt-3" data-test="account-verify">
-                            <span class="small">@UiText.HintVerifyToForge(LanguageState.CurrentLanguage)</span>
-                            <button class="btn btn-sm btn-rf-orange" disabled="@isResending" @onclick="ResendConfirmationAsync">
-                                @(isResending ? "..." : UiText.BtnResendConfirmation(LanguageState.CurrentLanguage))
-                            </button>
-                        </div>
-                        @if (resendMessage != null)
-                        {
-                            <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-verify-sent">@resendMessage</div>
-                        }
-                    }
-                }
-            </div>
-
-            @* The Wrapped of the past years (and the one out now), opened from here all year long *@
-            @if (summary != null && (ClientFeatures.Wrapped || PreviewWrapped))
-            {
-                <WrappedArchive Preview="PreviewWrapped" />
-            }
-
-            @* Public name: what the other players see instead of the e-mail address *@
-            @if (summary != null)
-            {
-                <div class="rf-account-card mb-3" data-test="account-nickname">
-                    <div class="rf-account-card-title">@UiText.NicknameTitle(LanguageState.CurrentLanguage)</div>
-                    <p class="small mb-2" style="color: var(--rf-text-secondary);">@UiText.NicknameHint(LanguageState.CurrentLanguage)</p>
-                    <div class="d-flex flex-wrap gap-2">
-                        <input class="rf-form-control flex-grow-1" maxlength="@RealmForge.Shared.Text.Nicknames.MaxLength" placeholder="@UiText.NicknamePlaceholder(LanguageState.CurrentLanguage)"
-                               @bind="nickname" @bind:event="oninput" data-test="account-nickname-input" />
-                        <button type="button" class="btn btn-rf-orange" disabled="@savingNickname" @onclick="SaveNicknameAsync" data-test="account-nickname-save">@UiText.BtnSaveNickname(LanguageState.CurrentLanguage)</button>
-                    </div>
-                    @if (nicknameMessage is not null)
-                    {
-                        <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-nickname-message">@nicknameMessage</div>
-                    }
+                    <button class="btn btn-sm btn-rf-outline" @onclick="LogoutAsync" data-test="account-logout">@UiText.BtnLogout(LanguageState.CurrentLanguage)</button>
                 </div>
-            }
+            </header>
 
-            @* Base content of the compendium per section and edition (moved here from the dashboard) *@
-            @if (summary != null)
+            @if (summary is { EmailConfirmed: false })
             {
-                <CompendiumCounts />
-            }
-
-            @* Homebrew content created by the user *@
-            @if (summary != null)
-            {
-                <div class="rf-account-card mb-3" data-test="account-homebrew">
-                    <div class="rf-account-card-title">@UiText.AccountHomebrewTitle(LanguageState.CurrentLanguage)</div>
-                    <div class="rf-account-stats">
-                        @foreach (var (label, count, href) in HomebrewTiles(summary.Homebrew))
-                        {
-                            <a class="rf-account-stat" href="@href">
-                                <span class="rf-account-stat-value">@count</span>
-                                <span class="rf-account-stat-label">@label</span>
-                            </a>
-                        }
-                    </div>
-                    @if (summary.Homebrew.Total == 0)
-                    {
-                        <p class="small mt-3 mb-0" style="color: var(--rf-text-muted);">@UiText.AccountHomebrewEmpty(LanguageState.CurrentLanguage)</p>
-                    }
-                </div>
-            }
-
-            @* The bin: deleted entries, restorable for a few days *@
-            <div class="rf-account-card mb-3" data-test="account-trash">
-                <div class="rf-account-card-title">@UiText.TrashTitle(LanguageState.CurrentLanguage)</div>
-                <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.AccountTrashHint(LanguageState.CurrentLanguage)</p>
-                <a href="trash" class="btn btn-sm btn-rf-outline" data-test="account-trash-open"><Icon Name="trash" /> @UiText.BtnOpenTrash(LanguageState.CurrentLanguage)</a>
-            </div>
-
-            @* The achievements: each one unlocks a die *@
-            <AchievementsCard />
-
-            @* The 3D dice of this device *@
-            <Dice3dSettings />
-
-            @* The visual effects of this device *@
-            <FxSettings />
-
-            @* Password change *@
-            <div class="rf-account-card mb-3" data-test="account-password">
-                <div class="rf-account-card-title">@UiText.AccountSecurityTitle(LanguageState.CurrentLanguage)</div>
-
-                @if (passwordErrors.Count > 0)
-                {
-                    <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3">
-                        @foreach (var error in passwordErrors)
-                        {
-                            <div>@UiText.AuthError(error, LanguageState.CurrentLanguage)</div>
-                        }
-                    </div>
-                }
-                @if (passwordChanged)
-                {
-                    <div class="alert bg-dark border-success text-success p-2 small mb-3">@UiText.PasswordChanged(LanguageState.CurrentLanguage)</div>
-                }
-
-                <div class="row g-3">
-                    <div class="col-md-4">
-                        <label class="rf-form-label rf-label-single-line">@UiText.LabelCurrentPassword(LanguageState.CurrentLanguage)</label>
-                        <PasswordInput @bind-Value="currentPassword" Autocomplete="current-password" DataTest="pwd-current" />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="rf-form-label rf-label-single-line">@UiText.LabelNewPassword(LanguageState.CurrentLanguage)</label>
-                        <PasswordInput @bind-Value="newPassword" Autocomplete="new-password" DataTest="pwd-new" />
-                    </div>
-                    <div class="col-md-4">
-                        <label class="rf-form-label rf-label-single-line">@UiText.LabelRepeatPassword(LanguageState.CurrentLanguage)</label>
-                        <PasswordInput @bind-Value="repeatPassword" Autocomplete="new-password" DataTest="pwd-repeat"
-                                       Invalid="@PasswordMatchHint.IsDifferent(newPassword, repeatPassword)" DescribedBy="pwd-match" />
-                        <PasswordMatchHint Password="@newPassword" Repeat="@repeatPassword" Id="pwd-match" DataTest="pwd-match" />
-                    </div>
-                </div>
-                <div class="d-flex justify-content-between align-items-center gap-3 mt-3">
-                    <span class="small" style="color: var(--rf-text-muted);">@UiText.PasswordHint(LanguageState.CurrentLanguage)</span>
-                    <button class="btn btn-sm btn-rf-orange flex-shrink-0 text-nowrap px-3" @onclick="ChangePasswordAsync" disabled="@isBusy">
-                        @(isBusy ? "..." : UiText.BtnChangePassword(LanguageState.CurrentLanguage))
+                <div class="rf-account-verify" data-test="account-verify">
+                    <span class="small">@UiText.HintVerifyToForge(LanguageState.CurrentLanguage)</span>
+                    <button class="btn btn-sm btn-rf-orange" disabled="@isResending" @onclick="ResendConfirmationAsync">
+                        @(isResending ? "..." : UiText.BtnResendConfirmation(LanguageState.CurrentLanguage))
                     </button>
                 </div>
+                @if (resendMessage != null)
+                {
+                    <div class="small" style="color: var(--rf-text-secondary);" data-test="account-verify-sent">@resendMessage</div>
+                }
+            }
+
+            @* The tabs of the page: each one shows its own panel below *@
+            <div class="rf-sheet-tabs rf-account-tabs" role="tablist" aria-label="@UiText.AccountProfileTitle(LanguageState.CurrentLanguage)">
+                <button type="button" role="tab" aria-selected="@(activeTab == "profile" ? "true" : "false")"
+                        class="rf-sheet-tab @(activeTab == "profile" ? "active" : null)"
+                        @onclick='() => activeTab = "profile"' data-test="account-tab-profile">
+                    @UiText.AccountTabProfile(LanguageState.CurrentLanguage)
+                </button>
+                <button type="button" role="tab" aria-selected="@(activeTab == "content" ? "true" : "false")"
+                        class="rf-sheet-tab @(activeTab == "content" ? "active" : null)"
+                        @onclick='() => activeTab = "content"' data-test="account-tab-content">
+                    @UiText.AccountTabContent(LanguageState.CurrentLanguage)
+                </button>
+                <button type="button" role="tab" aria-selected="@(activeTab == "achievements" ? "true" : "false")"
+                        class="rf-sheet-tab @(activeTab == "achievements" ? "active" : null)"
+                        @onclick='() => activeTab = "achievements"' data-test="account-tab-achievements">
+                    @UiText.AchievementsTitle(LanguageState.CurrentLanguage)
+                </button>
+                <button type="button" role="tab" aria-selected="@(activeTab == "device" ? "true" : "false")"
+                        class="rf-sheet-tab @(activeTab == "device" ? "active" : null)"
+                        @onclick='() => activeTab = "device"' data-test="account-tab-device">
+                    @UiText.FxTitle(LanguageState.CurrentLanguage)
+                </button>
             </div>
 
-            @* Passkeys: sign-in without the password, one per device or password manager *@
-            <div class="rf-account-card mb-3" data-test="account-passkeys">
-                <div class="rf-account-card-title">@UiText.PasskeysTitle(LanguageState.CurrentLanguage)</div>
-                <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.PasskeysHint(LanguageState.CurrentLanguage)</p>
-                @if (passkeys is { Count: > 0 })
+            @* The panel of the tab chosen *@
+            <div class="rf-account-tabpanel" role="tabpanel">
+                @switch (activeTab)
                 {
-                    <ul class="rf-passkey-list mb-3">
-                        @foreach (var passkey in passkeys)
-                        {
-                            var pk = passkey;
-                            <li class="rf-passkey" data-test="account-passkey">
-                                <Icon Name="key" />
-                                <span class="rf-passkey-name">@pk.Name</span>
-                                <span class="rf-passkey-date">@UiText.PasskeyCreated(pk.CreatedAt, LanguageState.CurrentLanguage)</span>
-                                <button type="button" class="btn btn-sm btn-rf-outline ms-auto" @onclick="() => removingPasskey = pk" data-test="account-passkey-remove">@UiText.BtnRemove(LanguageState.CurrentLanguage)</button>
-                            </li>
-                        }
-                    </ul>
-                }
-                else if (passkeys is not null)
-                {
-                    <div class="small mb-3" style="color: var(--rf-text-muted);" data-test="account-passkeys-empty">@UiText.PasskeysEmpty(LanguageState.CurrentLanguage)</div>
-                }
-                @if (passkeysSupported)
-                {
-                    <div class="d-flex flex-wrap gap-2">
-                        <input class="rf-form-control flex-grow-1" style="min-width: 200px;" maxlength="60" placeholder="@UiText.PasskeyNamePlaceholder(LanguageState.CurrentLanguage)"
-                               @bind="passkeyName" data-test="account-passkey-name" />
-                        <button type="button" class="btn btn-rf-orange" disabled="@addingPasskey" @onclick="AddPasskeyAsync" data-test="account-passkey-add">
-                            <Icon Name="key" /> @(addingPasskey ? "..." : UiText.BtnAddPasskey(LanguageState.CurrentLanguage))
-                        </button>
-                    </div>
-                }
-                else
-                {
-                    <div class="small" style="color: var(--rf-text-muted);">@UiText.AuthError("PasskeyUnsupported", LanguageState.CurrentLanguage)</div>
-                }
-                @if (passkeyMessage is not null)
-                {
-                    <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-passkey-message">@passkeyMessage</div>
+                    case "profile":
+                        <div class="rf-account-stack">
+                            @if (summary != null)
+                            {
+                                <div class="rf-account-grid-2">
+                                    @* Account details *@
+                                    <div class="rf-account-card">
+                                        <div class="rf-account-card-title">@UiText.AccountProfileTitle(LanguageState.CurrentLanguage)</div>
+                                        <dl class="rf-account-facts mb-0">
+                                            <dt>@UiText.LabelMemberSince(LanguageState.CurrentLanguage)</dt>
+                                            <dd>@(summary.RegisteredAt is DateTimeOffset at ? UiText.FormatDate(at.ToLocalTime(), LanguageState.CurrentLanguage) : UiText.LabelNotAvailable(LanguageState.CurrentLanguage))</dd>
+                                            <dt>@UiText.LabelEmailStatus(LanguageState.CurrentLanguage)</dt>
+                                            <dd data-test="account-email-status">@UiText.EmailStatus(summary.EmailConfirmed, LanguageState.CurrentLanguage)</dd>
+                                            <dt>@UiText.LabelInterfaceLanguage(LanguageState.CurrentLanguage)</dt>
+                                            <dd>@UiText.LanguageName(LanguageState.CurrentLanguage)</dd>
+                                        </dl>
+                                    </div>
+
+                                    @* Nickname: the field and Save on one row *@
+                                    <div class="rf-account-card" data-test="account-nickname">
+                                        <div class="rf-account-card-title">@UiText.NicknameTitle(LanguageState.CurrentLanguage)</div>
+                                        <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.NicknameHint(LanguageState.CurrentLanguage)</p>
+                                        <div class="rf-account-inline-row">
+                                            <input class="rf-form-control" maxlength="@RealmForge.Shared.Text.Nicknames.MaxLength" placeholder="@UiText.NicknamePlaceholder(LanguageState.CurrentLanguage)"
+                                                   @bind="nickname" @bind:event="oninput" data-test="account-nickname-input" />
+                                            <button type="button" class="btn btn-rf-orange" disabled="@savingNickname" @onclick="SaveNicknameAsync" data-test="account-nickname-save">@UiText.BtnSaveNickname(LanguageState.CurrentLanguage)</button>
+                                        </div>
+                                        @if (nicknameMessage is not null)
+                                        {
+                                            <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-nickname-message">@nicknameMessage</div>
+                                        }
+                                    </div>
+                                </div>
+
+                                @if (ClientFeatures.Wrapped || PreviewWrapped)
+                                {
+                                    <WrappedArchive Preview="PreviewWrapped" />
+                                }
+                            }
+
+                            @* Security: the password change on the left, passkeys and the e-mail change on the right *@
+                            <div class="rf-account-grid-2">
+                                <div class="rf-account-card" data-test="account-password">
+                                    <div class="rf-account-card-title">@UiText.AccountSecurityTitle(LanguageState.CurrentLanguage)</div>
+
+                                    @if (passwordErrors.Count > 0)
+                                    {
+                                        <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3">
+                                            @foreach (var error in passwordErrors)
+                                            {
+                                                <div>@UiText.AuthError(error, LanguageState.CurrentLanguage)</div>
+                                            }
+                                        </div>
+                                    }
+                                    @if (passwordChanged)
+                                    {
+                                        <div class="alert bg-dark border-success text-success p-2 small mb-3">@UiText.PasswordChanged(LanguageState.CurrentLanguage)</div>
+                                    }
+
+                                    <div class="rf-account-stack-sm">
+                                        <div>
+                                            <label class="rf-form-label rf-label-single-line">@UiText.LabelCurrentPassword(LanguageState.CurrentLanguage)</label>
+                                            <PasswordInput @bind-Value="currentPassword" Autocomplete="current-password" DataTest="pwd-current" />
+                                        </div>
+                                        <div>
+                                            <label class="rf-form-label rf-label-single-line">@UiText.LabelNewPassword(LanguageState.CurrentLanguage)</label>
+                                            <PasswordInput @bind-Value="newPassword" Autocomplete="new-password" DataTest="pwd-new" />
+                                        </div>
+                                        <div>
+                                            <label class="rf-form-label rf-label-single-line">@UiText.LabelRepeatPassword(LanguageState.CurrentLanguage)</label>
+                                            <PasswordInput @bind-Value="repeatPassword" Autocomplete="new-password" DataTest="pwd-repeat"
+                                                           Invalid="@PasswordMatchHint.IsDifferent(newPassword, repeatPassword)" DescribedBy="pwd-match" />
+                                            <PasswordMatchHint Password="@newPassword" Repeat="@repeatPassword" Id="pwd-match" DataTest="pwd-match" />
+                                        </div>
+                                    </div>
+                                    <div class="d-flex justify-content-between align-items-center gap-3 mt-3">
+                                        <span class="small" style="color: var(--rf-text-muted);">@UiText.PasswordHint(LanguageState.CurrentLanguage)</span>
+                                        <button class="btn btn-sm btn-rf-orange flex-shrink-0 text-nowrap px-3" @onclick="ChangePasswordAsync" disabled="@isBusy">
+                                            @(isBusy ? "..." : UiText.BtnChangePassword(LanguageState.CurrentLanguage))
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <div class="rf-account-stack">
+                                    @* Passkeys of the account *@
+                                    <div class="rf-account-card" data-test="account-passkeys">
+                                        <div class="rf-account-card-title">@UiText.PasskeysTitle(LanguageState.CurrentLanguage)</div>
+                                        <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.PasskeysHint(LanguageState.CurrentLanguage)</p>
+                                        @if (passkeys is { Count: > 0 })
+                                        {
+                                            <ul class="rf-passkey-list mb-3">
+                                                @foreach (var passkey in passkeys)
+                                                {
+                                                    var pk = passkey;
+                                                    <li class="rf-passkey" data-test="account-passkey">
+                                                        <Icon Name="key" />
+                                                        <span class="rf-passkey-name">@pk.Name</span>
+                                                        <span class="rf-passkey-date">@UiText.PasskeyCreated(pk.CreatedAt, LanguageState.CurrentLanguage)</span>
+                                                        <button type="button" class="btn btn-sm btn-rf-outline ms-auto" @onclick="() => removingPasskey = pk" data-test="account-passkey-remove">@UiText.BtnRemove(LanguageState.CurrentLanguage)</button>
+                                                    </li>
+                                                }
+                                            </ul>
+                                        }
+                                        else if (passkeys is not null)
+                                        {
+                                            <div class="small mb-3" style="color: var(--rf-text-muted);" data-test="account-passkeys-empty">@UiText.PasskeysEmpty(LanguageState.CurrentLanguage)</div>
+                                        }
+                                        @if (passkeysSupported)
+                                        {
+                                            <div class="rf-account-inline-row">
+                                                <input class="rf-form-control" maxlength="60" placeholder="@UiText.PasskeyNamePlaceholder(LanguageState.CurrentLanguage)"
+                                                       @bind="passkeyName" data-test="account-passkey-name" />
+                                                <button type="button" class="btn btn-rf-orange" disabled="@addingPasskey" @onclick="AddPasskeyAsync" data-test="account-passkey-add">
+                                                    <Icon Name="key" /> @(addingPasskey ? "..." : UiText.BtnAddPasskey(LanguageState.CurrentLanguage))
+                                                </button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <div class="small" style="color: var(--rf-text-muted);">@UiText.AuthError("PasskeyUnsupported", LanguageState.CurrentLanguage)</div>
+                                        }
+                                        @if (passkeyMessage is not null)
+                                        {
+                                            <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-passkey-message">@passkeyMessage</div>
+                                        }
+                                    </div>
+
+                                    @* E-mail change *@
+                                    <div class="rf-account-card" data-test="account-email-change">
+                                        <div class="rf-account-card-title">@UiText.AccountEmailTitle(LanguageState.CurrentLanguage)</div>
+                                        <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.AccountEmailHint(LanguageState.CurrentLanguage)</p>
+                                        <div class="rf-account-inline-row">
+                                            <input type="email" class="rf-form-control" autocomplete="email" maxlength="256"
+                                                   placeholder="@UiText.PlaceholderNewEmail(LanguageState.CurrentLanguage)" @bind="newEmail" @bind:event="oninput" data-test="account-new-email" />
+                                            <button type="button" class="btn btn-rf-orange" disabled="@changingEmail" @onclick="ChangeEmailAsync" data-test="account-change-email">@UiText.BtnChangeEmail(LanguageState.CurrentLanguage)</button>
+                                        </div>
+                                        @if (emailMessage is not null)
+                                        {
+                                            <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-email-message">@emailMessage</div>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+
+                            @* Account deletion: a compact band across the whole width *@
+                            <div class="rf-account-card rf-account-danger rf-account-banner" data-test="account-delete">
+                                <div class="rf-account-banner-text">
+                                    <div class="rf-account-card-title">@UiText.AccountDeleteTitle(LanguageState.CurrentLanguage)</div>
+                                    <p class="small mb-0" style="color: var(--rf-text-secondary);">@UiText.AccountDeleteHint(LanguageState.CurrentLanguage)</p>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger flex-shrink-0" @onclick="() => { deleteOpen = true; deletePassword = string.Empty; deleteError = null; }" data-test="account-delete-open">
+                                    <Icon Name="trash" /> @UiText.BtnDeleteAccount(LanguageState.CurrentLanguage)
+                                </button>
+                            </div>
+                        </div>
+                        break;
+
+                    case "content":
+                        <div class="rf-account-stack">
+                            @if (summary != null)
+                            {
+                                <div class="rf-account-card" data-test="account-homebrew">
+                                    <div class="rf-account-card-title">@UiText.AccountHomebrewTitle(LanguageState.CurrentLanguage)</div>
+                                    <div class="rf-account-stats">
+                                        @foreach (var (label, count, href) in HomebrewTiles(summary.Homebrew))
+                                        {
+                                            <a class="rf-account-stat" href="@href">
+                                                <span class="rf-account-stat-value">@count</span>
+                                                <span class="rf-account-stat-label">@label</span>
+                                            </a>
+                                        }
+                                    </div>
+                                    @if (summary.Homebrew.Total == 0)
+                                    {
+                                        <p class="small mt-3 mb-0" style="color: var(--rf-text-muted);">@UiText.AccountHomebrewEmpty(LanguageState.CurrentLanguage)</p>
+                                    }
+                                </div>
+
+                                <CompendiumCounts />
+                            }
+
+                            <div class="rf-account-card rf-account-banner" data-test="account-trash">
+                                <div class="rf-account-banner-text">
+                                    <div class="rf-account-card-title">@UiText.TrashTitle(LanguageState.CurrentLanguage)</div>
+                                    <p class="small mb-0" style="color: var(--rf-text-secondary);">@UiText.AccountTrashHint(LanguageState.CurrentLanguage)</p>
+                                </div>
+                                <a href="trash" class="btn btn-sm btn-rf-outline flex-shrink-0" data-test="account-trash-open"><Icon Name="trash" /> @UiText.BtnOpenTrash(LanguageState.CurrentLanguage)</a>
+                            </div>
+                        </div>
+                        break;
+
+                    case "achievements":
+                        <AchievementsCard />
+                        break;
+
+                    case "device":
+                        <div class="rf-account-stack">
+                            <FxSettings />
+                            <Dice3dSettings />
+                        </div>
+                        break;
                 }
             </div>
 
@@ -232,34 +308,6 @@
                     </div>
                 </div>
             }
-
-            @* E-mail change: a confirmation link goes to the new address *@
-            <div class="rf-account-card mb-3" data-test="account-email-change">
-                <div class="rf-account-card-title">@UiText.AccountEmailTitle(LanguageState.CurrentLanguage)</div>
-                <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.AccountEmailHint(LanguageState.CurrentLanguage)</p>
-                <div class="d-flex flex-wrap gap-2">
-                    <input type="email" class="rf-form-control flex-grow-1" style="min-width: 240px;" autocomplete="email" maxlength="256"
-                           placeholder="@UiText.PlaceholderNewEmail(LanguageState.CurrentLanguage)" @bind="newEmail" @bind:event="oninput" data-test="account-new-email" />
-                    <button type="button" class="btn btn-rf-orange" disabled="@changingEmail" @onclick="ChangeEmailAsync" data-test="account-change-email">@UiText.BtnChangeEmail(LanguageState.CurrentLanguage)</button>
-                </div>
-                @if (emailMessage is not null)
-                {
-                    <div class="small mt-2" style="color: var(--rf-text-secondary);" data-test="account-email-message">@emailMessage</div>
-                }
-            </div>
-
-            @* Account deletion, confirmed with the password *@
-            <div class="rf-account-card rf-account-danger mb-3" data-test="account-delete">
-                <div class="rf-account-card-title">@UiText.AccountDeleteTitle(LanguageState.CurrentLanguage)</div>
-                <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.AccountDeleteHint(LanguageState.CurrentLanguage)</p>
-                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" @onclick="() => { deleteOpen = true; deletePassword = string.Empty; deleteError = null; }" data-test="account-delete-open">
-                    <Icon Name="trash" /> @UiText.BtnDeleteAccount(LanguageState.CurrentLanguage)
-                </button>
-            </div>
-
-            <div class="d-flex justify-content-end">
-                <button class="btn btn-rf-outline" @onclick="LogoutAsync" data-test="account-logout">@UiText.BtnLogout(LanguageState.CurrentLanguage)</button>
-            </div>
 
             @if (deleteOpen)
             {
@@ -290,62 +338,65 @@
     </Authorized>
     <NotAuthorized>
         <div class="container-fluid px-0 py-4" style="max-width: 460px;">
-            <h1 class="h3 fw-bold mb-4 pb-3 rf-page-title" style="border-bottom: 2px solid var(--rf-orange-primary);">
-                @(isRegisterMode ? UiText.AccountRegisterTitle(LanguageState.CurrentLanguage) : UiText.AccountLoginTitle(LanguageState.CurrentLanguage))
-            </h1>
+            <div class="rf-account-card">
+                <h1 class="h3 fw-bold mb-4 pb-3 rf-page-title" style="border-bottom: 2px solid var(--rf-orange-primary);">
+                    @(isRegisterMode ? UiText.AccountRegisterTitle(LanguageState.CurrentLanguage) : UiText.AccountLoginTitle(LanguageState.CurrentLanguage))
+                </h1>
 
-            @if (errors.Count > 0)
-            {
-                <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3">
-                    @foreach (var error in errors)
-                    {
-                        <div>@UiText.AuthError(error, LanguageState.CurrentLanguage)</div>
-                    }
-                </div>
-            }
-
-            <div class="mb-3">
-                <label class="rf-form-label">Email</label>
-                <input type="email" class="rf-form-control" autocomplete="username webauthn" @bind="email" @bind:event="oninput"
-                       @ref="emailInput" @onkeydown="AuthKeyDownAsync" data-test="auth-email" />
-            </div>
-            <div class="mb-4">
-                <label class="rf-form-label">@UiText.LabelPassword(LanguageState.CurrentLanguage)</label>
-                <PasswordInput @ref="passwordInput" @bind-Value="password" Autocomplete="@(isRegisterMode ? "new-password" : "current-password")" DataTest="auth-password"
-                               OnEnter="EnterAsync" />
-                @if (isRegisterMode)
+                @if (errors.Count > 0)
                 {
-                    <div class="small mt-2" style="color: var(--rf-text-muted);">@UiText.PasswordHint(LanguageState.CurrentLanguage)</div>
-                }
-                else
-                {
-                    <div class="text-end mt-2">
-                        <a href="forgot-password" class="small" data-test="forgot-password-link">@UiText.LinkForgotPassword(LanguageState.CurrentLanguage)</a>
+                    <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3">
+                        @foreach (var error in errors)
+                        {
+                            <div>@UiText.AuthError(error, LanguageState.CurrentLanguage)</div>
+                        }
                     </div>
                 }
-            </div>
 
-            <div class="d-flex justify-content-between align-items-center">
-                <button type="button" class="btn btn-link p-0 small" @onclick="ToggleMode">
-                    @(isRegisterMode ? UiText.AccountSwitchToLogin(LanguageState.CurrentLanguage) : UiText.AccountSwitchToRegister(LanguageState.CurrentLanguage))
-                </button>
-                <button class="btn btn-rf-orange" @onclick="SubmitAsync" disabled="@isBusy">
-                    @(isBusy ? "..." : isRegisterMode ? UiText.BtnRegister(LanguageState.CurrentLanguage) : UiText.BtnLogin(LanguageState.CurrentLanguage))
-                </button>
-            </div>
+                <div class="mb-3">
+                    <label class="rf-form-label">Email</label>
+                    <input type="email" class="rf-form-control" autocomplete="username webauthn" @bind="email" @bind:event="oninput"
+                           @ref="emailInput" @onkeydown="AuthKeyDownAsync" data-test="auth-email" />
+                </div>
+                <div class="mb-4">
+                    <label class="rf-form-label">@UiText.LabelPassword(LanguageState.CurrentLanguage)</label>
+                    <PasswordInput @ref="passwordInput" @bind-Value="password" Autocomplete="@(isRegisterMode ? "new-password" : "current-password")" DataTest="auth-password"
+                                   OnEnter="EnterAsync" />
+                    @if (isRegisterMode)
+                    {
+                        <div class="small mt-2" style="color: var(--rf-text-muted);">@UiText.PasswordHint(LanguageState.CurrentLanguage)</div>
+                    }
+                    else
+                    {
+                        <div class="text-end mt-2">
+                            <a href="forgot-password" class="small" data-test="forgot-password-link">@UiText.LinkForgotPassword(LanguageState.CurrentLanguage)</a>
+                        </div>
+                    }
+                </div>
 
-            @if (!isRegisterMode && passkeysSupported)
-            {
-                <div class="rf-login-or my-3"><span>@UiText.LoginOr(LanguageState.CurrentLanguage)</span></div>
-                <button type="button" class="btn btn-rf-outline w-100" @onclick="PasskeySignInAsync" disabled="@isBusy" data-test="auth-passkey">
-                    <Icon Name="key" /> @UiText.BtnPasskeyLogin(LanguageState.CurrentLanguage)
-                </button>
-            }
+                <div class="d-flex justify-content-between align-items-center">
+                    <button type="button" class="btn btn-link p-0 small" @onclick="ToggleMode">
+                        @(isRegisterMode ? UiText.AccountSwitchToLogin(LanguageState.CurrentLanguage) : UiText.AccountSwitchToRegister(LanguageState.CurrentLanguage))
+                    </button>
+                    <button class="btn btn-rf-orange" @onclick="SubmitAsync" disabled="@isBusy">
+                        @(isBusy ? "..." : isRegisterMode ? UiText.BtnRegister(LanguageState.CurrentLanguage) : UiText.BtnLogin(LanguageState.CurrentLanguage))
+                    </button>
+                </div>
+
+                @if (!isRegisterMode && passkeysSupported)
+                {
+                    <div class="rf-login-or my-3"><span>@UiText.LoginOr(LanguageState.CurrentLanguage)</span></div>
+                    <button type="button" class="btn btn-rf-outline w-100" @onclick="PasskeySignInAsync" disabled="@isBusy" data-test="auth-passkey">
+                        <Icon Name="key" /> @UiText.BtnPasskeyLogin(LanguageState.CurrentLanguage)
+                    </button>
+                }
+            </div>
         </div>
     </NotAuthorized>
 </AuthorizeView>
 
 @code {
+    private string activeTab = "profile";
     private bool isRegisterMode;
     private bool isBusy;
     private string email = "";
@@ -354,16 +405,17 @@
 
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
-    //	While the Wrapped is hidden (ClientFeatures) ?preview=true shows its archive here
     [SupplyParameterFromQuery(Name = "preview")]
     public bool PreviewWrapped { get; set; }
+
+    [SupplyParameterFromQuery(Name = "tab")]
+    public string? InitialTab { get; set; }
 
     private AccountSummaryDto? summary;
     private string nickname = string.Empty;
     private string? nicknameMessage;
     private bool savingNickname;
 
-    //	Nickname: checked here first (length, characters), then by the server (never two equal ones)
     private async Task SaveNicknameAsync()
     {
         var lang = LanguageState.CurrentLanguage;
@@ -384,6 +436,7 @@
             nickname = value ?? string.Empty;
         }
     }
+
     private string newEmail = string.Empty;
     private string? emailMessage;
     private bool changingEmail;
@@ -437,9 +490,14 @@
         LanguageState.OnLanguageChanged += StateHasChanged;
         CrossTab.OnEmailConfirmed += HandleEmailConfirmed;
         CrossTab.OnTabVisible += HandleTabVisible;
+
+        //	Old links to the trophies (account#achievements) open their tab; ?tab= is handled in OnParametersSetAsync
+        if (string.IsNullOrEmpty(InitialTab) && Navigation.Uri.Contains("#achievements", StringComparison.OrdinalIgnoreCase))
+        {
+            activeTab = "achievements";
+        }
     }
 
-    //	Back to this tab while the e-mail is still unconfirmed: re-check (it may have been confirmed in another window)
     private void HandleTabVisible()
     {
         if (summary is { EmailConfirmed: false })
@@ -448,25 +506,43 @@
         }
     }
 
-    //	The e-mail was confirmed in another tab: refresh the status shown here
     private async void HandleEmailConfirmed()
     {
-        if (wasAuthenticated == true)
+        try
         {
-            summary = await Auth.GetAccountSummaryAsync();
-            resendMessage = null;
-            if (summary?.EmailConfirmed == true)
+            if (wasAuthenticated == true)
             {
-                //	Keeps the cached authentication state (used by the create buttons) in step
-                AuthStateProvider.Refresh();
+                summary = await Auth.GetAccountSummaryAsync();
+                resendMessage = null;
+                if (summary?.EmailConfirmed == true)
+                {
+                    AuthStateProvider.Refresh();
+                }
+                await InvokeAsync(StateHasChanged);
             }
-            await InvokeAsync(StateHasChanged);
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
         }
     }
 
-    //	The summary is (re)loaded whenever the authentication state changes (sign-in on this page, sign-out elsewhere)
+    //	?tab= chosen again while the page is open (a link or a trophy notice): that tab is shown
+    private string? shownTab;
+
     protected override async Task OnParametersSetAsync()
     {
+        if (InitialTab != shownTab)
+        {
+            shownTab = InitialTab;
+            //	The old Security tab is now part of Profile
+            if (InitialTab is "profile" or "content" or "achievements" or "device" or "security")
+            {
+                activeTab = InitialTab == "security" ? "profile" : InitialTab;
+            }
+        }
+
         var authenticated = AuthState != null && (await AuthState).User.Identity?.IsAuthenticated == true;
 
         if (authenticated != wasAuthenticated)
@@ -474,8 +550,6 @@
             wasAuthenticated = authenticated;
             summary = authenticated ? await Auth.GetAccountSummaryAsync() : null;
             nickname = summary?.Nickname ?? string.Empty;
-            //	The options for the next passkey click are read now: Safari (iPhone, iPad, Mac) opens its dialog only for a
-            //	fresh click, with nothing to wait for in between
             Passkeys.Reset();
             passkeysSupported = await Passkeys.PrepareAsync(creating: authenticated);
             passkeys = authenticated ? await Passkeys.GetPasskeysAsync() ?? new List<PasskeyDto>() : null;
@@ -491,7 +565,6 @@
     }
 
     // ===== Passkeys =====
-
     private bool passkeysSupported;
     private List<PasskeyDto>? passkeys;
     private string passkeyName = string.Empty;
@@ -523,14 +596,10 @@
         removingPasskey = null;
     }
 
-    //	The passkeys offered right in the e-mail field (above the keyboard on iPhone): one picked signs in
     private async Task AutofillAsync()
     {
         var result = await Passkeys.AutofillAsync();
-        if (result is null)
-        {
-            return;
-        }
+        if (result is null) return;
         if (result.Success)
         {
             Navigation.NavigateTo("");
@@ -540,7 +609,6 @@
         await InvokeAsync(StateHasChanged);
     }
 
-    //	Sign-in with a passkey: the browser offers the ones it has for this site
     private async Task PasskeySignInAsync()
     {
         errors.Clear();
@@ -554,7 +622,6 @@
         else
         {
             errors = result.Errors.ToList();
-            //	The field offers the passkeys again
             _ = AutofillAsync();
         }
     }
@@ -582,15 +649,10 @@
 
     private async Task ResendConfirmationAsync()
     {
-        if (summary is null)
-        {
-            return;
-        }
-
+        if (summary is null) return;
         isResending = true;
         var result = await Auth.ResendConfirmationAsync(summary.Email);
         isResending = false;
-
         resendMessage = result.Success
             ? UiText.ConfirmationSent(summary.Email, LanguageState.CurrentLanguage)
             : UiText.AuthError(result.Errors.FirstOrDefault() ?? "Unknown", LanguageState.CurrentLanguage);
@@ -606,7 +668,6 @@
             passwordErrors.Add("MissingPasswords");
             return;
         }
-
         if (newPassword != repeatPassword)
         {
             passwordErrors.Add("PasswordsDiffer");
@@ -639,11 +700,9 @@
 
     private Task AuthKeyDownAsync(KeyboardEventArgs e) => e.Key == "Enter" ? EnterAsync() : Task.CompletedTask;
 
-    //	Enter in the sign-in form: with both fields filled it signs in (or registers), otherwise it moves to the empty field
     private async Task EnterAsync()
     {
-        if (isBusy)
-            return;
+        if (isBusy) return;
         if (string.IsNullOrWhiteSpace(email))
             await emailInput.FocusAsync();
         else if (string.IsNullOrWhiteSpace(password))
@@ -658,7 +717,6 @@
     private async Task SubmitAsync()
     {
         errors.Clear();
-
         if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
         {
             errors.Add("MissingFields");
@@ -682,17 +740,13 @@
         }
     }
 
-    private async Task LogoutAsync()
-    {
-        await Auth.LogoutAsync();
-    }
+    private async Task LogoutAsync() => await Auth.LogoutAsync();
 
     public void Dispose()
     {
         LanguageState.OnLanguageChanged -= StateHasChanged;
         CrossTab.OnEmailConfirmed -= HandleEmailConfirmed;
         CrossTab.OnTabVisible -= HandleTabVisible;
-        //	The passkeys offered by the e-mail field stop with the page
         _ = Passkeys.StopAutofillAsync();
     }
 }

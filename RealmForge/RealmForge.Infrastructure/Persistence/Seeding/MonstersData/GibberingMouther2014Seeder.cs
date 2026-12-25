@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GibberingMouther2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("gibbering-mouther", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Aberration,
 		9, 67, "9d8 + 27", 10, new[] { 10, 8, 16, 3, 10, 6 }, 2m, 450, 2, 10,
 		new Text(

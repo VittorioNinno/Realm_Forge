@@ -2,11 +2,15 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the spell components: priced and consumed materials, hands for somatic components, focus or pouch for materials.
+///	</summary>
 public class SpellComponentsTests
 {
 	private static SpellComponents.Kit Kit(int hands, bool focus = false, bool pouch = false, bool emblem = false, bool warCaster = false) =>
 		new(hands, focus, pouch, emblem, warCaster);
 
+	///	<summary>Checks that a price and a consumed component are read.</summary>
 	[Fact]
 	public void APriceAndAConsumedComponentAreRead()
 	{
@@ -18,6 +22,7 @@ public class SpellComponentsTests
 		Assert.False(SpellComponents.Consumed("a pearl worth at least 100 gp"));
 	}
 
+	///	<summary>Checks that somatic components need a hand.</summary>
 	[Fact]
 	public void SomaticComponentsNeedAHand()
 	{
@@ -28,6 +33,7 @@ public class SpellComponentsTests
 		Assert.Equal(SpellComponents.Problem.None, SpellComponents.Check(true, false, null, false, Kit(1)));
 	}
 
+	///	<summary>Checks that material components need a focus or a pouch.</summary>
 	[Fact]
 	public void MaterialComponentsNeedAFocusOrAPouch()
 	{

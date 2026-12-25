@@ -10,6 +10,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MagicItemsData;
 ///	</summary>
 public static class StaffOfFrost2014Seeder
 {
+	///	<summary>
+	///	The magic item of this file as Base content: inserted at startup when missing, brought back to this version
+	///	when changed.
+	///	</summary>
 	public static IEnumerable<MagicItem> Build()
 	{
 		yield return Item("staff-of-frost", null, 0, MagicItemType.Staff, ItemRarity.VeryRare, true, ContentSource.Srd51,

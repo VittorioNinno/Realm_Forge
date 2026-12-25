@@ -10,6 +10,7 @@ namespace RealmForge.Tests;
 ///	</summary>
 public class CharacterVitalsTests
 {
+	///	<summary>Checks that dropping to zero makes the character unconscious and prone.</summary>
 	[Fact]
 	public void Dropping_to_zero_makes_the_character_unconscious_and_prone()
 	{
@@ -24,6 +25,7 @@ public class CharacterVitalsTests
 		Assert.Contains("prone", sheet.Conditions);
 	}
 
+	///	<summary>Checks that a hit while down fails death saves and healing wakes.</summary>
 	[Fact]
 	public void A_hit_while_down_fails_death_saves_and_healing_wakes()
 	{
@@ -39,6 +41,7 @@ public class CharacterVitalsTests
 		Assert.Equal(0, sheet.DeathSaveFailures);
 	}
 
+	///	<summary>Checks that massive damage kills and a natural twenty brings back.</summary>
 	[Fact]
 	public void Massive_damage_kills_and_a_natural_twenty_brings_back()
 	{
@@ -58,6 +61,7 @@ public class CharacterVitalsTests
 		Assert.DoesNotContain("unconscious", down.Conditions);
 	}
 
+	///	<summary>Checks that the cut cells on the edges of a map are on it.</summary>
 	[Fact]
 	public void The_cut_cells_on_the_edges_of_a_map_are_on_it()
 	{

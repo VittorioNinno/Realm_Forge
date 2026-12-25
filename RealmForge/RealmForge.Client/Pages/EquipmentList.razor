@@ -11,6 +11,9 @@
 @inject GlossaryService Glossary
 @inject ApiErrorState ApiErrors
 
+@* The compendium of equipment (weapons, armor, tools, gear): the list with filters, the opened item and the Homebrew
+   form. *@
+
 <PageTitle>RealmForge - @UiText.EquipmentTitle(Lang)</PageTitle>
 
 <div class="container-fluid px-0 py-4">
@@ -675,15 +678,23 @@
 
     private async void HandleLanguageChanged()
     {
-        await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
-
-        if (SelectedItem != null)
+        try
         {
-            SelectedItem = await EquipmentService.GetItemAsync(SelectedItem.Id, Lang);
-        }
+            await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
 
-        await LoadEquipmentAsync();
-        StateHasChanged();
+            if (SelectedItem != null)
+            {
+                SelectedItem = await EquipmentService.GetItemAsync(SelectedItem.Id, Lang);
+            }
+
+            await LoadEquipmentAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadEquipmentAsync()

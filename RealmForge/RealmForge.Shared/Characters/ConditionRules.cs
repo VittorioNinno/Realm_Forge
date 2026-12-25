@@ -8,6 +8,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class ConditionRules
 {
+	///	<summary>The kinds of d20 tests a condition can change.</summary>
 	public enum Test
 	{
 		Check = 1,
@@ -22,11 +23,13 @@ public static class ConditionRules
 	///	</summary>
 	public sealed record TestEffect(bool Advantage, bool Disadvantage, int Penalty, bool AutoFail, IReadOnlyList<string> Causes)
 	{
+		//	No effect on the test
 		public static readonly TestEffect None = new(false, false, 0, false, Array.Empty<string>());
 	}
 
 	private static bool Has(CharacterSheetState sheet, string key) => sheet.Conditions.Contains(key);
 
+	///	<summary>What the conditions and the exhaustion of a sheet do to a test of a kind (and of an ability).</summary>
 	public static TestEffect For(RulesetVersion ruleset, CharacterSheetState sheet, Test test, AbilityScore? ability = null)
 	{
 		var advantage = false;

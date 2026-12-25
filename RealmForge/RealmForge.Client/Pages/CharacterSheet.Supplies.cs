@@ -10,6 +10,9 @@ namespace RealmForge.Client.Pages
 	///	</summary>
 	public partial class CharacterSheet
 	{
+		///	<summary>
+		///	An inventory item that counts as a supply (rations, water, ammunition, torches…), with its kind and its display name.
+		///	</summary>
 		private sealed record SupplyEntry(InventoryItem Item, InventoryRules.Supply Kind, string Name);
 
 		private string? suppliesNote;

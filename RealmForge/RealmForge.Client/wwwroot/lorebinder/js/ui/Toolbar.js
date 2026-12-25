@@ -5,12 +5,12 @@ import { resizeImage } from '../utils/image.js';
 
 const $ = (id) => document.getElementById(id);
 
-/** Pulsanti della barra superiore: file JSON/HTML, immagini, tema, stampa/PDF, schede mobile. */
+/** Buttons of the top bar: JSON/HTML files, pictures, theme, print/PDF, mobile tabs. */
 export class Toolbar {
   constructor(store) {
     this.store = store;
-    // L'interfaccia segue lo stile scuro di RealmForge (il documento resta su carta chiara): il vecchio tema chiaro
-    // non si applica più
+    // The interface follows the dark style of RealmForge (the document stays on light paper): the old light theme
+    // no longer applies
     document.documentElement.dataset.theme = 'dark';
 
     $('btn-pdf').onclick = () => { document.body.classList.add('show-preview'); window.print(); };
@@ -24,7 +24,7 @@ export class Toolbar {
     $('btn-export-html').onclick = () => this.#exportHtml();
     $('btn-new').onclick = () => confirm('Creare un documento vuoto? Il lavoro attuale andrà perso se non l\'hai esportato.') && store.blank();
     $('btn-sample').onclick = () => confirm('Caricare il documento di esempio al posto di quello attuale?') && store.reset();
-    // Il menu File si chiude dopo una scelta o un clic altrove
+    // The File menu closes after a choice or a click elsewhere
     const menu = document.querySelector('.topbar .menu');
     if (menu) {
       menu.addEventListener('click', (e) => { if (e.target.closest('.menu-list button')) menu.open = false; });
@@ -101,7 +101,7 @@ export class Toolbar {
       input.value = '';
       return;
     }
-    // Controllo dei tipi PRIMA di sostituire il documento: un file non supportato non deve sovrascrivere il lavoro salvato
+    // The type is checked BEFORE replacing the document: an unsupported file must never overwrite the saved work
     const unknown = [...new Set(doc.sections.flatMap((s) => (s.blocks ?? []).map((b) => b.type)))]
       .filter((t) => !BLOCK_TYPES[t]);
     if (unknown.length) {

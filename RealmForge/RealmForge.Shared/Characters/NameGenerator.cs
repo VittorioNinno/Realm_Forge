@@ -2,6 +2,7 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Shared.Characters;
 
+///	<summary>Whether generated first names are feminine, masculine or either.</summary>
 public enum NameGender
 {
 	Any = 0,
@@ -16,9 +17,13 @@ public enum NameGender
 ///	</summary>
 public static class NameGenerator
 {
+	//	The cultures names can be drawn from, "any" first
 	public static readonly IReadOnlyList<string> Cultures =
 		["any", "human", "elf", "dwarf", "halfling", "gnome", "orc", "dragonborn", "tiefling", "goliath", "aasimar"];
 
+	///	<summary>
+	///	The syllables and family names a species' names are built from, in Italian and English, and how often a family name is added.
+	///	</summary>
 	private sealed record Culture(string[] Starts, string[] Middles, string[] Masculine, string[] Feminine,
 		string[] FamilyIt, string[] FamilyEn, string[]? SecondIt = null, string[]? SecondEn = null, int FamilyChance = 100);
 

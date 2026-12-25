@@ -22,6 +22,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the monsters (GET api/monsters).</summary>
 		public async Task<List<MonsterResponseDto>> GetMonstersAsync(LanguageCode language, RulesetVersion? ruleset = null)
 		{
 			if (_lists.TryGetValue((language, ruleset), out var cached))
@@ -54,6 +55,7 @@ namespace RealmForge.Client.Services
 		//	A statblock changed elsewhere (seen by a table): the lists are read again
 		public void ForgetLists() => _lists.Clear();
 
+		///	<summary>Reads the monster (GET api/monsters/{id}).</summary>
 		public async Task<MonsterDetailDto?> GetMonsterAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -96,6 +98,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the monster (DELETE api/monsters/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{
 			try

@@ -24,6 +24,7 @@ namespace RealmForge.Api.Controllers
 
 		private readonly Realtime.TableSignals? _signals;
 
+		///	<summary>A controller on the database, with the signals that wake the open tables.</summary>
 		public MapsController(RealmForgeDbContext context, Realtime.TableSignals? signals = null)
 		{
 			_context = context;
@@ -1829,6 +1830,7 @@ namespace RealmForge.Api.Controllers
 
 		// ----- The fight on a map -----
 
+		///	<summary>The encounter under way on a map together with its combatants, loaded once for the fight endpoints.</summary>
 		private sealed record Fight(CampaignEncounter Encounter, List<EncounterCombatant> Combatants);
 
 		//	The encounter under way on the map, if any

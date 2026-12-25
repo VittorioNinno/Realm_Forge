@@ -8,6 +8,9 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static partial class ClassProgressionTable
 {
+	///	<summary>
+	///	The features of a class level, from the progression table; empty when the table has no such row or column.
+	///	</summary>
 	public static List<string> FeaturesAt(string? table, int classLevel)
 	{
 		var result = new List<string>();

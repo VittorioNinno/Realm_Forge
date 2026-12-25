@@ -6,6 +6,9 @@
 ///	</summary>
 public static class TreasureRules
 {
+	///	<summary>
+	///	Coins shared out in equal parts, each coin type on its own: what each share gets and what is left over.
+	///	</summary>
 	public static (CoinPurse Each, CoinPurse Left) Split(CoinPurse pool, int shares)
 	{
 		if (shares <= 0)
@@ -31,6 +34,7 @@ public static class TreasureRules
 		return (each, left);
 	}
 
+	///	<summary>Adds coins to a purse.</summary>
 	public static void Add(CoinPurse purse, CoinPurse more)
 	{
 		purse.Pp += more.Pp;
@@ -40,5 +44,6 @@ public static class TreasureRules
 		purse.Cp += more.Cp;
 	}
 
+	///	<summary>A copy of a purse.</summary>
 	public static CoinPurse Copy(CoinPurse p) => new() { Pp = p.Pp, Gp = p.Gp, Ep = p.Ep, Sp = p.Sp, Cp = p.Cp };
 }

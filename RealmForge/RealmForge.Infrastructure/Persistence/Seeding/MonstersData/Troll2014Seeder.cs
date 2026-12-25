@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Troll2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("troll", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Giant,
 		15, 84, "8d10 + 40", 30, new[] { 18, 13, 20, 7, 9, 7 }, 5m, 1800, 3, 12,
 		new Text(

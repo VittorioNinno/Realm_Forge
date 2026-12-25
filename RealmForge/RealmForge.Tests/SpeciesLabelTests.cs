@@ -2,8 +2,10 @@ using RealmForge.Shared.Characters;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the species label: the species first, the subspecies after it.</summary>
 public class SpeciesLabelTests
 {
+	///	<summary>Checks that species first then subspecies.</summary>
 	[Theory]
 	[InlineData("Coboldo", "Eredità: Sfida", "Coboldo (Eredità: Sfida)")]
 	[InlineData("Elfo", "Elfo alto", "Elfo alto")]

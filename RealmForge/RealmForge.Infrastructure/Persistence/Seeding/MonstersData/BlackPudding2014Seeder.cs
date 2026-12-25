@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class BlackPudding2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("black-pudding", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Ooze,
 		7, 85, "10d10 + 30", 20, new[] { 16, 5, 16, 1, 6, 1 }, 4m, 1100, 2, 8,
 		new Text(

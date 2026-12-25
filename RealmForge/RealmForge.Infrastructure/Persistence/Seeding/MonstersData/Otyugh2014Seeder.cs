@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Otyugh2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("otyugh", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Aberration,
 		14, 114, "12d10 + 48", 30, new[] { 16, 11, 19, 6, 13, 6 }, 5m, 1800, 3, 11,
 		new Text(

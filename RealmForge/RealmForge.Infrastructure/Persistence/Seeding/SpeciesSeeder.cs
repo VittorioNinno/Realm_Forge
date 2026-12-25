@@ -46,6 +46,7 @@ namespace RealmForge.Infrastructure.Persistence.Seeding
 			return definitions;
 		}
 
+		///	<summary>Throws when two definitions, or their translations, share an id.</summary>
 		public static void EnsureUniqueIds(IEnumerable<Species> definitions)
 		{
 			var ids = new List<Guid>();
@@ -81,6 +82,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding
 			}
 		}
 
+		///	<summary>
+		///	Inserts the missing Base species and updates the existing ones to match their definition; Homebrew is
+		///	never touched.
+		///	</summary>
 		public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 		{
 			var definitions = GetDefinitions();

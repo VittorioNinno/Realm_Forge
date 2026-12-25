@@ -16,6 +16,7 @@ namespace RealmForge.Api.Controllers
 	///	</summary>
 	public partial class MapsController
 	{
+		//	The most edits a master can take back on a map
 		public const int MaxUndo = 40;
 
 		//	The edits the account can take back on the map of this request (sent with the table to the masters)
@@ -36,12 +37,18 @@ namespace RealmForge.Api.Controllers
 		//	The curtain over a new location, while it is to be raised
 		private MapCurtainDto? curtain;
 
+		///	<summary>
+		///	One element of the map as it was before an edit: its id and its saved values (null when the edit created it).
+		///	</summary>
 		private sealed record UndoItem(Guid Id, JsonElement? Values);
 
+		///	<summary>The elements an undo step puts back as they were.</summary>
 		private sealed record UndoItems(List<UndoItem> Items);
 
+		///	<summary>The terrain cells of an edit and whether they blocked movement before it.</summary>
 		private sealed record UndoTerrain(List<int> Cells, bool Blocks);
 
+		///	<summary>The fog of war before an edit: switched on or off, and the revealed areas.</summary>
 		private sealed record UndoFog(bool Enabled, List<double> Fog);
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/undo — a master takes back their last edit of the map

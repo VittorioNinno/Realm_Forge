@@ -14,6 +14,8 @@ namespace RealmForge.Infrastructure.Identity
 		//	Public name shown to the other players instead of the e-mail; unique without regard to case
 		//	(NormalizedNickname holds the upper-case form the unique index checks)
 		public string? Nickname { get; set; }
+
+		//	The nickname in upper case, for the unique index
 		public string? NormalizedNickname { get; set; }
 	}
 }

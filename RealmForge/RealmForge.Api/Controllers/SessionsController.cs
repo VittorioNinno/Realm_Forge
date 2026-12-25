@@ -253,6 +253,7 @@ namespace RealmForge.Api.Controllers
 
 		private readonly Realtime.TableSignals? _signals;
 
+		///	<summary>A controller on the database, with the signals that wake the open tables.</summary>
 		public RollsController(RealmForgeDbContext context, Realtime.TableSignals? signals = null)
 		{
 			_context = context;
@@ -535,6 +536,7 @@ namespace RealmForge.Api.Controllers
 	///	</summary>
 	internal static class CampaignAccess
 	{
+		///	<summary>The role of an account in a campaign; null when it is not a member.</summary>
 		public static async Task<CampaignRole?> RoleAsync(RealmForgeDbContext context, Guid campaignId, string userId)
 		{
 			var role = await context.CampaignMembers.Where(m => m.CampaignId == campaignId && m.UserId == userId).Select(m => (CampaignRole?)m.Role).FirstOrDefaultAsync();

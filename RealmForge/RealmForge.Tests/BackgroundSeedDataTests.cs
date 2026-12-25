@@ -6,10 +6,14 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base backgrounds: the source label of each one, and the proficiencies, tables and variants of the 2014 ones.
+///	</summary>
 public class BackgroundSeedDataTests
 {
 	private static readonly IReadOnlyList<Background> Backgrounds = BackgroundSeeder.GetDefinitions();
 
+	///	<summary>Checks that sRD backgrounds are labelled and the others are RealmForge text.</summary>
 	[Fact]
 	public void SRD_backgrounds_are_labelled_and_the_others_are_RealmForge_text()
 	{
@@ -20,6 +24,7 @@ public class BackgroundSeedDataTests
 			b => Assert.Equal(ContentSource.RealmForge, b.Source));
 	}
 
+	///	<summary>Checks that charlatan has its proficiencies and tables.</summary>
 	[Fact]
 	public void Charlatan_has_its_proficiencies_and_tables()
 	{
@@ -34,6 +39,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that criminal has its proficiencies tables and spy variant.</summary>
 	[Fact]
 	public void Criminal_has_its_proficiencies_tables_and_spy_variant()
 	{
@@ -52,6 +58,7 @@ public class BackgroundSeedDataTests
 		Assert.Contains("Variante: Spia", criminal.Translations.Single(t => t.Language == LanguageCode.It).Description);
 	}
 
+	///	<summary>Checks that entertainer has its proficiencies tables and gladiator variant.</summary>
 	[Fact]
 	public void Entertainer_has_its_proficiencies_tables_and_gladiator_variant()
 	{
@@ -70,6 +77,7 @@ public class BackgroundSeedDataTests
 		Assert.Contains("Variante: Gladiatore", entertainer.Translations.Single(t => t.Language == LanguageCode.It).Description);
 	}
 
+	///	<summary>Checks that folk hero has its proficiencies and tables.</summary>
 	[Fact]
 	public void Folk_hero_has_its_proficiencies_and_tables()
 	{
@@ -85,6 +93,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that guild artisan has its proficiencies and tables.</summary>
 	[Fact]
 	public void Guild_artisan_has_its_proficiencies_and_tables()
 	{
@@ -101,6 +110,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that hermit has its proficiencies and tables.</summary>
 	[Fact]
 	public void Hermit_has_its_proficiencies_and_tables()
 	{
@@ -117,6 +127,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that noble has its proficiencies and variants.</summary>
 	[Fact]
 	public void Noble_has_its_proficiencies_and_variants()
 	{
@@ -133,6 +144,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that outlander has its proficiencies and tables.</summary>
 	[Fact]
 	public void Outlander_has_its_proficiencies_and_tables()
 	{
@@ -149,6 +161,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that sage has its proficiencies and tables.</summary>
 	[Fact]
 	public void Sage_has_its_proficiencies_and_tables()
 	{
@@ -165,6 +178,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that sailor has its proficiencies and variants.</summary>
 	[Fact]
 	public void Sailor_has_its_proficiencies_and_variants()
 	{
@@ -181,6 +195,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that soldier has its proficiencies and tables.</summary>
 	[Fact]
 	public void Soldier_has_its_proficiencies_and_tables()
 	{
@@ -197,6 +212,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that urchin has its proficiencies and tables.</summary>
 	[Fact]
 	public void Urchin_has_its_proficiencies_and_tables()
 	{
@@ -212,12 +228,14 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that all thirteen 2014 base backgrounds are seeded.</summary>
 	[Fact]
 	public void All_thirteen_2014_base_backgrounds_are_seeded()
 	{
 		Assert.Equal(13, Backgrounds.Count(b => b.Ruleset == RulesetVersion.Dnd5e_2014 && b.IsOfficialSRD));
 	}
 
+	///	<summary>Checks that acolyte 2024 comes from SRD 5 2 with magic initiate.</summary>
 	[Fact]
 	public void Acolyte_2024_comes_from_SRD_5_2_with_magic_initiate()
 	{
@@ -236,6 +254,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that artisan 2024 has crafter and its proficiencies.</summary>
 	[Fact]
 	public void Artisan_2024_has_crafter_and_its_proficiencies()
 	{
@@ -253,6 +272,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that charlatan 2024 has skilled and its proficiencies.</summary>
 	[Fact]
 	public void Charlatan_2024_has_skilled_and_its_proficiencies()
 	{
@@ -269,6 +289,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that criminal 2024 comes from SRD 5 2 with alert.</summary>
 	[Fact]
 	public void Criminal_2024_comes_from_SRD_5_2_with_alert()
 	{
@@ -285,6 +306,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that entertainer 2024 has musician and its proficiencies.</summary>
 	[Fact]
 	public void Entertainer_2024_has_musician_and_its_proficiencies()
 	{
@@ -301,6 +323,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that farmer 2024 has tough and its proficiencies.</summary>
 	[Fact]
 	public void Farmer_2024_has_tough_and_its_proficiencies()
 	{
@@ -317,6 +340,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that guard 2024 has alert and its proficiencies.</summary>
 	[Fact]
 	public void Guard_2024_has_alert_and_its_proficiencies()
 	{
@@ -333,6 +357,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that guide 2024 has magic initiate druid and its proficiencies.</summary>
 	[Fact]
 	public void Guide_2024_has_magic_initiate_druid_and_its_proficiencies()
 	{
@@ -350,6 +375,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that hermit 2024 has healer and its proficiencies.</summary>
 	[Fact]
 	public void Hermit_2024_has_healer_and_its_proficiencies()
 	{
@@ -366,6 +392,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that merchant 2024 has lucky and its proficiencies.</summary>
 	[Fact]
 	public void Merchant_2024_has_lucky_and_its_proficiencies()
 	{
@@ -382,6 +409,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that noble 2024 has skilled and its proficiencies.</summary>
 	[Fact]
 	public void Noble_2024_has_skilled_and_its_proficiencies()
 	{
@@ -398,6 +426,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that sage 2024 comes from SRD 5 2 with magic initiate wizard.</summary>
 	[Fact]
 	public void Sage_2024_comes_from_SRD_5_2_with_magic_initiate_wizard()
 	{
@@ -415,6 +444,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that sailor 2024 has tavern brawler and its proficiencies.</summary>
 	[Fact]
 	public void Sailor_2024_has_tavern_brawler_and_its_proficiencies()
 	{
@@ -431,6 +461,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that scribe 2024 has skilled and its proficiencies.</summary>
 	[Fact]
 	public void Scribe_2024_has_skilled_and_its_proficiencies()
 	{
@@ -447,6 +478,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that soldier 2024 comes from SRD 5 2 with savage attacker.</summary>
 	[Fact]
 	public void Soldier_2024_comes_from_SRD_5_2_with_savage_attacker()
 	{
@@ -463,6 +495,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that wayfarer 2024 has lucky and its proficiencies.</summary>
 	[Fact]
 	public void Wayfarer_2024_has_lucky_and_its_proficiencies()
 	{
@@ -479,6 +512,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that all sixteen 2024 base backgrounds are seeded and four come from SRD 5 2.</summary>
 	[Fact]
 	public void All_sixteen_2024_base_backgrounds_are_seeded_and_four_come_from_SRD_5_2()
 	{
@@ -488,6 +522,7 @@ public class BackgroundSeedDataTests
 		Assert.All(base2024, b => Assert.Equal(50, b.EquipmentGoldAlternative));
 	}
 
+	///	<summary>Checks that ids are unique and identical on every build.</summary>
 	[Fact]
 	public void Ids_are_unique_and_identical_on_every_build()
 	{
@@ -498,6 +533,7 @@ public class BackgroundSeedDataTests
 		Assert.Equal(first, second);
 	}
 
+	///	<summary>Checks that every background is official and has both languages.</summary>
 	[Fact]
 	public void Every_background_is_official_and_has_both_languages()
 	{
@@ -514,6 +550,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that characteristic tables have the same size in both languages.</summary>
 	[Fact]
 	public void Characteristic_tables_have_the_same_size_in_both_languages()
 	{
@@ -529,6 +566,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that origin feats exist in the feat seed data.</summary>
 	[Fact]
 	public void Origin_feats_exist_in_the_feat_seed_data()
 	{
@@ -540,6 +578,7 @@ public class BackgroundSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that backgrounds 2024 have three abilities and an origin feat.</summary>
 	[Fact]
 	public void Backgrounds_2024_have_three_abilities_and_an_origin_feat()
 	{

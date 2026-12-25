@@ -15,7 +15,9 @@ namespace RealmForge.Client.Components
 		//	Drawn over the table, inside it
 		[Parameter] public RenderFragment? Overlay { get; set; }
 
-		//	How the table looked before a step of the guide opened something
+		///	<summary>
+		///	How the table looked before a step of the guide opened something
+		///	</summary>
 		private sealed record TourState(string Tool, string? Panel, List<string> Tools, List<Guid> Sheets, Guid? SheetId, bool Folded,
 			bool DiceOpen, bool DiceMin, bool LogOpen, bool LogMin, bool InitCollapsed, bool LightBar, Guid? Info, string? ToolTab, bool MoreDock,
 			Dictionary<Guid, string> QsTabs);

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Quadrone2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("quadrone", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Construct,
 		16, 22, "4d8 + 4", 30, new[] { 12, 14, 12, 10, 10, 11 }, 1m, 200, 2, 12,
 		new Text(

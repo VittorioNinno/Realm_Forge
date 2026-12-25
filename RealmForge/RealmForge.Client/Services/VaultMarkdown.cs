@@ -17,6 +17,7 @@ namespace RealmForge.Client.Services
 
 		private static readonly HashSet<string> PictureExtensions = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp" };
 
+		///	<summary>Whether a path is a picture.</summary>
 		public static bool IsPicture(string path) => PictureExtensions.Contains(Path.GetExtension(path));
 
 		///	<summary>What a note needs to be shown: the notes it embeds and the pictures it shows.</summary>

@@ -9,6 +9,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class NpcModels
 	{
+		///	<summary>An NPC to edit, with the texts of both languages.</summary>
 		public static async Task<SaveMonsterDto?> LoadAsync(MonsterDataService monsters, Guid id)
 		{
 			var it = monsters.GetMonsterAsync(id, LanguageCode.It);

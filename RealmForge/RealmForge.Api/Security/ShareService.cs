@@ -20,6 +20,7 @@ namespace RealmForge.Api.Security
 			_context = context;
 		}
 
+		///	<summary>The ids of the entries shared with the user.</summary>
 		public async Task<IReadOnlySet<Guid>> SharedWithAsync(ClaimsPrincipal user)
 		{
 			var userId = user.Identity?.IsAuthenticated == true ? ContentAccess.GetUserId(user) : null;

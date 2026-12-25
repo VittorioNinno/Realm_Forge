@@ -22,6 +22,7 @@ namespace RealmForge.Api
 		//	Rate limit of the account endpoints (sign-in, registration, passwords, e-mail, account deletion)
 		public const string AuthRateLimit = "auth";
 
+		///	<summary>Builds and runs the API: services, database, authentication, middleware and endpoints.</summary>
 		public static async Task Main(string[] args)
 		{
 			var builder = WebApplication.CreateBuilder(args);

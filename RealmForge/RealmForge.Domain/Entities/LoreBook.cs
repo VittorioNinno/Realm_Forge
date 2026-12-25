@@ -7,15 +7,31 @@ namespace RealmForge.Domain.Entities
 	///	</summary>
 	public class LoreBook
 	{
+		//	The longest document, in characters of its JSON
 		public const int MaxContentLength = 20_000_000;
+
+		//	The longest title
 		public const int MaxTitleLength = 200;
+
+		//	The most personal documents of an account
 		public const int MaxPersonal = 50;
+
+		//	The most documents of a campaign
 		public const int MaxPerCampaign = 50;
 
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
+
+		//	The account that owns it
 		public string OwnerId { get; set; } = string.Empty;
+
+		//	The campaign, when there is one
 		public Guid? CampaignId { get; set; }
+
+		//	The title
 		public string Title { get; set; } = string.Empty;
+
+		//	The sections and blocks, as the editor's JSON
 		public string Content { get; set; } = string.Empty;
 
 		//	Characters of the content, to list the documents without reading them
@@ -23,7 +39,11 @@ namespace RealmForge.Domain.Entities
 
 		//	A campaign's document the players can read
 		public bool Shared { get; set; }
+
+		//	When it was created
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+		//	When it last changed
 		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 }

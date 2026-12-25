@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Lemure2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("lemure", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Fiend,
 		7, 13, "3d8", 15, new[] { 10, 5, 11, 1, 11, 3 }, 0m, 10, 2, 10,
 		new Text(

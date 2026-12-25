@@ -6,8 +6,12 @@ using RealmForge.Shared.Wrapped;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Wrapped: counters and tops, the persona of a year, the season it comes out in and the archive of past years.
+///	</summary>
 public class WrappedRulesTests
 {
+	///	<summary>Checks that counters bump and top.</summary>
 	[Fact]
 	public void CountersBumpAndTop()
 	{
@@ -19,9 +23,11 @@ public class WrappedRulesTests
 		Assert.Equal((null, 0), WrappedRules.Top("not json"));
 	}
 
+	///	<summary>Checks that top breaks ties in order.</summary>
 	[Fact]
 	public void TopBreaksTiesInOrder() => Assert.Equal(("a", 2), WrappedRules.Top(WrappedRules.Bump(WrappedRules.Bump("{\"b\":2}", "a"), "a")));
 
+	///	<summary>Checks persona of a year.</summary>
 	[Theory]
 	[InlineData(100, 9, 2, 0, 0, 0, 0, "lucky")]
 	[InlineData(100, 2, 9, 0, 0, 0, 0, "cursed")]
@@ -34,6 +40,7 @@ public class WrappedRulesTests
 	public void PersonaOfAYear(int rolls, int twenties, int ones, int homebrew, int sessions, int characters, int levels, string expected) =>
 		Assert.Equal(expected, WrappedRules.Persona(rolls, twenties, ones, homebrew, sessions, characters, levels));
 
+	///	<summary>Checks that heaviest sums the weights of a key.</summary>
 	[Fact]
 	public void HeaviestSumsTheWeightsOfAKey()
 	{
@@ -43,6 +50,7 @@ public class WrappedRulesTests
 		Assert.Null(WrappedRules.Heaviest(new (string?, int)[] { ("Mago", 0), ("", 4) }));
 	}
 
+	///	<summary>Checks that the d20s of a roll are counted.</summary>
 	[Fact]
 	public void TheD20sOfARollAreCounted()
 	{
@@ -55,6 +63,7 @@ public class WrappedRulesTests
 		Assert.Equal(1, stats.Rolls);
 	}
 
+	///	<summary>Checks that the wrapped comes out in december and january.</summary>
 	[Theory]
 	[InlineData(2026, 12, 8, 2026)]
 	[InlineData(2027, 1, 20, 2026)]
@@ -63,6 +72,7 @@ public class WrappedRulesTests
 	public void TheWrappedComesOutInDecemberAndJanuary(int year, int month, int day, int? expected) =>
 		Assert.Equal(expected, WrappedRules.SeasonYear(new DateTime(year, month, day)));
 
+	///	<summary>Checks that the archive shows the years ended and the one out.</summary>
 	[Fact]
 	public void TheArchiveShowsTheYearsEndedAndTheOneOut()
 	{

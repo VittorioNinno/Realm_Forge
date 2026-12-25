@@ -5,6 +5,10 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the character math: modifiers, proficiency, base scores of each method, origin increases, caps, hit points,
+///	armor class and the spells read from the progression tables.
+///	</summary>
 public class CharacterMathTests
 {
 	private static readonly IReadOnlyList<CharacterClass> Classes = ClassSeeder.GetClassDefinitions();
@@ -13,6 +17,7 @@ public class CharacterMathTests
 		Classes.Single(c => c.Ruleset == ruleset && BaseClassKeys.Of(c.Id, ruleset) == key)
 			.Translations.Single(t => t.Language == lang).ProgressionTable;
 
+	///	<summary>Checks that modifier follows the ability table.</summary>
 	[Theory]
 	[InlineData(8, -1)]
 	[InlineData(10, 0)]
@@ -22,6 +27,7 @@ public class CharacterMathTests
 	[InlineData(3, -4)]
 	public void Modifier_follows_the_ability_table(int score, int modifier) => Assert.Equal(modifier, CharacterMath.Modifier(score));
 
+	///	<summary>Checks that modifiers and proficiency are formatted and scaled.</summary>
 	[Fact]
 	public void Modifiers_and_proficiency_are_formatted_and_scaled()
 	{
@@ -33,6 +39,7 @@ public class CharacterMathTests
 		Assert.Equal(6, CharacterMath.ProficiencyBonus(20));
 	}
 
+	///	<summary>Checks that base scores must match the method.</summary>
 	[Fact]
 	public void Base_scores_must_match_the_method()
 	{
@@ -49,6 +56,7 @@ public class CharacterMathTests
 		Assert.False(CharacterMath.AreValidBaseScores(AbilityMethod.Roll, new[] { 10, 10, 10 }));
 	}
 
+	///	<summary>Checks that origin increases follow the background in 2024 and are free in 2014.</summary>
 	[Fact]
 	public void Origin_increases_follow_the_background_in_2024_and_are_free_in_2014()
 	{
@@ -63,6 +71,7 @@ public class CharacterMathTests
 		Assert.False(CharacterMath.AreValidBonuses(AbilityBonusMode.AllOnes, new[] { 1, 1, 1, 1, 1, 0 }, Array.Empty<AbilityScore>()));
 	}
 
+	///	<summary>Checks that final scores are capped at 20.</summary>
 	[Fact]
 	public void Final_scores_are_capped_at_20()
 	{
@@ -70,6 +79,7 @@ public class CharacterMathTests
 		Assert.Equal(20, CharacterMath.FinalScores(new[] { 19, 10, 10, 10, 10, 10 }, new[] { 2, 0, 0, 0, 0, 0 })[0]);
 	}
 
+	///	<summary>Checks that hit points take the full die then the fixed value.</summary>
 	[Fact]
 	public void Hit_points_take_the_full_die_then_the_fixed_value()
 	{
@@ -80,6 +90,7 @@ public class CharacterMathTests
 		Assert.Equal(3, CharacterMath.MaxHitPoints(6, 3, -5));
 	}
 
+	///	<summary>Checks that armor class uses armor shield and unarmored defense.</summary>
 	[Fact]
 	public void Armor_class_uses_armor_shield_and_unarmored_defense()
 	{
@@ -98,6 +109,7 @@ public class CharacterMathTests
 		Assert.Equal(14, CharacterMath.ArmorClass(new[] { shield }, 14, 10, 16, "monk"));
 	}
 
+	///	<summary>Checks that spells are read from the progression tables in both languages.</summary>
 	[Fact]
 	public void Spells_are_read_from_the_progression_tables_in_both_languages()
 	{

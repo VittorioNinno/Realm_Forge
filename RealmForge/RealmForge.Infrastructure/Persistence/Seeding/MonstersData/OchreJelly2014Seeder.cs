@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class OchreJelly2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("ochre-jelly", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Ooze,
 		8, 45, "6d10 + 12", 10, new[] { 15, 6, 14, 2, 6, 1 }, 2m, 450, 2, 8,
 		new Text(

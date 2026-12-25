@@ -56,6 +56,7 @@ public static class InventoryRules
 		"ball bearings", "chalk", "paper", "parchment", "ink", "soap", "perfume", "rope"
 	};
 
+	///	<summary>Whether an item is used up when used (rations, torches, potions), by its English name.</summary>
 	public static bool IsConsumable(ContextItem? item) => item is not null && item.Category != EquipmentCategory.Weapon && item.ArmorCategory is null
 		&& ConsumableWords.Any(w => item.EnglishName.ToLowerInvariant().Contains(w)) && !item.EnglishName.ToLowerInvariant().Contains("case")
 		&& !item.EnglishName.ToLowerInvariant().Contains("kit");
@@ -89,6 +90,7 @@ public static class InventoryRules
 		return Spend(ammo, sheet.Inventory);
 	}
 
+	///	<summary>How many pieces of ammunition were shot since the last recovery.</summary>
 	public static int SpentAmmunitionCount(CharacterSheetState sheet) => sheet.SpentAmmunition.Sum(a => a.Count);
 
 	///	<summary>
@@ -121,6 +123,7 @@ public static class InventoryRules
 
 	// ----- Supplies -----
 
+	///	<summary>The supplies the sheet tracks and spends: rations, torches and ammunition.</summary>
 	public enum Supply
 	{
 		Rations = 1,
@@ -202,6 +205,7 @@ public static class InventoryRules
 		}
 	}
 
+	///	<summary>The value of a purse in copper pieces.</summary>
 	public static int Total(CoinPurse purse) => Coins.Sum(c => Get(purse, c.Type) * c.Copper);
 
 	///	<summary>

@@ -30,26 +30,45 @@ namespace RealmForge.Shared.DTOs
 		ContentVisibility Visibility,
 		string? Author);
 
+	///	<summary>The texts of a random table in one language.</summary>
 	public class RandomTableTranslationDto
 	{
+		//	The language of these texts
 		public LanguageCode Language { get; set; }
+
+		//	The name
 		public string Name { get; set; } = string.Empty;
+
+		//	The description (Markdown)
 		public string Description { get; set; } = string.Empty;
 	}
 
+	///	<summary>A random table as it is created or changed: category, visibility, die expression, results and texts.</summary>
 	public class SaveRandomTableDto
 	{
+		//	The category of the table
 		public RandomTableCategory Category { get; set; } = RandomTableCategory.Other;
+
+		//	Who can see the table
 		public ContentVisibility Visibility { get; set; } = ContentVisibility.Private;
+
+		//	The dice rolled ("1d20", "2d6")
 		public string Dice { get; set; } = "1d20";
+
+		//	The results, each with the range of totals it covers
 		public List<RandomTableRow> Rows { get; set; } = new();
+
+		//	The texts of the table, one per language
 		public List<RandomTableTranslationDto> Translations { get; set; } = new();
 	}
 
 	///	<summary>A roll on a table: in a campaign it goes to the table's dice log (hidden: behind the screen).</summary>
 	public class RollRandomTableDto
 	{
+		//	The campaign whose dice log the roll goes to; null outside a campaign
 		public Guid? CampaignId { get; set; }
+
+		//	Whether the roll is behind the screen
 		public bool Hidden { get; set; }
 	}
 

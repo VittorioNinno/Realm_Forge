@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class DeathDog2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("death-dog", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Monstrosity,
 		12, 39, "6d8 + 12", 40, new[] { 15, 14, 14, 3, 13, 6 }, 1m, 200, 2, 15,
 		new Text(

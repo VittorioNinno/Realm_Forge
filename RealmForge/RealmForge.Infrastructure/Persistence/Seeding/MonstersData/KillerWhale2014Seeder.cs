@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class KillerWhale2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("killer-whale", null, ContentSource.Srd51, CreatureSize.Huge, CreatureType.Beast,
 		12, 90, "12d12 + 12", 0, new[] { 19, 10, 13, 3, 12, 7 }, 3m, 700, 2, 13,
 		new Text(

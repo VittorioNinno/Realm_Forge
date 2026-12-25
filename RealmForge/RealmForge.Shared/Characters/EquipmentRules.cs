@@ -9,6 +9,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class EquipmentRules
 {
+	///	<summary>Why an item cannot be equipped as asked.</summary>
 	public enum Problem
 	{
 		None = 0,
@@ -26,8 +27,12 @@ public static class EquipmentRules
 		NotLight = 4
 	}
 
+	///	<summary>
+	///	The answer of an equip check: the problem found (None when the item can be equipped) and the item in the way.
+	///	</summary>
 	public sealed record Check(Problem Problem, string? Other = null)
 	{
+		//	Whether there is no problem
 		public bool Ok => Problem == Problem.None;
 	}
 

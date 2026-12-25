@@ -13,10 +13,13 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public class PasskeyService
 	{
+		///	<summary>The answer of the browser's passkey call: success, the credential as JSON, or the error.</summary>
 		private sealed record BrowserResult(bool Ok, string? Credential, string? Error);
 
-		//	Options read before the click (Safari only shows the dialog for a fresh click: nothing may be awaited between
-		//	the click and the browser's call), used once, good for a few minutes (the API accepts them for 10)
+		///	<summary>
+		///	Options read before the click (Safari only shows the dialog for a fresh click: nothing may be awaited between
+		///	the click and the browser's call), used once, good for a few minutes (the API accepts them for 10)
+		///	</summary>
 		private sealed record Ready(PasskeyOptionsDto Options, DateTime At);
 
 		private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(4);
@@ -34,6 +37,7 @@ namespace RealmForge.Client.Services
 			_js = js;
 		}
 
+		///	<summary>Whether the browser supports passkeys.</summary>
 		public async Task<bool> IsSupportedAsync()
 		{
 			try
@@ -150,6 +154,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>The passkeys of the account (GET api/passkeys).</summary>
 		public async Task<List<PasskeyDto>?> GetPasskeysAsync()
 		{
 			try
@@ -194,6 +199,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Renames a passkey (PUT api/passkeys/{id}).</summary>
 		public async Task<bool> RenameAsync(string id, string name)
 		{
 			try
@@ -206,6 +212,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Removes a passkey (DELETE api/passkeys/{id}).</summary>
 		public async Task<bool> RemoveAsync(string id)
 		{
 			try
@@ -283,6 +290,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Stops the passkey sign-in offered by autofill.</summary>
 		public async Task StopAutofillAsync()
 		{
 			try

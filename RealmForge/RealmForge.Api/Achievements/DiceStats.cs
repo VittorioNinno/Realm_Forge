@@ -20,6 +20,7 @@ namespace RealmForge.Api.Achievements
 		///	<summary>The clock of "after midnight" when the person's own is unknown.</summary>
 		public const string DefaultTimeZone = "Europe/Rome";
 
+		///	<summary>A time zone by its IANA id, the default one when it is unknown.</summary>
 		public static TimeZoneInfo Zone(string? id)
 		{
 			if (id is { Length: > 0 } && TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone))
@@ -29,6 +30,7 @@ namespace RealmForge.Api.Achievements
 			return TimeZoneInfo.TryFindSystemTimeZoneById(DefaultTimeZone, out var rome) ? rome : TimeZoneInfo.Utc;
 		}
 
+		///	<summary>The dice of a roll from their JSON; an empty list when missing or not valid.</summary>
 		public static List<RollDieDto> Dice(string? json)
 		{
 			try
@@ -152,12 +154,14 @@ namespace RealmForge.Api.Achievements
 			context.ChangeTracker.DetectChanges();
 		}
 
+		///	<summary>Counts the dice of the rolls of a synchronous save before it is written.</summary>
 		public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
 		{
 			CountAsync(eventData.Context, default).GetAwaiter().GetResult();
 			return result;
 		}
 
+		///	<summary>Counts the dice of the rolls of a save before it is written.</summary>
 		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
 		{
 			await CountAsync(eventData.Context, cancellationToken);

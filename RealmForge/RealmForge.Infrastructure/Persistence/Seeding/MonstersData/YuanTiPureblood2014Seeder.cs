@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class YuanTiPureblood2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("yuan-ti-pureblood", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		11, 40, "9d8", 30, new[] { 11, 12, 11, 13, 12, 14 }, 1m, 200, 2, 13,
 		new Text(

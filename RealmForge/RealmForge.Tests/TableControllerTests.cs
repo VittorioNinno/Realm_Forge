@@ -4,12 +4,16 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the phone controller: when it is offered and shown, the token it picks, and the rolls and hit points it uses.
+///	</summary>
 public class TableControllerTests
 {
 	private static MapTokenDto Token(Guid? id = null, Guid? character = null, int? sheetHp = null, int? hp = null,
 		TokenKind kind = TokenKind.Character, PropType? prop = null) =>
 		new(id ?? Guid.NewGuid(), "T", "#ff8c00", kind, character, null, 0, 0, 1, false, true, Hp: hp, SheetHp: sheetHp, PropType: prop);
 
+	///	<summary>Checks that Offered to a player on their own device.</summary>
 	[Theory]
 	[InlineData(CampaignRole.Player, false, true)]
 	[InlineData(CampaignRole.Player, true, false)]
@@ -18,6 +22,7 @@ public class TableControllerTests
 	public void Offered_ToAPlayerOnTheirOwnDevice(CampaignRole role, bool screen, bool expected) =>
 		Assert.Equal(expected, TableController.Offered(role, screen));
 
+	///	<summary>Checks that Shows only chosen and on a phone.</summary>
 	[Theory]
 	[InlineData(true, true, true)]
 	[InlineData(true, false, false)]
@@ -25,6 +30,7 @@ public class TableControllerTests
 	public void Shows_OnlyChosenAndOnAPhone(bool chosen, bool phone, bool expected) =>
 		Assert.Equal(expected, TableController.Shows(chosen, phone, CampaignRole.Player, screen: false));
 
+	///	<summary>Checks that Asked by the mode of the address.</summary>
 	[Theory]
 	[InlineData("controller", true)]
 	[InlineData(" Controller ", true)]
@@ -33,6 +39,7 @@ public class TableControllerTests
 	public void Asked_ByTheModeOfTheAddress(string? mode, bool expected) =>
 		Assert.Equal(expected, TableController.Asked(mode));
 
+	///	<summary>Checks that Tab from its name.</summary>
 	[Theory]
 	[InlineData("vitals", ControllerTab.Vitals)]
 	[InlineData("Loot", ControllerTab.Loot)]
@@ -42,6 +49,7 @@ public class TableControllerTests
 	public void Tab_FromItsName(string? name, ControllerTab expected) =>
 		Assert.Equal(expected, TableController.Tab(name));
 
+	///	<summary>Checks that Pick keeps the chosen token while it is still mine.</summary>
 	[Fact]
 	public void Pick_KeepsTheChosenTokenWhileItIsStillMine()
 	{
@@ -51,6 +59,7 @@ public class TableControllerTests
 		Assert.Equal(hero.Id, TableController.Pick(new[] { npc, hero }, Guid.NewGuid())!.Id);
 	}
 
+	///	<summary>Checks that Pick prefers a character and skips props and markers.</summary>
 	[Fact]
 	public void Pick_PrefersACharacterAndSkipsPropsAndMarkers()
 	{
@@ -62,6 +71,7 @@ public class TableControllerTests
 		Assert.Null(TableController.Pick(Array.Empty<MapTokenDto>(), null));
 	}
 
+	///	<summary>Checks that Expression is a valid roll within bounds.</summary>
 	[Theory]
 	[InlineData(1, 20, 0, "1d20")]
 	[InlineData(2, 6, 3, "2d6+3")]
@@ -76,6 +86,7 @@ public class TableControllerTests
 		Assert.True(DiceNotation.TryParse(expression, out _));
 	}
 
+	///	<summary>Checks that HpOf a character from its sheet a creature its own.</summary>
 	[Fact]
 	public void HpOf_ACharacterFromItsSheetACreatureItsOwn()
 	{
@@ -84,6 +95,7 @@ public class TableControllerTests
 		Assert.Null(TableController.HpOf(Token(kind: TokenKind.Monster)));
 	}
 
+	///	<summary>Checks that Changes only tokens in both states whose hit points moved.</summary>
 	[Fact]
 	public void Changes_OnlyTokensInBothStatesWhoseHitPointsMoved()
 	{
@@ -108,6 +120,7 @@ public class TableControllerTests
 		Assert.Contains(new HpChange(healed, 6), changes);
 	}
 
+	///	<summary>Checks that Changes skips what is shown another way.</summary>
 	[Fact]
 	public void Changes_SkipsWhatIsShownAnotherWay()
 	{
@@ -118,6 +131,7 @@ public class TableControllerTests
 		Assert.Single(TableController.Changes(before, after, Array.Empty<Guid>()));
 	}
 
+	///	<summary>Checks that Snapshot leaves out props and tokens without hit points.</summary>
 	[Fact]
 	public void Snapshot_LeavesOutPropsAndTokensWithoutHitPoints()
 	{
@@ -125,12 +139,14 @@ public class TableControllerTests
 		Assert.Empty(snapshot);
 	}
 
+	///	<summary>Checks that Label signed with a true minus.</summary>
 	[Theory]
 	[InlineData(5, "+5")]
 	[InlineData(-3, "−3")]
 	public void Label_SignedWithATrueMinus(int delta, string expected) =>
 		Assert.Equal(expected, TableController.Label(new HpChange(Guid.Empty, delta)));
 
+	///	<summary>Checks that AbilityText is a valid ability emote.</summary>
 	[Fact]
 	public void AbilityText_IsAValidAbilityEmote()
 	{

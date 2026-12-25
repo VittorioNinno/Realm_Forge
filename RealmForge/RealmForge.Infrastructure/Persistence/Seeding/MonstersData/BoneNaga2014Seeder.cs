@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class BoneNaga2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("bone-naga", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Undead,
 		15, 58, "9d10 + 9", 30, new[] { 15, 16, 12, 15, 15, 16 }, 4m, 1100, 2, 12,
 		new Text(

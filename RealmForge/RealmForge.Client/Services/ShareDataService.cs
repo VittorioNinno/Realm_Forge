@@ -15,6 +15,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class ShareRequests
 	{
+		///	<summary>The accounts an entry is shared with.</summary>
 		public static async Task<List<ShareUserDto>?> GetUsersAsync(HttpClient http, string url, ILogger logger)
 		{
 			try
@@ -28,6 +29,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Shares an entry with an account by e-mail.</summary>
 		public static async Task<ShareResult> AddAsync(HttpClient http, string url, string email, ILogger logger)
 		{
 			try
@@ -44,6 +46,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Stops sharing an entry with an account.</summary>
 		public static async Task<bool> RemoveAsync(HttpClient http, string url, ILogger logger)
 		{
 			try
@@ -59,8 +62,8 @@ namespace RealmForge.Client.Services
 	}
 
 	///	<summary>
-	///	Client for /api/shares: the Homebrew shared with me (kept until something changes), the people an author shared an
-	///	entry with, and the link-only entries I add to my collection.
+	///	Client for /api/shares: the Homebrew shared with the account (kept until something changes), the people an author shared an
+	///	entry with, and the link-only entries the account adds to its collection.
 	///	</summary>
 	public class ShareDataService
 	{
@@ -74,6 +77,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>The entries shared with the account, read once.</summary>
 		public Task<List<SharedEntryDto>?> GetMineAsync() => _mine ??= FetchMineAsync();
 
 		private async Task<List<SharedEntryDto>?> FetchMineAsync()
@@ -90,12 +94,16 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the shares (api/shares/content/{entityId}).</summary>
 		public Task<List<ShareUserDto>?> GetSharesAsync(Guid entityId) => ShareRequests.GetUsersAsync(_http, $"api/shares/content/{entityId}", _logger);
 
+		///	<summary>Shares the content (api/shares/content/{entityId}).</summary>
 		public Task<ShareResult> ShareAsync(Guid entityId, string email) => ShareRequests.AddAsync(_http, $"api/shares/content/{entityId}", email, _logger);
 
+		///	<summary>Stops sharing an entry with an account (DELETE api/shares/content/{entityId}/{userId}).</summary>
 		public Task<bool> UnshareAsync(Guid entityId, string userId) => ShareRequests.RemoveAsync(_http, $"api/shares/content/{entityId}/{Uri.EscapeDataString(userId)}", _logger);
 
+		///	<summary>Adds an entry shared by link to the account's collection (POST api/shares/content/{entityId}/collect).</summary>
 		public async Task<bool> CollectAsync(Guid entityId)
 		{
 			try
@@ -111,6 +119,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Leaves an entry shared with the account.</summary>
 		public async Task<bool> LeaveAsync(Guid entityId)
 		{
 			var ok = await UnshareAsync(entityId, "me");

@@ -13,7 +13,10 @@ namespace RealmForge.Api.Security
 	///	</summary>
 	public class RequireConfirmedEmailFilter : IAsyncActionFilter
 	{
+		//	The header that names an error for the client
 		public const string ErrorHeader = "X-RealmForge-Error";
+
+		//	The code of an account whose e-mail address is not confirmed
 		public const string ErrorCode = "EmailNotConfirmed";
 
 		private readonly UserManager<ApplicationUser> _users;
@@ -23,6 +26,7 @@ namespace RealmForge.Api.Security
 			_users = users;
 		}
 
+		///	<summary>Refuses the action to an account whose e-mail address is not confirmed.</summary>
 		public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
 		{
 			if (context.HttpContext.User.Identity?.IsAuthenticated == true)

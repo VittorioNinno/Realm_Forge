@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Empyrean2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("empyrean", null, ContentSource.RealmForge, CreatureSize.Huge, CreatureType.Celestial,
 		22, 313, "19d12 + 190", 50, new[] { 30, 21, 30, 21, 22, 27 }, 23m, 50000, 7, 16,
 		new Text(

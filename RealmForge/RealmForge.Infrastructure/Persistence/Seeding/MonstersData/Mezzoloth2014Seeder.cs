@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Mezzoloth2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("mezzoloth", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Fiend,
 		18, 75, "10d8 + 30", 40, new[] { 18, 11, 16, 7, 10, 11 }, 5m, 1800, 3, 13,
 		new Text(

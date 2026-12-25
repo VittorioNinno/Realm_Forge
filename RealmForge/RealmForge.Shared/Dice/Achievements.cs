@@ -40,6 +40,7 @@ public enum AchievementMeasure
 ///	</summary>
 public sealed record Achievement(string Key, string? Skin, AchievementMeasure Measure, int Target, bool Hidden)
 {
+	//	Whether it unlocks a die
 	public bool UnlocksDie => Skin is not null;
 }
 
@@ -56,6 +57,7 @@ public static class Achievements
 	///	<summary>The night of "after midnight": from 00:00 to 04:59 of the person's own clock.</summary>
 	public const int NightEndsAtHour = 5;
 
+	//	Every achievement
 	public static readonly IReadOnlyList<Achievement> All =
 	[
 		new("ember", DiceSkins.Ember, AchievementMeasure.Rolls, 100, false),
@@ -92,8 +94,10 @@ public static class Achievements
 		new("chosen", null, AchievementMeasure.NaturalTwenties, 100, false)
 	];
 
+	///	<summary>An achievement by its key; null for an unknown one.</summary>
 	public static Achievement? Find(string? key) => All.FirstOrDefault(a => a.Key == key);
 
+	///	<summary>The achievement that unlocks a die; null for none.</summary>
 	public static Achievement? OfSkin(string? skin) => skin is null ? null : All.FirstOrDefault(a => a.Skin == skin);
 
 	///	<summary>A d20 roll's natural results, in order: the d20s kept (not the dropped one of advantage or disadvantage).</summary>

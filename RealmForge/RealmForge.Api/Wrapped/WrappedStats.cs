@@ -18,6 +18,7 @@ namespace RealmForge.Api.Wrapped
 	///	</summary>
 	public static class WrappedStats
 	{
+		///	<summary>Counts a roll in the year statistics of its roller.</summary>
 		public static void ApplyRoll(UserYearStats stats, CampaignRoll roll, TimeZoneInfo zone)
 		{
 			var dice = DiceStatsRules.Dice(roll.Dice);
@@ -53,6 +54,7 @@ namespace RealmForge.Api.Wrapped
 			}
 		}
 
+		///	<summary>The time zone of an account, the default one when it set none.</summary>
 		public static async Task<TimeZoneInfo> ZoneAsync(RealmForgeDbContext context, string userId, CancellationToken cancel = default)
 		{
 			var zone = context.UserDiceStats.Local.FirstOrDefault(s => s.UserId == userId)?.TimeZone
@@ -199,12 +201,14 @@ namespace RealmForge.Api.Wrapped
 			tracker.DetectChanges();
 		}
 
+		///	<summary>Counts what a synchronous save adds to the year statistics before it is written.</summary>
 		public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
 		{
 			CountAsync(eventData.Context, default).GetAwaiter().GetResult();
 			return result;
 		}
 
+		///	<summary>Counts what a save adds to the year statistics before it is written.</summary>
 		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
 		{
 			await CountAsync(eventData.Context, cancellationToken);

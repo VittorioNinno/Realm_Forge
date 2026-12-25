@@ -9,55 +9,154 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class IssueCodes
 {
+	//	The name is missing or too long
 	public const string Name = "name";
+
+	//	The level is outside 1 to 20
 	public const string Level = "level";
+
+	//	The species is not found in the compendium of the edition
 	public const string Species = "species";
+
+	//	The subspecies is not found among those of the species
 	public const string Subspecies = "subspecies";
+
+	//	The species needs a subspecies, still to choose
 	public const string SubspeciesMissing = "subspecies-missing";
+
+	//	The size is not one the species allows
 	public const string Size = "size";
+
+	//	The background is not found in the compendium of the edition
 	public const string Background = "background";
+
+	//	A class is not found in the compendium of the edition
 	public const string Class = "class";
+
+	//	A class taken later misses its multiclass prerequisites
 	public const string Multiclass = "multiclass";
+
+	//	The subclass does not belong to its class
 	public const string Subclass = "subclass";
+
+	//	A class has reached the level of its subclass, still to choose
 	public const string SubclassMissing = "subclass-missing";
+
+	//	The base scores do not follow the method chosen
 	public const string BaseScores = "base-scores";
+
+	//	The origin increases do not follow the rules
 	public const string Bonuses = "bonuses";
+
+	//	The origin increases are still to assign
 	public const string BonusesMissing = "bonuses-missing";
+
+	//	An Ability Score Improvement breaks the rules
 	public const string Improvement = "improvement";
+
+	//	An Ability Score Improvement or feat is still to choose
 	public const string ImprovementMissing = "improvement-missing";
+
+	//	A feat chosen is not found, or not allowed where it is taken
 	public const string Feat = "feat";
+
+	//	A feat misses its prerequisites
 	public const string FeatPrerequisite = "feat-prerequisite";
+
+	//	A feat that cannot repeat is taken twice
 	public const string FeatDuplicate = "feat-duplicate";
+
+	//	A choice of a feat breaks its rules
 	public const string FeatChoice = "feat-choice";
+
+	//	A choice of a feat is still to make
 	public const string FeatChoiceMissing = "feat-choice-missing";
+
+	//	The feat of the species is still to choose
 	public const string SpeciesFeatMissing = "species-feat-missing";
+
+	//	A score goes above the cap of the edition
 	public const string ScoreCap = "score-cap";
+
+	//	The skills chosen break the rules
 	public const string Skills = "skills";
+
+	//	Skills are still to choose
 	public const string SkillsMissing = "skills-missing";
+
+	//	The expertise chosen breaks the rules
 	public const string Expertise = "expertise";
+
+	//	Expertise is still to choose
 	public const string ExpertiseMissing = "expertise-missing";
+
+	//	The languages chosen break the rules
 	public const string Languages = "languages";
+
+	//	Languages are still to choose
 	public const string LanguagesMissing = "languages-missing";
+
+	//	The spells chosen break the rules (list, level or count)
 	public const string Spells = "spells";
+
+	//	Cantrips are still to choose
 	public const string CantripsMissing = "cantrips-missing";
+
+	//	Spells are still to choose
 	public const string SpellsMissing = "spells-missing";
+
+	//	A hit die roll is outside the die, or set for level 1 (which always takes the maximum)
 	public const string HitPointRoll = "hit-point-roll";
+
+	//	The fighting style breaks the rules
 	public const string FightingStyle = "fighting-style";
+
+	//	The fighting style is still to choose
 	public const string FightingStyleMissing = "fighting-style-missing";
+
+	//	The Divine or Primal Order breaks the rules
 	public const string Order = "order";
+
+	//	The Divine or Primal Order is still to choose
 	public const string OrderMissing = "order-missing";
+
+	//	The weapon masteries break the rules
 	public const string WeaponMastery = "weapon-mastery";
+
+	//	Weapon masteries are still to choose
 	public const string WeaponMasteryMissing = "weapon-mastery-missing";
+
+	//	The starting equipment chosen breaks the rules
 	public const string Equipment = "equipment";
+
+	//	The option of the species (an ancestry) breaks the rules
 	public const string SpeciesOption = "species-option";
+
+	//	The option of the species is still to choose
 	public const string SpeciesOptionMissing = "species-option-missing";
+
+	//	The option of the subclass breaks the rules
 	public const string SubclassOption = "subclass-option";
+
+	//	The option of the subclass is still to choose
 	public const string SubclassOptionMissing = "subclass-option-missing";
+
+	//	A rule module is missing or cannot be used
 	public const string Module = "module";
+
+	//	The tools chosen break the rules
 	public const string Tools = "tools";
+
+	//	Tools are still to choose
 	public const string ToolsMissing = "tools-missing";
+
+	//	The same tool is chosen twice
 	public const string ToolsRepeated = "tools-repeated";
+
+	//	The Eldritch Invocations break the rules
 	public const string Invocations = "invocations";
+
+	//	Eldritch Invocations are still to choose
 	public const string InvocationsMissing = "invocations-missing";
 }
 
@@ -67,6 +166,10 @@ public static class IssueCodes
 ///	</summary>
 public static class CharacterCalculator
 {
+	///	<summary>
+	///	Computes the whole character from its choices and the compendium of its edition, checking every choice
+	///	against the rules; with checkEquipment the starting equipment is checked too.
+	///	</summary>
 	public static ComputedCharacter Compute(CharacterInput input, CharacterContextDto context, bool checkEquipment = false)
 	{
 		var ruleset = input.Ruleset;
@@ -1637,6 +1740,10 @@ public static class CharacterCalculator
 
 	private static string FormatBonus(int mod) => mod == 0 ? string.Empty : mod > 0 ? $"+{mod}" : $"−{-mod}";
 
+	///	<summary>
+	///	Whether the character is proficient with a weapon: by its category, by its name (racial weapon training), or
+	///	by a rule module.
+	///	</summary>
 	public static bool IsProficient(ContextItem weapon, ComputedCharacter result)
 	{
 		var name = weapon.EnglishName.Trim().ToLowerInvariant();
@@ -1859,6 +1966,10 @@ public static class CharacterCalculator
 		}
 	}
 
+	///	<summary>
+	///	Whether a compendium item fits a generic choice of the starting equipment (any simple weapon, a musical
+	///	instrument…).
+	///	</summary>
 	public static bool Matches(LoadoutPick pick, ContextItem item) => pick.Kind switch
 	{
 		LoadoutPickKind.SimpleWeapon => item.Category == EquipmentCategory.Weapon && item.WeaponCategory == WeaponCategory.Simple && (!pick.MeleeOnly || item.WeaponRange == WeaponRange.Melee),

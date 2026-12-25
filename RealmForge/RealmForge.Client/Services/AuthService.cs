@@ -10,7 +10,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public record AuthResult(bool Success, IReadOnlyList<string> Errors)
 	{
+		///	<summary>A success</summary>
 		public static AuthResult Ok() => new(true, Array.Empty<string>());
+
+		///	<summary>A failure with its messages</summary>
 		public static AuthResult Fail(params string[] errors) => new(false, errors);
 	}
 
@@ -33,6 +36,7 @@ namespace RealmForge.Client.Services
 			_tokens = tokens;
 		}
 
+		///	<summary>Signs in with e-mail and password (POST api/auth/login) and keeps the tokens.</summary>
 		public async Task<AuthResult> LoginAsync(string email, string password)
 		{
 			try
@@ -64,6 +68,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Registers an account (POST api/auth/register).</summary>
 		public async Task<AuthResult> RegisterAsync(string email, string password)
 		{
 			try
@@ -82,6 +87,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Signs out: forgets the tokens and the account kept for offline use.</summary>
 		public async Task LogoutAsync()
 		{
 			await _tokens.ForgetOfflineAsync();

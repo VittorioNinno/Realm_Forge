@@ -145,6 +145,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the entry (GET api/rules/{id}).</summary>
 		public async Task<RuleEntryDetailResponseDto?> GetEntryAsync(Guid id, LanguageCode language)
 		{
 			try

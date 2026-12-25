@@ -19,12 +19,21 @@ public sealed record RolledDie(int Sides, int Value, bool Dropped = false);
 ///	</summary>
 public static partial class DiceNotation
 {
+	//	The most terms of an expression
 	public const int MaxTerms = 10;
+
+	//	The most dice of an expression
 	public const int MaxDice = 50;
+
+	//	The most faces of a die
 	public const int MaxSides = 1000;
 
+	///	<summary>
+	///	A dice expression read: the groups of dice, the flat modifier and the expression written back in a clean form.
+	///	</summary>
 	public sealed record Parsed(List<DiceGroup> Groups, int Modifier, string Text);
 
+	///	<summary>Reads a dice expression; false when it is not valid or goes past the limits.</summary>
 	public static bool TryParse(string? text, out Parsed parsed)
 	{
 		parsed = new Parsed(new List<DiceGroup>(), 0, string.Empty);
@@ -109,6 +118,7 @@ public static partial class DiceNotation
 		return (dice, total);
 	}
 
+	///	<summary>Writes groups of dice and a modifier back as an expression ("2d6+1d4-1").</summary>
 	public static string Format(IEnumerable<DiceGroup> groups, int modifier)
 	{
 		var parts = new List<string>();

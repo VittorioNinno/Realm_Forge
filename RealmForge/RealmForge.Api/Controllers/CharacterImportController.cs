@@ -18,6 +18,7 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class CharacterImportController : ControllerBase
 	{
+		//	The largest PDF accepted, in bytes
 		public const int MaxPdfBytes = 10 * 1024 * 1024;
 
 		private readonly RealmForgeDbContext _context;

@@ -2,6 +2,7 @@
 
 namespace RealmForge.Shared.Characters;
 
+///	<summary>The part of a turn a feature uses: none, the action, the bonus action or the reaction.</summary>
 public enum FeatureSlot
 {
 	Free = 0,
@@ -24,6 +25,7 @@ public sealed record FeatureUse(string Key, string Name, FeatureSlot Slot, strin
 ///	</summary>
 public static class FeatureUses
 {
+	///	<summary>The features of a character usable from the table, with names in a language.</summary>
 	public static List<FeatureUse> For(ComputedCharacter c, LanguageCode lang)
 	{
 		var it = lang == LanguageCode.It;

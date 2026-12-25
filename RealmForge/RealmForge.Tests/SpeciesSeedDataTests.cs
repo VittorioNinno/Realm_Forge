@@ -4,10 +4,12 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the Base species: every seeder file is found, labels, unique and stable ids, both languages.</summary>
 public class SpeciesSeedDataTests
 {
 	private static readonly IReadOnlyList<Species> Species = SpeciesSeeder.GetDefinitions();
 
+	///	<summary>Checks that all seeder files are discovered.</summary>
 	[Fact]
 	public void All_seeder_files_are_discovered()
 	{
@@ -16,6 +18,7 @@ public class SpeciesSeedDataTests
 		Assert.Equal(10, Species.Count(s => s.Ruleset == RulesetVersion.Dnd5e_2024));
 	}
 
+	///	<summary>Checks that species lineages and traits are marked as RealmForge text.</summary>
 	[Fact]
 	public void Species_lineages_and_traits_are_marked_as_RealmForge_text()
 	{
@@ -28,12 +31,14 @@ public class SpeciesSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that ids are unique.</summary>
 	[Fact]
 	public void Ids_are_unique()
 	{
 		SpeciesSeeder.EnsureUniqueIds(Species);
 	}
 
+	///	<summary>Checks that ids are identical on every build.</summary>
 	[Fact]
 	public void Ids_are_identical_on_every_build()
 	{
@@ -41,6 +46,7 @@ public class SpeciesSeedDataTests
 		Assert.Equal(AllIds(Species), AllIds(SpeciesSeeder.GetDefinitions()));
 	}
 
+	///	<summary>Checks that every row is official and has both languages.</summary>
 	[Fact]
 	public void Every_row_is_official_and_has_both_languages()
 	{

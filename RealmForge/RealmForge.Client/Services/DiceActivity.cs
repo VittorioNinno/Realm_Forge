@@ -9,6 +9,7 @@
 	{
 		private static int busy;
 
+		//	Whether some dice are rolling now
 		public static bool Rolling => Volatile.Read(ref busy) > 0;
 
 		///	<summary>Dice rolling until the returned handle is disposed.</summary>
@@ -32,10 +33,12 @@
 			}
 		}
 
+		///	<summary>Marks one roll in progress; disposing it ends the mark, only once even if disposed again.</summary>
 		private sealed class Handle : IDisposable
 		{
 			private int done;
 
+			///	<summary>Ends the roll this handle stands for.</summary>
 			public void Dispose()
 			{
 				if (Interlocked.Exchange(ref done, 1) == 0)

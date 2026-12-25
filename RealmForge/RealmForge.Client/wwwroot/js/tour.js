@@ -139,6 +139,14 @@ window.rfTour = (() => {
                     await new Promise(r => setTimeout(r, 60));
                 }
             }
+            // A tab of the account page (tab-device, tab-achievements…): the page may still be coming up, so it waits for it
+            if (action.startsWith('tab-')) {
+                const selector = `[data-test=account-${action}]`;
+                const until = Date.now() + 5000;
+                while (Date.now() < until && !document.querySelector(selector)) await new Promise(r => setTimeout(r, 100));
+                const tab = document.querySelector(selector);
+                if (tab && tab.getAttribute('aria-selected') !== 'true') tab.click();
+            }
             if (action === 'tools-open' || action === 'compendium-open') {
                 const toggle = document.querySelector(`[data-test=nav-${action === 'tools-open' ? 'tools' : 'compendium'}] .rf-nav-group-toggle`);
                 if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click();

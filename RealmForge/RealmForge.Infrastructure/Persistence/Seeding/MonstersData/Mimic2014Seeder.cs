@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Mimic2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("mimic", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Monstrosity,
 		12, 58, "9d8 + 18", 15, new[] { 17, 12, 15, 5, 13, 8 }, 2m, 450, 2, 11,
 		new Text(

@@ -58,6 +58,7 @@ public enum CampaignNoteKind
 ///	</summary>
 public static class CampaignRules
 {
+	///	<summary>Whether a role is master.</summary>
 	public static bool IsMaster(CampaignRole role) => role == CampaignRole.Master;
 
 	//	Masters and co-masters run the table: they see and edit every character, approve and remove content
@@ -78,16 +79,20 @@ public static class CampaignRules
 		return now - last < TimeSpan.FromHours(TableIdleHours);
 	}
 
+	///	<summary>Whether a role may change the campaign itself.</summary>
 	public static bool CanEditCampaign(CampaignRole role) => IsMaster(role);
 
+	///	<summary>Whether a role may delete the campaign.</summary>
 	public static bool CanDeleteCampaign(CampaignRole role) => IsMaster(role);
 
 	//	Co-masters invite players; only masters invite (or later promote) co-masters and masters
 	public static bool CanInvite(CampaignRole role, CampaignRole invitedAs) =>
 		IsMaster(role) || (role == CampaignRole.CoMaster && invitedAs == CampaignRole.Player);
 
+	///	<summary>Whether a role may make or revoke the invite link.</summary>
 	public static bool CanManageInviteLink(CampaignRole role) => RunsTheTable(role);
 
+	///	<summary>Whether a role may change the roles of the members.</summary>
 	public static bool CanChangeRoles(CampaignRole role) => IsMaster(role);
 
 	//	Masters remove anyone (the last master stays, see LeavesAMaster); everyone can leave
@@ -103,6 +108,7 @@ public static class CampaignRules
 	public static CampaignContentStatus StatusOfNewShare(CampaignRole role) =>
 		RunsTheTable(role) ? CampaignContentStatus.Approved : CampaignContentStatus.Pending;
 
+	///	<summary>Whether a role may approve the entries the players share.</summary>
 	public static bool CanReview(CampaignRole role) => RunsTheTable(role);
 
 	///	<summary>
@@ -119,6 +125,7 @@ public static class CampaignRules
 	//	Characters: the owner adds and removes their own; masters and co-masters edit and can take one out
 	public static bool CanEditCharacter(CampaignRole role, bool owner) => owner || RunsTheTable(role);
 
+	///	<summary>Whether a member may take a character out of the campaign.</summary>
 	public static bool CanRemoveCharacter(CampaignRole role, bool owner) => owner || RunsTheTable(role);
 
 	//	Notes: the private ones are the author's alone; the masters' notes are read and written by masters and co-masters;
@@ -129,6 +136,7 @@ public static class CampaignRules
 		_ => true
 	};
 
+	///	<summary>Whether a role may write notes of a kind.</summary>
 	public static bool CanWriteNotes(CampaignNoteKind kind, CampaignRole role) => CanReadNotes(kind, role);
 
 	//	Only the author changes a note

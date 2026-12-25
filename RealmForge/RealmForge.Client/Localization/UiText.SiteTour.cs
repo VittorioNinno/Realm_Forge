@@ -5,18 +5,35 @@ namespace RealmForge.Client.Localization
 	///	<summary>Texts of the guided tour of the whole site (started from the Home) and of the card that offers it.</summary>
 	public static partial class UiText
 	{
+		///	<summary>The text "New here?", in the reader's language.</summary>
 		public static string SiteTourKicker(LanguageCode lang) => T(lang, "Sei nuovo?", "New here?");
+
+		///	<summary>The title "New here? Explore Realm Forge", in the reader's language.</summary>
 		public static string SiteTourTitle(LanguageCode lang) => T(lang, "Sei nuovo? Esplora Realm Forge", "New here? Explore Realm Forge");
+
+		///	<summary>
+		///	The text "RealmForge is a complete compendium of D&amp;D 5e (2014) and 5.5e (2024), a…", in the reader's
+		///	language.
+		///	</summary>
 		public static string SiteTourOfferText(LanguageCode lang) => T(lang,
 			"RealmForge è un compendio completo di D&D 5e (2014) e 5.5e (2024), un creatore di personaggi passo per passo, dadi 3D sempre a portata di mano, contenuti Homebrew tuoi e un tavolo virtuale per le campagne: tutto gratis, in italiano e in inglese. Una guida ti porta a vedere ogni angolo del sito in pochi minuti.",
 			"RealmForge is a complete compendium of D&D 5e (2014) and 5.5e (2024), a step-by-step character creator, 3D dice always at hand, your own Homebrew content and a virtual tabletop for campaigns: all free, in Italian and English. A guide takes you through every corner of the site in a few minutes.");
+
+		///	<summary>The text "Start the site tour", in the reader's language.</summary>
 		public static string SiteTourStart(LanguageCode lang) => T(lang, "Esplora il sito", "Start the site tour");
+
+		///	<summary>The text "Start the Campaign Tutorial", in the reader's language.</summary>
 		public static string SiteTourStartCampaignTutorial(LanguageCode lang) => T(lang, "Avvia il Tutorial Campagna", "Start the Campaign Tutorial");
+
+		///	<summary>The text "Sign in to forge", in the reader's language.</summary>
 		public static string SiteTourSignIn(LanguageCode lang) => T(lang, "Accedi per forgiare", "Sign in to forge");
 
-		//	The steps keyed as in SiteTourPlan; Try is the hint "try it", when there is one
+		///	<summary>
+		///	The steps keyed as in SiteTourPlan; Try is the hint "try it", when there is one
+		///	</summary>
 		public sealed record SiteTourText(string Title, string Text, string? Try = null);
 
+		///	<summary>The title and text of each step of the site tour, in the reader's language.</summary>
 		public static SiteTourText SiteTourStepText(string key, LanguageCode lang) => key switch
 		{
 			"welcome" => new(

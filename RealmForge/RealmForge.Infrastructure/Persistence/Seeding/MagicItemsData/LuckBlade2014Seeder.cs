@@ -10,6 +10,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MagicItemsData;
 ///	</summary>
 public static class LuckBlade2014Seeder
 {
+	///	<summary>
+	///	The magic item of this file as Base content: inserted at startup when missing, brought back to this version
+	///	when changed.
+	///	</summary>
 	public static IEnumerable<MagicItem> Build()
 	{
 		yield return Item("luck-blade", null, 0, MagicItemType.Weapon, ItemRarity.Legendary, true, ContentSource.Srd51,

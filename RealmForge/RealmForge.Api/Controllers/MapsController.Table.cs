@@ -22,6 +22,7 @@ namespace RealmForge.Api.Controllers
 	{
 		private static readonly JsonSerializerOptions GearJson = new(JsonSerializerDefaults.Web);
 
+		///	<summary>What a token carries, from its JSON; an empty one when not valid.</summary>
 		public static TokenGear ReadGear(string? json)
 		{
 			try
@@ -34,6 +35,7 @@ namespace RealmForge.Api.Controllers
 			}
 		}
 
+		///	<summary>Writes what a token carries as its JSON.</summary>
 		public static void WriteGear(CampaignToken token, TokenGear gear) => token.Gear = JsonSerializer.Serialize(gear, GearJson);
 
 		private static string T(bool italian, string it, string en) => italian ? it : en;
@@ -1093,6 +1095,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Saving throws asked by a spell =====
 
+		///	<summary>The saving throws called on a map, from their JSON; an empty list when not valid.</summary>
 		public static List<MapSaveCall> ReadSaves(string? json)
 		{
 			try

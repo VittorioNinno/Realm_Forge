@@ -13,6 +13,9 @@ namespace RealmForge.Client.Components
 	///	</summary>
 	public partial class CampaignMap
 	{
+		///	<summary>
+		///	The label shown next to a target while aiming (in range, long range, cover…): its text, its style class and its tooltip.
+		///	</summary>
 		private sealed record AimTagInfo(string Text, string Css, string Title);
 
 		//	The waivers of the attack being aimed (carried to its confirmation)

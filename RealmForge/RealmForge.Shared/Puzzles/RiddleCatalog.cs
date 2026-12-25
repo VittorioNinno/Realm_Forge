@@ -7,6 +7,7 @@
 public sealed record Riddle(string Id, string PlaceIt, string PlaceEn, string TextIt, string TextEn, string AnswerIt, string AnswerEn,
 	IReadOnlyList<RiddleHint> Hints);
 
+///	<summary>A hint to a riddle earned with a skill check: the skill, the DC, and the hint in Italian and English.</summary>
 public sealed record RiddleHint(string Skill, int Dc, string It, string En);
 
 ///	<summary>
@@ -15,6 +16,7 @@ public sealed record RiddleHint(string Skill, int Dc, string It, string En);
 ///	</summary>
 public static class RiddleCatalog
 {
+	//	Every riddle
 	public static readonly IReadOnlyList<Riddle> All =
 	[
 		new("shadow", "Porta della cripta", "Crypt door",
@@ -103,5 +105,6 @@ public static class RiddleCatalog
 			 new("Storia", 16, "Gli antichi credevano che conoscere un nome desse potere su chi lo porta.", "The ancients believed knowing a name gave power over its bearer.")])
 	];
 
+	///	<summary>A riddle by its id; null for an unknown one.</summary>
 	public static Riddle? Find(string? id) => All.FirstOrDefault(r => r.Id == id);
 }

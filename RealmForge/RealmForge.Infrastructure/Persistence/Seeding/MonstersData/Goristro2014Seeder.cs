@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Goristro2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("goristro", null, ContentSource.RealmForge, CreatureSize.Huge, CreatureType.Fiend,
 		19, 310, "23d12 + 161", 40, new[] { 25, 11, 25, 6, 13, 14 }, 17m, 18000, 6, 17,
 		new Text(

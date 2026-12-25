@@ -8,7 +8,7 @@ const move = (arr, i, d) => {
   [arr[i], arr[j]] = [arr[j], arr[i]];
 };
 
-/** Sorgente predefinita: il documento salvato in questo browser (IndexedDB, vedi storage.js). */
+/** The default source: the document saved in this browser (IndexedDB, see storage.js). */
 const browserSource = (key) => ({
   local: true,
   delay: 400,
@@ -17,9 +17,9 @@ const browserSource = (key) => ({
 });
 
 /**
- * Stato del documento + salvataggio automatico: nel browser oppure, con una sorgente di RealmForge
- * (cloud/cloudSource.js), sull'account. I listener ricevono (doc, structural).
- * Va caricato con `await store.load()` prima dell'uso.
+ * State of the document and automatic saving: in the browser or, with a RealmForge source (cloud/cloudSource.js),
+ * on the account. The listeners receive (doc, structural).
+ * It is loaded with `await store.load()` before use.
  */
 export class Store {
   constructor(key = 'lore-pdf-generator:v1', source = null) {
@@ -28,7 +28,7 @@ export class Store {
     this.listeners = new Set();
     this.doc = Store.normalize(structuredClone(SAMPLE));
     this.saveTimer = null;
-    // salva subito quando la scheda viene nascosta o chiusa
+    // saves at once when the tab is hidden or closed
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.flush(); });
     window.addEventListener('pagehide', () => this.flush());
   }
@@ -37,9 +37,9 @@ export class Store {
 
   async load() {
     if (!this.source.local) {
-      // documento di RealmForge: un errore di lettura si mostra, non si sostituisce con l'esempio
+      // a RealmForge document: a read error is shown, never replaced with the sample
       this.doc = Store.normalize(JSON.parse(await this.source.read()));
-      this.source.loaded?.(JSON.stringify(this.doc)); // così com'è non va salvato di nuovo
+      this.source.loaded?.(JSON.stringify(this.doc)); // as it is, it need not be saved again
       return this.doc;
     }
     storage.persist();
@@ -47,13 +47,13 @@ export class Store {
       const raw = await this.source.read();
       if (raw) {
         this.doc = Store.normalize(JSON.parse(raw));
-        await this.flush(); // sposta un eventuale vecchio salvataggio da localStorage a IndexedDB
+        await this.flush(); // moves an old save from localStorage to IndexedDB
       }
-    } catch { /* dati corrotti: si riparte dall'esempio */ }
+    } catch { /* corrupted data: back to the sample */ }
     return this.doc;
   }
 
-  /** Salva subito (annulla il salvataggio ritardato). */
+  /** Saves at once (cancelling the delayed save). */
   async flush() {
     clearTimeout(this.saveTimer);
     this.saveTimer = null;
@@ -67,7 +67,7 @@ export class Store {
   }
 
   #emit(structural) {
-    // il salvataggio è ritardato: scrivere qualche MB a ogni tasto premuto rallenterebbe l'editor
+    // the save is delayed: writing a few MB at every key pressed would slow the editor down
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => this.flush(), this.source.delay ?? 400);
     this.listeners.forEach((fn) => fn(this.doc, structural));
@@ -82,12 +82,12 @@ export class Store {
     return doc;
   }
 
-  // --- metadati e campi (non strutturali: l'editor non si ridisegna) ---
+  // --- metadata and fields (not structural: the editor is not redrawn) ---
   setMeta(key, value) { this.doc[key] = value; this.#emit(false); }
   setSectionTitle(s, value) { this.doc.sections[s].title = value; this.#emit(false); }
   setField(s, b, key, value) { this.doc.sections[s].blocks[b].data[key] = value; this.#emit(false); }
 
-  // --- struttura ---
+  // --- structure ---
   addSection() { this.doc.sections.push({ id: uid(), title: 'Nuova sezione', blocks: [] }); this.#emit(true); }
   removeSection(s) { this.doc.sections.splice(s, 1); this.#emit(true); }
   moveSection(s, d) { move(this.doc.sections, s, d); this.#emit(true); }
@@ -103,7 +103,7 @@ export class Store {
     this.#emit(true);
   }
 
-  // --- documento intero ---
+  // --- whole document ---
   replace(doc) { this.doc = Store.normalize(doc); this.#emit(true); }
   reset() { this.replace(structuredClone(SAMPLE)); }
   blank() { this.replace({ title: 'Nuovo documento', subtitle: '', toc: true, sections: [] }); }

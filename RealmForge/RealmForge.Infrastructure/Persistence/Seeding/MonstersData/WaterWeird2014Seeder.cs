@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class WaterWeird2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("water-weird", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Elemental,
 		13, 58, "9d10 + 9", 0, new[] { 17, 16, 13, 11, 10, 10 }, 3m, 700, 2, 10,
 		new Text(

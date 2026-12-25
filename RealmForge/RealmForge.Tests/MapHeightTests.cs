@@ -2,8 +2,12 @@ using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of height on the map: the gap between tokens, the cost of flying or climbing, high ground and statblock speeds.
+///	</summary>
 public class MapHeightTests
 {
+	///	<summary>Checks that gap counts the height.</summary>
 	[Theory]
 	[InlineData(1, 0, 0, 1)]
 	[InlineData(1, 30, 0, 6)]
@@ -11,6 +15,7 @@ public class MapHeightTests
 	[InlineData(0, -15, 15, 6)]
 	public void GapCountsTheHeight(int gap, int a, int b, int expected) => Assert.Equal(expected, MapHeight.Gap(gap, a, b));
 
+	///	<summary>Checks the cost and validity.</summary>
 	[Fact]
 	public void CostAndValidity()
 	{
@@ -21,6 +26,7 @@ public class MapHeightTests
 		Assert.False(MapHeight.Valid(5005));
 	}
 
+	///	<summary>Checks high ground from ten feet.</summary>
 	[Fact]
 	public void HighGroundFromTenFeet()
 	{
@@ -31,6 +37,7 @@ public class MapHeightTests
 		Assert.Contains("highground", effect.Causes);
 	}
 
+	///	<summary>Checks speeds of a statblock.</summary>
 	[Theory]
 	[InlineData("9 m, volare 18 m (fluttuare), nuotare 9 m", 30, 60, 30, 0)]
 	[InlineData("30 ft., fly 60 ft., climb 20 ft.", 30, 60, 0, 20)]

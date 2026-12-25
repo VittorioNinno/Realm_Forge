@@ -10,6 +10,9 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class BackstoryPrompt
 	{
+		///	<summary>
+		///	One message of the conversation with the language model, in the chat format it expects (system, user or assistant).
+		///	</summary>
 		public sealed record Message(string Role, string Content);
 
 		///	<summary>The parts of the sheet the assistant builds on, and can fill.</summary>
@@ -19,6 +22,10 @@ namespace RealmForge.Client.Services
 		private const int BudgetChars = 7000;
 		private const int SheetChars = 1600;
 
+		///	<summary>
+		///	The messages sent to the model: the instructions with the character's sheet, and the latest turns that
+		///	fit.
+		///	</summary>
 		public static List<Message> Build(StorySeed seed, Sheet sheet, IReadOnlyList<Message> turns)
 		{
 			var system = System(seed, sheet);

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Archmage2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("archmage", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Humanoid,
 		12, 99, "18d8 + 18", 30, new[] { 10, 14, 12, 20, 15, 16 }, 12m, 8400, 4, 12,
 		new Text(

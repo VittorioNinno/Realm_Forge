@@ -2,7 +2,7 @@ import { esc, bullets } from '../utils/format.js';
 import { NESTED } from '../data/blockTypes.js';
 import { renderers, subBlock } from './renderers.js';
 
-/** Aggiunge al primo elemento l'ancora usata dall'editor per sincronizzare elenco e anteprima. */
+/** Adds to the first element the anchor the editor uses to keep the list and the preview in step. */
 const anchor = (html, id) => (id ? html.replace(/^(\s*<[a-z][a-z0-9]*)/i, `$1 data-anchor="${esc(id)}"`) : html);
 
 const DEFAULT_TITLES = {
@@ -12,9 +12,9 @@ const DEFAULT_TITLES = {
 };
 
 /**
- * Trasforma il documento (JSON) nell'HTML impaginato come il manuale di riferimento (Sol-Aeterna.html):
- * ogni sezione è un "level-wrapper", ogni Luogo una "poi-card" che contiene sotto-blocchi
- * (vie d'accesso, elenchi, fazioni, aree) in cui si annidano PNG, oggetti e statistiche.
+ * Turns the document (JSON) into HTML laid out like the reference manual (Sol-Aeterna.html):
+ * each section is a "level-wrapper", each Luogo a "poi-card" holding sub-blocks
+ * (ways in, lists, factions, areas) in which NPCs, items and statistics nest.
  */
 export class DocumentRenderer {
   render(doc) {
@@ -32,9 +32,9 @@ export class DocumentRenderer {
 
   #section(section) {
     let html = `<div class="level-wrapper" data-anchor="${esc(section.id ?? '')}">${section.title ? `<h2 class="level-title">${esc(section.title)}</h2>` : ''}`;
-    let card = null;      // dati del Luogo aperto
-    let sub = null;       // tipo del sotto-blocco aperto: 'vie' | 'elenco' | 'fazione' | 'area' | 'aree'
-    let area = false;     // contenitore della sotto-area aperto
+    let card = null;      // data of the open Luogo
+    let sub = null;       // type of the open sub-block: 'vie' | 'elenco' | 'fazione' | 'area' | 'aree'
+    let area = false;     // the sub-area container is open
     let counter = 0;
 
     const closeArea = () => { if (area) { html += '</div>'; area = false; } };

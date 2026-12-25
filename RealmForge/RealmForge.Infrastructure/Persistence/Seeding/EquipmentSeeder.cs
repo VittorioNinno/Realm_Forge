@@ -13,8 +13,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class EquipmentSeeder
 {
+	//	The namespace of the data classes the equipment are read from
 	public const string DataNamespace = "RealmForge.Infrastructure.Persistence.Seeding.EquipmentData";
 
+	///	<summary>Every Base entry of the data classes, checked for repeated ids.</summary>
 	public static IReadOnlyList<Equipment> GetDefinitions()
 	{
 		var definitions = typeof(EquipmentSeeder).Assembly.GetTypes()
@@ -35,6 +37,7 @@ public static class EquipmentSeeder
 		return definitions;
 	}
 
+	///	<summary>Throws when two definitions, or their translations, share an id.</summary>
 	public static void EnsureUniqueIds(IEnumerable<Equipment> definitions)
 	{
 		var ids = definitions.SelectMany(e => e.Translations.Select(t => t.Id).Prepend(e.Id)).ToList();
@@ -46,6 +49,10 @@ public static class EquipmentSeeder
 		}
 	}
 
+	///	<summary>
+	///	Inserts the missing Base equipment and updates the existing ones to match their definition; Homebrew is
+	///	never touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

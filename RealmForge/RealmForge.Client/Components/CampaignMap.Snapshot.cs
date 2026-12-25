@@ -14,6 +14,9 @@ namespace RealmForge.Client.Components
 	///	</summary>
 	public partial class CampaignMap
 	{
+		///	<summary>
+		///	What the browser returns for a snapshot of the table: the picture and its thumbnail as data URLs, the size, or an error.
+		///	</summary>
 		private sealed record SnapResult(string? Image, string? Thumb, int Width, int Height, string? Error);
 
 		private bool snapOpen;

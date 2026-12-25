@@ -8,6 +8,10 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
+@* The frame of every page: the side menu (collapsible, a bar on phones), the top bar with the version, the pin button,
+   the language and the GitHub link, the error banner, the notices of achievements and live tables, and the site tour
+   around the page shown. *@
+
 <div class="page @(Collapsed ? "sidebar-collapsed" : null)">
     <div class="sidebar">
         <NavMenu Collapsed="Collapsed" OnToggle="ToggleSidebarAsync" />
@@ -20,7 +24,7 @@
             <div class="d-flex align-items-center gap-3">
                 <RealmForge.Client.Components.PinPageButton />
                 <RealmForge.Client.Components.LanguageSelector />
-                <a href="https://github.com/VittorioNinno/realm-forge" target="_blank" rel="noopener" class="rf-github-link" title="GitHub">
+                <a href="https://github.com/VittorioNinno/Realm_Forge" target="_blank" rel="noopener" class="rf-github-link" title="GitHub">
                     <Icon Name="github" Class="rf-nav-icon" /> <span>GitHub</span>
                 </a>
             </div>

@@ -197,6 +197,7 @@ namespace RealmForge.Api.Achievements
 				.ToList();
 		}
 
+		///	<summary>Marks the achievements of an account as seen, so they are not announced again.</summary>
 		public async Task SeenAsync(string userId, IReadOnlyCollection<string> keys)
 		{
 			foreach (var row in await _context.UserAchievements.Where(a => a.UserId == userId && keys.Contains(a.Key) && !a.Seen).ToListAsync())

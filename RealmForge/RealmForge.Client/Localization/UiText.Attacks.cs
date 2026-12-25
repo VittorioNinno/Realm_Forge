@@ -8,9 +8,15 @@ namespace RealmForge.Client.Localization
 	///	</summary>
 	public static partial class UiText
 	{
+		///	<summary>
+		///	The hint "Before rolling, choose what joins this attack: the options depend on how you…", in the reader's
+		///	language.
+		///	</summary>
 		public static string AttackOptionsHint(LanguageCode lang) => T(lang,
 			"Prima di tirare, scegli cosa si aggiunge a questo attacco: le opzioni dipendono da come stai combattendo.",
 			"Before rolling, choose what joins this attack: the options depend on how you are fighting.");
+
+		///	<summary>The text "Roll damage", in the reader's language.</summary>
 		public static string AttackRollDamage(LanguageCode lang) => T(lang, "Tira i danni", "Roll damage");
 
 		//	A rider's name: the Homebrew automations bring theirs ("Italian|English")
@@ -18,8 +24,10 @@ namespace RealmForge.Client.Localization
 			? (lang == LanguageCode.It ? parts[0] : parts[1])
 			: RiderName(rider.Key, lang);
 
+		///	<summary>The text "Spends one use ({left} left).", with left, in the reader's language.</summary>
 		public static string RiderUses(int left, LanguageCode lang) => T(lang, $"Spende un uso ({left} rimasti).", $"Spends one use ({left} left).");
 
+		///	<summary>The name of each value of key, in the reader's language.</summary>
 		public static string RiderName(string key, LanguageCode lang) => key switch
 		{
 			"sneak-attack" => T(lang, "Attacco furtivo", "Sneak Attack"),
@@ -34,6 +42,7 @@ namespace RealmForge.Client.Localization
 			_ => key
 		};
 
+		///	<summary>The text of each kind of the rider, in the reader's language.</summary>
 		public static string RiderValue(AttackRiders.Rider rider, LanguageCode lang) => rider.Kind switch
 		{
 			AttackRiders.Kind.Dice => T(lang, $"+{rider.Dice} danni", $"+{rider.Dice} damage"),
@@ -43,6 +52,7 @@ namespace RealmForge.Client.Localization
 			_ => string.Empty
 		};
 
+		///	<summary>The text of each value of key, in the reader's language.</summary>
 		public static string RiderCondition(string key, LanguageCode lang) => key switch
 		{
 			"sneak-attack" => T(lang,
@@ -60,10 +70,19 @@ namespace RealmForge.Client.Localization
 			_ => string.Empty
 		};
 
+		///	<summary>The text "Always added when you hit.", in the reader's language.</summary>
 		public static string RiderAutomatic(LanguageCode lang) => T(lang, "Si aggiunge sempre quando colpisci.", "Always added when you hit.");
+
+		///	<summary>The text "Once per turn.", in the reader's language.</summary>
 		public static string RiderOncePerTurn(LanguageCode lang) => T(lang, "Una volta per turno.", "Once per turn.");
+
+		///	<summary>The text "Slot:", in the reader's language.</summary>
 		public static string RiderSlot(LanguageCode lang) => T(lang, "Slot:", "Slot:");
+
+		///	<summary>The text "Undead or fiend (+1d8)", in the reader's language.</summary>
 		public static string RiderUndead(LanguageCode lang) => T(lang, "Non morto o immondo (+1d8)", "Undead or fiend (+1d8)");
+
+		///	<summary>The text "Critical hit (double the damage dice)", in the reader's language.</summary>
 		public static string RiderCritical(LanguageCode lang) => T(lang, "Colpo critico (raddoppia i dadi dei danni)", "Critical hit (double the damage dice)");
 	}
 }

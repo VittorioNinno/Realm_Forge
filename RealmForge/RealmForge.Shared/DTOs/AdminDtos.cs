@@ -30,6 +30,7 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class AdminLockDto
 	{
+		//	How many days the block lasts
 		public int Days { get; set; }
 	}
 
@@ -49,8 +50,10 @@ namespace RealmForge.Shared.DTOs
 		int SharedWith,
 		int Campaigns);
 
+	///	<summary>The visibility an administrator sets on a Homebrew entry.</summary>
 	public class AdminVisibilityDto
 	{
+		//	The new visibility
 		public ContentVisibility Visibility { get; set; }
 	}
 

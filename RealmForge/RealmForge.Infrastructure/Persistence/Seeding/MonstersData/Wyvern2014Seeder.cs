@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Wyvern2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("wyvern", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Dragon,
 		13, 110, "13d10 + 39", 20, new[] { 19, 10, 16, 5, 12, 6 }, 6m, 2300, 3, 14,
 		new Text(

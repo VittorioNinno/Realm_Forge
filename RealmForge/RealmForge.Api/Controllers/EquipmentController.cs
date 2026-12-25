@@ -217,6 +217,7 @@ namespace RealmForge.Api.Controllers
 
 		#region Mapping & validation
 
+		///	<summary>The structured data of an item.</summary>
 		public static EquipmentStatsDto ToStats(Equipment e) => new()
 		{
 			Category = e.Category,

@@ -24,8 +24,10 @@ namespace RealmForge.Client.Services
 		//	Raised when the images or the choices change, for the pages that show them
 		public event Action? Changed;
 
+		///	<summary>The address of the file of a picture.</summary>
 		public string FileUrl(Guid id) => new Uri(_http.BaseAddress!, $"api/images/{id}/file").ToString();
 
+		///	<summary>Reads the images (GET api/images).</summary>
 		public async Task<List<UserImageDto>> GetImagesAsync(bool fresh = false)
 		{
 			if (_images is not null && !fresh)
@@ -44,6 +46,7 @@ namespace RealmForge.Client.Services
 			return _images;
 		}
 
+		///	<summary>Reads the pictures the account chose for monsters (GET api/images/monsters).</summary>
 		public async Task<Dictionary<Guid, Guid>> GetChoicesAsync()
 		{
 			if (_choices is not null)
@@ -66,6 +69,7 @@ namespace RealmForge.Client.Services
 		public async Task<string?> PictureOfAsync(Guid monsterId, string? portrait) =>
 			(await GetChoicesAsync()).TryGetValue(monsterId, out var imageId) ? FileUrl(imageId) : portrait;
 
+		///	<summary>Uploads the images (POST api/images).</summary>
 		public async Task<UserImageDto?> UploadAsync(string name, string dataUrl, int width, int height)
 		{
 			try
@@ -90,6 +94,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Renames the image (PUT api/images/{id}).</summary>
 		public async Task<bool> RenameAsync(Guid id, string name)
 		{
 			var ok = await SendAsync(() => _http.PutAsJsonAsync($"api/images/{id}", new SaveImageDto { Name = name }));
@@ -101,6 +106,7 @@ namespace RealmForge.Client.Services
 			return ok;
 		}
 
+		///	<summary>Deletes the image (DELETE api/images/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{
 			var ok = await SendAsync(() => _http.DeleteAsync($"api/images/{id}"));
@@ -119,6 +125,7 @@ namespace RealmForge.Client.Services
 			return ok;
 		}
 
+		///	<summary>Chooses the monster (PUT api/images/monsters/{monsterId}).</summary>
 		public async Task<bool> ChooseAsync(Guid monsterId, Guid? imageId)
 		{
 			var ok = await SendAsync(() => _http.PutAsJsonAsync($"api/images/monsters/{monsterId}", new ChooseImageDto { ImageId = imageId }));

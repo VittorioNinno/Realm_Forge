@@ -6,6 +6,10 @@ using RealmForge.Shared.Localization;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base equipment: both editions from the SRD, both languages, metric Italian texts, statistics of the Player's
+///	Handbook tables, consistent weapons and deterministic ids.
+///	</summary>
 public class EquipmentSeedDataTests
 {
 	private static readonly IReadOnlyList<Equipment> Items = EquipmentSeeder.GetDefinitions();
@@ -13,6 +17,7 @@ public class EquipmentSeedDataTests
 	private static Equipment Item(RulesetVersion ruleset, string key) =>
 		Assert.Single(Items, e => e.Id == DeterministicGuid.ForSrd(ruleset, "equipment", key));
 
+	///	<summary>Checks that both editions are seeded from the SRD.</summary>
 	[Fact]
 	public void Both_editions_are_seeded_from_the_SRD()
 	{
@@ -33,6 +38,7 @@ public class EquipmentSeedDataTests
 		Assert.Equal(37, items2024.Count(e => e.Category == EquipmentCategory.Tool));
 	}
 
+	///	<summary>Checks that every item has both languages.</summary>
 	[Fact]
 	public void Every_item_has_both_languages()
 	{
@@ -52,6 +58,7 @@ public class EquipmentSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that Italian texts use metres and the third person and keep the dice.</summary>
 	[Fact]
 	public void Italian_texts_use_metres_and_the_third_person_and_keep_the_dice()
 	{
@@ -67,6 +74,7 @@ public class EquipmentSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that statistics match the Players Handbook tables.</summary>
 	[Fact]
 	public void Statistics_match_the_Players_Handbook_tables()
 	{
@@ -96,6 +104,7 @@ public class EquipmentSeedDataTests
 		Assert.Equal(AbilityScore.Dexterity, Item(RulesetVersion.Dnd5e_2024, "thieves-tools").ToolAbility);
 	}
 
+	///	<summary>Checks that weapons are consistent.</summary>
 	[Fact]
 	public void Weapons_are_consistent()
 	{
@@ -118,6 +127,7 @@ public class EquipmentSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that Italian formatting uses the conversions of the Italian books.</summary>
 	[Fact]
 	public void Italian_formatting_uses_the_conversions_of_the_Italian_books()
 	{
@@ -134,6 +144,7 @@ public class EquipmentSeedDataTests
 		Assert.Equal("Lancio (gittata 6/18), Leggera", EquipmentTerms.FormatProperties(new[] { WeaponProperty.Light, WeaponProperty.Thrown }, 20, 60, null, LanguageCode.It));
 	}
 
+	///	<summary>Checks that ids are unique and deterministic.</summary>
 	[Fact]
 	public void Ids_are_unique_and_deterministic()
 	{

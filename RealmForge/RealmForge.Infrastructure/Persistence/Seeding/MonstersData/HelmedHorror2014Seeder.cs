@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class HelmedHorror2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("helmed-horror", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Construct,
 		20, 60, "8d8 + 24", 30, new[] { 18, 13, 16, 10, 10, 10 }, 4m, 1100, 2, 14,
 		new Text(

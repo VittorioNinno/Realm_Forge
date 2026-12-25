@@ -17,6 +17,7 @@ public class MigrationSafetyTests
 	//	The first migrations checked: the older ones were applied long ago
 	private const string Since = "20261103200706";
 
+	///	<summary>Checks that required columns added to existing tables have a default.</summary>
 	[Fact]
 	public void Required_columns_added_to_existing_tables_have_a_default()
 	{

@@ -2,8 +2,10 @@ using RealmForge.Shared.Text;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the Markdown previews: formatting removed, headings and tables left out, cuts on word boundaries.</summary>
 public class MarkdownPreviewTests
 {
+	///	<summary>Checks that formatting marks and list dashes are removed.</summary>
 	[Fact]
 	public void Formatting_marks_and_list_dashes_are_removed()
 	{
@@ -11,6 +13,7 @@ public class MarkdownPreviewTests
 		Assert.Equal("You gain proficiency. Repeatable. You can take this feat more than once.", MarkdownPreview.ToPlainText(text));
 	}
 
+	///	<summary>Checks that headings and tables are left out.</summary>
 	[Fact]
 	public void Headings_and_tables_are_left_out()
 	{
@@ -18,6 +21,7 @@ public class MarkdownPreviewTests
 		Assert.Equal("Intro text. Closing words.", MarkdownPreview.ToPlainText(text));
 	}
 
+	///	<summary>Checks that long text is cut on a word boundary.</summary>
 	[Fact]
 	public void Long_text_is_cut_on_a_word_boundary()
 	{
@@ -28,12 +32,14 @@ public class MarkdownPreviewTests
 		Assert.EndsWith("word…", preview);
 	}
 
+	///	<summary>Checks that snake case words and bullets survive.</summary>
 	[Fact]
 	public void Snake_case_words_and_bullets_survive()
 	{
 		Assert.Equal("Light Bearer: snake_case stays", MarkdownPreview.ToPlainText("• Light Bearer: snake_case stays"));
 	}
 
+	///	<summary>Checks that empty input gives an empty preview.</summary>
 	[Theory]
 	[InlineData(null)]
 	[InlineData("   ")]

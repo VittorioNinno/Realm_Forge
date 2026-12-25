@@ -25,11 +25,17 @@ public static class TableController
 {
 	//	The value of ?mode= that opens the table as a controller, and the key the browser keeps the choice under
 	public const string ModeQuery = "controller";
+
+	//	The key the browser keeps the choice under
 	public const string StorageKey = "rf-table-controller";
 
 	//	The dice of the board, how many at once, and the modifier it adds
 	public static readonly int[] Dice = { 4, 6, 8, 10, 12, 20, 100 };
+
+	//	The most dice rolled at once
 	public const int MaxCount = 10;
+
+	//	The largest modifier
 	public const int MaxModifier = 20;
 
 	//	The quick amounts of healing and damage

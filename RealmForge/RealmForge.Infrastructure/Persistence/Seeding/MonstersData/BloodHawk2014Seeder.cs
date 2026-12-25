@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class BloodHawk2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("blood-hawk", null, ContentSource.Srd51, CreatureSize.Small, CreatureType.Beast,
 		12, 7, "2d6", 10, new[] { 6, 14, 10, 3, 14, 5 }, 0.125m, 25, 2, 14,
 		new Text(

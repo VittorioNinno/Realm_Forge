@@ -18,9 +18,12 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
-		//	The result of a save: the error code (RandomTableRules.Validate, or name, category, limit) when the API refuses it
+		///	<summary>
+		///	The result of a save: the error code (RandomTableRules.Validate, or name, category, limit) when the API refuses it
+		///	</summary>
 		public sealed record SaveResult(bool Ok, string? Code = null, Guid? Id = null);
 
+		///	<summary>Reads the tables (GET api/random-tables).</summary>
 		public async Task<List<RandomTableResponseDto>> GetTablesAsync(LanguageCode language, Guid? campaign = null)
 		{
 			try
@@ -34,6 +37,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the table (GET api/random-tables/{id}).</summary>
 		public async Task<RandomTableDetailDto?> GetTableAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -47,6 +51,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the random table (PUT api/random-tables/{existing}).</summary>
 		public async Task<SaveResult> SaveAsync(Guid? id, SaveRandomTableDto dto, LanguageCode language)
 		{
 			try
@@ -80,6 +85,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the random table (DELETE api/random-tables/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{
 			try

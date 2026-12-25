@@ -17,20 +17,33 @@ public static class SessionSnapshots
 {
 	//	Snapshots kept per session, per person in a session (a master has no such limit), and per campaign
 	public const int MaxPerSession = 12;
+
+	//	Snapshots per person in a session
 	public const int MaxPerPlayer = 3;
+
+	//	Snapshots per campaign
 	public const int MaxPerCampaign = 400;
 
+	//	The longest caption
 	public const int MaxCaption = 140;
 
 	//	The picture is a WebP (JPEG as a fallback) data URL, at most MaxEdge pixels on its longest side; the thumbnail
 	//	served in lists and recaps is much smaller. Limits are in characters of the data URL
 	public const int MaxEdge = 1600;
+
+	//	The longest side of the thumbnail in pixels
 	public const int ThumbEdge = 320;
+
+	//	The longest picture, in characters of its data URL
 	public const int MaxImageLength = 650_000;
+
+	//	The longest thumbnail, in characters of its data URL
 	public const int MaxThumbLength = 60_000;
 
 	//	How far from the planned date a session still counts as "the one being played"
 	public static readonly TimeSpan WindowBefore = TimeSpan.FromHours(18);
+
+	//	After the planned date
 	public static readonly TimeSpan WindowAfter = TimeSpan.FromHours(6);
 
 	///	<summary>Every member of the table can take a snapshot of what they see; the masters keep and curate them.</summary>

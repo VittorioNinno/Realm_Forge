@@ -3,6 +3,7 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Client.Services
 {
+	///	<summary>The kinds of magic item templates the sheet offers.</summary>
 	public enum MagicTemplateKind
 	{
 		Weapon = 1,
@@ -14,7 +15,7 @@ namespace RealmForge.Client.Services
 
 	///	<summary>
 	///	A ready-made magic item: only its rules (rarity, attunement, effects, charges), with a short summary written in
-	///	our own words; the name and every value stay editable on the sheet.
+	///	RealmForge's own words; the name and every value stay editable on the sheet.
 	///	</summary>
 	public sealed record MagicItemTemplate(
 		string Key,
@@ -32,10 +33,13 @@ namespace RealmForge.Client.Services
 		string? HealDice = null,
 		string? SpellKey = null)
 	{
+		///	<summary>The name in a language.</summary>
 		public string Name(LanguageCode lang) => lang == LanguageCode.It ? NameIt : NameEn;
 
+		///	<summary>The summary in a language.</summary>
 		public string Summary(LanguageCode lang) => lang == LanguageCode.It ? SummaryIt : SummaryEn;
 
+		///	<summary>New rules for an item from this template.</summary>
 		public MagicItemProperties Create() => new()
 		{
 			Rarity = Rarity,
@@ -58,10 +62,13 @@ namespace RealmForge.Client.Services
 	{
 		private static MagicEffect E(MagicEffectKind kind, int value, AbilityScore? ability = null) => new() { Kind = kind, Value = value, Ability = ability };
 
+		//	Every template
 		public static readonly IReadOnlyList<MagicItemTemplate> All = Build();
 
+		///	<summary>A template by its key; null for an unknown one.</summary>
 		public static MagicItemTemplate? Find(string? key) => All.FirstOrDefault(t => t.Key == key);
 
+		///	<summary>The templates of a kind.</summary>
 		public static IEnumerable<MagicItemTemplate> OfKind(MagicTemplateKind kind) => All.Where(t => t.Kind == kind);
 
 		private static List<MagicItemTemplate> Build()

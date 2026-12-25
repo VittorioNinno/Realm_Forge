@@ -16,9 +16,16 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class SaveHeroDto
 	{
+		//	The new rules (portable JSON); null to keep them
 		public string? Rules { get; set; }
+
+		//	The Italian texts
 		public HeroTexts It { get; set; } = new();
+
+		//	The English texts
 		public HeroTexts En { get; set; } = new();
+
+		//	The hero's current name, typed again to confirm
 		public string Confirm { get; set; } = string.Empty;
 	}
 

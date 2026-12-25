@@ -9,8 +9,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class ImageUpload
 	{
+		///	<summary>A picture reduced by the browser before upload: its data URL and its new size.</summary>
 		private sealed record Resized(string Url, int Width, int Height);
 
+		///	<summary>Reduces a picture in the browser and uploads it to the account's images.</summary>
 		public static async Task<UserImageDto?> SendAsync(ImageDataService images, IJSRuntime js, IBrowserFile file, string? name = null)
 		{
 			try

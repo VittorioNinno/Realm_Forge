@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Lamia2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("lamia", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Monstrosity,
 		13, 97, "13d10 + 26", 30, new[] { 16, 13, 15, 14, 15, 16 }, 4m, 1100, 2, 12,
 		new Text(

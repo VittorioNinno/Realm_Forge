@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class RugOfSmothering2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("rug-of-smothering", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Construct,
 		12, 33, "6d10", 10, new[] { 17, 14, 10, 1, 3, 1 }, 2m, 450, 2, 6,
 		new Text(

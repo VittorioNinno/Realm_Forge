@@ -8,8 +8,13 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.SpellsData;
 ///	</summary>
 public static class Alarm2024Seeder
 {
+	//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 	public static readonly Guid SpellId = DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2024, "spell", "alarm");
 
+	///	<summary>
+	///	The spell of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Spell Build()
 	{
 		return new Spell

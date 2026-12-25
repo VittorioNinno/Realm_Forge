@@ -5,9 +5,8 @@ using RealmForge.Shared.Enums;
 namespace RealmForge.Api.Security
 {
 	///	<summary>
-	///	Single place that decides who may change a piece of game content:
-	///	- official SRD content: nobody (it comes from the seeders);
-	///	- Homebrew: its author, or an administrator listed in "Auth:AdminEmails".
+	///	Single place that decides who may change a piece of game content. Base content can be changed by nobody, since
+	///	it comes from the seeders; Homebrew by its author, or by an administrator listed in "Auth:AdminEmails".
 	///	Legacy Homebrew created before authentication (AuthorId = null) is editable by administrators only.
 	///	</summary>
 	public class ContentAccess
@@ -20,11 +19,14 @@ namespace RealmForge.Api.Security
 			_adminEmails = new HashSet<string>(emails, StringComparer.OrdinalIgnoreCase);
 		}
 
+		///	<summary>The id of the signed-in user; null for anonymous.</summary>
 		public static string? GetUserId(ClaimsPrincipal user) =>
 			user.FindFirstValue(ClaimTypes.NameIdentifier);
 
+		///	<summary>Whether the user is an administrator.</summary>
 		public bool IsAdmin(ClaimsPrincipal user) => IsAdminEmail(user.FindFirstValue(ClaimTypes.Email) ?? user.Identity?.Name);
 
+		///	<summary>Whether an e-mail address is an administrator's.</summary>
 		public bool IsAdminEmail(string? email) => email is not null && _adminEmails.Contains(email);
 
 		///	<summary>
@@ -65,6 +67,7 @@ namespace RealmForge.Api.Security
 		private bool IsAuthorOrAdmin(GameEntity entity, ClaimsPrincipal user) =>
 			user.Identity?.IsAuthenticated == true && (IsAdmin(user) || IsAuthor(entity, user));
 
+		///	<summary>Whether a user may change or delete an entry: its author or an administrator, never for a Base entry.</summary>
 		public bool CanModify(GameEntity entity, ClaimsPrincipal user)
 		{
 			if (entity.IsOfficialSRD || user.Identity?.IsAuthenticated != true)

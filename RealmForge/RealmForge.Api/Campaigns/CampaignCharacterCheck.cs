@@ -25,6 +25,10 @@ namespace RealmForge.Api.Campaigns
 			_homebrew = homebrew;
 		}
 
+		///	<summary>
+		///	Whether a character can join a campaign: its edition, and the Homebrew entries it uses that the campaign
+		///	does not have.
+		///	</summary>
 		public async Task<CampaignCharacterCheckDto> CheckAsync(Campaign campaign, Character character, LanguageCode lang)
 		{
 			var issues = new List<CampaignCheckIssueDto>();

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class TwigBlight2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("twig-blight", null, ContentSource.RealmForge, CreatureSize.Small, CreatureType.Plant,
 		13, 4, "1d6 + 1", 20, new[] { 6, 13, 12, 4, 8, 3 }, 0.125m, 25, 2, 9,
 		new Text(

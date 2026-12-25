@@ -20,6 +20,10 @@ public sealed record CharacterContextDto(
 	List<ContextModule>? Modules = null,
 	Dictionary<Guid, Guid>? Replacements = null);
 
+///	<summary>
+///	A class as the calculator sees it, in the reader's language: hit die, primary abilities, saving throws, skill choices,
+///	spellcasting, subclasses, progression table, starting equipment, tools, invocations and Homebrew effects.
+///	</summary>
 public sealed record ContextClass(
 	Guid Id,
 	string Name,
@@ -46,12 +50,19 @@ public sealed record ContextClass(
 ///	</summary>
 public sealed record ContextOption(string Key, string Name, int Level, bool Repeatable, string Text);
 
+///	<summary>A subclass as the calculator sees it: its key, how it casts spells and its Homebrew effects.</summary>
 public sealed record ContextSubclass(Guid Id, string Name, string? Key, CasterProgression CasterProgression, AbilityScore? SpellcastingAbility, List<RuleEffect>? Effects = null);
 
+///	<summary>A species as the calculator sees it: the sizes allowed, the speed, its subspecies and its Homebrew effects.</summary>
 public sealed record ContextSpecies(Guid Id, string Name, string? Key, List<CreatureSize> Sizes, int Speed, List<ContextSubspecies> Subspecies, List<RuleEffect>? Effects = null);
 
+///	<summary>A subspecies as the calculator sees it: an optional speed of its own and its Homebrew effects.</summary>
 public sealed record ContextSubspecies(Guid Id, string Name, string? Key, int? Speed, List<RuleEffect>? Effects = null);
 
+///	<summary>
+///	A background as the calculator sees it: the abilities it can raise, its skills, its Origin feat, languages, tools and
+///	starting equipment.
+///	</summary>
 public sealed record ContextBackground(
 	Guid Id,
 	string Name,
@@ -87,10 +98,15 @@ public sealed record ContextFeat(
 	int IncreaseMaximum,
 	List<RuleEffect>? Effects = null);
 
-//	Minutes: how long it lasts when that is at least ten minutes (followed on the clock of the campaign), else null
+///	<summary>
+///	Minutes: how long it lasts when that is at least ten minutes (followed on the clock of the campaign), else null
+///	</summary>
 public sealed record ContextSpell(Guid Id, string Name, int Level, SpellSchool School, List<SpellcastingClass> Classes, bool Ritual, bool Concentration, string? Key = null,
 	int? Minutes = null);
 
+///	<summary>
+///	An item of the compendium as the sheet needs it: names, category, weapon and armor data, weight, cost and magic properties.
+///	</summary>
 public sealed record ContextItem(
 	Guid Id,
 	string Name,
@@ -122,12 +138,17 @@ public sealed record ContextItem(
 ///	</summary>
 public sealed record ContextLoadout(List<ContextLoadoutOption> Kits, List<ContextLoadoutRow> Rows)
 {
+	//	No starting equipment
 	public static readonly ContextLoadout Empty = new(new List<ContextLoadoutOption>(), new List<ContextLoadoutRow>());
+
+	//	Whether there is no starting equipment
 	public bool IsEmpty => Kits.Count == 0 && Rows.Count == 0;
 }
 
+///	<summary>A row of starting equipment: the options (A, B…) the player chooses one of.</summary>
 public sealed record ContextLoadoutRow(List<ContextLoadoutOption> Options);
 
+///	<summary>One option of a starting equipment row: its letter and the items it gives.</summary>
 public sealed record ContextLoadoutOption(string Letter, List<ContextLoadoutItem> Items);
 
 ///	<summary>
@@ -136,6 +157,7 @@ public sealed record ContextLoadoutOption(string Letter, List<ContextLoadoutItem
 ///	</summary>
 public sealed record ContextLoadoutItem(string Label, int Quantity, Guid? EquipmentId, int? CoinAmount, CoinType? CoinType, LoadoutPick? Pick);
 
+///	<summary>The generic choices a starting equipment option can hold ("any simple weapon", "a musical instrument"…).</summary>
 public enum LoadoutPickKind
 {
 	SimpleWeapon = 1,
@@ -148,4 +170,7 @@ public enum LoadoutPickKind
 	ChosenTool = 6
 }
 
+///	<summary>
+///	A generic choice of the starting equipment: its kind, whether only melee weapons qualify, and how many to pick.
+///	</summary>
 public sealed record LoadoutPick(LoadoutPickKind Kind, bool MeleeOnly, int Count);

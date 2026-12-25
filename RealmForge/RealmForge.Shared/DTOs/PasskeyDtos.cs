@@ -17,13 +17,20 @@
 	///	</summary>
 	public class PasskeyCredentialDto
 	{
+		//	The browser's answer, as JSON
 		public string Credential { get; set; } = string.Empty;
+
+		//	The protected state of the options
 		public string State { get; set; } = string.Empty;
+
+		//	The name of a new passkey
 		public string? Name { get; set; }
 	}
 
+	///	<summary>The new name of a passkey.</summary>
 	public class RenamePasskeyDto
 	{
+		//	The new name
 		public string Name { get; set; } = string.Empty;
 	}
 }

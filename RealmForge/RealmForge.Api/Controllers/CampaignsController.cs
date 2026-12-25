@@ -27,10 +27,19 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class CampaignsController : ControllerBase
 	{
+		//	The most campaigns an account can own
 		public const int MaxCampaignsPerUser = 30;
+
+		//	The most members a campaign has
 		public const int MaxMembers = 40;
+
+		//	The most invitations waiting at once
 		public const int MaxPendingInvites = 40;
+
+		//	The most Homebrew entries shared with a campaign
 		public const int MaxContents = 300;
+
+		//	The most characters in a campaign
 		public const int MaxCharacters = 60;
 
 		private readonly RealmForgeDbContext _context;
@@ -38,6 +47,7 @@ namespace RealmForge.Api.Controllers
 		private readonly HomebrewLookup _homebrew;
 		private readonly CampaignCharacterCheck _check;
 
+		//	The most notes a campaign keeps
 		public const int MaxNotes = 500;
 
 		public CampaignsController(RealmForgeDbContext context, UserManager<ApplicationUser> users, HomebrewLookup homebrew, CampaignCharacterCheck check)
@@ -52,7 +62,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Campaigns =====
 
-		//	GET: api/campaigns — the campaigns I play, with my role
+		//	GET: api/campaigns — the campaigns the account plays in, with its role
 		[HttpGet]
 		public async Task<ActionResult<List<CampaignSummaryDto>>> GetCampaigns()
 		{
@@ -121,7 +131,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== The table open now =====
 
-		//	GET: api/campaigns/live — the campaigns I play whose virtual tabletop is open: the app tells the players
+		//	GET: api/campaigns/live — the campaigns of the account whose virtual tabletop is open: the app tells the players
 		[HttpGet("live")]
 		public async Task<ActionResult<List<CampaignLiveTableDto>>> GetLiveTables()
 		{
@@ -252,7 +262,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Invitations =====
 
-		//	GET: api/campaigns/invitations — invitations I received
+		//	GET: api/campaigns/invitations — the invitations the account received
 		[HttpGet("invitations")]
 		public async Task<ActionResult<List<CampaignInvitationDto>>> GetInvitations()
 		{
@@ -514,7 +524,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Characters =====
 
-		//	GET: api/campaigns/{id}/characters/{characterId}/check — can this character of mine join? (and why not)
+		//	GET: api/campaigns/{id}/characters/{characterId}/check — can this character of the account join? (and why not)
 		[HttpGet("{id:guid}/characters/{characterId:guid}/check")]
 		public async Task<ActionResult<CampaignCharacterCheckDto>> CheckCharacter(Guid id, Guid characterId, [FromQuery] LanguageCode lang = LanguageCode.It)
 		{
@@ -611,7 +621,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Shared content =====
 
-		//	GET: api/campaigns/{id}/shareable — my Homebrew not yet shared with the campaign
+		//	GET: api/campaigns/{id}/shareable — the account's Homebrew not yet shared with the campaign
 		[HttpGet("{id:guid}/shareable")]
 		public async Task<ActionResult<List<ShareableEntryDto>>> GetShareable(Guid id, [FromQuery] LanguageCode lang = LanguageCode.It)
 		{
@@ -628,7 +638,7 @@ namespace RealmForge.Api.Controllers
 				.ToList());
 		}
 
-		//	POST: api/campaigns/{id}/contents — share one of my entries: approved at once for masters and co-masters,
+		//	POST: api/campaigns/{id}/contents — one of the account's entries shared with the campaign: approved at once for masters and co-masters,
 		//	waiting for them when a player shares it
 		[HttpPost("{id:guid}/contents")]
 		public async Task<IActionResult> ShareContent(Guid id, [FromBody] CampaignContentRequestDto request, [FromQuery] LanguageCode lang = LanguageCode.It)
@@ -717,7 +727,7 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Notes =====
 
-		//	GET: api/campaigns/{id}/notes — the notes I can read: my private ones, the journal, the masters' (if I run the table)
+		//	GET: api/campaigns/{id}/notes — the notes the account can read: its private ones, the journal, the masters' (when it runs the table)
 		[HttpGet("{id:guid}/notes")]
 		public async Task<ActionResult<List<CampaignNoteDto>>> GetNotes(Guid id)
 		{

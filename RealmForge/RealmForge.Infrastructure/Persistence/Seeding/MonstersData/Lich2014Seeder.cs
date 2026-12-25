@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Lich2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("lich", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Undead,
 		17, 135, "18d8 + 54", 30, new[] { 11, 16, 16, 20, 14, 16 }, 21m, 33000, 7, 19,
 		new Text(

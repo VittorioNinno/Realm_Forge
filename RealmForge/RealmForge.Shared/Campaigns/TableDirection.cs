@@ -14,10 +14,14 @@ public enum SoundSceneUse
 	Fight = 2
 }
 
-//	A sound scene as the direction of the table looks at it: what it is for, and the map and the encounter it is tied to
+///	<summary>
+///	A sound scene as the direction of the table looks at it: what it is for, and the map and the encounter it is tied to
+///	</summary>
 public record SoundSceneLink(Guid Id, SoundSceneUse Use, Guid? MapId, Guid? EncounterId, DateTimeOffset CreatedAt);
 
-//	What the table played when a fight took over the music (track, ambience loops, scene), and the scene of the fight
+///	<summary>
+///	What the table played when a fight took over the music (track, ambience loops, scene), and the scene of the fight
+///	</summary>
 public record SoundBeforeFight(Guid? TrackId, string? Layers, Guid? SceneId, Guid FightSceneId);
 
 ///	<summary>
@@ -29,6 +33,8 @@ public static class TableDirection
 	//	How long the curtain stays on a screen (with its fades), and how long after it the screens that arrive late still
 	//	raise it (a player whose table moves to the new map a few seconds later)
 	public static readonly TimeSpan CurtainShown = TimeSpan.FromSeconds(2.5);
+
+	//	How long after the change a screen still shows the curtain
 	public static readonly TimeSpan CurtainFresh = TimeSpan.FromSeconds(12);
 
 	//	The atmospheric line under the name of a location
@@ -100,8 +106,10 @@ public static class TableDirection
 	//	it meanwhile)
 	public static bool ComesBack(SoundBeforeFight? kept, Guid? playingSceneId) => kept is not null && kept.FightSceneId == playingSceneId;
 
+	///	<summary>The JSON of the sound kept before a fight.</summary>
 	public static string Write(SoundBeforeFight before) => JsonSerializer.Serialize(before, Json);
 
+	///	<summary>The sound kept before a fight, from its JSON; null when missing or not valid.</summary>
 	public static SoundBeforeFight? ReadBefore(string? json)
 	{
 		if (string.IsNullOrWhiteSpace(json))

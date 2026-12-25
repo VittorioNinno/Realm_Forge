@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class VampireSpawn2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("vampire-spawn", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Undead,
 		15, 82, "11d8 + 33", 30, new[] { 16, 16, 16, 11, 10, 12 }, 5m, 1800, 3, 13,
 		new Text(

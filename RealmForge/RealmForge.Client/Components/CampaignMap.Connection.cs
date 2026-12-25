@@ -10,6 +10,9 @@ namespace RealmForge.Client.Components
 	///	</summary>
 	public partial class CampaignMap
 	{
+		///	<summary>
+		///	State of the link with the server, shown by the connection indicator: live, trying again after failed waits, or offline.
+		///	</summary>
 		public enum TableLink
 		{
 			Live,
@@ -51,6 +54,10 @@ namespace RealmForge.Client.Components
 		//	How long to wait before trying again: a little longer after each failure, at most 15 seconds
 		private TimeSpan RetryDelay => TimeSpan.FromMilliseconds(Math.Min(15000, 2000 * Math.Max(1, pollFailures)));
 
+		///	<summary>
+		///	Called by the browser when the network goes off or comes back: once back, the table reloads what it
+		///	missed.
+		///	</summary>
 		[JSInvokable]
 		public async Task NetworkChanged(bool online)
 		{

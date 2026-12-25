@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class NeedleBlight2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("needle-blight", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Plant,
 		12, 11, "2d8 + 2", 30, new[] { 12, 12, 13, 4, 8, 3 }, 0.25m, 50, 2, 9,
 		new Text(

@@ -1,12 +1,12 @@
 /**
- * Importa un manuale HTML nel formato di riferimento (es. Sol-Aeterna.html) e lo converte nel documento di Lorebinder.
- * Riconosce: level-wrapper (sezioni), poi-card (luoghi), poi-sub-block (vie, elenchi, fazioni, aree),
- * npc/item/faction-inline-card (schede) e stat-block (statistiche).
+ * Imports an HTML manual in the reference format (e.g. Sol-Aeterna.html) and turns it into a Lorebinder document.
+ * It recognises level-wrapper (sections), poi-card (locations), poi-sub-block (ways in, lists, factions, areas),
+ * npc/item/faction-inline-card (cards) and stat-block (statistics).
  */
 
 const ROMAN = /^[IVXLCDM]+$/;
 
-/** HTML -> testo con **grassetto**, *corsivo* e a capo. */
+/** HTML -> text with **bold**, *italics* and line breaks. */
 function toMarkup(node) {
   let out = '';
   node.childNodes.forEach((n) => {
@@ -33,15 +33,15 @@ const clean = (s) => s
 const md = (el) => (el ? clean(toMarkup(el)) : '');
 const text = (el) => (el ? el.textContent.replace(/\s+/g, ' ').trim() : '');
 
-/** "Nome (Sottotitolo)" -> [nome, sottotitolo] (le parentesi interne restano nel nome). */
+/** "Name (Subtitle)" -> [name, subtitle] (inner parentheses stay in the name). */
 function splitHeader(h) {
   const m = h.match(/^(.*?)\s*\(([^()]*(?:\([^()]*\)[^()]*)*)\)\s*$/);
   return m ? [m[1].trim(), m[2].trim()] : [h.trim(), ''];
 }
 
 /**
- * Immagine di una scheda: gli URL web e i data URI si usano così come sono; i percorsi locali
- * (es. C:\\Users\\...\\Kip Scurry.jpg) vengono conservati in "imgPath" e collegati poi con "Collega immagini".
+ * Picture of a card: web URLs and data URIs are used as they are; local paths
+ * (e.g. C:\\Users\\...\\Kip Scurry.jpg) are kept in "imgPath" and linked later with "Collega immagini".
  */
 function imgFields(img) {
   const src = img?.getAttribute('src') || '';
@@ -49,7 +49,7 @@ function imgFields(img) {
   return /^(data:|https?:)/i.test(src) ? { img: src } : { img: '', imgPath: src };
 }
 
-/** Campi di una scheda: etichetta (testo del primo <strong>) -> valore. */
+/** Fields of a card: label (text of the first <strong>) -> value. */
 function cardFields(card) {
   const out = [];
   card.querySelectorAll(':scope > .card-field').forEach((f) => {
@@ -78,7 +78,7 @@ function npc(card) {
 function item(card) {
   const [nome, sub] = splitHeader(text(card.querySelector('.item-name')));
   const f = cardFields(card);
-  // eventuali elenchi puntati dopo i campi (es. modalità per ottenerlo)
+  // bulleted lists after the fields, when present (e.g. how to obtain it)
   const extra = [...card.children].filter((c) => !c.classList.contains('card-field') && !c.classList.contains('item-name')
     && !c.classList.contains('item-portrait-box')).map(md).filter(Boolean).join('\n');
   const coll = [pick(f, 'Collocazione'), extra].filter(Boolean).join('\n');
@@ -134,7 +134,7 @@ function stat(block) {
   return { type: 'mostro', data: d };
 }
 
-/** Contenuto di un sotto-blocco: bullet testuali e schede annidate, nell'ordine in cui compaiono. */
+/** Content of a sub-block: text bullets and nested cards, in the order they appear. */
 function walkSub(sub, kind, blocks) {
   const settorePending = { v: '' };
 
@@ -147,7 +147,7 @@ function walkSub(sub, kind, blocks) {
     return true;
   };
 
-  // testo libero (bullet separati da <br>) fuori dalle schede
+  // free text (bullets separated by <br>) outside the cards
   const lines = [];
   const walker = (el) => {
     [...el.childNodes].forEach((n) => {
@@ -157,7 +157,7 @@ function walkSub(sub, kind, blocks) {
         const style = (n.getAttribute('style') || '').toLowerCase();
         if (style.includes('uppercase')) { settorePending.v = text(n); return; }
         if (kind === 'area' && n.tagName === 'DIV' && style.includes('margin-bottom: 12px')) {
-          // contenitore di sotto-area: primo div = descrizione, poi le schede
+          // sub-area container: the first div is the description, then come the cards
           const [first, ...rest] = [...n.children];
           const t = md(first).replace(/^•\s*/, '');
           const m = t.match(/^\*\*(.+?):\*\*\s*([\s\S]*)$/);
@@ -186,7 +186,7 @@ function poi(card) {
     ...imgFields(card.querySelector('.env-asset-box img')),
     lettura: md(card.querySelector('.read-aloud')),
   } };
-  // specifiche: <strong>Etichetta:</strong> valore separati da |
+  // specifications: <strong>Label:</strong> value, separated by |
   const specsEl = card.querySelector('.poi-specs');
   if (specsEl) {
     const known = { 'Orari': 'orari', 'Permessi': 'permessi', 'Sorveglianza & Rischi': 'sorv', 'Pericoli Ambientali': 'pericoli' };
@@ -251,7 +251,7 @@ export function importHtml(source) {
   return { title, subtitle: '', toc: false, sections, sourceTitle: title };
 }
 
-/** Collega le immagini indicate con percorsi locali ai file di una cartella scelta dall'utente. */
+/** Links the pictures given as local paths to the files of a folder the user picks. */
 export async function linkImages(doc, files, resize) {
   const byPath = new Map();
   [...files].forEach((f) => byPath.set((f.webkitRelativePath || f.name).replace(/\\/g, '/').toLowerCase(), f));
@@ -260,7 +260,7 @@ export async function linkImages(doc, files, resize) {
     let best = null;
     let bestLen = 0;
     byPath.forEach((f, rel) => {
-      // confronto sul suffisso di percorso più lungo in comune
+      // matched on the longest common path suffix
       const a = p.split('/').reverse();
       const b = rel.split('/').reverse();
       let k = 0;

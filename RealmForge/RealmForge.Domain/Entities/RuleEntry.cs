@@ -12,6 +12,7 @@ namespace RealmForge.Domain.Entities
 		//	Stable slug within the edition (e.g. "prone", "opportunity-attacks")
 		public string Key { get; set; } = string.Empty;
 
+		//	The category (condition, action, area of effect, rule…)
 		public RuleCategory Category { get; set; } = RuleCategory.Rule;
 
 		//	Keys of the entries of the same edition listed under "See also"
@@ -26,15 +27,22 @@ namespace RealmForge.Domain.Entities
 	///	</summary>
 	public class RuleEntryTranslation : ITranslation
 	{
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 
+		//	The rule entry it belongs to
 		public Guid RuleEntryId { get; set; }
+
+		//	The rule entry it belongs to (navigation)
 		public RuleEntry RuleEntry { get; set; } = null!;
 
+		//	The language of these texts
 		public LanguageCode Language { get; set; }
 
 		//	Localized fields
 		public string Name { get; set; } = string.Empty;
+
+		//	The description (Markdown)
 		public string Description { get; set; } = string.Empty;
 
 		//	Forms of the term recognised in the descriptions of the other modules (e.g. "prono", "prona", "proni", "prone").

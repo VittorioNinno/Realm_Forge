@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Roc2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("roc", null, ContentSource.Srd51, CreatureSize.Gargantuan, CreatureType.Monstrosity,
 		15, 248, "16d20 + 80", 20, new[] { 28, 10, 20, 3, 10, 9 }, 11m, 7200, 4, 14,
 		new Text(

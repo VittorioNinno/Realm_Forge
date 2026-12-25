@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Rakshasa2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("rakshasa", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Fiend,
 		16, 110, "13d8 + 52", 40, new[] { 14, 17, 18, 13, 16, 20 }, 13m, 10000, 5, 13,
 		new Text(

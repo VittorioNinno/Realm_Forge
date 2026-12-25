@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Flameskull2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("flameskull", null, ContentSource.RealmForge, CreatureSize.Tiny, CreatureType.Undead,
 		13, 40, "9d4 + 18", 0, new[] { 1, 17, 14, 16, 10, 11 }, 4m, 1100, 2, 12,
 		new Text(

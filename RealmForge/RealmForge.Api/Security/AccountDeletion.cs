@@ -22,8 +22,15 @@ namespace RealmForge.Api.Security
 			_context = context;
 		}
 
+		///	<summary>
+		///	What the deletion of an account removed or handed over: characters, Homebrew deleted and kept, campaigns deleted and passed to another master.
+		///	</summary>
 		public sealed record Outcome(int Characters, int HomebrewDeleted, int HomebrewKept, int CampaignsDeleted, int CampaignsHandedOver);
 
+		///	<summary>
+		///	Removes the data of an account: its characters, its Homebrew (kept where others use it), its campaigns
+		///	(handed over where others play).
+		///	</summary>
 		public async Task<Outcome> RemoveDataAsync(string userId)
 		{
 			// ----- Characters (their campaign seats and shares go with them) -----

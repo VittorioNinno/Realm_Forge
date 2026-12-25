@@ -1,4 +1,5 @@
-# RealmForge API container (used by Render, see render.yaml). Build from the repository root:
+# RealmForge API container (published by publish-api-image for the home server, deploy/steam-machine). Build from the
+# repository root:
 #   docker build -f RealmForge/RealmForge.Api/Dockerfile -t realmforge-api .
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Nothic2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("nothic", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Aberration,
 		15, 45, "6d8 + 18", 30, new[] { 14, 16, 16, 13, 10, 8 }, 2m, 450, 2, 12,
 		new Text(

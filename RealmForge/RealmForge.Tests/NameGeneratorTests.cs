@@ -3,8 +3,10 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the name generator: the culture picked by key or name, readable and varied names, endings by gender.</summary>
 public class NameGeneratorTests
 {
+	///	<summary>Checks that culture from key or name.</summary>
 	[Theory]
 	[InlineData("dwarf", null, "dwarf")]
 	[InlineData(null, "Elfo marino", "elf")]
@@ -16,6 +18,7 @@ public class NameGeneratorTests
 		Assert.Equal(expected, NameGenerator.CultureOf(key, name));
 	}
 
+	///	<summary>Checks that every culture gives different readable names.</summary>
 	[Fact]
 	public void EveryCultureGivesDifferentReadableNames()
 	{
@@ -37,6 +40,7 @@ public class NameGeneratorTests
 		}
 	}
 
+	///	<summary>Checks that gender picks the endings.</summary>
 	[Fact]
 	public void GenderPicksTheEndings()
 	{

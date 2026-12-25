@@ -15,10 +15,16 @@ public sealed record SessionAward(string Key, string Roller, string Color, doubl
 ///	</summary>
 public static class SessionAwards
 {
+	//	The d20s a person rolls before their average counts
 	public const int MinD20ForAverage = 5;
+
+	//	The hits that dealt damage before the heaviest one counts
 	public const int MinHitsForHeavy = 3;
+
+	//	The finishing blows before they count
 	public const int MinFinishingBlows = 2;
 
+	///	<summary>The awards of a set of rolls; hidden and removed rolls do not count.</summary>
 	public static List<SessionAward> From(IEnumerable<CampaignRollDto> rolls)
 	{
 		var seen = rolls.Where(r => !r.Hidden && !r.Removed && r.Roller.Length > 0).OrderBy(r => r.CreatedAt).ToList();

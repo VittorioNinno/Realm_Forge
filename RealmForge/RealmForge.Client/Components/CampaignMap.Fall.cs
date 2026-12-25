@@ -17,7 +17,7 @@ namespace RealmForge.Client.Components
 		private const string FallDefeated = "defeated";
 		private const string FallDying = "dying";
 
-		//	What each token looked like the last time we looked: a token that was standing and is down now has just fallen
+		//	What each token looked like at the previous check: a token that was standing and is down now has just fallen
 		private readonly Dictionary<Guid, string?> fallState = new();
 		private bool fallKnown;
 

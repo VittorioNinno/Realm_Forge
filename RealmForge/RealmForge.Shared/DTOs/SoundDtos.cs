@@ -14,23 +14,41 @@ namespace RealmForge.Shared.DTOs
 	public record SoundSceneDto(Guid Id, string Name, Guid? TrackId, List<Guid> Layers, Guid? CueId, Guid? MapId,
 		SoundSceneUse Use = SoundSceneUse.Manual, Guid? EncounterId = null);
 
+	///	<summary>
+	///	A sound scene as it is created or changed: its name, its music track, its ambience layers, its cue and the map it goes with.
+	///	</summary>
 	public class SaveSoundSceneDto
 	{
+		//	The name of the scene
 		public string Name { get; set; } = string.Empty;
+
+		//	The music track
 		public Guid? TrackId { get; set; }
+
+		//	The ambience loops played over it
 		public List<Guid> Layers { get; set; } = new();
+
+		//	The effect played at the start
 		public Guid? CueId { get; set; }
+
+		//	The map it goes with
 		public Guid? MapId { get; set; }
 
 		//	What it is for: the ambience of MapId, or the music of a fight on MapId or of EncounterId
 		public SoundSceneUse Use { get; set; }
+
+		//	The encounter whose fight it plays the music of
 		public Guid? EncounterId { get; set; }
 	}
 
-	//	An ambience loop playing at the table
+	///	<summary>
+	///	An ambience loop playing at the table
+	///	</summary>
 	public record MapSoundLayerDto(Guid Id, string Url, int Volume);
 
-	//	A link to an audio file or stream: a track that loops, or an effect played once
+	///	<summary>
+	///	A link to an audio file or stream: a track that loops, or an effect played once
+	///	</summary>
 	public record CampaignSoundDto(Guid Id, string Name, string Url, bool Effect, int Volume);
 
 	///	<summary>
@@ -41,12 +59,20 @@ namespace RealmForge.Shared.DTOs
 	{
 		//	The link of a sound whose audio is an uploaded file: "rf-file:{id}"
 		public const string Prefix = "rf-file:";
+
+		//	The largest audio file, in bytes
 		public const int MaxFileBytes = 4 * 1024 * 1024;
+
+		//	The most audio a campaign can upload, in bytes
 		public const long MaxCampaignBytes = 30L * 1024 * 1024;
+
+		//	What the file picker accepts
 		public const string Accept = ".mp3,.ogg,.oga,.m4a,.wav,audio/mpeg,audio/ogg,audio/mp4,audio/x-m4a,audio/wav";
 
+		///	<summary>Whether a link points to an uploaded file.</summary>
 		public static bool IsFile(string? url) => url is not null && url.StartsWith(Prefix, StringComparison.Ordinal);
 
+		///	<summary>The id of the uploaded file a link points to; null for a web link.</summary>
 		public static Guid? FileId(string? url) => IsFile(url) && Guid.TryParse(url![Prefix.Length..], out var id) ? id : null;
 
 		//	The content type of an mp3, ogg, m4a or wav file from its first bytes; null for anything else
@@ -77,14 +103,23 @@ namespace RealmForge.Shared.DTOs
 			return null;
 		}
 
+		///	<summary>A size in megabytes with one decimal, for the limits shown to the masters.</summary>
 		public static string Megabytes(long bytes) => (bytes / 1024d / 1024d).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 	}
 
+	///	<summary>A sound of the soundboard as it is added or changed: name, link, effect or loop, volume.</summary>
 	public class SaveCampaignSoundDto
 	{
+		//	The name of the sound
 		public string Name { get; set; } = string.Empty;
+
+		//	The link of the audio: a web address or an uploaded file
 		public string Url { get; set; } = string.Empty;
+
+		//	Whether it is a one-shot effect rather than a loop
 		public bool Effect { get; set; }
+
+		//	The volume, 0 to 100
 		public int Volume { get; set; } = 80;
 	}
 

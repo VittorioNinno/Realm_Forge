@@ -2,10 +2,12 @@ using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the table signals: cleaned emote texts, ping headings and angles, and which signals are kept.</summary>
 public class MapSignalsTests
 {
 	private static readonly DateTimeOffset Now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
 
+	///	<summary>Checks that CleanText folds spaces and drops controls.</summary>
 	[Theory]
 	[InlineData(null, null)]
 	[InlineData("   ", null)]
@@ -15,6 +17,7 @@ public class MapSignalsTests
 	public void CleanText_FoldsSpacesAndDropsControls(string? text, string? expected) =>
 		Assert.Equal(expected, MapSignals.CleanText(text));
 
+	///	<summary>Checks that CleanText cuts to the longest allowed.</summary>
 	[Fact]
 	public void CleanText_CutsToTheLongestAllowed()
 	{
@@ -22,6 +25,7 @@ public class MapSignalsTests
 		Assert.Equal(MapSignals.MaxEmoteText, clean!.Length);
 	}
 
+	///	<summary>Checks that CleanText never splits a surrogate pair.</summary>
 	[Fact]
 	public void CleanText_NeverSplitsASurrogatePair()
 	{
@@ -31,6 +35,7 @@ public class MapSignalsTests
 		Assert.False(char.IsHighSurrogate(clean[^1]));
 	}
 
+	///	<summary>Checks that Heading is screen degrees.</summary>
 	[Theory]
 	[InlineData(0, 0, 100, 0, 0)]
 	[InlineData(0, 0, 0, 100, 90)]
@@ -40,10 +45,12 @@ public class MapSignalsTests
 	public void Heading_IsScreenDegrees(double fx, double fy, double tx, double ty, double expected) =>
 		Assert.Equal(expected, MapSignals.Heading(fx, fy, tx, ty));
 
+	///	<summary>Checks that Heading too short has no way.</summary>
 	[Fact]
 	public void Heading_TooShortHasNoWay() =>
 		Assert.Null(MapSignals.Heading(0, 0, 3, 3));
 
+	///	<summary>Checks that Angle is folded into a circle.</summary>
 	[Theory]
 	[InlineData(-90.0, 270.0)]
 	[InlineData(720.5, 0.5)]
@@ -52,6 +59,7 @@ public class MapSignalsTests
 	public void Angle_IsFoldedIntoACircle(double angle, double? expected) =>
 		Assert.Equal(expected, MapSignals.Angle(angle));
 
+	///	<summary>Checks that Valid words only for a text emote.</summary>
 	[Theory]
 	[InlineData(EmoteKind.Alert, null, true)]
 	[InlineData(EmoteKind.Sleep, "zz", false)]
@@ -63,6 +71,7 @@ public class MapSignalsTests
 	public void Valid_WordsOnlyForATextEmote(EmoteKind kind, string? text, bool expected) =>
 		Assert.Equal(expected, MapSignals.Valid(kind, text));
 
+	///	<summary>Checks that Keep the newest of each token and nothing stale.</summary>
 	[Fact]
 	public void Keep_TheNewestOfEachTokenAndNothingStale()
 	{
@@ -81,6 +90,7 @@ public class MapSignalsTests
 		Assert.Equal(added, only);
 	}
 
+	///	<summary>Checks that Keep caps how many a map holds.</summary>
 	[Fact]
 	public void Keep_CapsHowManyAMapHolds()
 	{

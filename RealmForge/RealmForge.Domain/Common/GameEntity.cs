@@ -8,6 +8,7 @@ namespace RealmForge.Domain.Common
 	///	</summary>
 	public abstract class GameEntity
 	{
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 
 		//	Applicable ruleset version (defaulting to the modern 2024 revision)

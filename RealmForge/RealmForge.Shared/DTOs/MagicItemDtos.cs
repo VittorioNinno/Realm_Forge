@@ -59,10 +59,19 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class MagicItemTextDto
 	{
+		//	The language of these texts
 		public LanguageCode Language { get; set; }
+
+		//	The name
 		public string Name { get; set; } = string.Empty;
+
+		//	Another name it is known by, searched as well
 		public string? Alias { get; set; }
+
+		//	The item line ("Oggetto meraviglioso, raro")
 		public string Subtitle { get; set; } = string.Empty;
+
+		//	The description (Markdown)
 		public string Description { get; set; } = string.Empty;
 	}
 
@@ -73,13 +82,28 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class SaveMagicItemDto
 	{
+		//	The edition of the item
 		public RulesetVersion Ruleset { get; set; } = RulesetVersion.Dnd5e_2014;
+
+		//	Who can see the item
 		public ContentVisibility Visibility { get; set; } = ContentVisibility.Private;
+
+		//	The kind of item (armour, potion, ring, wondrous item…)
 		public MagicItemType Type { get; set; } = MagicItemType.WondrousItem;
+
+		//	The rarity; null for a rarity that varies
 		public ItemRarity? Rarity { get; set; } = ItemRarity.Uncommon;
+
+		//	Whether it needs attunement
 		public bool RequiresAttunement { get; set; }
+
+		//	The rules the sheet applies
 		public MagicItemProperties? Mechanics { get; set; }
+
+		//	The item this one is a variant of
 		public Guid? VariantOfId { get; set; }
+
+		//	The texts of the item, one per language
 		public List<MagicItemTextDto> Translations { get; set; } = new();
 	}
 }

@@ -16,6 +16,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the bonds (GET api/campaigns/{campaignId}/bonds).</summary>
 		public async Task<CampaignBondsDto?> GetAsync(Guid campaignId)
 		{
 			try
@@ -29,6 +30,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Saves the bond (PUT api/campaigns/{campaignId}/bonds/{existing}).</summary>
 		public async Task<bool> SaveAsync(Guid campaignId, Guid? id, SaveBondDto dto)
 		{
 			try
@@ -45,6 +47,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the bond (DELETE api/campaigns/{campaignId}/bonds/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid campaignId, Guid id)
 		{
 			try

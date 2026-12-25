@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GiantElk2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("giant-elk", null, ContentSource.Srd51, CreatureSize.Huge, CreatureType.Beast,
 		14, 42, "5d12 + 10", 60, new[] { 19, 16, 14, 7, 14, 10 }, 2m, 450, 2, 14,
 		new Text(

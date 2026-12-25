@@ -2,6 +2,7 @@
 
 namespace RealmForge.Shared.Characters;
 
+///	<summary>When the uses of a class resource come back.</summary>
 public enum ResourceReset
 {
 	//	All uses come back at the end of a long rest
@@ -26,6 +27,7 @@ public sealed record ClassResource(string Key, string Name, int Maximum, Resourc
 ///	</summary>
 public static class CharacterResources
 {
+	///	<summary>The limited-use features of a character at its levels, with names in a language.</summary>
 	public static List<ClassResource> For(ComputedCharacter c, LanguageCode lang)
 	{
 		var list = new List<ClassResource>();

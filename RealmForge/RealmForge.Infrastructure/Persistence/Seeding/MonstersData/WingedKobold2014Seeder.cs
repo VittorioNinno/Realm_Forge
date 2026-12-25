@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class WingedKobold2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("winged-kobold", null, ContentSource.RealmForge, CreatureSize.Small, CreatureType.Humanoid,
 		13, 7, "3d6 - 3", 30, new[] { 7, 16, 9, 8, 7, 8 }, 0.25m, 50, 2, 8,
 		new Text(

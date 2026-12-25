@@ -45,6 +45,10 @@ namespace RealmForge.Api.Achievements
 		///	<summary>The sessions played from the day before the person joined (a day of grace for those who joined on the day).</summary>
 		public static int PlayedSince(IEnumerable<DateTimeOffset> played, DateTimeOffset joinedAt) => played.Count(when => when >= joinedAt.AddDays(-1));
 
+		///	<summary>
+		///	The counters of a person in a campaign, from what was counted while they played and what is read from
+		///	the campaign.
+		///	</summary>
 		public static CampaignCounters CountersOf(CampaignTrophyStat? stat, int sessionsPlayed, int boardContributions) => new(
 			stat?.Rolls ?? 0, stat?.NaturalTwenties ?? 0, stat?.FinishingBlows ?? 0, stat?.BossesDefeated ?? 0,
 			stat?.PartyWipes ?? 0, stat?.RollsSinceWipe ?? 0, sessionsPlayed, boardContributions);
@@ -123,12 +127,14 @@ namespace RealmForge.Api.Achievements
 			context.ChangeTracker.DetectChanges();
 		}
 
+		///	<summary>Counts the rolls and the ended fights of a synchronous save before it is written.</summary>
 		public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
 		{
 			CountAsync(eventData.Context, default).GetAwaiter().GetResult();
 			return result;
 		}
 
+		///	<summary>Counts the rolls and the ended fights of a save before it is written.</summary>
 		public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
 		{
 			await CountAsync(eventData.Context, cancellationToken);
@@ -153,6 +159,7 @@ namespace RealmForge.Api.Achievements
 			_context = context;
 		}
 
+		///	<summary>A campaign the person sits at: its id, its name and when they joined it.</summary>
 		private sealed record Seat(Guid CampaignId, string Name, DateTimeOffset JoinedAt);
 
 		private async Task<(List<Seat> Seats, Dictionary<Guid, CampaignCounters> Counters)> CountersAsync(string userId)
@@ -243,6 +250,7 @@ namespace RealmForge.Api.Achievements
 				.ToList();
 		}
 
+		///	<summary>Marks the campaign trophies of an account as seen, so they are not announced again.</summary>
 		public async Task SeenAsync(string userId, IReadOnlyCollection<CampaignTrophySeenKey> told)
 		{
 			var rows = await _context.UserCampaignTrophies.Where(t => t.UserId == userId && !t.Seen).ToListAsync();
@@ -271,6 +279,7 @@ namespace RealmForge.Api.Achievements
 			_campaign = campaign;
 		}
 
+		///	<summary>The token frames an account has unlocked with its trophies.</summary>
 		public async Task<HashSet<string>> UnlockedAsync(string userId)
 		{
 			var account = (await _achievements.EvaluateAsync(userId)).Where(a => a.RevokedAt is null).Select(a => a.Key);
@@ -278,6 +287,7 @@ namespace RealmForge.Api.Achievements
 			return TokenFrames.Unlocked(account, campaign);
 		}
 
+		///	<summary>The token frames of an account: every frame, whether it is unlocked, and the one chosen.</summary>
 		public async Task<TokenFramesDto> GetAsync(string userId)
 		{
 			var unlocked = await UnlockedAsync(userId);

@@ -4,6 +4,10 @@ using RealmForge.Shared.Text;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the links between compendium texts and entries: starting equipment and kits are parsed and found, italic spell
+///	names link to the spell.
+///	</summary>
 public class CompendiumLinksTests
 {
 	private static string ClassEquipment(string englishName, RulesetVersion ruleset, LanguageCode language) =>
@@ -17,6 +21,7 @@ public class CompendiumLinksTests
 
 	private static Guid Item(RulesetVersion ruleset, string key) => DeterministicGuid.ForSrd(ruleset, "equipment", key);
 
+	///	<summary>Checks that kits of the 2024 classes become options A and B.</summary>
 	[Fact]
 	public void Kits_of_the_2024_classes_become_options_A_and_B()
 	{
@@ -34,6 +39,7 @@ public class CompendiumLinksTests
 		Assert.Equal(new[] { "Focus (sprig, mistletoe)", "Shield", "" }, fighter.Kits[0].Items.Select(i => i.Text));
 	}
 
+	///	<summary>Checks that choices of the 2014 classes become lines with options.</summary>
 	[Fact]
 	public void Choices_of_the_2014_classes_become_lines_with_options()
 	{
@@ -45,6 +51,7 @@ public class CompendiumLinksTests
 		Assert.Equal(new[] { "a light crossbow", "20 bolts" }, cleric.Rows[2].Options[0].Items.Select(i => i.Text));
 	}
 
+	///	<summary>Checks that every class and background equipment is parsed.</summary>
 	[Fact]
 	public void Every_class_and_background_equipment_is_parsed()
 	{
@@ -73,6 +80,7 @@ public class CompendiumLinksTests
 		Assert.Equal(new[] { 3, 1 }, acolyte2024.Kits.Select(k => k.Items.Count));
 	}
 
+	///	<summary>Checks that items are found in the equipment compendium.</summary>
 	[Fact]
 	public void Items_are_found_in_the_equipment_compendium()
 	{
@@ -88,6 +96,7 @@ public class CompendiumLinksTests
 		Assert.Equal(Item(RulesetVersion.Dnd5e_2024, "greataxe"), en.Find("a greataxe"));
 	}
 
+	///	<summary>Checks that italic spell names link to the spell.</summary>
 	[Fact]
 	public void Italic_spell_names_link_to_the_spell()
 	{

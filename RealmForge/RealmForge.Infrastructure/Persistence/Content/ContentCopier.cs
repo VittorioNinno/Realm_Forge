@@ -12,7 +12,10 @@ namespace RealmForge.Infrastructure.Persistence.Content
 	///	<summary>A row of content as JSON: its entity type and the values of its columns.</summary>
 	public sealed class ContentRow
 	{
+		//	The entity type of the row
 		public string Type { get; set; } = string.Empty;
+
+		//	The values of its columns, by name
 		public Dictionary<string, JsonElement> Values { get; set; } = new();
 	}
 
@@ -25,6 +28,7 @@ namespace RealmForge.Infrastructure.Persistence.Content
 	///	</summary>
 	public class ContentCopier
 	{
+		//	How rows are written as JSON
 		public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
 		//	The content types a copy may hold, by the kind its root goes by (the kinds of the bin)
@@ -57,6 +61,7 @@ namespace RealmForge.Infrastructure.Persistence.Content
 			_context = context;
 		}
 
+		///	<summary>The kind a content type goes by; null for a type a copy cannot hold.</summary>
 		public static string? KindOf(Type type) => Kinds.FirstOrDefault(k => k.Value == type).Key;
 
 		//	Rows of content: Homebrew and Base entries and their translations

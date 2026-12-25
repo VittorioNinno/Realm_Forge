@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Pannello di controllo di RealmForge sulla Steam Machine: una finestra con l'elenco delle azioni (kdialog, KDE).
-# Le azioni che chiedono qualcosa o mostrano log in diretta si aprono in Konsole.
+# Control panel of RealmForge on the Steam Machine: a window with the list of actions (kdialog, KDE).
+# The actions that ask for something or show live logs open in Konsole.
 set -uo pipefail
 
 base="$HOME/realmforge"
@@ -9,7 +9,7 @@ title="RealmForge"
 services=(realmforge-db realmforge-api realmforge-tunnel)
 
 in_terminal() {
-  # Esegue un comando in una nuova finestra di Konsole che resta aperta fino a Invio
+  # Runs a command in a new Konsole window that stays open until Enter is pressed
   konsole --hold -e bash -lc "$1; echo; read -r -p 'Premi Invio per chiudere…' _" >/dev/null 2>&1 &
 }
 

@@ -110,36 +110,83 @@ public enum ResourceUses
 ///	</summary>
 public sealed class RuleEffect
 {
+	//	What the effect does
 	public RuleEffectKind Kind { get; set; }
+
+	//	The number of the effect: a bonus, feet of a sense, the array value of an added ability, the uses of a
+	//	resource
 	public int Value { get; set; }
+
+	//	The ability it applies to, one of the six
 	public AbilityScore? Ability { get; set; }
+
+	//	The key of an ability added by a module, instead of one of the six
 	public string? AbilityKey { get; set; }
+
+	//	The skill it applies to
 	public Skill? Skill { get; set; }
+
+	//	The damage type of a defence or of extra damage
 	public DamageType? DamageType { get; set; }
+
+	//	A text: the weapon, armour, tool or language of a training, or the note of an ability
 	public string? Text { get; set; }
+
+	//	The character level from which it works
 	public int Level { get; set; } = 1;
 
+	//	The key of an added ability ("luck")
 	public string? Key { get; set; }
+
+	//	The Italian name
 	public string? NameIt { get; set; }
+
+	//	The English name
 	public string? NameEn { get; set; }
+
+	//	The Italian abbreviation of an added ability (three letters)
 	public string? ShortIt { get; set; }
+
+	//	The English abbreviation of an added ability (three letters)
 	public string? ShortEn { get; set; }
+
+	//	The extra points of the point buy that an added ability brings
 	public int Points { get; set; }
+
+	//	Whether an added ability has a saving throw
 	public bool Save { get; set; }
 
+	//	How the uses of a resource are counted
 	public ResourceUses Uses { get; set; } = ResourceUses.Fixed;
+
+	//	When a resource comes back
 	public ResourceReset Reset { get; set; } = ResourceReset.LongRest;
 
+	//	The part of the turn an ability takes (action, bonus action, reaction…)
 	public FeatureSlot? Slot { get; set; }
+
+	//	The dice an ability or extra damage rolls, with the words MOD, PB and LV
 	public string? Roll { get; set; }
+
+	//	What an ability does with its roll: "heal", "temp" or "none"
 	public string? Outcome { get; set; }
+
+	//	The name of a resource of the same entry that loses one use each time
 	public string? Resource { get; set; }
+
+	//	Which attacks extra damage joins
 	public AttackReachFilter Attacks { get; set; }
+
+	//	Whether extra damage applies once per turn only
 	public bool OncePerTurn { get; set; }
+
+	//	Whether extra damage is added without asking
 	public bool Automatic { get; set; }
 
+	///	<summary>The name in a language, the other one when missing, else the key.</summary>
 	public string Name(LanguageCode lang) => (lang == LanguageCode.It ? NameIt ?? NameEn : NameEn ?? NameIt) ?? Key ?? string.Empty;
 
+	///	<summary>The abbreviation in a language, or the first three letters of the name.</summary>
 	public string Short(LanguageCode lang)
 	{
 		var value = lang == LanguageCode.It ? ShortIt ?? ShortEn : ShortEn ?? ShortIt;
@@ -158,6 +205,7 @@ public sealed record ContextModule(Guid Id, string Name, List<RuleEffect> Effect
 ///	</summary>
 public sealed record ExtraAbilityScore(string Key, RuleEffect Definition, int Score, int Modifier, bool SaveProficient, int SaveBonus, string Module)
 {
+	//	Whether the added ability has a saving throw
 	public bool HasSave => Definition.Save;
 }
 
@@ -167,8 +215,13 @@ public sealed record ExtraAbilityScore(string Key, RuleEffect Definition, int Sc
 ///	</summary>
 public static class RuleModules
 {
+	//	The highest score an added ability can reach
 	public const int MaxScore = 30;
 
+	///	<summary>
+	///	Turns on the modules of a character (those of the build and of its campaigns), adding their effects and
+	///	abilities to the result; a module the user cannot read is an issue.
+	///	</summary>
 	public static void Activate(CharacterInput input, CharacterContextDto context, ComputedCharacter result)
 	{
 		var available = context.Modules ?? new List<ContextModule>();
@@ -240,6 +293,7 @@ public static class RuleModules
 		.Select(e => build.ExtraScores.FirstOrDefault(kv => string.Equals(kv.Key, e.Definition.Key, StringComparison.OrdinalIgnoreCase)) is { Key: not null } kv ? kv.Value : 10)
 		.ToList();
 
+	///	<summary>The value of an added ability in the standard array, 10 when outside 3 to 18.</summary>
 	public static int ArrayValue(RuleEffect definition) => definition.Value is >= 3 and <= 18 ? definition.Value : 10;
 
 	//	+N to one of the six scores
@@ -368,8 +422,10 @@ public static class RuleModules
 ///	</summary>
 public static class AutomationRules
 {
+	//	What an ability can do with its roll
 	public static readonly string[] Outcomes = ["none", "heal", "temp"];
 
+	///	<summary>Replaces MOD, PB and LV of a roll with the modifier, the proficiency bonus and the character level.</summary>
 	public static string Resolve(string roll, int modifier, int proficiency, int level)
 	{
 		static string Signed(int n) => n < 0 ? $"-{-n}" : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -390,10 +446,16 @@ public static class AutomationRules
 ///	</summary>
 public static class RuleEffectRules
 {
+	//	The most effects an entry may have
 	public const int MaxEffects = 30;
+
+	//	The most abilities a module may add
 	public const int MaxExtraAbilities = 3;
 
+	//	The weapon categories a training may name
 	public static readonly string[] WeaponTexts = ["simple", "martial"];
+
+	//	The armour categories a training may name
 	public static readonly string[] ArmorTexts = ["light", "medium", "heavy", "shield"];
 
 	///	<summary>
@@ -472,6 +534,7 @@ public static class RuleEffectJson
 {
 	private static readonly System.Text.Json.JsonSerializerOptions Options = new(System.Text.Json.JsonSerializerDefaults.Web);
 
+	///	<summary>The effects of a JSON text; an empty list when it is missing or not valid.</summary>
 	public static List<RuleEffect> Read(string? json)
 	{
 		try
@@ -489,6 +552,7 @@ public static class RuleEffectJson
 	///	</summary>
 	public static string Write(IEnumerable<RuleEffect>? effects) => System.Text.Json.JsonSerializer.Serialize(Clean(effects?.ToList() ?? new()), Options);
 
+	///	<summary>Cleans a list of effects in place: keys in lower case, texts trimmed, empty names dropped.</summary>
 	public static List<RuleEffect> Clean(List<RuleEffect> effects)
 	{
 		static string? Trim(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();

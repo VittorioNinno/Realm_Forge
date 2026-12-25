@@ -15,6 +15,10 @@ namespace RealmForge.Client.Services
 			_state = state;
 		}
 
+		///	<summary>
+		///	Sends a request and reports a server or network error to ApiErrorState, except for the pages that report
+		///	their own.
+		///	</summary>
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			//	The account page reports its own errors (sign-in, registration, passkeys, nickname, account deletion)

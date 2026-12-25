@@ -26,6 +26,10 @@ public static class ShopGenerator
 	///	<summary>What a kind of shop sells: equipment categories, magic item types and rarities, how many of each.</summary>
 	public sealed record Stock(EquipmentCategory[] Categories, int Mundane, MagicItemType[] MagicTypes, ItemRarity[] Rarities, int Magic);
 
+	///	<summary>
+	///	A shop ready to be created: its name and description in both languages, its price multiplier, what it stocks and the extra
+	///	items written for it, with their prices in copper.
+	///	</summary>
 	public sealed record Plan(string NameIt, string NameEn, string DescriptionIt, string DescriptionEn, int PricePercent, Stock Stock,
 		List<(string It, string En, int PriceInCopper)> Extras);
 
@@ -86,6 +90,7 @@ public static class ShopGenerator
 		("Bagno caldo", "Hot bath", 10), ("Stalla e biada (una notte)", "Stable and feed (one night)", 50)
 	];
 
+	///	<summary>What a kind of shop stocks.</summary>
 	public static Stock StockOf(ShopKind kind) => kind switch
 	{
 		ShopKind.Blacksmith => new([EquipmentCategory.Weapon, EquipmentCategory.Ammunition], 10, [MagicItemType.Weapon], [ItemRarity.Uncommon], 1),
@@ -96,6 +101,7 @@ public static class ShopGenerator
 		_ => new([EquipmentCategory.AdventuringGear, EquipmentCategory.Tool, EquipmentCategory.EquipmentPack], 12, [MagicItemType.Potion], [ItemRarity.Common], 1)
 	};
 
+	///	<summary>A random plan for a shop of a kind: its name, description, prices and extra items.</summary>
 	public static Plan For(ShopKind kind, Random? random = null)
 	{
 		random ??= Random.Shared;

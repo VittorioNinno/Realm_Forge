@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class DrowMage2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("drow-mage", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		12, 45, "10d8", 30, new[] { 9, 14, 10, 17, 13, 12 }, 7m, 2900, 3, 14,
 		new Text(

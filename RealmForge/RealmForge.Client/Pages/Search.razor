@@ -11,6 +11,9 @@
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
+@* The global search of the compendium: results from every section as the words are typed, the entries opened lately, and
+   the rules most looked up at the table. *@
+
 <PageTitle>RealmForge - @UiText.SearchTitle(Lang)</PageTitle>
 
 @* Global search: one box for every section of the compendium and the glossary. Before typing, the page is a way in:
@@ -311,9 +314,17 @@
 
     private async void HandleLanguageChanged()
     {
-        await LoadQuickAsync();
-        await SearchAsync();
-        StateHasChanged();
+        try
+        {
+            await LoadQuickAsync();
+            await SearchAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadQuickAsync() => glossary = await Glossary.GetEntriesAsync(Lang);

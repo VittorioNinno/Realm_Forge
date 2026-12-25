@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GuardianNaga2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("guardian-naga", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Monstrosity,
 		18, 127, "15d10 + 45", 40, new[] { 19, 18, 16, 16, 19, 18 }, 10m, 5900, 4, 14,
 		new Text(

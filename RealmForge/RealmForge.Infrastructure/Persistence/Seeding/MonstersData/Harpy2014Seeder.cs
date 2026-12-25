@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Harpy2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("harpy", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Monstrosity,
 		11, 38, "7d8 + 7", 20, new[] { 12, 13, 12, 7, 10, 13 }, 1m, 200, 2, 10,
 		new Text(

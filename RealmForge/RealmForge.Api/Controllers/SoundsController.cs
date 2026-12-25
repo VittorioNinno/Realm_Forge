@@ -19,8 +19,13 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class SoundsController : ControllerBase
 	{
+		//	The most sounds of a soundboard
 		public const int MaxSounds = 60;
+
+		//	The most sound scenes of a campaign
 		public const int MaxScenes = 30;
+
+		//	The most ambience loops of a scene
 		public const int MaxLayers = 4;
 
 		private readonly RealmForgeDbContext _context;
@@ -369,6 +374,7 @@ namespace RealmForge.Api.Controllers
 				.Select(s => new { s.Id, s.Use, s.MapId, s.EncounterId, s.CreatedAt }).ToListAsync())
 				.Select(s => new SoundSceneLink(s.Id, s.Use, s.MapId, s.EncounterId, s.CreatedAt)).ToList();
 
+		///	<summary>The ids of a comma-separated list, the ones not valid left out.</summary>
 		public static List<Guid> SplitIds(string? ids) =>
 			(ids ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries).Select(i => Guid.TryParse(i, out var g) ? g : Guid.Empty).Where(g => g != Guid.Empty).Distinct().ToList();
 

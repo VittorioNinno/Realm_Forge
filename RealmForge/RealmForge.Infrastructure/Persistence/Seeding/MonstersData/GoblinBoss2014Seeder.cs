@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GoblinBoss2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("goblin-boss", null, ContentSource.RealmForge, CreatureSize.Small, CreatureType.Humanoid,
 		17, 21, "6d6", 30, new[] { 10, 14, 10, 10, 8, 10 }, 1m, 200, 2, 9,
 		new Text(

@@ -1,7 +1,7 @@
 ﻿namespace RealmForge.Shared.DTOs
 {
 	///	<summary>
-	///	Something in my bin: what it is, its name, when it was deleted and when it will be gone for good.
+	///	Something in the account's bin: what it is, its name, when it was deleted and when it will be gone for good.
 	///	</summary>
 	public record TrashEntryDto(Guid Id, string Kind, Guid EntityId, string Name, DateTimeOffset DeletedAt, DateTimeOffset ExpiresAt);
 

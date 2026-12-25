@@ -10,6 +10,7 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Client.Pages
 {
+	///	<summary>The tabs of the character sheet.</summary>
 	public enum SheetTab
 	{
 		Overview = 1,
@@ -19,6 +20,7 @@ namespace RealmForge.Client.Pages
 		Notes = 5
 	}
 
+	///	<summary>How the sheet rolls a d20: plainly, with advantage or with disadvantage.</summary>
 	public enum RollMode
 	{
 		Normal = 1,
@@ -85,12 +87,14 @@ namespace RealmForge.Client.Pages
 		private CharacterSheetState Sheet => character!.Sheet;
 		private RulesetVersion Ruleset => character?.Ruleset ?? RulesetVersion.Dnd5e_2024;
 
+		///	<summary>Loads the character and follows the changes of language.</summary>
 		protected override async Task OnInitializedAsync()
 		{
 			LanguageState.OnLanguageChanged += OnLanguageChanged;
 			await LoadAsync();
 		}
 
+		///	<summary>Loads another character when the address changes.</summary>
 		protected override async Task OnParametersSetAsync()
 		{
 			if (character is not null && character.Id != Id)
@@ -108,6 +112,7 @@ namespace RealmForge.Client.Pages
 			}
 		});
 
+		///	<summary>Stops following the language and the vitals, and cancels a save waiting to happen.</summary>
 		public void Dispose()
 		{
 			LanguageState.OnLanguageChanged -= OnLanguageChanged;
@@ -131,7 +136,7 @@ namespace RealmForge.Client.Pages
 		{
 			var lang = Lang;
 			await Glossary.EnsureLoadedAsync(lang);
-			//	Someone else's character (shared with me, or of a campaign I run): the compendium its owner sees
+			//	Someone else's character (shared with the account, or of a campaign it runs): the compendium its owner sees
 			//	Mine too: with the Homebrew its campaigns put in place of Base entries (the links lead to it)
 			context = await Characters.GetCharacterContextAsync(character!.Id, character.Ruleset, lang);
 			var entries = await Glossary.GetEntriesAsync(lang);
@@ -191,7 +196,7 @@ namespace RealmForge.Client.Pages
 			CharacterVitals.Normalize(Sheet, MaxHp);
 			Recompute();
 
-			//	A sheet shared with me: it can be tried out, nothing is saved
+			//	A sheet shared with the account: it can be tried out, nothing is saved
 			if (ReadOnly)
 			{
 				return;

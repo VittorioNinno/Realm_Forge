@@ -3,8 +3,13 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the dice expressions: normalisation, refusals, advantage and disadvantage, groups, faces within range, and who
+///	may roll in a session.
+///	</summary>
 public class DiceNotationTests
 {
+	///	<summary>Checks that valid expressions are normalized.</summary>
 	[Theory]
 	[InlineData("1d20+5", "1d20 + 5")]
 	[InlineData("d8", "1d8")]
@@ -19,6 +24,7 @@ public class DiceNotationTests
 		Assert.Equal(normalized, parsed.Text);
 	}
 
+	///	<summary>Checks that invalid expressions are refused.</summary>
 	[Theory]
 	[InlineData("")]
 	[InlineData("5")]
@@ -33,6 +39,7 @@ public class DiceNotationTests
 	[InlineData("1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6+1d6")]
 	public void Invalid_expressions_are_refused(string text) => Assert.False(DiceNotation.TryParse(text, out _));
 
+	///	<summary>Checks that advantage keeps the highest die and adds the modifier.</summary>
 	[Fact]
 	public void Advantage_keeps_the_highest_die_and_adds_the_modifier()
 	{
@@ -44,6 +51,7 @@ public class DiceNotationTests
 		Assert.False(dice[1].Dropped);
 	}
 
+	///	<summary>Checks that disadvantage keeps the lowest die.</summary>
 	[Fact]
 	public void Disadvantage_keeps_the_lowest_die()
 	{
@@ -55,6 +63,7 @@ public class DiceNotationTests
 		Assert.True(dice[1].Dropped);
 	}
 
+	///	<summary>Checks that groups are added and subtracted.</summary>
 	[Fact]
 	public void Groups_are_added_and_subtracted()
 	{
@@ -65,6 +74,7 @@ public class DiceNotationTests
 		Assert.Equal(4 + 5 - 2 + 3, total);
 	}
 
+	///	<summary>Checks that rolls stay within the faces.</summary>
 	[Fact]
 	public void Rolls_stay_within_the_faces()
 	{
@@ -74,6 +84,7 @@ public class DiceNotationTests
 		Assert.InRange(total, 50, 300);
 	}
 
+	///	<summary>Checks that session and roll rules follow the roles.</summary>
 	[Fact]
 	public void Session_and_roll_rules_follow_the_roles()
 	{

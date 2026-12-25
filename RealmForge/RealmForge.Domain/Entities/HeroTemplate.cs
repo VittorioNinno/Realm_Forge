@@ -9,20 +9,34 @@ namespace RealmForge.Domain.Entities
 	///	</summary>
 	public class HeroTemplate
 	{
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 
 		//	"hero-2024-fighter": the code's hero it started from
 		public string Key { get; set; } = string.Empty;
+
+		//	The edition
 		public RulesetVersion Ruleset { get; set; }
+
+		//	Its place in the list of the wizard
 		public int Position { get; set; }
 
+		//	The rules choices in portable form (JSON)
 		public string Rules { get; set; } = "{}";
+
+		//	The Italian texts (JSON of HeroTexts)
 		public string TextsIt { get; set; } = "{}";
+
+		//	The English texts (JSON of HeroTexts)
 		public string TextsEn { get; set; } = "{}";
 
 		//	Changed by an admin (the code's version no longer replaces it)
 		public bool Customized { get; set; }
+
+		//	When it last changed
 		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+		//	The administrator who last changed it
 		public string? UpdatedById { get; set; }
 	}
 }

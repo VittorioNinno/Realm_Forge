@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class ThriKreen2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("thri-kreen", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		15, 33, "6d8 + 6", 40, new[] { 12, 15, 13, 8, 12, 7 }, 1m, 200, 2, 13,
 		new Text(

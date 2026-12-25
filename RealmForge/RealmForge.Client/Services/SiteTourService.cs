@@ -6,12 +6,16 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public class SiteTourService
 	{
+		//	Whether the tour is open
 		public bool Open { get; private set; }
 
+		//	Raised when it opens or closes
 		public event Action? Changed;
 
+		///	<summary>Opens the tour.</summary>
 		public void Start() => Set(true);
 
+		///	<summary>Closes the tour.</summary>
 		public void Close() => Set(false);
 
 		private void Set(bool open)

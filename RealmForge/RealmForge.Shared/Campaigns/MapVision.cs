@@ -19,10 +19,16 @@ public enum MapLighting
 ///	</summary>
 public sealed class TokenLight
 {
+	//	The name of the light ("Torch")
 	public string Name { get; set; } = string.Empty;
+
+	//	The radius of bright light, in feet
 	public int Bright { get; set; }
+
+	//	The radius of dim light beyond it, in feet
 	public int Dim { get; set; }
 
+	//	The largest radius, in feet
 	public const int MaxFeet = 120;
 
 	//	The usual lights, in feet: candle, torch, hooded lantern, Light, bullseye lantern (its cone drawn as a circle),

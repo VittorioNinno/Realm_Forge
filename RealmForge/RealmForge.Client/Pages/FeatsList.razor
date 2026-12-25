@@ -12,6 +12,9 @@
 @inject ApiErrorState ApiErrors
 @inject NavigationManager Navigation
 
+@* The compendium of feats: the list grouped by category with filters and search, the opened feat with its prerequisites,
+   and the Homebrew form. *@
+
 <PageTitle>RealmForge - @UiText.FeatsTitle(LanguageState.CurrentLanguage)</PageTitle>
 
 <div class="container-fluid px-0 py-4">
@@ -611,15 +614,23 @@
 
     private async void HandleLanguageChanged()
     {
-        await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
-
-        if (SelectedFeat != null)
+        try
         {
-            SelectedFeat = await FeatService.GetFeatDetailAsync(SelectedFeat.Id, LanguageState.CurrentLanguage);
-        }
+            await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
 
-        await LoadFeatsAsync();
-        StateHasChanged();
+            if (SelectedFeat != null)
+            {
+                SelectedFeat = await FeatService.GetFeatDetailAsync(SelectedFeat.Id, LanguageState.CurrentLanguage);
+            }
+
+            await LoadFeatsAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadFeatsAsync()

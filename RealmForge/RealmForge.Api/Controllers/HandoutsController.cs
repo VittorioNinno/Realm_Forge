@@ -21,6 +21,7 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class HandoutsController : ControllerBase
 	{
+		//	The most handouts a campaign keeps
 		public const int MaxHandouts = 200;
 
 		private readonly RealmForgeDbContext _context;
@@ -221,6 +222,7 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		///	<summary>Ends the scene shown on the table: the players' screens go back to the map.</summary>
 		[HttpDelete("scene")]
 		public async Task<IActionResult> EndScene(Guid campaignId)
 		{

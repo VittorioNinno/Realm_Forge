@@ -6,10 +6,16 @@
 @inject AdminDataService Data
 @inject LanguageStateService LanguageState
 
+@* The administration page, for the administrators only: statistics, the users (suspension, deletion, achievements given
+   or revoked), Homebrew moderation with its visibility, and the ready-made heroes. *@
+
 <PageTitle>RealmForge - @UiText.AdminTitle(Lang)</PageTitle>
 
 @* Administration: the figures of the site, the accounts (suspend, reactivate, delete) and the moderation of the Homebrew *@
 <div class="container-fluid px-0 py-4" style="max-width: 1040px;" data-test="admin-page">
+    @* Back to the account page, where the administration is opened from *@
+    <a href="account" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);" data-test="admin-back"><Icon Name="left" /> @UiText.BtnBackToAccount(Lang)</a>
+
     <div class="mb-4 pb-3" style="border-bottom: 2px solid var(--rf-orange-primary);">
         <h1 class="h3 fw-bold mb-2 rf-page-title">@UiText.AdminTitle(Lang)</h1>
         <p class="mb-0 small" style="color: var(--rf-text-muted); letter-spacing: 1px; text-transform: uppercase;">@UiText.AdminSubtitle(Lang)</p>

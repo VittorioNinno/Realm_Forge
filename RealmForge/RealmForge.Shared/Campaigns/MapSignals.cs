@@ -27,7 +27,9 @@ public enum EmoteKind
 	Ability = 5
 }
 
-//	An emote over a token, kept on the map for the few seconds it is shown
+///	<summary>
+///	An emote over a token, kept on the map for the few seconds it is shown
+///	</summary>
 public record MapEmote(Guid TokenId, EmoteKind Kind, string? Text, DateTimeOffset At);
 
 ///	<summary>
@@ -38,6 +40,8 @@ public static class MapSignals
 {
 	//	How long an emote stays over its token, and how long the map keeps it for the screens that poll late
 	public static readonly TimeSpan EmoteShown = TimeSpan.FromSeconds(4.5);
+
+	//	How long the map keeps an emote
 	public static readonly TimeSpan EmoteKept = TimeSpan.FromSeconds(8);
 
 	//	An account sends at most one emote in this time
@@ -45,6 +49,8 @@ public static class MapSignals
 
 	//	The words of a text emote, and how many emotes a map keeps at once
 	public const int MaxEmoteText = 32;
+
+	//	The most emotes a map keeps at once
 	public const int MaxEmotes = 24;
 
 	//	A drag shorter than this (in pixels of the picture) gives no way to a "go there" ping

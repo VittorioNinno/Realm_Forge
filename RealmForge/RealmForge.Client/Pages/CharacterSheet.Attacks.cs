@@ -11,17 +11,36 @@ namespace RealmForge.Client.Pages
 	///	</summary>
 	public partial class CharacterSheet
 	{
-		//	The attack being prepared: null when the dialog is closed
+		///	<summary>
+		///	The attack being prepared: null when the dialog is closed
+		///	</summary>
 		private sealed class AttackDraft
 		{
+			//	The name of the attack
 			public required string Name { get; init; }
+
+			//	The bonus to hit
 			public required int Bonus { get; init; }
+
+			//	The damage dice
 			public required string Damage { get; init; }
+
+			//	The features that can join it
 			public required List<AttackRiders.Rider> Riders { get; init; }
+
+			//	The weapon, when it is one
 			public ContextItem? Item { get; init; }
+
+			//	The keys of the features chosen
 			public HashSet<string> Chosen { get; } = new();
+
+			//	The slot level of Divine Smite
 			public int SmiteLevel { get; set; } = 1;
+
+			//	Whether the target is undead or a fiend (more Divine Smite damage)
 			public bool UndeadOrFiend { get; set; }
+
+			//	Whether the hit is a critical one
 			public bool Critical { get; set; }
 		}
 

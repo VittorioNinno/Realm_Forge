@@ -54,6 +54,7 @@ namespace RealmForge.Client.Components
 			return SendPingAsync(x, y, picked, angle);
 		}
 
+		///	<summary>Opens the ping menu at a point of the map (a long press), unless the masters stopped the players.</summary>
 		[JSInvokable]
 		public Task PingMenuAt(double x, double y)
 		{

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Pegasus2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("pegasus", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Celestial,
 		12, 59, "7d10 + 21", 60, new[] { 18, 15, 16, 10, 15, 13 }, 2m, 450, 2, 16,
 		new Text(

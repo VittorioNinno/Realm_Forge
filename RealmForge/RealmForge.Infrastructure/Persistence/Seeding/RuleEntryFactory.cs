@@ -9,8 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class RuleEntryFactory
 {
+	//	The kind in the ids of the glossary entries
 	public const string Kind = "rule";
 
+	///	<summary>A Base glossary entry with its English and Italian texts.</summary>
 	public static RuleEntry Create(
 		RulesetVersion ruleset,
 		ContentSource source,

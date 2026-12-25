@@ -2,6 +2,7 @@
 
 namespace RealmForge.Shared.Characters;
 
+///	<summary>The groups the languages of an edition are listed in: standard, exotic or rare, and secret.</summary>
 public enum LanguageGroup
 {
 	Standard = 1,
@@ -25,8 +26,13 @@ public sealed record LanguageEntry(string Key, LanguageGroup Group, string NameE
 ///	</summary>
 public static class CharacterLanguages
 {
+	//	The key of Common, known by every character
 	public const string Common = "common";
+
+	//	The key of Druidic, the druids' secret language
 	public const string Druidic = "druidic";
+
+	//	The key of Thieves' Cant, the rogues' secret language
 	public const string ThievesCant = "thieves-cant";
 
 	private static readonly IReadOnlyList<LanguageEntry> Languages2014 = new[]
@@ -74,14 +80,18 @@ public static class CharacterLanguages
 		new LanguageEntry("undercommon", LanguageGroup.Exotic, "Undercommon", "Sottocomune", "The Underdark", "Il Sottosuolo")
 	};
 
+	///	<summary>The languages of an edition.</summary>
 	public static IReadOnlyList<LanguageEntry> All(RulesetVersion ruleset) =>
 		ruleset == RulesetVersion.Dnd5e_2024 ? Languages2024 : Languages2014;
 
+	///	<summary>A language of an edition by its key; null when there is none.</summary>
 	public static LanguageEntry? Find(RulesetVersion ruleset, string key) =>
 		All(ruleset).FirstOrDefault(l => l.Key == key);
 
+	///	<summary>Whether an edition has a language.</summary>
 	public static bool IsKnown(RulesetVersion ruleset, string key) => Find(ruleset, key) is not null;
 
+	///	<summary>The name of a language in the reader's language; the key itself for one not found.</summary>
 	public static string Name(RulesetVersion ruleset, string key, LanguageCode lang) =>
 		Find(ruleset, key) is { } entry ? (lang == LanguageCode.It ? entry.NameIt : entry.NameEn) : key;
 

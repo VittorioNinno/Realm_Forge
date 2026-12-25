@@ -22,6 +22,7 @@ namespace RealmForge.Api.Controllers
 	[Route("api/monsters")]
 	public class MonstersController : ControllerBase
 	{
+		//	The most Homebrew monsters an account can own
 		public const int MaxHomebrewPerUser = 500;
 		private const int MaxMarkdownLength = 20000;
 		private const int MaxLineLength = 300;
@@ -115,8 +116,8 @@ namespace RealmForge.Api.Controllers
 
 			var shared = await _shares.SharedWithAsync(User);
 
-			//	Private entries of other users answer 404, as if they did not exist; a creature whose token a master gave me to
-			//	play in a campaign of mine is read too (without its secrets: they stay with its author)
+			//	Private entries of other users answer 404, as if they did not exist; a creature whose token a master gave the account to
+			//	play in one of its campaigns is read too (without its secrets: they stay with its author)
 			if (monster is null || (!_access.CanView(monster, User, shared) && !await GivenToMeAsync(monster.Id)))
 			{
 				return NotFound();
@@ -293,6 +294,7 @@ namespace RealmForge.Api.Controllers
 		//	0.250 read from the database answers 0.25 (no trailing zeros of the column scale)
 		private static decimal Plain(decimal value) => value / 1.000000000000000000000000000000000m;
 
+		///	<summary>The texts of a monster in a language; empty ones when it has none.</summary>
 		internal static MonsterTextDto ToText(MonsterTranslation? tr, LanguageCode lang) => new()
 		{
 			Language = tr?.Language ?? lang,
@@ -445,6 +447,7 @@ namespace RealmForge.Api.Controllers
 			return null;
 		}
 
+		///	<summary>The first problem of a monster; null when it is valid.</summary>
 		internal static string? Validate(SaveMonsterDto dto)
 		{
 			if (dto.Translations is null || dto.Translations.Count == 0 || dto.Translations.Any(t => string.IsNullOrWhiteSpace(t.Name)))

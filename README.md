@@ -303,34 +303,18 @@ In development the API applies pending migrations and synchronizes the base cont
 
 ## ☁️ Deployment / Pubblicazione
 
-**Self-hosting**: [`deploy/steam-machine`](deploy/steam-machine/README.md) runs API and database on a home machine (rootless Podman with Quadlet, Cloudflare Tunnel, automatic image updates, nightly encrypted backups, a desktop control panel); the site stays on Cloudflare Pages.
-***Self-hosting**: `deploy/steam-machine` fa girare API e database su una macchina di casa (Podman senza root con Quadlet, Cloudflare Tunnel, aggiornamento automatico dell'immagine, backup notturni cifrati, pannello di controllo sul desktop); il sito resta su Cloudflare Pages.*
+API and database run on a home machine, [`deploy/steam-machine`](deploy/steam-machine/README.md): rootless Podman with Quadlet, Cloudflare Tunnel at `https://api.myrealmforge.com`, automatic image updates, nightly encrypted backups and a desktop control panel. The client is on [Cloudflare Pages](https://pages.cloudflare.com).
+*API e database girano su una macchina di casa, `deploy/steam-machine`: Podman senza root con Quadlet, Cloudflare Tunnel su `https://api.myrealmforge.com`, aggiornamento automatico dell'immagine, backup notturni cifrati e pannello di controllo sul desktop. Il client è su Cloudflare Pages.*
 
-Free setup: API on [Render](https://render.com) (Docker, `render.yaml`), database on [Neon](https://neon.com), client on [Cloudflare Pages](https://pages.cloudflare.com). Every push to `main` whose build passes redeploys API and client.
-*Configurazione gratuita: API su Render, database su Neon, client su Cloudflare Pages. Ogni push su `main` con la build verde ripubblica API e client.*
+Branch · *Ramo*: `main` only. Work and commit locally, push when a change is ready: the `build` workflow checks it, and only if it passes `deploy-client` publishes the site and `publish-api-image` publishes the API image the home machine downloads. A push whose build fails publishes nothing.
+*Solo `main`. Lavora e fai commit in locale, fai push quando una modifica è pronta: il workflow `build` la verifica e, solo se passa, `deploy-client` pubblica il sito e `publish-api-image` l'immagine dell'API che la macchina di casa scarica. Un push con la build rossa non pubblica nulla.*
 
-Branch · *Ramo*: `main` only. Work and commit locally, push when a change is ready: the `build` workflow checks it, and only if it passes `deploy-client`, `publish-api-image` and Render publish it. A push whose build fails publishes nothing.
-*Solo `main`. Lavora e fai commit in locale, fai push quando una modifica è pronta: il workflow `build` la verifica e, solo se passa, `deploy-client`, `publish-api-image` e Render la pubblicano. Un push con la build rossa non pubblica nulla.*
+1. **Cloudflare Pages**: a project (Direct Upload) and an API token with *Cloudflare Pages · Edit* · *un progetto e un token API*.
+2. **GitHub** → Settings → Secrets and variables → Actions: secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; variables `API_BASE_URL` (`https://api.myrealmforge.com/`), `CLOUDFLARE_PAGES_PROJECT`.
+3. **GitHub Packages** → `realmforge-api` → Manage Actions access: this repository with the **Write** role, so that `publish-api-image` can publish the image · *questa repository con ruolo Write*.
 
-1. **Neon**: create a project and copy the connection string (`postgresql://…?sslmode=require`) · *crea un progetto e copia la connection string*.
-2. **Render**: New → Blueprint → this repository. Fill in the values the Blueprint asks for (connection string, client address, e-mail: `Email__BrevoApiKey` and `Email__FromAddress`, since the free plan blocks SMTP) · *compila i valori richiesti (per le email la chiave Brevo e il mittente, perché il piano gratuito blocca l'SMTP)*.
-3. **Cloudflare Pages**: create a project (Direct Upload) and an API token with *Cloudflare Pages · Edit* · *crea un progetto e un token API*.
-4. **GitHub** → Settings → Secrets and variables → Actions · *aggiungi*:
-   secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; variables `API_BASE_URL` (Render address), `CLOUDFLARE_PAGES_PROJECT`.
-
-The free API sleeps after 15 minutes without requests, so the `keep-alive` workflow calls `/health` every 10 minutes (it does not touch the database, Neon still suspends when idle). Tokens and e-mail links survive restarts (data protection keys are stored in the database).
-*L'API gratuita si sospende dopo 15 minuti senza richieste: il workflow `keep-alive` chiama `/health` ogni 10 minuti (senza toccare il database). Token e link nelle email sopravvivono ai riavvii.*
-
-Scheduled workflows run from `main` and GitHub disables them after 60 days without commits: re-enable them from the Actions tab if that happens.
-*I workflow programmati partono da `main` e GitHub li disattiva dopo 60 giorni senza commit: in quel caso riattivali dalla scheda Actions.*
-
-**Backups / Backup**: `backup-db` dumps the Neon database every Sunday, encrypts it and keeps it 90 days as a workflow artifact. Secrets: `BACKUP_DATABASE_URL` (Neon connection string) and `BACKUP_PASSPHRASE` (long random passphrase, keep a copy in a password manager: without it the backups cannot be opened). The repository is public, so artifacts are never stored unencrypted.
-*`backup-db` salva ogni domenica il database cifrato come artifact per 90 giorni. Secret: `BACKUP_DATABASE_URL` e `BACKUP_PASSPHRASE` (conservane una copia: senza non si aprono i backup).*
-
-```bash
-gpg -d realmforge-20261018-032300.dump.gpg > realmforge.dump
-pg_restore --clean --if-exists --no-owner --no-privileges -d "postgresql://…" realmforge.dump   # pg_restore 17+
-```
+Tokens and e-mail links survive restarts (data protection keys are stored in the database). The backups and their restore are described in the guide of the home machine.
+*Token e link nelle email sopravvivono ai riavvii. I backup e il ripristino sono descritti nella guida della macchina di casa.*
 
 ---
 
@@ -395,7 +379,7 @@ Every push to `main` runs four jobs · *Ogni push su `main` esegue quattro job*:
 |---|---|
 | `build` | Build without warnings + unit tests · *Compilazione senza warning + test* |
 | `database` | Migrations on PostgreSQL 17, data preservation, base content seeding and re-sync, auth and ownership rules (401/403/204), e-mail confirmation, password reset, visibility, character rules and derived values, passkeys, campaigns, encounters and the rules of the virtual tabletop (turns, attacks, saves, vision, undo, floors) · *Migrazioni, conservazione dei dati, seeding, regole di accesso, conferma email, reset password, visibilità, regole e valori derivati dei personaggi, passkey, campagne, incontri e regole del tavolo virtuale (turni, attacchi, tiri salvezza, visione, annulla, piani)* |
-| `container` | API image run as on Render (Production, PORT, Neon-style URL, migrations, /health, keys kept across restarts, e-mail through a mock Brevo API, encrypted backup and restore) and client publish · *Immagine dell'API eseguita come su Render e pubblicazione del client* |
+| `container` | API image run as in production (Production, PORT, a postgresql:// URL, migrations, /health, keys kept across restarts, e-mail through a mock Brevo API) and client publish · *Immagine dell'API eseguita come in produzione e pubblicazione del client* |
 | `ui` | Headless browser: dashboard, registration and e-mail confirmation across tabs, password change and recovery, search and filters, modal layout, Base content rendering, character wizard, sheet, PDF and level up, phone layout at 375 px, language switch, virtual tabletop · *Browser headless: tavolo virtuale, dashboard, creazione guidata, scheda, PDF e avanzamento del personaggio, layout a 375 px, registrazione e conferma email tra schede, cambio e recupero password, ricerca e filtri, layout dei modali, contenuti Base, cambio lingua* |
 
 ```bash

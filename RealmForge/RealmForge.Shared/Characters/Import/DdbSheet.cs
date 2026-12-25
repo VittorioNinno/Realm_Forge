@@ -12,46 +12,107 @@ namespace RealmForge.Shared.Characters.Import;
 ///	</summary>
 public sealed partial class DdbSheet
 {
+	//	The character's name
 	public string Name { get; init; } = string.Empty;
+
+	//	The classes with their levels, as the sheet writes them
 	public List<(string Class, int Level)> Classes { get; init; } = new();
+
+	//	The species, as the sheet names it
 	public string Species { get; init; } = string.Empty;
+
+	//	The background, as the sheet names it
 	public string Background { get; init; } = string.Empty;
+
+	//	The edition the sheet reads as
 	public RulesetVersion Ruleset { get; init; } = RulesetVersion.Dnd5e_2024;
 
 	//	Final scores, in the order Strength … Charisma (null when the sheet has none)
 	public int?[] Scores { get; init; } = new int?[6];
+
+	//	The skills marked as proficient
 	public List<Skill> Proficient { get; init; } = new();
+
+	//	The skills marked with expertise
 	public List<Skill> Expertise { get; init; } = new();
+
+	//	The languages known
 	public List<string> Languages { get; init; } = new();
+
+	//	The maximum hit points
 	public int? MaxHitPoints { get; init; }
+
+	//	The experience points
 	public int Experience { get; init; }
 
 	//	Names of the features ("Evocation Savant", "Magic Initiate (Wizard)") and of the choices made in them
 	//	("High Elf Lineage", "High Elf - Intelligence", "Longsword (Sap)", "Warden")
 	public List<string> Features { get; init; } = new();
+
+	//	The choices made in those features
 	public List<string> Choices { get; init; } = new();
+
+	//	The names of the feats
 	public List<string> Feats { get; init; } = new();
 
+	//	The spells, with the source they come from (a class, a feat)
 	public List<(string Name, string Source)> Spells { get; init; } = new();
+
+	//	The equipment, with quantities
 	public List<(string Name, int Quantity)> Equipment { get; init; } = new();
+
+	//	The coins: copper, silver, electrum, gold, platinum
 	public int[] Coins { get; init; } = new int[5];
 
+	//	The character's gender
 	public string? Gender { get; init; }
+
+	//	The character's age
 	public string? Age { get; init; }
+
+	//	The character's height
 	public string? Height { get; init; }
+
+	//	The character's weight
 	public string? Weight { get; init; }
+
+	//	The alignment, as text
 	public string? Alignment { get; init; }
+
+	//	The character's faith
 	public string? Faith { get; init; }
+
+	//	The colour of the skin
 	public string? Skin { get; init; }
+
+	//	The colour of the eyes
 	public string? Eyes { get; init; }
+
+	//	The hair
 	public string? Hair { get; init; }
+
+	//	The appearance
 	public string? Appearance { get; init; }
+
+	//	Personality traits
 	public string? Traits { get; init; }
+
+	//	Ideals
 	public string? Ideals { get; init; }
+
+	//	Bonds
 	public string? Bonds { get; init; }
+
+	//	Flaws
 	public string? Flaws { get; init; }
+
+	//	The backstory
 	public string? Backstory { get; init; }
+
+	//	Allies and organisations
 	public string? Allies { get; init; }
+
+	//	Other notes
 	public string? Notes { get; init; }
 
 	private static readonly (string Field, Skill Skill)[] SkillFields =
@@ -67,6 +128,7 @@ public sealed partial class DdbSheet
 	public static bool Looks(IReadOnlyDictionary<string, string> fields) =>
 		fields.ContainsKey("CharacterName") && fields.ContainsKey("CLASS  LEVEL") && fields.ContainsKey("STR");
 
+	///	<summary>Reads the form fields of a D&amp;D Beyond sheet; missing fields stay empty.</summary>
 	public static DdbSheet Read(IReadOnlyDictionary<string, string> fields)
 	{
 		string? Get(string key) => fields.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) && v.Trim() != "--" ? v.Trim() : null;

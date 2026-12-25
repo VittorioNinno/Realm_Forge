@@ -10,9 +10,16 @@ namespace RealmForge.Shared.Characters.Import;
 ///	</summary>
 public sealed class CharacterImportResult
 {
+	//	The edition the character was read as
 	public RulesetVersion Ruleset { get; set; }
+
+	//	The character input built from the sheet
 	public CharacterInput Input { get; set; } = new();
+
+	//	What the sheet has and could not be imported
 	public List<string> NotImported { get; set; } = new();
+
+	//	What was imported by a guess and needs checking
 	public List<string> ToCheck { get; set; } = new();
 }
 

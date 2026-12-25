@@ -19,9 +19,16 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class VaultController : ControllerBase
 	{
+		//	The most files of a vault
 		public const int MaxFiles = 5000;
+
+		//	The largest vault, in bytes
 		public const long MaxBytes = 100L * 1024 * 1024;
+
+		//	The largest note, in bytes
 		public const int MaxNote = 1024 * 1024;
+
+		//	The largest picture, in bytes
 		public const int MaxImage = 4 * 1024 * 1024;
 
 		private static readonly Dictionary<string, string> Pictures = new(StringComparer.OrdinalIgnoreCase)

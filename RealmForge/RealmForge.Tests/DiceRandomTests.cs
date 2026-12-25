@@ -2,9 +2,12 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Tests;
 
-//	Every die of the app comes from DiceRandom: always in range, every face as likely as the others
+///	<summary>
+///	Every die of the app comes from DiceRandom: always in range, every face as likely as the others
+///	</summary>
 public class DiceRandomTests
 {
+	///	<summary>Checks that faces are in range and uniform.</summary>
 	[Theory]
 	[InlineData(4)]
 	[InlineData(6)]
@@ -32,6 +35,7 @@ public class DiceRandomTests
 		Assert.True(chi < limit, $"d{sides}: chi-square {chi:0.0} over {limit:0.0}");
 	}
 
+	///	<summary>Checks that a d20 is a d20.</summary>
 	[Fact]
 	public void A_d20_is_a_d20()
 	{

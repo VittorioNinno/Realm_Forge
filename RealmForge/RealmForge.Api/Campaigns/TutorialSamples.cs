@@ -14,6 +14,7 @@ namespace RealmForge.Api.Campaigns
 	///	</summary>
 	public static class TutorialSamples
 	{
+		///	<summary>Adds the sample content the tutorial campaign shows, when it is missing.</summary>
 		public static async Task EnsureAsync(RealmForgeDbContext context, Campaign campaign, string userId, LanguageCode lang)
 		{
 			string T(string it, string en) => lang == LanguageCode.It ? it : en;

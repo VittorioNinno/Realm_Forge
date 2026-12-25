@@ -14,6 +14,7 @@ namespace RealmForge.Client.Services
 		string BackgroundName,
 		LanguageCode Language);
 
+	///	<summary>The parts of the sheet the story generator can write.</summary>
 	public enum StoryField
 	{
 		Traits = 1,
@@ -31,6 +32,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class CharacterStoryGenerator
 	{
+		///	<summary>
+		///	A suggestion for a personality field (traits, ideals, bonds, flaws, appearance, backstory), fitting the
+		///	character.
+		///	</summary>
 		public static string Suggest(StoryField field, StorySeed seed, Random? random = null)
 		{
 			var rng = random ?? Random.Shared;

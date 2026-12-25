@@ -18,15 +18,22 @@ namespace RealmForge.Client.Components
 	{
 		// ===== Choosing and casting =====
 
+		///	<summary>A spell offered to a token in the cast menu, and whether casting it spends a spell slot.</summary>
 		private sealed record CastChoice(Guid TokenId, SheetSpell Spell, bool UsesSlots);
 
-		//	What a spell is, for what changes it (Potent Cantrip, Empowered Evocation, Agonizing Blast)
+		///	<summary>
+		///	What a spell is, for what changes it (Potent Cantrip, Empowered Evocation, Agonizing Blast)
+		///	</summary>
 		private sealed record SpellInfo(int Level, bool Evocation, string? Key);
 
-		//	What an area spell asks of the creatures in it: the save, the damage, half on a success
+		///	<summary>
+		///	What an area spell asks of the creatures in it: the save, the damage, half on a success
+		///	</summary>
 		private sealed record SpellEffect(int Ability, int Dc, string? Damage, string? DamageType, bool Half);
 
-		//	The area being placed: the caster, the spell, its shape, what it asks of those in it
+		///	<summary>
+		///	The area being placed: the caster, the spell, its shape, what it asks of those in it
+		///	</summary>
 		private sealed record Placing(Guid CasterId, string Spell, SpellArea Area, SpellEffect? Effect = null, SpellInfo? Info = null);
 
 		private CastChoice? castChoice;
@@ -77,7 +84,9 @@ namespace RealmForge.Client.Components
 			return costs.Sum() - (free && costs.Count > 0 ? costs.Max() : 0);
 		}
 
-		//	Twinned Spell: the second target it waits for (the caster, the first target chosen)
+		///	<summary>
+		///	Twinned Spell: the second target it waits for (the caster, the first target chosen)
+		///	</summary>
 		private sealed record Twin(Guid CasterId, Guid? First);
 		private Twin? twin;
 
@@ -171,9 +180,11 @@ namespace RealmForge.Client.Components
 			return extra > 0 ? $"{damage}+{extra}" : damage;
 		}
 
-		//	Cast: the part of the turn it takes is checked and marked (in a fight, on its own turn), the slot and the
-		//	Metamagic chosen spent, then its area is placed or its target aimed at
-		//	A spell with concentration cast while the caster already holds one: asked first (the other one ends)
+		///	<summary>
+		///	Cast: the part of the turn it takes is checked and marked (in a fight, on its own turn), the slot and the
+		///	Metamagic chosen spent, then its area is placed or its target aimed at
+		///	A spell with concentration cast while the caster already holds one: asked first (the other one ends)
+		///	</summary>
 		private sealed record ConcentrationAsk(MapTokenDto Token, SheetSpell Spell, int Level, bool Pact, string? Previous);
 
 		private ConcentrationAsk? concentrationAsk;
@@ -210,7 +221,9 @@ namespace RealmForge.Client.Components
 
 		// ----- The components of a spell -----
 
-		//	A casting stopped by its components: why, and what the master can force (Meta: the options chosen)
+		///	<summary>
+		///	A casting stopped by its components: why, and what the master can force (Meta: the options chosen)
+		///	</summary>
 		private sealed record ComponentStop(MapTokenDto Token, SheetSpell Spell, int Level, bool Pact, HashSet<string> Meta, bool Apotheosis, string Reason,
 			string? Material = null, bool Consumed = false, List<(Guid Id, string Name)>? Items = null);
 
@@ -632,33 +645,74 @@ namespace RealmForge.Client.Components
 
 		// ===== The confirmation of a character's attack or spell =====
 
+		///	<summary>
+		///	An attack or a spell of a character waiting for confirmation: who acts, with what, at which targets and how the dice are
+		///	rolled, kept until the player confirms or cancels it.
+		///	</summary>
 		private sealed class Pending
 		{
+			//	"attack" or "spell"
 			public required string Kind { get; init; }
+
+			//	The token that acts
 			public required Guid CasterId { get; init; }
+
+			//	The name of the attack or spell
 			public required string Name { get; init; }
+
+			//	How it is aimed: its area or its targets
 			public Aim? Aim { get; init; }
+
+			//	How the dice are rolled: 1 advantage, -1 disadvantage, 0 plain
 			public int Mode { get; set; }
+
+			//	The condition a failed save puts on the target
 			public string? Condition { get; init; }
+
+			//	The tokens it reaches
 			public List<Guid> Targets { get; init; } = new();
+
+			//	The ability of the save (1 Strength … 6 Charisma; 0 none)
 			public int Ability { get; init; }
+
+			//	The DC of the save
 			public int Dc { get; init; }
+
+			//	The damage dice
 			public string? Damage { get; set; }
+
+			//	The damage type
 			public string? DamageType { get; init; }
+
+			//	Whether a success halves the damage
 			public bool Half { get; init; }
+
+			//	Whether it is a spell with an area
 			public bool Area { get; init; }
+
+			//	The data of the spell, when it is one
 			public SpellInfo? Info { get; init; }
 
 			//	The Metamagic chosen, the targets protected (Careful Spell, Sculpt Spells), the one with disadvantage, the
 			//	new damage type
 			public HashSet<string> Meta { get; } = new();
+
+			//	The targets protected by Careful Spell or Sculpt Spells
 			public HashSet<Guid> Careful { get; } = new();
+
+			//	The target with disadvantage on the save (Heightened Spell)
 			public Guid? Heightened { get; set; }
+
+			//	The new damage type (Transmuted Spell)
 			public string? Transmute { get; set; }
 
 			//	The waivers of the line of fire preview (an attack): the target's cover, the long range disadvantage
 			public bool IgnoreCover { get; set; }
+
+			//	Whether the long range disadvantage is waived
 			public bool IgnoreLong { get; set; }
+
+			//	Whether Sculpt Spells is used instead of Careful Spell
 			public bool Sculpt { get; set; }
 		}
 
@@ -836,7 +890,7 @@ namespace RealmForge.Client.Components
 		private bool CanSave(MapSaveTargetDto target) => tokens.FirstOrDefault(t => t.Id == target.TokenId) is { } t
 			&& (RunsTheTable || t.Controlled || CharacterOf(t)?.IsMine == true);
 
-		//	The calls this screen has something to do with: all of them for a master, those with my targets for a player
+		//	The calls this screen has something to do with: all of them for a master, those with the viewer's targets for a player
 		private List<MapSaveCallDto> MySaveCalls => saveCalls
 			.Where(c => RunsTheTable || c.Targets.Any(t => t.Saved is null && CanSave(t)) || tokens.Any(t => t.Id == c.CasterTokenId && (t.Controlled || CharacterOf(t)?.IsMine == true)))
 			.ToList();

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class ShieldGuardian2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("shield-guardian", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Construct,
 		17, 142, "15d10 + 60", 30, new[] { 18, 8, 18, 7, 10, 3 }, 7m, 2900, 3, 10,
 		new Text(

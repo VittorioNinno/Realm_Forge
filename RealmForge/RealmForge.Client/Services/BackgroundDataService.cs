@@ -19,6 +19,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the backgrounds (GET api/backgrounds).</summary>
 		public async Task<List<BackgroundResponseDto>> GetBackgroundsAsync(LanguageCode language, RulesetVersion? ruleset = null)
 		{
 			try
@@ -38,6 +39,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the background (GET api/backgrounds/{id}).</summary>
 		public async Task<BackgroundDetailResponseDto?> GetBackgroundAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -51,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates a background (POST api/backgrounds).</summary>
 		public async Task<bool> CreateAsync(SaveBackgroundDto dto)
 		{
 			try
@@ -65,6 +68,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the background (PUT api/backgrounds/{id}).</summary>
 		public async Task<bool> UpdateAsync(Guid id, SaveBackgroundDto dto)
 		{
 			try
@@ -79,6 +83,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the background (DELETE api/backgrounds/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{
 			try

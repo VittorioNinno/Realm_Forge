@@ -3,6 +3,7 @@ using RealmForge.Shared.DTOs;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the end-of-session awards: who earns each one, the averages, ties and the hits that count.</summary>
 public class SessionAwardsTests
 {
 	private static readonly DateTimeOffset Start = new(2026, 12, 1, 21, 0, 0, TimeSpan.Zero);
@@ -16,9 +17,11 @@ public class SessionAwardsTests
 
 	private static List<CampaignRollDto> D20s(string who, params int[] values) => values.Select(v => Roll(who, v)).ToList();
 
+	///	<summary>Checks that no rolls no awards.</summary>
 	[Fact]
 	public void NoRollsNoAwards() => Assert.Empty(SessionAwards.From([]));
 
+	///	<summary>Checks that awards go to who earned them.</summary>
 	[Fact]
 	public void AwardsGoToWhoEarnedThem()
 	{
@@ -41,6 +44,7 @@ public class SessionAwardsTests
 		Assert.Equal("Brann", awards["busiest"].Roller);
 	}
 
+	///	<summary>Checks that averages need five d20 for each of two rollers.</summary>
 	[Fact]
 	public void AveragesNeedFiveD20ForEachOfTwoRollers()
 	{
@@ -52,6 +56,7 @@ public class SessionAwardsTests
 		Assert.Contains(both, a => a.Key == "jinx" && a.Roller == "Brann");
 	}
 
+	///	<summary>Checks that identical averages give neither award.</summary>
 	[Fact]
 	public void IdenticalAveragesGiveNeitherAward()
 	{
@@ -59,6 +64,7 @@ public class SessionAwardsTests
 		Assert.DoesNotContain(awards, a => a.Key is "sniper" or "jinx");
 	}
 
+	///	<summary>Checks that the die dropped by advantage does not count in the average.</summary>
 	[Fact]
 	public void TheDieDroppedByAdvantageDoesNotCountInTheAverage()
 	{
@@ -70,6 +76,7 @@ public class SessionAwardsTests
 		Assert.Equal("Ilsa", awards["jinx"].Roller);
 	}
 
+	///	<summary>Checks that heavy hand needs three hits and goes to the biggest one.</summary>
 	[Fact]
 	public void HeavyHandNeedsThreeHitsAndGoesToTheBiggestOne()
 	{
@@ -82,6 +89,7 @@ public class SessionAwardsTests
 		Assert.Equal("Colpo furtivo", heavy.Detail);
 	}
 
+	///	<summary>Checks that heavy hand tie goes to who got there first.</summary>
 	[Fact]
 	public void HeavyHandTieGoesToWhoGotThereFirst()
 	{
@@ -89,6 +97,7 @@ public class SessionAwardsTests
 		Assert.Equal("Brann", awards.Single(a => a.Key == "heavy").Roller);
 	}
 
+	///	<summary>Checks that hits that dealt nothing are not hits.</summary>
 	[Fact]
 	public void HitsThatDealtNothingAreNotHits()
 	{
@@ -96,6 +105,7 @@ public class SessionAwardsTests
 		Assert.DoesNotContain(awards, a => a.Key == "heavy");
 	}
 
+	///	<summary>Checks that finishing blows need two and go to the most.</summary>
 	[Fact]
 	public void FinishingBlowsNeedTwoAndGoToTheMost()
 	{
@@ -107,6 +117,7 @@ public class SessionAwardsTests
 		Assert.Equal(2, finisher.Value);
 	}
 
+	///	<summary>Checks that hidden rolls do not win the new awards.</summary>
 	[Fact]
 	public void HiddenRollsDoNotWinTheNewAwards()
 	{
@@ -114,6 +125,7 @@ public class SessionAwardsTests
 		Assert.DoesNotContain(SessionAwards.From(hidden.Append(Roll("Ilsa", 5))), a => a.Key is "heavy" or "finisher");
 	}
 
+	///	<summary>Checks that a tie goes to who got there first.</summary>
 	[Fact]
 	public void ATieGoesToWhoGotThereFirst()
 	{

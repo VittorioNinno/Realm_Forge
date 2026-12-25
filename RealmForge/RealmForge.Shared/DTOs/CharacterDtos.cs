@@ -9,15 +9,28 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class SaveCharacterDto
 	{
+		//	The character's name
 		public string Name { get; set; } = string.Empty;
+
+		//	The edition
 		public RulesetVersion Ruleset { get; set; } = RulesetVersion.Dnd5e_2024;
+
+		//	The species
 		public Guid SpeciesId { get; set; }
+
+		//	The subspecies, when the species has them
 		public Guid? SubspeciesId { get; set; }
+
+		//	The background
 		public Guid BackgroundId { get; set; }
 
 		//	Language of the names of the free starting items (the rules never depend on it)
 		public LanguageCode Language { get; set; } = LanguageCode.It;
+
+		//	Every rules choice
 		public CharacterBuild Build { get; set; } = new();
+
+		//	The sheet state, read only on creation
 		public CharacterSheetState? Sheet { get; set; }
 
 		//	Advancement type chosen in the wizard: applied to the sheet when creating and when editing
@@ -46,7 +59,11 @@ namespace RealmForge.Shared.DTOs
 	{
 		//	The portrait (a small square JPEG) and its framing, for the cards of the lists
 		public string? Portrait { get; init; }
+
+		//	Horizontal position of the portrait in its frame, as a percentage
 		public int? PortraitX { get; init; }
+
+		//	Vertical position of the portrait in its frame, as a percentage
 		public int? PortraitY { get; init; }
 
 		//	The background, linked from the card
@@ -56,6 +73,7 @@ namespace RealmForge.Shared.DTOs
 		public List<CharacterCampaignRefDto> Campaigns { get; init; } = new();
 	}
 
+	///	<summary>A campaign a character takes part in: its id and name.</summary>
 	public record CharacterCampaignRefDto(Guid Id, string Name);
 
 	///	<summary>
@@ -97,6 +115,10 @@ namespace RealmForge.Shared.DTOs
 		Guid? ClockCampaignId = null,
 		long? GameMinutes = null);
 
+	///	<summary>
+	///	What a character save returns: the derived values computed by the API, the time of the save, and the vitals changed by
+	///	an encounter meanwhile.
+	///	</summary>
 	public record CharacterSavedDto(Guid Id, int MaxHitPoints, int ArmorClass, DateTimeOffset UpdatedAt, SheetVitalsDto? Vitals = null);
 
 	///	<summary>
@@ -111,14 +133,23 @@ namespace RealmForge.Shared.DTOs
 
 		//	The inventory and the purse as the server keeps them (a purchase, the rations of a journey, loot)
 		public int StoreStamp { get; init; }
+
+		//	The items carried
 		public List<InventoryItem>? Inventory { get; init; }
+
+		//	The coins carried
 		public CoinPurse? Coins { get; init; }
+
+		//	The ammunition shot since the last recovery
 		public List<SpentAmmunition>? SpentAmmunition { get; init; }
 
 		//	The Inspiration token: given, taken, lit up or spent at the table
 		public bool Inspiration { get; init; }
+
+		//	Whether the token is lit up for the next d20 test
 		public bool InspirationArmed { get; init; }
 
+		///	<summary>The vitals of a sheet, with its maximum hit points and who changed them last.</summary>
 		public static SheetVitalsDto From(CharacterSheetState s, int maxHitPoints, DateTimeOffset updatedAt, string? updatedBy = null) =>
 			new(s.VitalsStamp, s.CurrentHitPoints, s.TemporaryHitPoints, s.Conditions.ToList(), s.Exhaustion, s.Concentration,
 				s.DeathSaveSuccesses, s.DeathSaveFailures, maxHitPoints, updatedAt, updatedBy)
@@ -150,6 +181,7 @@ namespace RealmForge.Shared.DTOs
 			}
 		}
 
+		///	<summary>Writes these vitals onto a sheet state.</summary>
 		public void ApplyTo(CharacterSheetState s)
 		{
 			s.VitalsStamp = VitalsStamp;
@@ -179,18 +211,40 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class CharacterExportDto
 	{
+		//	The name of the format, written in every file
 		public const string FormatName = "realmforge.character";
+
+		//	The version of the format this code writes
 		public const int CurrentVersion = 1;
 
+		//	The name of the format of the file
 		public string Format { get; set; } = FormatName;
+
+		//	The version of the format of the file
 		public int Version { get; set; } = CurrentVersion;
+
+		//	When the file was written
 		public DateTimeOffset ExportedAt { get; set; } = DateTimeOffset.UtcNow;
+
+		//	The character's name
 		public string Name { get; set; } = string.Empty;
+
+		//	The edition
 		public RulesetVersion Ruleset { get; set; }
+
+		//	The species
 		public Guid SpeciesId { get; set; }
+
+		//	The subspecies
 		public Guid? SubspeciesId { get; set; }
+
+		//	The background
 		public Guid BackgroundId { get; set; }
+
+		//	Every rules choice
 		public CharacterBuild Build { get; set; } = new();
+
+		//	The play state
 		public CharacterSheetState Sheet { get; set; } = new();
 	}
 }
@@ -203,38 +257,64 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class HomebrewExportDto
 	{
+		//	The name of the format, written in every file
 		public const string FormatName = "realmforge.homebrew";
+
+		//	The version of the format this code writes
 		public const int CurrentVersion = 1;
 
+		//	The name of the format of the file
 		public string Format { get; set; } = FormatName;
+
+		//	The version of the format of the file
 		public int Version { get; set; } = CurrentVersion;
+
+		//	When the file was written
 		public DateTimeOffset ExportedAt { get; set; } = DateTimeOffset.UtcNow;
+
+		//	The entries of the file
 		public List<HomebrewExportItemDto> Items { get; set; } = new();
 	}
 
+	///	<summary>One entry of a Homebrew file: its kind, its name and the rows of its tables as JSON.</summary>
 	public class HomebrewExportItemDto
 	{
+		//	The kind of the entry ("spell", "class", "monster"…)
 		public string Kind { get; set; } = string.Empty;
+
+		//	The name of the entry, shown before importing
 		public string Name { get; set; } = string.Empty;
+
+		//	The rows of its tables, as JSON
 		public List<System.Text.Json.JsonElement> Rows { get; set; } = new();
 	}
 
-	//	What to put in a file: entries by kind and id
+	///	<summary>
+	///	What to put in a file: entries by kind and id
+	///	</summary>
 	public class HomebrewExportRequestDto
 	{
+		//	The entries, by kind and id
 		public List<HomebrewRefDto> Entries { get; set; } = new();
 	}
 
+	///	<summary>A Homebrew entry named by its kind and id.</summary>
 	public record HomebrewRefDto(string Kind, Guid Id);
 
-	//	The entry another was cloned from: "Basato su Palla di Fuoco"
+	///	<summary>
+	///	The entry another was cloned from: "Basato su Palla di Fuoco"
+	///	</summary>
 	public record ContentOriginDto(string Kind, Guid Id, string Name, string Link, bool IsBase);
 
-	//	An entry of the account's Homebrew: where it opens, its edition and visibility, the languages it is written in
+	///	<summary>
+	///	An entry of the account's Homebrew: where it opens, its edition and visibility, the languages it is written in
+	///	</summary>
 	public record MyHomebrewDto(string Kind, Guid Id, string Name, string Link, RulesetVersion Ruleset, ContentVisibility Visibility, List<LanguageCode> Languages);
 
-	//	An entry imported (its link to open it), or one that could not be (what it needs and is missing here)
-	//	Updated: an entry the account had, updated in place from the file (import with update)
-	//	Unchanged: updated from a file that holds what the entry already has (a preview says so before anything is saved)
+	///	<summary>
+	///	An entry imported (its link to open it), or one that could not be (what it needs and is missing here)
+	///	Updated: an entry the account had, updated in place from the file (import with update)
+	///	Unchanged: updated from a file that holds what the entry already has (a preview says so before anything is saved)
+	///	</summary>
 	public record HomebrewImportedDto(string Kind, string Name, Guid? Id, string? Link, string? Missing, bool Updated = false, bool Unchanged = false);
 }

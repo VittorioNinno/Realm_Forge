@@ -5,36 +5,83 @@ namespace RealmForge.Client.Localization
 	///	<summary>Texts of the tutorial campaign and of its guide.</summary>
 	public static partial class UiText
 	{
-		//	Page: "campaign" (the campaign's page) or "table" (the virtual tabletop); Action: what the table opens for the step
+		///	<summary>
+		///	Page: "campaign" (the campaign's page) or "table" (the virtual tabletop); Action: what the table opens for the step
+		///	</summary>
 		public sealed record TutorialStepText(string? Tab, string Selector, string Title, string Text, string? Try = null, string Page = CampaignPage, string? Action = null);
 
 		private const string CampaignPage = "campaign";
 		private const string TablePage = "table";
 
+		///	<summary>The text "Tutorial", in the reader's language.</summary>
 		public static string TutorialBadge(LanguageCode lang) => T(lang, "Tutorial", "Tutorial");
+
+		///	<summary>The text "New to RealmForge?", in the reader's language.</summary>
 		public static string TutorialOfferKicker(LanguageCode lang) => T(lang, "Nuovo su RealmForge?", "New to RealmForge?");
+
+		///	<summary>The title "Try the tutorial campaign", in the reader's language.</summary>
 		public static string TutorialOfferTitle(LanguageCode lang) => T(lang, "Prova la campagna tutorial", "Try the tutorial campaign");
+
+		///	<summary>
+		///	The text "A ready-made campaign, yours alone, where you are the master: a crypt with…", in the reader's
+		///	language.
+		///	</summary>
 		public static string TutorialOfferText(LanguageCode lang) => T(lang,
 			"Una campagna già pronta, solo tua, dove fai il master: una cripta con goblin, un enigma, un negozio, sessioni e orologi. Una guida ti mostra ogni strumento; quello che fai resta nella tua copia.",
 			"A ready-made campaign, yours alone, where you are the master: a crypt with goblins, a riddle, a shop, sessions and clocks. A guide shows you every tool; what you do stays in your copy.");
+
+		///	<summary>The text "Start the tutorial", in the reader's language.</summary>
 		public static string TutorialStart(LanguageCode lang) => T(lang, "Inizia il tutorial", "Start the tutorial");
+
+		///	<summary>The text "Show the tutorial campaign again", in the reader's language.</summary>
 		public static string TutorialShowAgain(LanguageCode lang) => T(lang, "Mostra di nuovo la campagna tutorial", "Show the tutorial campaign again");
+
+		///	<summary>
+		///	The text "This campaign is yours alone: nobody can join and you can try every master's…", in the reader's
+		///	language.
+		///	</summary>
 		public static string TutorialBannerText(LanguageCode lang) => T(lang,
 			"Questa campagna è solo tua: nessuno può entrarci e puoi provare ogni strumento da master senza rompere nulla.",
 			"This campaign is yours alone: nobody can join and you can try every master's tool without breaking anything.");
+
+		///	<summary>The text "Guide", in the reader's language.</summary>
 		public static string TutorialGuide(LanguageCode lang) => T(lang, "Guida", "Guide");
+
+		///	<summary>The text "Start over", in the reader's language.</summary>
 		public static string TutorialRestart(LanguageCode lang) => T(lang, "Ricomincia da capo", "Start over");
+
+		///	<summary>
+		///	The warning "The tutorial campaign goes back to how it started: what you changed in this…", in the
+		///	reader's language.
+		///	</summary>
 		public static string TutorialRestartWarning(LanguageCode lang) => T(lang,
 			"La campagna tutorial torna com'era all'inizio: quello che hai cambiato in questa copia va perso (i tuoi personaggi restano tuoi).",
 			"The tutorial campaign goes back to how it started: what you changed in this copy is lost (your characters stay yours).");
+
+		///	<summary>The text "Hide the campaign", in the reader's language.</summary>
 		public static string TutorialHide(LanguageCode lang) => T(lang, "Nascondi la campagna", "Hide the campaign");
+
+		///	<summary>The text "Keep it for now", in the reader's language.</summary>
 		public static string TutorialKeep(LanguageCode lang) => T(lang, "La tengo ancora", "Keep it for now");
+
+		///	<summary>
+		///	The text "You finished the guide! Keep the tutorial campaign for more tries or hide…", in the reader's
+		///	language.
+		///	</summary>
 		public static string TutorialDone(LanguageCode lang) => T(lang,
 			"Hai finito la guida! Puoi tenere la campagna tutorial per fare altre prove o nasconderla: dalla lista delle campagne potrai sempre farla ricomparire.",
 			"You finished the guide! Keep the tutorial campaign for more tries or hide it: from the list of campaigns you can always bring it back.");
+
+		///	<summary>The text "Step {step} of {of}", with step and of, in the reader's language.</summary>
 		public static string TourStep(int step, int of, LanguageCode lang) => T(lang, $"Passo {step} di {of}", $"Step {step} of {of}");
+
+		///	<summary>The text "Back", in the reader's language.</summary>
 		public static string TourBack(LanguageCode lang) => T(lang, "Indietro", "Back");
+
+		///	<summary>The text "Next", in the reader's language.</summary>
 		public static string TourNext(LanguageCode lang) => T(lang, "Avanti", "Next");
+
+		///	<summary>The text "Finish", in the reader's language.</summary>
 		public static string TourFinish(LanguageCode lang) => T(lang, "Fine", "Finish");
 
 		private static string TourTabSelector(string name) => $"[data-test=campaign-tab-{name.ToLowerInvariant()}]";
@@ -42,6 +89,10 @@ namespace RealmForge.Client.Localization
 		//	The side panel of the table (on a phone, a sheet over the map)
 		private const string TourDrawer = "[data-test=vtt-drawer]";
 
+		///	<summary>
+		///	The steps of the tutorial with their titles, texts and the elements they point at, in the reader's
+		///	language.
+		///	</summary>
 		public static List<TutorialStepText> TutorialSteps(LanguageCode lang) =>
 		[
 			new("Overview", "[data-test=tutorial-banner]",

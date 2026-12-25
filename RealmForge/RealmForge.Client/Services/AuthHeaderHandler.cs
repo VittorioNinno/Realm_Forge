@@ -17,6 +17,7 @@ namespace RealmForge.Client.Services
 			_tokens = tokens;
 		}
 
+		///	<summary>Adds the bearer token to a request to the API, refreshing it when it is about to expire.</summary>
 		protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			//	Identity endpoints that issue tokens must not carry (or refresh) an old one
@@ -130,6 +131,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public record AccessTokenResponse(string TokenType, string AccessToken, long ExpiresIn, string RefreshToken)
 	{
+		///	<summary>The tokens of the answer, with the time the access token expires.</summary>
 		public AuthTokens ToTokens() => new(AccessToken, RefreshToken, DateTimeOffset.UtcNow.AddSeconds(ExpiresIn));
 	}
 }

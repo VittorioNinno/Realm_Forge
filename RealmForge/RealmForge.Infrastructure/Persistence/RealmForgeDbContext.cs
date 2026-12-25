@@ -23,88 +23,191 @@ namespace RealmForge.Infrastructure.Persistence
 
 		//	Species aggregate
 		public DbSet<Species> Species => Set<Species>();
+
+		//	The texts in each language of every species
 		public DbSet<SpeciesTranslation> SpeciesTranslations => Set<SpeciesTranslation>();
 
 		//	Subspecies and Lineages aggregate
 		public DbSet<Subspecies> Subspecies => Set<Subspecies>();
+
+		//	The texts in each language of every subspecies
 		public DbSet<SubspeciesTranslation> SubspeciesTranslations => Set<SubspeciesTranslation>();
 
 		//	Traits and Abilities aggregate
 		public DbSet<Trait> Traits => Set<Trait>();
+
+		//	The texts in each language of every trait
 		public DbSet<TraitTranslation> TraitTranslations => Set<TraitTranslation>();
 
+		//	The feats table
 		public DbSet<Feat> Feats => Set<Feat>();
+
+		//	The texts in each language of every feat
 		public DbSet<FeatTranslation> FeatTranslations => Set<FeatTranslation>();
 
 		//	Backgrounds aggregate
 		public DbSet<Background> Backgrounds => Set<Background>();
+
+		//	The texts in each language of every background
 		public DbSet<BackgroundTranslation> BackgroundTranslations => Set<BackgroundTranslation>();
 
 		//	Spells aggregate
 		public DbSet<Spell> Spells => Set<Spell>();
+
+		//	The texts in each language of every spell
 		public DbSet<SpellTranslation> SpellTranslations => Set<SpellTranslation>();
 
 		//	Equipment aggregate
 		public DbSet<Equipment> Equipment => Set<Equipment>();
+
+		//	The texts in each language of every equipment
 		public DbSet<EquipmentTranslation> EquipmentTranslations => Set<EquipmentTranslation>();
 
 		//	Magic items aggregate
 		public DbSet<MagicItem> MagicItems => Set<MagicItem>();
+
+		//	The texts in each language of every magic item
 		public DbSet<MagicItemTranslation> MagicItemTranslations => Set<MagicItemTranslation>();
 
 		//	Monsters
 		public DbSet<Monster> Monsters => Set<Monster>();
+
+		//	The texts in each language of every monster
 		public DbSet<MonsterTranslation> MonsterTranslations => Set<MonsterTranslation>();
 
 		//	Player characters
 		public DbSet<Character> Characters => Set<Character>();
+
+		//	The hero templates table
 		public DbSet<HeroTemplate> HeroTemplates => Set<HeroTemplate>();
 
 		//	Sharing: Homebrew entries and characters shared with chosen accounts
 		public DbSet<ContentShare> ContentShares => Set<ContentShare>();
+
+		//	The character shares table
 		public DbSet<CharacterShare> CharacterShares => Set<CharacterShare>();
 
 		//	Campaigns: members and their roles, invitations, characters and shared Homebrew
 		public DbSet<Campaign> Campaigns => Set<Campaign>();
+
+		//	The campaign members table
 		public DbSet<CampaignMember> CampaignMembers => Set<CampaignMember>();
+
+		//	The campaign invites table
 		public DbSet<CampaignInvite> CampaignInvites => Set<CampaignInvite>();
+
+		//	The campaign characters table
 		public DbSet<CampaignCharacter> CampaignCharacters => Set<CampaignCharacter>();
+
+		//	The table screen links table
 		public DbSet<TableScreenLink> TableScreenLinks => Set<TableScreenLink>();
+
+		//	The campaign vault files table
 		public DbSet<CampaignVaultFile> CampaignVaultFiles => Set<CampaignVaultFile>();
+
+		//	The campaign contents table
 		public DbSet<CampaignContent> CampaignContents => Set<CampaignContent>();
+
+		//	The campaign notes table
 		public DbSet<CampaignNote> CampaignNotes => Set<CampaignNote>();
+
+		//	The campaign handouts table
 		public DbSet<CampaignHandout> CampaignHandouts => Set<CampaignHandout>();
+
+		//	The campaign shops table
 		public DbSet<CampaignShop> CampaignShops => Set<CampaignShop>();
+
+		//	The campaign sounds table
 		public DbSet<CampaignSound> CampaignSounds => Set<CampaignSound>();
+
+		//	The campaign sound files table
 		public DbSet<CampaignSoundFile> CampaignSoundFiles => Set<CampaignSoundFile>();
+
+		//	The user dice skins table
 		public DbSet<UserDiceSkin> UserDiceSkins => Set<UserDiceSkin>();
+
+		//	The user achievements table
 		public DbSet<UserAchievement> UserAchievements => Set<UserAchievement>();
+
+		//	The user dice stats table
 		public DbSet<UserDiceStats> UserDiceStats => Set<UserDiceStats>();
+
+		//	The campaign trophy stats table
 		public DbSet<CampaignTrophyStat> CampaignTrophyStats => Set<CampaignTrophyStat>();
+
+		//	The user campaign trophies table
 		public DbSet<UserCampaignTrophy> UserCampaignTrophies => Set<UserCampaignTrophy>();
+
+		//	The user token frames table
 		public DbSet<UserTokenFrame> UserTokenFrames => Set<UserTokenFrame>();
+
+		//	The user year stats table
 		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
+
+		//	The campaign sound scenes table
 		public DbSet<CampaignSoundScene> CampaignSoundScenes => Set<CampaignSoundScene>();
+
+		//	The campaign loot table
 		public DbSet<CampaignLoot> CampaignLoot => Set<CampaignLoot>();
+
+		//	The campaign unidentified items table
 		public DbSet<CampaignUnidentifiedItem> CampaignUnidentifiedItems => Set<CampaignUnidentifiedItem>();
+
+		//	The campaign progress clocks table
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
+
+		//	The campaign factions table
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
+
+		//	The campaign bonds table
 		public DbSet<CampaignBond> CampaignBonds => Set<CampaignBond>();
+
+		//	The campaign board cards table
 		public DbSet<CampaignBoardCard> CampaignBoardCards => Set<CampaignBoardCard>();
+
+		//	The campaign board strings table
 		public DbSet<CampaignBoardString> CampaignBoardStrings => Set<CampaignBoardString>();
+
+		//	The content collections table
 		public DbSet<ContentCollection> ContentCollections => Set<ContentCollection>();
+
+		//	The campaign shop items table
 		public DbSet<CampaignShopItem> CampaignShopItems => Set<CampaignShopItem>();
+
+		//	The campaign encounters table
 		public DbSet<CampaignEncounter> CampaignEncounters => Set<CampaignEncounter>();
+
+		//	The campaign sessions table
 		public DbSet<CampaignSession> CampaignSessions => Set<CampaignSession>();
+
+		//	The campaign session snapshots table
 		public DbSet<CampaignSessionSnapshot> CampaignSessionSnapshots => Set<CampaignSessionSnapshot>();
+
+		//	The campaign rolls table
 		public DbSet<CampaignRoll> CampaignRolls => Set<CampaignRoll>();
+
+		//	The campaign maps table
 		public DbSet<CampaignMap> CampaignMaps => Set<CampaignMap>();
+
+		//	The campaign tokens table
 		public DbSet<CampaignToken> CampaignTokens => Set<CampaignToken>();
+
+		//	The campaign map shapes table
 		public DbSet<CampaignMapShape> CampaignMapShapes => Set<CampaignMapShape>();
+
+		//	The campaign map edits table
 		public DbSet<CampaignMapEdit> CampaignMapEdits => Set<CampaignMapEdit>();
+
+		//	The campaign monster groups table
 		public DbSet<CampaignMonsterGroup> CampaignMonsterGroups => Set<CampaignMonsterGroup>();
+
+		//	The user images table
 		public DbSet<UserImage> UserImages => Set<UserImage>();
+
+		//	The lore books table
 		public DbSet<LoreBook> LoreBooks => Set<LoreBook>();
+
+		//	The monster image choices table
 		public DbSet<MonsterImageChoice> MonsterImageChoices => Set<MonsterImageChoice>();
 
 		//	The bin: deleted characters, campaigns and Homebrew, restorable for a few days
@@ -112,20 +215,41 @@ namespace RealmForge.Infrastructure.Persistence
 
 		//	Rules glossary
 		public DbSet<RuleModule> RuleModules => Set<RuleModule>();
+
+		//	The texts in each language of every rule module
 		public DbSet<RuleModuleTranslation> RuleModuleTranslations => Set<RuleModuleTranslation>();
+
+		//	The random tables table
 		public DbSet<RandomTable> RandomTables => Set<RandomTable>();
+
+		//	The texts in each language of every random table
 		public DbSet<RandomTableTranslation> RandomTableTranslations => Set<RandomTableTranslation>();
+
+		//	The rule entries table
 		public DbSet<RuleEntry> RuleEntries => Set<RuleEntry>();
+
+		//	The texts in each language of every rule entry
 		public DbSet<RuleEntryTranslation> RuleEntryTranslations => Set<RuleEntryTranslation>();
 
 		//	Classes aggregate: classes, subclasses and the features of both
 		public DbSet<CharacterClass> Classes => Set<CharacterClass>();
+
+		//	The texts in each language of every character class
 		public DbSet<CharacterClassTranslation> ClassTranslations => Set<CharacterClassTranslation>();
+
+		//	The subclasses table
 		public DbSet<Subclass> Subclasses => Set<Subclass>();
+
+		//	The texts in each language of every subclass
 		public DbSet<SubclassTranslation> SubclassTranslations => Set<SubclassTranslation>();
+
+		//	The class features table
 		public DbSet<ClassFeature> ClassFeatures => Set<ClassFeature>();
+
+		//	The texts in each language of every class feature
 		public DbSet<ClassFeatureTranslation> ClassFeatureTranslations => Set<ClassFeatureTranslation>();
 
+		///	<summary>Configures the tables: keys, indexes, relationships, JSON columns and conversions.</summary>
 		protected override void OnModelCreating(ModelBuilder modelBuilder)
 		{
 			base.OnModelCreating(modelBuilder);

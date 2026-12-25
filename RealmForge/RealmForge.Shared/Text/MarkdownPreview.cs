@@ -8,8 +8,10 @@ namespace RealmForge.Shared.Text
 	///	</summary>
 	public static partial class MarkdownPreview
 	{
+		//	The usual length of a preview
 		public const int DefaultLength = 160;
 
+		///	<summary>Markdown as plain text, cut at a length with an ellipsis.</summary>
 		public static string ToPlainText(string? markdown, int maxLength = DefaultLength)
 		{
 			if (string.IsNullOrWhiteSpace(markdown))

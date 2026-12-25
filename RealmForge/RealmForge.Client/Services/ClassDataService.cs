@@ -19,6 +19,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the classes (GET api/classes).</summary>
 		public async Task<List<ClassResponseDto>> GetClassesAsync(LanguageCode language, RulesetVersion? ruleset = null)
 		{
 			try
@@ -38,6 +39,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the class detail (GET api/classes/{id}).</summary>
 		public async Task<ClassDetailResponseDto?> GetClassDetailAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -51,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the subclass (GET api/subclasses/{id}).</summary>
 		public async Task<SubclassResponseDto?> GetSubclassAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -64,16 +67,22 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates a class (POST api/classes).</summary>
 		public Task<bool> CreateClassAsync(SaveClassDto dto) => SendAsync(() => _http.PostAsJsonAsync("api/classes", dto), "creating class");
 
+		///	<summary>Changes the class (PUT api/classes/{id}).</summary>
 		public Task<bool> UpdateClassAsync(Guid id, SaveClassDto dto) => SendAsync(() => _http.PutAsJsonAsync($"api/classes/{id}", dto), "updating class");
 
+		///	<summary>Deletes the class (DELETE api/classes/{id}).</summary>
 		public Task<bool> DeleteClassAsync(Guid id) => SendAsync(() => _http.DeleteAsync($"api/classes/{id}"), "deleting class");
 
+		///	<summary>Creates a subclass (POST api/subclasses).</summary>
 		public Task<bool> CreateSubclassAsync(SaveSubclassDto dto) => SendAsync(() => _http.PostAsJsonAsync("api/subclasses", dto), "creating subclass");
 
+		///	<summary>Changes the subclass (PUT api/subclasses/{id}).</summary>
 		public Task<bool> UpdateSubclassAsync(Guid id, SaveSubclassDto dto) => SendAsync(() => _http.PutAsJsonAsync($"api/subclasses/{id}", dto), "updating subclass");
 
+		///	<summary>Deletes the subclass (DELETE api/subclasses/{id}).</summary>
 		public Task<bool> DeleteSubclassAsync(Guid id) => SendAsync(() => _http.DeleteAsync($"api/subclasses/{id}"), "deleting subclass");
 
 		private async Task<bool> SendAsync(Func<Task<HttpResponseMessage>> send, string operation)

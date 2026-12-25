@@ -7,6 +7,7 @@ namespace RealmForge.Tests;
 ///	</summary>
 public class MapGeometryTests
 {
+	///	<summary>Checks that square cells are squares and a big token covers from its cell.</summary>
 	[Fact]
 	public void Square_cells_are_squares_and_a_big_token_covers_from_its_cell()
 	{
@@ -16,6 +17,7 @@ public class MapGeometryTests
 		Assert.Equal((2, 3), MapGeometry.Nearest(GridType.Square, 70, 10, 10, 10 + 2 * 70 + 30, 10 + 3 * 70 + 40));
 	}
 
+	///	<summary>Checks that every hex centre is its own nearest cell.</summary>
 	[Theory]
 	[InlineData(GridType.HexRows)]
 	[InlineData(GridType.HexColumns)]
@@ -31,6 +33,7 @@ public class MapGeometryTests
 		}
 	}
 
+	///	<summary>Checks that hex neighbours are one step apart.</summary>
 	[Fact]
 	public void Hex_neighbours_are_one_step_apart()
 	{
@@ -43,6 +46,7 @@ public class MapGeometryTests
 		Assert.Equal(3, MapGeometry.Distance(GridType.Square, 0, 0, 3, 2));
 	}
 
+	///	<summary>Checks that a token is on the map when its centre is inside the picture.</summary>
 	[Fact]
 	public void A_token_is_on_the_map_when_its_centre_is_inside_the_picture()
 	{
@@ -51,6 +55,7 @@ public class MapGeometryTests
 		Assert.False(MapGeometry.Inside(GridType.HexRows, 70, 0, 0, -1, 0, 1, 700, 490));
 	}
 
+	///	<summary>Checks that a box over one cell aligns the grid.</summary>
 	[Fact]
 	public void A_box_over_one_cell_aligns_the_grid()
 	{
@@ -63,6 +68,7 @@ public class MapGeometryTests
 		}
 	}
 
+	///	<summary>Checks that spell areas cover the cells of the rules.</summary>
 	[Fact]
 	public void Spell_areas_cover_the_cells_of_the_rules()
 	{
@@ -77,6 +83,7 @@ public class MapGeometryTests
 		Assert.Equal(6, MapAreas.Corners(GridType.HexRows, 60, 0, 0, 2, 3).Count);
 	}
 
+	///	<summary>Checks that fog hexagons cover their cell and not the next.</summary>
 	[Fact]
 	public void Fog_hexagons_cover_their_cell_and_not_the_next()
 	{
@@ -94,6 +101,7 @@ public class MapGeometryTests
 		Assert.False(MapFog.Valid(new List<double> { 7, 0, 0, 1, 1 }));
 	}
 
+	///	<summary>Checks that drawings stay with their author and the masters share texts on purpose.</summary>
 	[Fact]
 	public void Drawings_stay_with_their_author_and_the_masters_share_texts_on_purpose()
 	{
@@ -119,6 +127,7 @@ public class MapGeometryTests
 		Assert.False(MapRules.CanMoveShape(ShapeKind.Freehand, isPrivate: true, mine: true, runsTheTable: true));
 	}
 
+	///	<summary>Checks that an open table closes on its own only when nothing happens at it.</summary>
 	[Fact]
 	public void An_open_table_closes_on_its_own_only_when_nothing_happens_at_it()
 	{

@@ -15,8 +15,10 @@ public static class DeterministicGuid
 	//	RealmForge namespace. Never change it: every generated id depends on it.
 	public static readonly Guid Namespace = Guid.Parse("7f3c2a1e-5b4d-4e8f-9a6b-1c2d3e4f5a6b");
 
+	///	<summary>The id of a key in the RealmForge namespace.</summary>
 	public static Guid Create(string name) => Create(Namespace, name);
 
+	///	<summary>The UUIDv5 of a name in a namespace.</summary>
 	public static Guid Create(Guid namespaceId, string name)
 	{
 		ArgumentException.ThrowIfNullOrWhiteSpace(name);

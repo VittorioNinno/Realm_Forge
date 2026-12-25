@@ -19,6 +19,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the spells (GET api/spells).</summary>
 		public async Task<List<SpellResponseDto>> GetSpellsAsync(LanguageCode language, RulesetVersion? ruleset = null)
 		{
 			try
@@ -38,6 +39,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the spell detail (GET api/spells/{id}).</summary>
 		public async Task<SpellDetailResponseDto?> GetSpellDetailAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -51,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates the spell (POST api/spells).</summary>
 		public async Task<bool> CreateSpellAsync(SaveSpellDto dto)
 		{
 			try
@@ -65,6 +68,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the spell (PUT api/spells/{id}).</summary>
 		public async Task<bool> UpdateSpellAsync(Guid id, SaveSpellDto dto)
 		{
 			try
@@ -79,6 +83,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the spell (DELETE api/spells/{id}).</summary>
 		public async Task<bool> DeleteSpellAsync(Guid id)
 		{
 			try

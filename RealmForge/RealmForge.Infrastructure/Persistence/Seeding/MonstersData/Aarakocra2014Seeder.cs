@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Aarakocra2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("aarakocra", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		12, 13, "3d8", 20, new[] { 10, 14, 10, 11, 12, 11 }, 0.25m, 50, 2, 15,
 		new Text(

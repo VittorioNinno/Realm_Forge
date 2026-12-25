@@ -13,6 +13,8 @@ namespace RealmForge.Domain.Entities
 
 		//	Foreign key and navigation property to the parent Species
 		public Guid SpeciesId { get; set; }
+
+		//	The species it belongs to (navigation)
 		public Species Species { get; set; } = null!;
 
 		//	Optional base walking speed override in feet (e.g., 35 ft. for Wood Elf)
@@ -30,15 +32,22 @@ namespace RealmForge.Domain.Entities
 	///	</summary>
 	public class SubspeciesTranslation : ITranslation
 	{
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 
+		//	The subspecies it belongs to
 		public Guid SubspeciesId { get; set; }
+
+		//	The subspecies it belongs to (navigation)
 		public Subspecies Subspecies { get; set; } = null!;
 
+		//	The language of these texts
 		public LanguageCode Language { get; set; }
 
 		//	Localized fields
 		public string Name { get; set; } = string.Empty;
+
+		//	The description (Markdown)
 		public string Description { get; set; } = string.Empty;
 	}
 }

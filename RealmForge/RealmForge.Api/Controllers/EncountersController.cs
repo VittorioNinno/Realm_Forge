@@ -202,6 +202,7 @@ namespace RealmForge.Api.Controllers
 		private async Task<CampaignRole?> RoleAsync(Guid campaignId) =>
 			await _context.CampaignMembers.Where(m => m.CampaignId == campaignId && m.UserId == UserId).Select(m => (CampaignRole?)m.Role).FirstOrDefaultAsync();
 
+		///	<summary>The combatants of an encounter from their JSON; an empty list when not valid.</summary>
 		internal static List<EncounterCombatant> Read(string? json)
 		{
 			if (string.IsNullOrWhiteSpace(json))

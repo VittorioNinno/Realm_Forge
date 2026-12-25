@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class PitFiend2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("pit-fiend", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Fiend,
 		19, 300, "24d10 + 168", 30, new[] { 26, 14, 24, 22, 18, 24 }, 20m, 25000, 6, 14,
 		new Text(

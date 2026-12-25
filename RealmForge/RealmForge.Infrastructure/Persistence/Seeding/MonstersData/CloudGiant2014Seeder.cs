@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class CloudGiant2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("cloud-giant", null, ContentSource.Srd51, CreatureSize.Huge, CreatureType.Giant,
 		14, 200, "16d12 + 96", 40, new[] { 27, 10, 22, 12, 16, 16 }, 9m, 5000, 4, 17,
 		new Text(

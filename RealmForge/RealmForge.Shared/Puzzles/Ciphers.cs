@@ -3,6 +3,7 @@ using System.Text;
 
 namespace RealmForge.Shared.Puzzles;
 
+///	<summary>The ciphers a handout can be written in.</summary>
 public enum CipherKind
 {
 	Caesar = 1,
@@ -29,6 +30,7 @@ public static class Ciphers
 	//	Elder Futhark, one rune per Latin letter (the missing ones borrowed from the nearest sound)
 	private static readonly string[] Runes = ["ᚨ", "ᛒ", "ᚲ", "ᛞ", "ᛖ", "ᚠ", "ᚷ", "ᚺ", "ᛁ", "ᛃ", "ᚴ", "ᛚ", "ᛗ", "ᚾ", "ᛟ", "ᛈ", "ᛩ", "ᚱ", "ᛋ", "ᛏ", "ᚢ", "ᚡ", "ᚹ", "ᛪ", "ᛇ", "ᛉ"];
 
+	///	<summary>Whether a cipher needs a key.</summary>
 	public static bool NeedsKey(CipherKind kind) => kind is CipherKind.Caesar or CipherKind.Vigenere;
 
 	//	The text without accents, in capitals
@@ -56,8 +58,10 @@ public static class Ciphers
 		return given.Length > 0 && (accepted ?? string.Empty).Split('|').Any(a => Normalize(a) == given);
 	}
 
+	///	<summary>The shift of a Caesar key: a number taken modulo 26, 3 when it is not one.</summary>
 	public static int Shift(string? key) => int.TryParse(key?.Trim(), out var n) ? ((n % 26) + 26) % 26 : 3;
 
+	///	<summary>A text written in a cipher.</summary>
 	public static string Encode(CipherKind kind, string? text, string? key = null) => kind switch
 	{
 		CipherKind.Caesar => Rotate(text, i => Shift(key)),
@@ -69,6 +73,7 @@ public static class Ciphers
 		_ => text ?? string.Empty
 	};
 
+	///	<summary>A text read back from a cipher.</summary>
 	public static string Decode(CipherKind kind, string? text, string? key = null) => kind switch
 	{
 		CipherKind.Caesar => Rotate(text, i => 26 - Shift(key)),

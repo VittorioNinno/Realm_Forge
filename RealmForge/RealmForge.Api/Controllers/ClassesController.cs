@@ -22,7 +22,11 @@ namespace RealmForge.Api.Controllers
 	public class ClassesController : ControllerBase
 	{
 		private const int ShortDescriptionLength = 180;
+
+		//	The longest text of a class or a feature
 		internal const int MaxTextLength = 40000;
+
+		//	The most features of a class or subclass
 		internal const int MaxFeatures = 100;
 
 		private readonly RealmForgeDbContext _context;
@@ -290,6 +294,7 @@ namespace RealmForge.Api.Controllers
 
 		#region Mapping & validation
 
+		///	<summary>A subclass with its features in a language.</summary>
 		internal static SubclassResponseDto ToSubclassDto(Subclass s, string className, LanguageCode lang, bool canEdit)
 		{
 			var tr = s.Translations.Localize(lang);
@@ -310,6 +315,7 @@ namespace RealmForge.Api.Controllers
 				s.Visibility);
 		}
 
+		///	<summary>Features in a language, in order of level.</summary>
 		internal static List<ClassFeatureDto> ToFeatureDtos(IEnumerable<ClassFeature> features, LanguageCode lang) =>
 			features
 				.OrderBy(f => f.Level)
@@ -321,6 +327,7 @@ namespace RealmForge.Api.Controllers
 				})
 				.ToList();
 
+		///	<summary>The features of a Homebrew class or subclass, as entities.</summary>
 		internal static List<ClassFeature> BuildFeatures(IEnumerable<SaveClassFeatureDto> features, RulesetVersion ruleset, string? authorId, ContentVisibility visibility) =>
 			features.Select((f, index) => new ClassFeature
 			{
@@ -368,6 +375,7 @@ namespace RealmForge.Api.Controllers
 		private static string? Normalize(string? value) =>
 			string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
+		///	<summary>The first problem of a list of features; null when they are valid.</summary>
 		internal static string? ValidateFeatures(List<SaveClassFeatureDto> features)
 		{
 			if (features.Count > MaxFeatures)

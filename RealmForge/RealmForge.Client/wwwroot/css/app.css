@@ -5256,7 +5256,7 @@ button.rf-stat-card {
         height: 100%;
         fill: rgba(255, 140, 0, .14);
         stroke: var(--rf-orange-primary);
-        stroke-width: 2.2;
+        stroke-width: 2.2px;
         stroke-linejoin: round;
         filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .5));
     }
@@ -11597,7 +11597,7 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
         opacity: .6;
     }
 
-/* My texts (and, for a master, the table's) are dragged with the selection or the text tool */
+/* The viewer's texts (and, for a master, the table's) are dragged with the selection or the text tool */
 .rf-vtt-stage.tool-select .rf-vtt-shapes .movable,
 .rf-vtt-stage.tool-text .rf-vtt-shapes .movable {
     pointer-events: visiblePainted;
@@ -17861,7 +17861,8 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
     .mm-vital .label {
         display: block;
         font-size: 0.7rem;
-        font-variant: all-small-caps;
+        font-variant: small-caps;
+        text-transform: lowercase;
         letter-spacing: 1px;
         color: var(--rf-text-muted);
     }
@@ -29017,7 +29018,7 @@ input[type="number"]:not(.rf-stepper-input):not(.rf-coin-input):not(.rf-hp-amoun
     background-image: none !important;
 }
 
-/* Firefox draws its own spinner that cannot be hidden under ours: there it stays the browser's */
+/* Firefox draws its own spinner that cannot be hidden under the app's: there it stays the browser's */
 @supports (-moz-appearance: none) {
     input[type="number"] {
         background-image: none !important;
@@ -34321,5 +34322,207 @@ html:not(.rf-fx-off):not(.rf-fx-reduced) [data-frame="arcane-flame"]::before {
 @media (max-width: 575.98px) {
     .rf-frame-option {
         flex-basis: calc(50% - 4px);
+    }
+}
+
+/* ===== Account: tabs below the profile header ===== */
+.rf-account-shell {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 24px 16px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.rf-account-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    padding: 24px;
+    border-radius: 8px;
+    background-color: var(--rf-bg-surface);
+    border: 1px solid var(--rf-border-light);
+    border-top: 2px solid var(--rf-orange-primary);
+}
+
+.rf-account-hero-id {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    flex: 1 1 360px;
+}
+
+.rf-account-hero-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+}
+
+/* The e-mail is the heading of the page, in the body font instead of the display font of the titles */
+.rf-account-hero-email {
+    margin: 0;
+    font-family: var(--rf-font-body) !important;
+    font-size: 1.15rem !important;
+    font-weight: 800 !important;
+    letter-spacing: 0 !important;
+    text-transform: none !important;
+    color: var(--rf-text-primary) !important;
+}
+
+.rf-account-hero-hint {
+    margin: 8px 0;
+    font-size: 0.82rem;
+    color: var(--rf-text-secondary);
+}
+
+.rf-account-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.rf-account-tabs {
+    margin-bottom: -8px;
+}
+
+.rf-account-tabpanel {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.rf-account-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+}
+
+    /* A single card in the row (the nickname while the Wrapped is hidden) takes the whole width */
+    .rf-account-grid-2 > :only-child {
+        grid-column: 1 / -1;
+    }
+
+    .rf-account-grid-2 > .rf-account-card,
+    .rf-account-grid-2 > .rf-wrapped-archive,
+    .rf-account-stack > .rf-account-card,
+    .rf-account-tabpanel > .rf-account-card {
+        margin-bottom: 0 !important;
+    }
+
+    .rf-account-grid-2 .rf-d3d-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .rf-account-grid-2 .rf-d3d-search {
+        width: 100%;
+    }
+
+.rf-account-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.rf-account-stack-sm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* A field and its button on one row (nickname, passkey name, new e-mail); the button goes under the field on phones */
+.rf-account-inline-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+    align-items: center;
+}
+
+/* A card laid out as a band: the title and its text on the left, the action on the right (trash, account deletion) */
+.rf-account-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+}
+
+.rf-account-banner-text {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 320px;
+}
+
+    .rf-account-banner-text .rf-account-card-title {
+        margin-bottom: 0;
+        padding-bottom: 0;
+        border-bottom: 0;
+    }
+
+/* The 10 Homebrew tiles: two even rows of five across the whole width */
+.rf-account-shell .rf-account-stats {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.rf-account-shell .rf-account-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 8px;
+    padding: 16px;
+    min-width: 0;
+}
+
+.rf-account-shell .rf-account-stat-label {
+    text-align: center;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+    word-break: break-word;
+}
+
+@media (max-width: 992px) {
+    .rf-account-grid-2 {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .rf-account-shell .rf-account-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 576px) {
+    .rf-account-inline-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rf-account-shell {
+        padding: 16px 8px 32px;
+        gap: 16px;
+    }
+
+    .rf-account-hero {
+        padding: 16px;
+    }
+
+    .rf-account-shell .rf-account-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
     }
 }

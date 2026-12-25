@@ -13,10 +13,14 @@ namespace RealmForge.Domain.Entities
 
 		//	Optional foreign key and navigation property if the trait belongs to a base species (e.g., Darkvision, Fey Ancestry)
 		public Guid? SpeciesId { get; set; }
+
+		//	The species that owns it (navigation)
 		public Species? Species { get; set; }
 
 		//	Optional foreign key and navigation property if the trait belongs to a specific subspecies / lineage (e.g., Fleet of Foot, Drow Magic)
 		public Guid? SubspeciesId { get; set; }
+
+		//	The subspecies that owns it (navigation)
 		public Subspecies? Subspecies { get; set; }
 
 		//	Collection of localized texts for this trait
@@ -28,15 +32,22 @@ namespace RealmForge.Domain.Entities
 	///	</summary>
 	public class TraitTranslation : ITranslation
 	{
+		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 
+		//	The trait it belongs to
 		public Guid TraitId { get; set; }
+
+		//	The trait it belongs to (navigation)
 		public Trait Trait { get; set; } = null!;
 
+		//	The language of these texts
 		public LanguageCode Language { get; set; }
 
 		//	Localized fields
 		public string Name { get; set; } = string.Empty;
+
+		//	The description (Markdown)
 		public string Description { get; set; } = string.Empty;
 	}
 }

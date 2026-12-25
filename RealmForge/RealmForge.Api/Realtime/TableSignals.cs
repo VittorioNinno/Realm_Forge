@@ -50,24 +50,28 @@ namespace RealmForge.Api.Realtime
 			}
 		}
 
+		///	<summary>Notes a synchronous save that touches a table.</summary>
 		public override InterceptionResult<int> SavingChanges(DbContextEventData eventData, InterceptionResult<int> result)
 		{
 			Note(eventData.Context);
 			return result;
 		}
 
+		///	<summary>Notes a save that touches a table.</summary>
 		public override ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData, InterceptionResult<int> result, CancellationToken cancellationToken = default)
 		{
 			Note(eventData.Context);
 			return ValueTask.FromResult(result);
 		}
 
+		///	<summary>After a synchronous save that touched a table, wakes the screens waiting on it.</summary>
 		public override int SavedChanges(SaveChangesCompletedEventData eventData, int result)
 		{
 			Send(eventData.Context);
 			return result;
 		}
 
+		///	<summary>After a save that touched a table, wakes the screens waiting on it.</summary>
 		public override ValueTask<int> SavedChangesAsync(SaveChangesCompletedEventData eventData, int result, CancellationToken cancellationToken = default)
 		{
 			Send(eventData.Context);

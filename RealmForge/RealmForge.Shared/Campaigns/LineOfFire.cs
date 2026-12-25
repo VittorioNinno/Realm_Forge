@@ -12,6 +12,7 @@ namespace RealmForge.Shared.Campaigns;
 ///	<param name="ByCreature">The cover comes from a creature in the way (half cover), not from the terrain.</param>
 public sealed record ShotPreview(int Gap, bool Can, bool Far, int Cover, bool ByCreature)
 {
+	//	Whether total cover stops the shot
 	public bool Blocked => Cover >= MapTerrain.TotalCover;
 
 	//	What is added to the target's armour class: nothing when the cover is waived (total cover is never waived, it

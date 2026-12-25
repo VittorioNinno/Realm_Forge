@@ -7,6 +7,7 @@ namespace RealmForge.Shared.Localization
 	///	</summary>
 	public static class GameTerms
 	{
+		///	<summary>The ability a skill uses.</summary>
 		public static AbilityScore SkillAbility(Skill skill) => skill switch
 		{
 			Skill.Athletics => AbilityScore.Strength,
@@ -16,6 +17,7 @@ namespace RealmForge.Shared.Localization
 			_ => AbilityScore.Charisma
 		};
 
+		///	<summary>The name of a skill.</summary>
 		public static string SkillName(Skill skill, LanguageCode lang) => (skill, lang == LanguageCode.It) switch
 		{
 			(Skill.Acrobatics, true) => "Acrobazia",
@@ -57,6 +59,7 @@ namespace RealmForge.Shared.Localization
 			_ => skill.ToString()
 		};
 
+		///	<summary>The name of a school of magic.</summary>
 		public static string SchoolName(SpellSchool school, LanguageCode lang) => (school, lang == LanguageCode.It) switch
 		{
 			//	Italian manuals: "Evocazione" is conjuration, "Invocazione" is evocation
@@ -71,6 +74,7 @@ namespace RealmForge.Shared.Localization
 			_ => school.ToString()
 		};
 
+		///	<summary>The name of a spellcasting class.</summary>
 		public static string ClassName(SpellcastingClass spellClass, LanguageCode lang) => (spellClass, lang == LanguageCode.It) switch
 		{
 			(SpellcastingClass.Bard, true) => "Bardo",
@@ -84,6 +88,7 @@ namespace RealmForge.Shared.Localization
 			_ => spellClass.ToString()
 		};
 
+		///	<summary>The name of a way of gaining spell slots.</summary>
 		public static string CasterProgressionName(CasterProgression progression, LanguageCode lang) => (progression, lang == LanguageCode.It) switch
 		{
 			(CasterProgression.None, true) => "Nessun incantesimo",

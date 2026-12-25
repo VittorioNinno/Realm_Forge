@@ -8,6 +8,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static partial class HeroTemplates
 {
+	//	The ready-made heroes as the code ships them, 2014 first
 	public static readonly IReadOnlyList<HeroDefault> Defaults =
 	[
 		// ===== 2014 =====

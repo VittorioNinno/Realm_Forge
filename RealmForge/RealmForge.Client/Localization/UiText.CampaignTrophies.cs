@@ -5,17 +5,40 @@ namespace RealmForge.Client.Localization
 	///	<summary>Texts of the campaign trophies and of the frames for the tokens they (and some account trophies) unlock.</summary>
 	public static partial class UiText
 	{
+		///	<summary>The title "Campaign achievements", in the reader's language.</summary>
 		public static string CampaignTrophiesTitle(LanguageCode lang) => T(lang, "Trofei di campagna", "Campaign achievements");
+
+		///	<summary>
+		///	The hint "They are earned by playing inside a campaign: each one has its own. The…", in the reader's
+		///	language.
+		///	</summary>
 		public static string CampaignTrophiesHint(LanguageCode lang) => T(lang,
 			"Si ottengono giocando dentro una campagna: ognuna ha i suoi. La campagna tutorial non conta mai.",
 			"They are earned by playing inside a campaign: each one has its own. The tutorial campaign never counts.");
+
+		///	<summary>
+		///	The text "Join a campaign to start unlocking its achievements.", in the reader's language.
+		///	</summary>
 		public static string CampaignTrophiesNone(LanguageCode lang) => T(lang, "Entra in una campagna per iniziare a sbloccare i suoi trofei.", "Join a campaign to start unlocking its achievements.");
+
+		///	<summary>The text "{earned} / {total} earned", with earned and total, in the reader's language.</summary>
 		public static string CampaignTrophiesCount(int earned, int total, LanguageCode lang) => T(lang, $"{earned} / {total} ottenuti", $"{earned} / {total} earned");
+
+		///	<summary>The text "Frame: {frame}", with frame, in the reader's language.</summary>
 		public static string CampaignTrophyFrame(string frame, LanguageCode lang) => T(lang, $"Cornice: {TokenFrameName(frame, lang)}", $"Frame: {TokenFrameName(frame, lang)}");
+
+		///	<summary>The text "Campaign trophy", in the reader's language.</summary>
 		public static string CampaignTrophyOnly(LanguageCode lang) => T(lang, "Trofeo di campagna", "Campaign trophy");
+
+		///	<summary>
+		///	The title "Campaign achievement: {name} ({campaign})", with name and campaign, in the reader's language.
+		///	</summary>
 		public static string CampaignTrophyNoticeTitle(string name, string campaign, LanguageCode lang) => T(lang, $"Trofeo di campagna: {name} ({campaign})", $"Campaign achievement: {name} ({campaign})");
+
+		///	<summary>The text "New frame unlocked: {frame}", with frame, in the reader's language.</summary>
 		public static string FrameNoticeUnlocked(string frame, LanguageCode lang) => T(lang, $"Nuova cornice sbloccata: {TokenFrameName(frame, lang)}", $"New frame unlocked: {TokenFrameName(frame, lang)}");
 
+		///	<summary>The name of each value of key, in the reader's language.</summary>
 		public static string CampaignTrophyName(string key, LanguageCode lang) => key switch
 		{
 			"tpk-survivor" => T(lang, "Sopravvissuto al TPK", "TPK survivor"),
@@ -27,6 +50,7 @@ namespace RealmForge.Client.Localization
 			_ => key
 		};
 
+		///	<summary>The goal of each value of key, in the reader's language.</summary>
 		public static string CampaignTrophyGoal(string key, LanguageCode lang) => key switch
 		{
 			"tpk-survivor" => T(lang, "Il gruppo cade al completo (tutti i personaggi a 0 PF a fine scontro) e tu continui a giocare: fai altri 3 tiri.", "The whole party falls (every character at 0 HP when a fight ends) and you keep playing: make 3 more rolls."),
@@ -40,12 +64,25 @@ namespace RealmForge.Client.Localization
 
 		//	Frames for the tokens
 		public static string TokenFrameTitle(LanguageCode lang) => T(lang, "Cornice dei token", "Token frame");
+
+		///	<summary>
+		///	The hint "Pick among the frames you unlocked: everyone at the table sees it on your…", in the reader's
+		///	language.
+		///	</summary>
 		public static string TokenFrameHint(LanguageCode lang) => T(lang,
 			"Scegli tra le cornici sbloccate: la vedranno tutti al tavolo, sui tuoi personaggi.",
 			"Pick among the frames you unlocked: everyone at the table sees it on your characters.");
+
+		///	<summary>The text "None", in the reader's language.</summary>
 		public static string TokenFrameNone(LanguageCode lang) => T(lang, "Nessuna", "None");
+
+		///	<summary>The text "Locked", in the reader's language.</summary>
 		public static string TokenFrameLocked(LanguageCode lang) => T(lang, "Bloccata", "Locked");
+
+		///	<summary>The error "You cannot use this frame.", in the reader's language.</summary>
 		public static string TokenFrameFailed(LanguageCode lang) => T(lang, "Non puoi usare questa cornice.", "You cannot use this frame.");
+
+		///	<summary>The trophy that unlocks a token frame, in the reader's language; empty for an unknown frame.</summary>
 		public static string TokenFrameUnlockedBy(string frame, LanguageCode lang)
 		{
 			var source = RealmForge.Shared.Campaigns.TokenFrames.Find(frame);
@@ -54,6 +91,7 @@ namespace RealmForge.Client.Localization
 				: string.Empty;
 		}
 
+		///	<summary>The name of each value of frame, in the reader's language.</summary>
 		public static string TokenFrameName(string? frame, LanguageCode lang) => frame switch
 		{
 			"runic-bronze" => T(lang, "Bronzo runico", "Runic bronze"),

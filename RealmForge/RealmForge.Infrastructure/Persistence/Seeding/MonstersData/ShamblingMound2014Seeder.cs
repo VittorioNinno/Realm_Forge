@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class ShamblingMound2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("shambling-mound", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Plant,
 		15, 136, "16d10 + 48", 20, new[] { 18, 8, 16, 5, 10, 5 }, 5m, 1800, 3, 10,
 		new Text(

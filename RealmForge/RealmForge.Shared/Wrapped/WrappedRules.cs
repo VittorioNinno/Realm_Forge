@@ -10,6 +10,7 @@ public static class WrappedRules
 {
 	private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+	///	<summary>The counters of a JSON object; empty when missing or not valid.</summary>
 	public static Dictionary<string, int> Read(string? json)
 	{
 		if (string.IsNullOrWhiteSpace(json))
@@ -26,6 +27,7 @@ public static class WrappedRules
 		}
 	}
 
+	///	<summary>The JSON of the counters.</summary>
 	public static string Write(Dictionary<string, int> counts) => JsonSerializer.Serialize(counts, Json);
 
 	///	<summary>The counter one (or more) up.</summary>

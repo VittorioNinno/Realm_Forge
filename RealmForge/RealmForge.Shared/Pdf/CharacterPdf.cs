@@ -7,65 +7,116 @@ public sealed class CharacterPdfData
 {
 	// Header
 	public string Name { get; set; } = string.Empty;
+
+	//	The level shown beside the name
 	public string LevelBadge { get; set; } = string.Empty;
+
+	//	Species and background
 	public string Origin { get; set; } = string.Empty;
+
+	//	Classes and levels
 	public string Classes { get; set; } = string.Empty;
+
+	//	The labelled values of the header (background, alignment, size)
 	public List<PdfField> Meta { get; set; } = new();
 
+	//	The seven vitals (armour class, hit points, speed…)
 	public List<PdfField> Vitals { get; set; } = new();
+
+	//	The six abilities with their saves
 	public List<PdfAbility> Abilities { get; set; } = new();
 
 	//	Conditions, exhaustion, inspiration: one line under the abilities, when there is something
 	public string? Status { get; set; }
 
+	//	The title of the skills box
 	public string SkillsTitle { get; set; } = string.Empty;
 
 	//	The legend of the marks next to the skills: proficiency (full dot) and expertise (ringed dot)
 	public string SkillProficient { get; set; } = string.Empty;
+
+	//	The label of the expertise mark
 	public string SkillExpertise { get; set; } = string.Empty;
+
+	//	The skills with their bonuses
 	public List<PdfSkill> Skills { get; set; } = new();
 
 	//	Passive senses at the foot of the skills (Perception, Insight, Investigation)
 	public string PassivesTitle { get; set; } = string.Empty;
+
+	//	The passive senses
 	public List<PdfField> Passives { get; set; } = new();
 
+	//	The title of the attacks box
 	public string AttacksTitle { get; set; } = string.Empty;
+
+	//	The headers of the attacks table
 	public List<string> AttackHeaders { get; set; } = new();
+
+	//	The rows of the attacks table
 	public List<PdfAttack> Attacks { get; set; } = new();
+
+	//	The text shown when there are no attacks
 	public string NoAttacks { get; set; } = string.Empty;
 
+	//	The title of the spells box
 	public string SpellsTitle { get; set; } = string.Empty;
+
+	//	The line of the spell slots, when there are any
 	public string? SlotsPill { get; set; }
+
+	//	The spellcasting sources
 	public List<PdfCaster> Casters { get; set; } = new();
 
+	//	The box of the proficiencies and languages
 	public PdfInfoBox Proficiencies { get; set; } = new(string.Empty, new());
+
+	//	The box of the features
 	public PdfInfoBox Features { get; set; } = new(string.Empty, new());
 
+	//	The title of the inventory box
 	public string InventoryTitle { get; set; } = string.Empty;
+
+	//	The line of the coins, when there are any
 	public string? CoinsPill { get; set; }
+
+	//	The items carried
 	public List<PdfItem> Items { get; set; } = new();
 
 	// Page of the notes
 	public string NotesSubtitle { get; set; } = string.Empty;
+
+	//	The labelled values of the notes page (age, height, faith…)
 	public List<PdfField> NotesMeta { get; set; } = new();
+
+	//	Personality, ideals, bonds and flaws
 	public List<PdfNote> Personality { get; set; } = new();
+
+	//	Backstory, allies and notes
 	public List<PdfNote> Notes { get; set; } = new();
 
 	//	Ruled block that takes the rest of the last page, to write on by hand
 	public string HandNotesTitle { get; set; } = string.Empty;
 
+	//	The line at the foot of every page
 	public string Footer { get; set; } = string.Empty;
 
 	//	"Pagina {0} / {1}"
 	public string PageFormat { get; set; } = "{0} / {1}";
 }
 
+///	<summary>A labelled value of the PDF sheet (class and level, background, speed…).</summary>
 public sealed record PdfField(string Label, string Value);
 
+///	<summary>
+///	An ability of the PDF sheet: its label, score, modifier, saving throw bonus and whether the save is proficient.
+///	</summary>
 public sealed record PdfAbility(string Label, int Score, string Modifier, string Save, bool SaveProficient);
 
+///	<summary>A skill of the PDF sheet: its name, its ability, its bonus, and the proficiency or expertise mark.</summary>
 public sealed record PdfSkill(string Name, string Ability, string Bonus, bool Proficient, bool Expertise = false);
 
+///	<summary>A row of the attacks table: the attack's name, its bonus to hit and its damage.</summary>
 public sealed record PdfAttack(string Name, string Hit, string Damage);
 
 ///	<summary>
@@ -73,12 +124,16 @@ public sealed record PdfAttack(string Name, string Hit, string Damage);
 ///	</summary>
 public sealed record PdfCaster(string Name, string Stats, List<PdfLine> Lines);
 
+///	<summary>A line of a box of the PDF: a bold label followed by its text.</summary>
 public sealed record PdfLine(string Label, string Text);
 
+///	<summary>A box of the PDF with a title and labelled lines (proficiencies, languages, defences…).</summary>
 public sealed record PdfInfoBox(string Title, List<PdfLine> Lines);
 
+///	<summary>An item of the inventory list of the PDF, with an optional tag (equipped, attuned).</summary>
 public sealed record PdfItem(string Name, string? Tag = null);
 
+///	<summary>A text section of the PDF: a title and its paragraphs (features, notes, backstory).</summary>
 public sealed record PdfNote(string Title, string Text);
 
 ///	<summary>
@@ -109,6 +164,7 @@ public static class CharacterPdf
 	private const double Pad = 10;
 	private const double TitleHeight = 20;
 
+	///	<summary>Builds the PDF file of a character sheet.</summary>
 	public static byte[] Create(CharacterPdfData data)
 	{
 		var pdf = new PdfDocument();
@@ -423,6 +479,7 @@ public static class CharacterPdf
 		flow.Box(data.SpellsTitle, data.SlotsPill, items);
 	}
 
+	///	<summary>A block of the PDF measured before it is placed: its height, and how to draw it at a position and width.</summary>
 	private sealed record Card(double Height, Action<PdfDocument, double, double, double, double> Draw);
 
 	private static Card CasterCard(PdfCaster caster, double w)
@@ -626,9 +683,12 @@ public static class CharacterPdf
 		pdf.Line(x + Pad, y + Pad + 13, x + w - Pad, y + Pad + 13, AccentBright, 1.1);
 	}
 
-	//	A label in bold at the start of the first line, the text after it and on the next lines
+	///	<summary>
+	///	A label in bold at the start of the first line, the text after it and on the next lines
+	///	</summary>
 	private sealed record Labelled(string Label, List<string> Lines)
 	{
+		//	How many lines the text takes
 		public int Count => Lines.Count;
 	}
 

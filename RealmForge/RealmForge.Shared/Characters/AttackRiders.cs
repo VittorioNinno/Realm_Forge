@@ -9,6 +9,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class AttackRiders
 {
+	///	<summary>What a rider adds to a hit: extra dice, a flat bonus or another kind of effect.</summary>
 	public enum Kind
 	{
 		//	Extra damage dice ("3d6")

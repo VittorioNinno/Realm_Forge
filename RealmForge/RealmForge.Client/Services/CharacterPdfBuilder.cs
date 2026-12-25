@@ -15,6 +15,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class CharacterPdfBuilder
 	{
+		///	<summary>Everything the PDF sheet prints, from the computed character, in the reader's language.</summary>
 		public static CharacterPdfData Build(CharacterDto character, ComputedCharacter c, CharacterContextDto context,
 			IReadOnlyList<RuleEntryResponseDto> conditions, IReadOnlyDictionary<Guid, ClassDetailResponseDto> classDetails, LanguageCode lang,
 			BackgroundDetailResponseDto? background = null, bool rested = false)

@@ -9,15 +9,21 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class HomebrewChoices
 {
+	//	The ability of an effect chosen by the player instead of fixed
 	public const string ChosenAbility = "choice";
 
+	//	The kinds of movement a SpeedMode effect can give
 	public static readonly string[] SpeedModes = ["climb", "swim", "fly"];
 
+	//	The word for the proficiency bonus in the value of an effect
 	public const string ProficiencyBonus = "pb";
 
 	//	What an advantage on saving throws can be against (empty: always)
 	public static readonly string[] SaveAgainst = ["spells", "magic", "charmed", "frightened", "poisoned", "stunned", "paralyzed", "prone", "restrained", "grappled", "blinded", "deafened", "exhaustion"];
 
+	///	<summary>
+	///	The tool categories a ToolChoice names (any when empty); null when the text names one that does not exist.
+	///	</summary>
 	public static IReadOnlyList<ToolCategory>? ToolCategoriesOf(string? text)
 	{
 		if (string.IsNullOrWhiteSpace(text))
@@ -46,6 +52,7 @@ public static class HomebrewChoices
 			: new ContextTools(new List<string>(), choices.Sum(e => Math.Clamp(e.Value, 1, 3)), choices.SelectMany(e => ToolCategoriesOf(e.Text)!).Distinct().ToList());
 	}
 
+	///	<summary>The rule effects of a species and its subspecies together.</summary>
 	public static IEnumerable<RuleEffect> Effects(ContextSpecies? species, ContextSubspecies? subspecies) =>
 		(species?.Effects ?? Enumerable.Empty<RuleEffect>()).Concat(subspecies?.Effects ?? Enumerable.Empty<RuleEffect>());
 
@@ -68,6 +75,7 @@ public static class HomebrewChoices
 		return (skills.Count > 0, skills.Distinct().ToList());
 	}
 
+	///	<summary>The spell list a text names; null for none.</summary>
 	public static SpellcastingClass? ListOf(string? text) =>
 		Enum.TryParse<SpellcastingClass>(text?.Trim(), true, out var list) && Enum.IsDefined(list) ? list : null;
 
@@ -85,9 +93,11 @@ public static class HomebrewChoices
 		return (choices.Sum(e => Math.Clamp(e.Value, 1, 6)), lists.Any(l => l is null) ? null : lists.SelectMany(l => l!).Distinct().ToList());
 	}
 
+	///	<summary>Whether the species lets choose a feat.</summary>
 	public static bool GrantsFeat(ContextSpecies? species, ContextSubspecies? subspecies) =>
 		Effects(species, subspecies).Any(e => e.Kind == RuleEffectKind.FeatChoice);
 
+	///	<summary>Whether the feat it lets choose must be an origin feat.</summary>
 	public static bool OriginFeatOnly(ContextSpecies? species, ContextSubspecies? subspecies) =>
 		Effects(species, subspecies).Any(e => e.Kind == RuleEffectKind.FeatChoice && e.Text == "origin");
 

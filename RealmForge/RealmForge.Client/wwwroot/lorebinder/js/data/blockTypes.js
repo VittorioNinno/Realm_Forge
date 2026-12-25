@@ -1,6 +1,6 @@
 /**
- * Definizione dei tipi di blocco.
- * Per aggiungerne uno nuovo: 1) descrivilo qui, 2) aggiungi il renderer in render/renderers.js.
+ * Definition of the block types.
+ * A new type is described here and given its renderer in render/renderers.js.
  * kind: 'text' | 'textarea' | 'image'
  */
 const t = (key, label) => ({ key, label, kind: 'text' });
@@ -97,7 +97,7 @@ export const BLOCK_TYPES = {
   },
 };
 
-/** Blocchi che si annidano dentro l'ultimo "Luogo" aperto. */
+/** Blocks that nest inside the last "Luogo" opened. */
 export const NESTED = new Set(['elenco', 'area', 'png', 'oggetto', 'fazione', 'mostro', 'tabella']);
 
 export const titleOf = (block) => block.data.titolo || block.data.nome || '(senza titolo)';

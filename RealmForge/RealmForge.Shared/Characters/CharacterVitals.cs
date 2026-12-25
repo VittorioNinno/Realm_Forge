@@ -10,15 +10,29 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class CharacterVitals
 {
+	//	The key of the condition of a character at 0 hit points
 	public const string Unconscious = "unconscious";
+
+	//	The key of the condition that comes with it
 	public const string Prone = "prone";
 
+	///	<summary>
+	///	What damage did: whether the character dropped to 0, was hit while already down, died at once, and the DC of the
+	///	concentration save it calls for.
+	///	</summary>
 	public sealed record DamageOutcome(bool Dropped, bool HitWhileDown, bool InstantDeath, int? ConcentrationDc);
 
+	///	<summary>The current hit points of a sheet (the maximum when not set), within 0 and the maximum.</summary>
 	public static int Current(CharacterSheetState sheet, int max) => Math.Clamp(sheet.CurrentHitPoints ?? max, 0, Math.Max(0, max));
 
+	///	<summary>Whether the character is at 0 hit points.</summary>
 	public static bool Down(CharacterSheetState sheet, int max) => max > 0 && Current(sheet, max) == 0;
 
+	///	<summary>
+	///	Applies damage to a sheet: temporary hit points first, then the others. Dropping to 0 makes the character
+	///	fall unconscious (dead at once when the damage left reaches its maximum); a hit while down is a death save
+	///	failure (two for a critical); a hit that leaves it standing while concentrating asks for a save.
+	///	</summary>
 	public static DamageOutcome Damage(CharacterSheetState sheet, int max, int value, bool critical, RulesetVersion? ruleset)
 	{
 		value = Math.Max(0, value);
@@ -69,6 +83,7 @@ public static class CharacterVitals
 		return new DamageOutcome(true, false, -left >= max, null);
 	}
 
+	///	<summary>Heals a sheet up to its maximum; a character at 0 wakes up with its death saves cleared.</summary>
 	public static void Heal(CharacterSheetState sheet, int max, int amount)
 	{
 		if (amount <= 0 || max <= 0)
@@ -113,6 +128,10 @@ public static class CharacterVitals
 		sheet.DeathSaveFailures = 0;
 	}
 
+	///	<summary>
+	///	The result of a death saving throw: the die, success or failure, a natural 20 or 1, and whether the character is now
+	///	stable or dead.
+	///	</summary>
 	public sealed record DeathSaveOutcome(int Die, bool Success, bool Twenty, bool One, bool Stable, bool Dead);
 
 	///	<summary>

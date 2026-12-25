@@ -55,6 +55,7 @@ public class HomebrewSpeciesChoicesTests
 		return input;
 	}
 
+	///	<summary>Checks that the effects ask for skills and for the ability of the spells.</summary>
 	[Fact]
 	public void The_effects_ask_for_skills_and_for_the_ability_of_the_spells()
 	{
@@ -69,6 +70,9 @@ public class HomebrewSpeciesChoicesTests
 		Assert.Contains(missing.Issues, i => i.Code == IssueCodes.SpeciesOptionMissing);
 	}
 
+	///	<summary>
+	///	Checks that the innate spell comes at its level with the chosen ability and the fly speed applies.
+	///	</summary>
 	[Fact]
 	public void The_innate_spell_comes_at_its_level_with_the_chosen_ability_and_the_fly_speed_applies()
 	{
@@ -84,6 +88,7 @@ public class HomebrewSpeciesChoicesTests
 		Assert.DoesNotContain(high.Issues, i => i.Code is IssueCodes.SpeciesOptionMissing or IssueCodes.SpeciesOption);
 	}
 
+	///	<summary>Checks that natural armor initiative and natural weapons apply.</summary>
 	[Fact]
 	public void Natural_armor_initiative_and_natural_weapons_apply()
 	{
@@ -108,6 +113,7 @@ public class HomebrewSpeciesChoicesTests
 		Assert.Null(RuleEffectRules.Validate(species.Effects!));
 	}
 
+	///	<summary>Checks that invalid choices are refused.</summary>
 	[Fact]
 	public void Invalid_choices_are_refused()
 	{

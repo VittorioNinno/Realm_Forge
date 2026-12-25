@@ -3,6 +3,10 @@ using RealmForge.Shared.Characters;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the link between an encounter and a character sheet: damage, healing and conditions go to the sheet as it is now,
+///	and an unchanged combatant leaves the sheet alone.
+///	</summary>
 public class EncounterSheetSyncTests
 {
 	private static EncounterCombatant Hero(CharacterSheetState sheet, int maxHp)
@@ -12,6 +16,7 @@ public class EncounterSheetSyncTests
 		return c;
 	}
 
+	///	<summary>Checks that the encounter shows the sheet.</summary>
 	[Fact]
 	public void The_encounter_shows_the_sheet()
 	{
@@ -26,6 +31,7 @@ public class EncounterSheetSyncTests
 		Assert.Equal(19, Hero(new CharacterSheetState(), 19).Hp);
 	}
 
+	///	<summary>Checks that damage counts from the sheet as it is now.</summary>
 	[Fact]
 	public void Damage_counts_from_the_sheet_as_it_is_now()
 	{
@@ -41,6 +47,7 @@ public class EncounterSheetSyncTests
 		Assert.Equal(1, sheet.VitalsStamp);
 	}
 
+	///	<summary>Checks that conditions added and removed go to the sheet.</summary>
 	[Fact]
 	public void Conditions_added_and_removed_go_to_the_sheet()
 	{
@@ -54,6 +61,7 @@ public class EncounterSheetSyncTests
 		Assert.Null(sheet.Concentration);
 	}
 
+	///	<summary>Checks that nothing changed leaves the sheet alone.</summary>
 	[Fact]
 	public void Nothing_changed_leaves_the_sheet_alone()
 	{
@@ -67,6 +75,7 @@ public class EncounterSheetSyncTests
 		Assert.False(EncounterSheetSync.Apply(sheet, 10, added));
 	}
 
+	///	<summary>Checks healing to the maximum and dropping to zero.</summary>
 	[Fact]
 	public void Healing_to_the_maximum_and_dropping_to_zero()
 	{

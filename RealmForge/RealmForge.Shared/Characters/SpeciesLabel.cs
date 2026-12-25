@@ -7,6 +7,10 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class SpeciesLabel
 {
+	///	<summary>
+	///	The name of a species with its subspecies, without repeating a word they share ("High Elf", not "Elf High
+	///	Elf").
+	///	</summary>
 	public static string Of(string? species, string? subspecies)
 	{
 		var main = species?.Trim() ?? string.Empty;

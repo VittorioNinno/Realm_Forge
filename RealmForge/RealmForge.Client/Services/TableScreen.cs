@@ -17,12 +17,14 @@
 		///	<summary>The key of the link this device was given by a master (another device, not signed in).</summary>
 		public static string? Key { get; set; }
 
+		//	Whether this window is a table screen
 		public static bool Active => CampaignId is not null;
 	}
 
 	///	<summary>Marks the calls of the table screen (and those of a player acting on it).</summary>
 	public sealed class TableScreenHandler : DelegatingHandler
 	{
+		///	<summary>Adds the table-screen headers to the requests of the campaign shown.</summary>
 		protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
 		{
 			if (TableScreen.CampaignId is { } campaign && request.RequestUri is { } uri

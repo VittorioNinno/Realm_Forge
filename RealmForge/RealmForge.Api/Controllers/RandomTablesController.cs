@@ -25,6 +25,7 @@ namespace RealmForge.Api.Controllers
 	[Route("api/random-tables")]
 	public class RandomTablesController : ControllerBase
 	{
+		//	The most random tables an account can own
 		public const int MaxTablesPerUser = 100;
 		private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 

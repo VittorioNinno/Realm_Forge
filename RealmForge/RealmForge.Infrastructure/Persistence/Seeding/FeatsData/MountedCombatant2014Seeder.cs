@@ -8,8 +8,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.FeatsData;
 ///	</summary>
 public static class MountedCombatant2014Seeder
 {
+	//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 	public static readonly Guid FeatId = Guid.Parse("11111111-2222-3333-4444-555555555528");
 	public static readonly Guid TranslationEnId = Guid.Parse("11111111-2222-3333-4444-555555555781");
+	//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 	public static readonly Guid TranslationItId = Guid.Parse("11111111-2222-3333-4444-555555555782");
 
 	///	<summary>

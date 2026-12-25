@@ -15,6 +15,7 @@ public class InspirationRulesTests
 
 	// ----- Who -----
 
+	///	<summary>Checks that only the owner or the masters light up and give the token.</summary>
 	[Theory]
 	[InlineData(CampaignRole.Player, true, true)]
 	[InlineData(CampaignRole.Player, false, false)]
@@ -23,6 +24,7 @@ public class InspirationRulesTests
 	public void Only_the_owner_or_the_masters_light_up_and_give_the_token(CampaignRole role, bool owner, bool allowed) =>
 		Assert.Equal(allowed, InspirationRules.CanUse(role, owner));
 
+	///	<summary>Checks that only the masters give or take the token at will.</summary>
 	[Theory]
 	[InlineData(CampaignRole.Player, false)]
 	[InlineData(CampaignRole.Master, true)]
@@ -32,6 +34,7 @@ public class InspirationRulesTests
 
 	// ----- Arm -----
 
+	///	<summary>Checks that lighting up needs an Inspiration.</summary>
 	[Fact]
 	public void Lighting_up_needs_an_Inspiration()
 	{
@@ -42,6 +45,7 @@ public class InspirationRulesTests
 		Assert.Equal(0, sheet.VitalsStamp);
 	}
 
+	///	<summary>Checks that lighting up and putting down raise the stamp once each.</summary>
 	[Fact]
 	public void Lighting_up_and_putting_down_raise_the_stamp_once_each()
 	{
@@ -60,6 +64,7 @@ public class InspirationRulesTests
 
 	// ----- Consume -----
 
+	///	<summary>Checks that a d20 test gets the advantage.</summary>
 	[Theory]
 	[InlineData("1d20+5", "2d20kh1 + 5")]
 	[InlineData("1d20 - 1", "2d20kh1 - 1")]
@@ -69,6 +74,7 @@ public class InspirationRulesTests
 	public void A_d20_test_gets_the_advantage(string expression, string expected) =>
 		Assert.Equal(expected, InspirationRules.WithAdvantage(expression));
 
+	///	<summary>Checks that damage two d20s or an advantage already are not d20 tests for the token.</summary>
 	[Theory]
 	[InlineData("2d6+3")]
 	[InlineData("2d20kh1+5")]
@@ -79,6 +85,7 @@ public class InspirationRulesTests
 	public void Damage_two_d20s_or_an_advantage_already_are_not_d20_tests_for_the_token(string? expression) =>
 		Assert.Null(InspirationRules.WithAdvantage(expression));
 
+	///	<summary>Checks that the next d20 test spends the lit token.</summary>
 	[Fact]
 	public void The_next_d20_test_spends_the_lit_token()
 	{
@@ -93,6 +100,7 @@ public class InspirationRulesTests
 		Assert.Null(InspirationRules.SpendOnRoll(sheet, "1d20+4"));
 	}
 
+	///	<summary>Checks that a token not lit or a damage roll keeps the token.</summary>
 	[Fact]
 	public void A_token_not_lit_or_a_damage_roll_keeps_the_token()
 	{
@@ -107,6 +115,7 @@ public class InspirationRulesTests
 		Assert.Equal(0, lit.VitalsStamp);
 	}
 
+	///	<summary>Checks that an attack with advantage already keeps the token and a disadvantage spends it.</summary>
 	[Fact]
 	public void An_attack_with_advantage_already_keeps_the_token_and_a_disadvantage_spends_it()
 	{
@@ -121,6 +130,7 @@ public class InspirationRulesTests
 
 	// ----- Give -----
 
+	///	<summary>Checks that giving moves the token unlit to the companion.</summary>
 	[Fact]
 	public void Giving_moves_the_token_unlit_to_the_companion()
 	{
@@ -137,6 +147,7 @@ public class InspirationRulesTests
 		Assert.Equal(1, to.VitalsStamp);
 	}
 
+	///	<summary>Checks that nobody gives what they do not have nor to who has one nor to themselves.</summary>
 	[Fact]
 	public void Nobody_gives_what_they_do_not_have_nor_to_who_has_one_nor_to_themselves()
 	{
@@ -156,6 +167,7 @@ public class InspirationRulesTests
 
 	// ----- Master -----
 
+	///	<summary>Checks that a master gives and takes the token.</summary>
 	[Fact]
 	public void A_master_gives_and_takes_the_token()
 	{
@@ -175,6 +187,7 @@ public class InspirationRulesTests
 
 	// ----- The sheet open somewhere else -----
 
+	///	<summary>Checks that the vitals of the server carry the token to a stale sheet.</summary>
 	[Fact]
 	public void The_vitals_of_the_server_carry_the_token_to_a_stale_sheet()
 	{

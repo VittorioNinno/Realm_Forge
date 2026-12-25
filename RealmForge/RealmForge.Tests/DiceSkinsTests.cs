@@ -2,8 +2,10 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the dice looks: every look named in the code is known.</summary>
 public class DiceSkinsTests
 {
+	///	<summary>Checks that the looks are known.</summary>
 	[Fact]
 	public void TheLooksAreKnown()
 	{

@@ -15,11 +15,13 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class MagicItemSeeder
 {
+	//	The namespace of the data classes the magic items are read from
 	public const string DataNamespace = "RealmForge.Infrastructure.Persistence.Seeding.MagicItemsData";
 
 	//	Same JSON shape the API reads back (MagicItemProperties)
 	public static readonly JsonSerializerOptions MechanicsJson = new(JsonSerializerDefaults.Web);
 
+	///	<summary>Every Base entry of the data classes, checked for repeated ids.</summary>
 	public static IReadOnlyList<MagicItem> GetDefinitions()
 	{
 		var definitions = typeof(MagicItemSeeder).Assembly.GetTypes()
@@ -119,6 +121,7 @@ public static class MagicItemSeeder
 	//	Short builders for the data files
 	public static MagicItemProperties Magic(params MagicEffect[] effects) => new() { Effects = effects.ToList() };
 
+	///	<summary>Rules with charges, how they come back and effects.</summary>
 	public static MagicItemProperties Charges(int charges, ItemRecharge recharge, string? dice, params MagicEffect[] effects) => new()
 	{
 		Charges = charges,
@@ -127,14 +130,22 @@ public static class MagicItemSeeder
 		Effects = effects.ToList()
 	};
 
+	///	<summary>Rules of a consumable that heals.</summary>
 	public static MagicItemProperties Heal(string dice) => new() { HealDice = dice };
 
+	///	<summary>An effect with a value.</summary>
 	public static MagicEffect Effect(MagicEffectKind kind, int value) => new() { Kind = kind, Value = value };
 
+	///	<summary>An effect on one ability.</summary>
 	public static MagicEffect Ability(MagicEffectKind kind, int value, AbilityScore ability) => new() { Kind = kind, Value = value, Ability = ability };
 
+	///	<summary>A resistance to a damage type.</summary>
 	public static MagicEffect Resist(DamageType type) => new() { Kind = MagicEffectKind.Resistance, DamageType = type };
 
+	///	<summary>
+	///	Inserts the missing Base magic items and updates the existing ones to match their definition; Homebrew is
+	///	never touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

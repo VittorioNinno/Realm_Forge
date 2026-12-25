@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Dryad2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("dryad", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Fey,
 		11, 22, "5d8", 30, new[] { 10, 12, 11, 14, 15, 18 }, 1m, 200, 2, 14,
 		new Text(

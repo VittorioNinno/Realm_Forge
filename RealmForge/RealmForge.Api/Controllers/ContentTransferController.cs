@@ -21,6 +21,7 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class ContentTransferController : ControllerBase
 	{
+		//	The most entries in one file
 		public const int MaxEntries = 100;
 
 		private readonly RealmForgeDbContext _context;

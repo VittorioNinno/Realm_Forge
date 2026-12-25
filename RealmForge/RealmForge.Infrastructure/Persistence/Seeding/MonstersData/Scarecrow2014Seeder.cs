@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Scarecrow2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("scarecrow", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Construct,
 		11, 36, "8d8", 30, new[] { 11, 13, 11, 10, 10, 13 }, 1m, 200, 2, 10,
 		new Text(

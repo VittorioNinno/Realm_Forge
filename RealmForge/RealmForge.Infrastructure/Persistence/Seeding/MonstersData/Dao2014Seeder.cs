@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Dao2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("dao", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Elemental,
 		18, 187, "15d10 + 105", 30, new[] { 23, 12, 24, 12, 13, 14 }, 11m, 7200, 4, 11,
 		new Text(

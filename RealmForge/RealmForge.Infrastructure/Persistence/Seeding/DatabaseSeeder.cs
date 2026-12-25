@@ -8,6 +8,9 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class DatabaseSeeder
 {
+	///	<summary>
+	///	Brings every Base content of the database up to date with the seeders, in the order their references need.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, ILogger logger, CancellationToken cancellationToken = default)
 	{
 		await RunAsync("species", () => SpeciesSeeder.SeedAsync(context), context, logger);

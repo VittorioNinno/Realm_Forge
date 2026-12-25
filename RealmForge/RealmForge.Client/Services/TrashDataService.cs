@@ -12,7 +12,7 @@ namespace RealmForge.Client.Services
 	public sealed record TrashRestoreResult(TrashRestoredDto? Restored, HttpStatusCode? Status = null, string? MissingKind = null);
 
 	///	<summary>
-	///	Client for /api/trash: what I deleted in the last days, restored or deleted for good.
+	///	Client for /api/trash: what the account deleted in the last days, restored or deleted for good.
 	///	</summary>
 	public class TrashDataService
 	{
@@ -25,6 +25,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the trash (GET api/trash).</summary>
 		public async Task<List<TrashEntryDto>?> GetAsync(LanguageCode lang)
 		{
 			try
@@ -38,6 +39,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Restores an entry from the bin (POST api/trash/{id}/restore).</summary>
 		public async Task<TrashRestoreResult> RestoreAsync(Guid id, LanguageCode lang)
 		{
 			try
@@ -50,15 +52,8 @@ namespace RealmForge.Client.Services
 				string? missing = null;
 				if (response.StatusCode == HttpStatusCode.Conflict)
 				{
-					try
-					{
-						var problem = await response.Content.ReadFromJsonAsync<ProblemBody>();
-						missing = problem?.Detail;
-					}
-					catch (Exception)
-					{
-						//	No body: the generic message
-					}
+					//	The kind of entry the restore depends on travels in the detail (no body: the generic message)
+					missing = (await ApiProblem.ReadAsync(response)).Detail;
 				}
 				return new TrashRestoreResult(null, response.StatusCode, missing);
 			}
@@ -69,6 +64,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes for good the trash (DELETE api/trash/{id}).</summary>
 		public async Task<bool> PurgeAsync(Guid id)
 		{
 			try
@@ -94,11 +90,6 @@ namespace RealmForge.Client.Services
 				_logger.LogError(ex, "Failed to empty the bin");
 				return false;
 			}
-		}
-
-		private sealed class ProblemBody
-		{
-			public string? Detail { get; set; }
 		}
 	}
 }

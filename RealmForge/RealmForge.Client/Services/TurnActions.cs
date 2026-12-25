@@ -3,6 +3,7 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Client.Services
 {
+	///	<summary>The part of a turn a feature uses: the action, the bonus action or the reaction.</summary>
 	public enum TurnSlot
 	{
 		Action = 1,
@@ -17,6 +18,10 @@ namespace RealmForge.Client.Services
 	//	ResourceKey: the class resource it spends (CharacterResources), so the summary shows the uses left
 	public sealed record TurnFeature(TurnSlot Slot, string Name, string? Note = null, string? ResourceKey = null);
 
+	///	<summary>
+	///	What a character can do in a turn: the standard actions of its edition, the attacks per action and the class features that
+	///	use an action, a bonus action or a reaction.
+	///	</summary>
 	public static class TurnActions
 	{
 		//	Glossary keys of the standard actions of each edition
@@ -75,6 +80,7 @@ namespace RealmForge.Client.Services
 			return light.Count >= 2 ? light : new List<AttackInfo>();
 		}
 
+		///	<summary>The damage of an off-hand attack: the dice, with the modifier only when it is negative.</summary>
 		public static string OffHandDamage(AttackInfo attack)
 		{
 			var dice = attack.Item.DamageDice ?? attack.Damage;
@@ -82,6 +88,7 @@ namespace RealmForge.Client.Services
 			return mod.StartsWith('−') || mod.StartsWith('-') ? dice + mod : dice;
 		}
 
+		///	<summary>The features of a character usable on its turn at the table, with names in a language.</summary>
 		public static List<TurnFeature> Features(ComputedCharacter c, LanguageCode lang)
 		{
 			var it = lang == LanguageCode.It;

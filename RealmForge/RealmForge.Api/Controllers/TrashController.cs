@@ -11,7 +11,7 @@ using RealmForge.Shared.Enums;
 namespace RealmForge.Api.Controllers
 {
 	///	<summary>
-	///	My bin: what I deleted in the last days, to restore it or to delete it for good.
+	///	The account's bin: what it deleted in the last days, to restore it or to delete it for good.
 	///	</summary>
 	[ApiController]
 	[Route("api/trash")]

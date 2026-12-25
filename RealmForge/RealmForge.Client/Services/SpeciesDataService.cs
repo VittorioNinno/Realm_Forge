@@ -19,6 +19,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>The species in a language, optionally by edition and origin (GET api/species).</summary>
 		public async Task<List<SpeciesResponseDto>> GetSpeciesAsync(
 			LanguageCode language,
 			RulesetVersion? ruleset = null,
@@ -46,6 +47,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the species detail (GET api/species/{id}).</summary>
 		public async Task<SpeciesDetailResponseDto?> GetSpeciesDetailAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -60,6 +62,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates a species (POST api/species).</summary>
 		public async Task<bool> CreateSpeciesAsync(CreateSpeciesDto dto)
 		{
 			try
@@ -74,6 +77,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the species (PUT api/species/{id}).</summary>
 		public async Task<bool> UpdateSpeciesAsync(Guid id, UpdateSpeciesDto dto)
 		{
 			try
@@ -88,6 +92,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the species (DELETE api/species/{id}).</summary>
 		public async Task<bool> DeleteSpeciesAsync(Guid id)
 		{
 			try

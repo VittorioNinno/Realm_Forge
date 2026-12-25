@@ -25,6 +25,7 @@ public class TutorialSamplesTests : IDisposable
 		context.Database.EnsureCreated();
 	}
 
+	///	<summary>Closes the database.</summary>
 	public void Dispose() => _connection.Dispose();
 
 	private RealmForgeDbContext Context() => new(new DbContextOptionsBuilder<RealmForgeDbContext>().UseSqlite(_connection).Options);
@@ -39,6 +40,7 @@ public class TutorialSamplesTests : IDisposable
 		return campaign.Id;
 	}
 
+	///	<summary>Checks that the tutorial gets an unidentified loot card and a pinned board.</summary>
 	[Theory]
 	[InlineData(LanguageCode.It)]
 	[InlineData(LanguageCode.En)]
@@ -65,6 +67,7 @@ public class TutorialSamplesTests : IDisposable
 		Assert.Contains(strings, s => s.Hidden);
 	}
 
+	///	<summary>Checks that the samples are added once and never overwrite the masters own work.</summary>
 	[Fact]
 	public async Task TheSamplesAreAddedOnceAndNeverOverwriteTheMastersOwnWork()
 	{
@@ -90,6 +93,7 @@ public class TutorialSamplesTests : IDisposable
 		Assert.Equal(left, await again.CampaignBoardCards.CountAsync(c => c.CampaignId == id));
 	}
 
+	///	<summary>Checks that the demo puts a hidden armed trap on the map next to the hero and the npc.</summary>
 	[Fact]
 	public async Task TheDemoPutsAHiddenArmedTrapOnTheMapNextToTheHeroAndTheNpc()
 	{

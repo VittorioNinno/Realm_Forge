@@ -9,6 +9,7 @@ namespace RealmForge.Shared.Localization
 	///	</summary>
 	public static class FeatPrerequisiteFormatter
 	{
+		///	<summary>The prerequisites of a feat in words; null when it has none.</summary>
 		public static string? Format(FeatPrerequisiteDto prerequisites, string? note, RulesetVersion ruleset, LanguageCode lang)
 		{
 			var parts = new List<string>();
@@ -45,6 +46,7 @@ namespace RealmForge.Shared.Localization
 			return string.Join(separator, parts);
 		}
 
+		///	<summary>The name of an ability.</summary>
 		public static string AbilityName(AbilityScore ability, LanguageCode lang) => (ability, lang == LanguageCode.It) switch
 		{
 			(AbilityScore.Strength, true) => "Forza",
@@ -62,6 +64,7 @@ namespace RealmForge.Shared.Localization
 			_ => ability.ToString()
 		};
 
+		///	<summary>The name of a required class feature or training.</summary>
 		public static string FeatureName(FeatFeatureRequirement feature, RulesetVersion ruleset, LanguageCode lang)
 		{
 			var it = lang == LanguageCode.It;

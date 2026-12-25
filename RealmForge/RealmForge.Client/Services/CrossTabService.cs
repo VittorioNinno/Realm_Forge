@@ -9,7 +9,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public class CrossTabService : IAsyncDisposable
 	{
+		//	The message of a tab that confirmed the e-mail address
 		public const string EmailConfirmed = "email-confirmed";
+
+		//	The message of a tab that came back to the front
 		public const string TabVisible = "tab-visible";
 
 		private readonly IJSRuntime _js;
@@ -31,6 +34,7 @@ namespace RealmForge.Client.Services
 		///	</summary>
 		public event Action? OnTabVisible;
 
+		///	<summary>Starts listening to the other tabs of the site.</summary>
 		public async Task StartAsync()
 		{
 			if (_reference != null)
@@ -42,12 +46,16 @@ namespace RealmForge.Client.Services
 			await _js.InvokeVoidAsync("realmForge.tabs.listen", _reference);
 		}
 
+		///	<summary>Tells the other tabs something.</summary>
 		public ValueTask AnnounceAsync(string message) => _js.InvokeVoidAsync("realmForge.tabs.announce", message);
 
+		///	<summary>Whether other tabs of the site are open.</summary>
 		public ValueTask<bool> HasOtherTabsAsync() => _js.InvokeAsync<bool>("realmForge.tabs.hasOtherTabs");
 
+		///	<summary>Tries to close this tab (it works for a tab the site opened).</summary>
 		public ValueTask TryCloseAsync() => _js.InvokeVoidAsync("realmForge.tabs.tryClose");
 
+		///	<summary>Called by the browser for a message of another tab.</summary>
 		[JSInvokable]
 		public void OnTabMessage(string message)
 		{
@@ -61,6 +69,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Stops listening.</summary>
 		public ValueTask DisposeAsync()
 		{
 			_reference?.Dispose();

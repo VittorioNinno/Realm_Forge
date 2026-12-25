@@ -11,6 +11,7 @@ namespace RealmForge.Api.Characters.Import
 	///	</summary>
 	public static partial class PdfFormFields
 	{
+		///	<summary>The form fields of a PDF file, by name; empty when it has none.</summary>
 		public static Dictionary<string, string> Read(byte[] pdf)
 		{
 			var objects = Objects(pdf);

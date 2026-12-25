@@ -19,6 +19,7 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class CampaignBondsController : ControllerBase
 	{
+		//	The most bonds a campaign keeps
 		public const int MaxBonds = 200;
 		private static readonly string[] Kinds = ["character", "faction", "npc"];
 
@@ -31,6 +32,7 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
+		///	<summary>The bonds the user may see, and the people that can be tied.</summary>
 		[HttpGet]
 		public async Task<ActionResult<CampaignBondsDto>> Get(Guid campaignId)
 		{
@@ -58,6 +60,7 @@ namespace RealmForge.Api.Controllers
 				people, mine.ToList(), runs));
 		}
 
+		///	<summary>Adds a bond.</summary>
 		[HttpPost]
 		public async Task<ActionResult> Add(Guid campaignId, [FromBody] SaveBondDto dto)
 		{
@@ -79,6 +82,7 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		///	<summary>Changes a bond.</summary>
 		[HttpPut("{id:guid}")]
 		public async Task<ActionResult> Update(Guid campaignId, Guid id, [FromBody] SaveBondDto dto)
 		{
@@ -95,6 +99,7 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		///	<summary>Deletes a bond.</summary>
 		[HttpDelete("{id:guid}")]
 		public async Task<ActionResult> Delete(Guid campaignId, Guid id)
 		{

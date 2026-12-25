@@ -2,8 +2,12 @@
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the nicknames: valid forms, cleaning and comparison without case, and the e-mail never shown in their place.
+///	</summary>
 public class NicknamesTests
 {
+	///	<summary>Checks that valid nicknames.</summary>
 	[Theory]
 	[InlineData("Sylas", true)]
 	[InlineData("Elminster il Saggio", true)]
@@ -15,6 +19,7 @@ public class NicknamesTests
 	[InlineData("a-very-long-nickname-over-24", false)]
 	public void Valid_nicknames(string value, bool valid) => Assert.Equal(valid, Nicknames.IsValid(value));
 
+	///	<summary>Checks that nicknames are cleaned and compared without case.</summary>
 	[Fact]
 	public void Nicknames_are_cleaned_and_compared_without_case()
 	{
@@ -23,6 +28,7 @@ public class NicknamesTests
 		Assert.Equal(Nicknames.Normalize("Sylas"), Nicknames.Normalize("SYLAS"));
 	}
 
+	///	<summary>Checks that without a nickname the address is never shown.</summary>
 	[Fact]
 	public void Without_a_nickname_the_address_is_never_shown()
 	{

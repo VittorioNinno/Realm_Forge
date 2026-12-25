@@ -3,6 +3,9 @@ using Xunit;
 
 namespace RealmForge.Tests
 {
+	///	<summary>
+	///	Tests of the investigation board: what the players do not see, who edits what, and the checks on a card before it is saved.
+	///	</summary>
 	public class InvestigationBoardTests
 	{
 		private static readonly Guid SharedNpc = Guid.NewGuid();
@@ -22,6 +25,7 @@ namespace RealmForge.Tests
 		private static BoardCardFacts Card(BoardCardKind kind, Guid? refId = null, bool hidden = false, string by = "master") =>
 			new(Guid.NewGuid(), kind, refId, hidden, by);
 
+		///	<summary>Checks that Player does not see an unrevealed handout.</summary>
 		[Fact]
 		public void Player_DoesNotSeeAnUnrevealedHandout()
 		{
@@ -31,6 +35,7 @@ namespace RealmForge.Tests
 			Assert.True(InvestigationBoard.CanSee(Card(BoardCardKind.Handout, Revealed), Player()));
 		}
 
+		///	<summary>Checks that Player does not see master only npcs notes or hidden cards.</summary>
 		[Fact]
 		public void Player_DoesNotSeeMasterOnlyNpcsNotesOrHiddenCards()
 		{
@@ -45,6 +50,7 @@ namespace RealmForge.Tests
 			Assert.True(InvestigationBoard.CanSee(Card(BoardCardKind.Location), player));
 		}
 
+		///	<summary>Checks that Player does not see a card without its reference.</summary>
 		[Fact]
 		public void Player_DoesNotSeeACardWithoutItsReference()
 		{
@@ -52,6 +58,7 @@ namespace RealmForge.Tests
 			Assert.False(InvestigationBoard.CanSee(Card(BoardCardKind.Npc, Guid.NewGuid()), Player()));
 		}
 
+		///	<summary>Checks that Visible drops the strings of cards kept from the player.</summary>
 		[Fact]
 		public void Visible_DropsTheStringsOfCardsKeptFromThePlayer()
 		{
@@ -74,6 +81,7 @@ namespace RealmForge.Tests
 			Assert.Equal(3, allThreads.Count);
 		}
 
+		///	<summary>Checks that CanEdit masters anything players their own.</summary>
 		[Fact]
 		public void CanEdit_MastersAnythingPlayersTheirOwn()
 		{
@@ -84,6 +92,7 @@ namespace RealmForge.Tests
 			Assert.False(InvestigationBoard.CanEdit("player", true, Player()));
 		}
 
+		///	<summary>Checks that ValidateCard references must be open to who pins.</summary>
 		[Fact]
 		public void ValidateCard_ReferencesMustBeOpenToWhoPins()
 		{
@@ -94,6 +103,7 @@ namespace RealmForge.Tests
 			Assert.Null(InvestigationBoard.ValidateCard(BoardCardKind.Handout, Unrevealed, null, null, true, Master()));
 		}
 
+		///	<summary>Checks that ValidateCard handwritten cards need a title within limits.</summary>
 		[Fact]
 		public void ValidateCard_HandwrittenCardsNeedATitleWithinLimits()
 		{
@@ -104,6 +114,7 @@ namespace RealmForge.Tests
 			Assert.Null(InvestigationBoard.ValidateCard(BoardCardKind.Location, null, "The old mill", "Smoke at night", false, Player()));
 		}
 
+		///	<summary>Checks that ValidateCard only masters hide cards.</summary>
 		[Fact]
 		public void ValidateCard_OnlyMastersHideCards()
 		{
@@ -111,6 +122,7 @@ namespace RealmForge.Tests
 			Assert.Null(InvestigationBoard.ValidateCard(BoardCardKind.Clue, null, "x", null, true, Master()));
 		}
 
+		///	<summary>Checks that ValidateString two visible cards once with a short label.</summary>
 		[Fact]
 		public void ValidateString_TwoVisibleCardsOnceWithAShortLabel()
 		{
@@ -132,6 +144,7 @@ namespace RealmForge.Tests
 			Assert.Equal("tied", InvestigationBoard.ValidateString(a, b, "x", BoardStringColor.Green, false, visible, new[] { (b, a) }, player));
 		}
 
+		///	<summary>Checks that Clamp keeps the whole card on the board.</summary>
 		[Fact]
 		public void Clamp_KeepsTheWholeCardOnTheBoard()
 		{
@@ -142,6 +155,7 @@ namespace RealmForge.Tests
 			Assert.Equal((0, 0), InvestigationBoard.Clamp(double.NaN, double.PositiveInfinity));
 		}
 
+		///	<summary>Checks that FreeSpot lands where no card is.</summary>
 		[Fact]
 		public void FreeSpot_LandsWhereNoCardIs()
 		{
@@ -155,12 +169,14 @@ namespace RealmForge.Tests
 			Assert.Equal((24, 24 + InvestigationBoard.CardHeight + 24), InvestigationBoard.FreeSpot(row));
 		}
 
+		///	<summary>Checks that Centre is the middle of the card.</summary>
 		[Fact]
 		public void Centre_IsTheMiddleOfTheCard()
 		{
 			Assert.Equal((10 + InvestigationBoard.CardWidth / 2, 20 + InvestigationBoard.CardHeight / 2), InvestigationBoard.Centre(10, 20));
 		}
 
+		///	<summary>Checks that Cut trims and shortens.</summary>
 		[Fact]
 		public void Cut_TrimsAndShortens()
 		{

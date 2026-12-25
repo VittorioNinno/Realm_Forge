@@ -19,16 +19,20 @@
 	///	</summary>
 	public class ApiErrorState
 	{
+		//	The error shown now; null for none
 		public ApiErrorKind? Current { get; private set; }
 
+		//	Raised when the error changes
 		public event Action? OnChange;
 
+		///	<summary>Shows an error.</summary>
 		public void Report(ApiErrorKind kind)
 		{
 			Current = kind;
 			OnChange?.Invoke();
 		}
 
+		///	<summary>Hides the error.</summary>
 		public void Clear()
 		{
 			if (Current is null)

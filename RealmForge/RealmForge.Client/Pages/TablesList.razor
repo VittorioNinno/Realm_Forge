@@ -304,12 +304,20 @@
 
     private async void HandleLanguageChanged()
     {
-        await LoadAsync();
-        if (selected is not null)
+        try
         {
-            selected = await Tables.GetTableAsync(selected.Id, Lang);
+            await LoadAsync();
+            if (selected is not null)
+            {
+                selected = await Tables.GetTableAsync(selected.Id, Lang);
+            }
+            StateHasChanged();
         }
-        StateHasChanged();
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadAsync()

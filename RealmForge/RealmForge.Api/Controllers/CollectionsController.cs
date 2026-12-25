@@ -21,7 +21,10 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class CollectionsController : ControllerBase
 	{
+		//	The most collections an account can own
 		public const int MaxCollections = 30;
+
+		//	The most entries in a collection
 		public const int MaxEntries = 200;
 
 		private readonly RealmForgeDbContext _context;
@@ -35,7 +38,7 @@ namespace RealmForge.Api.Controllers
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
 
-		//	GET: api/collections — mine
+		//	GET: api/collections — the account's collections
 		[HttpGet("api/collections")]
 		public async Task<ActionResult<List<ContentCollectionSummaryDto>>> GetMine()
 		{
@@ -43,7 +46,7 @@ namespace RealmForge.Api.Controllers
 			return Ok(rows.Select(Summary).ToList());
 		}
 
-		//	POST: api/collections — my entries under a name and a link
+		//	POST: api/collections — entries of the account gathered under a name and a link
 		[HttpPost("api/collections")]
 		public async Task<ActionResult<ContentCollectionSummaryDto>> Create([FromBody] SaveContentCollectionDto dto)
 		{
@@ -165,7 +168,7 @@ namespace RealmForge.Api.Controllers
 					.Select(e => new ContentCollectionEntryDto(e.Id, e.Kind, e.Name, e.Link, e.Ruleset)).ToList()));
 		}
 
-		//	POST: api/collections/link/{code}/collect — every entry added to my own collection
+		//	POST: api/collections/link/{code}/collect — every entry added to the account's own collection
 		[HttpPost("api/collections/link/{code}/collect")]
 		public async Task<ActionResult<int>> Collect(string code)
 		{

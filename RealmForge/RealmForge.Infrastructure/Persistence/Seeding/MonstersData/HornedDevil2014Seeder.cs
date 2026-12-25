@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class HornedDevil2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("horned-devil", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Fiend,
 		18, 178, "17d10 + 85", 20, new[] { 22, 17, 21, 12, 16, 17 }, 11m, 7200, 4, 13,
 		new Text(

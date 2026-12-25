@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class LizardfolkShaman2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("lizardfolk-shaman", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		13, 27, "5d8 + 5", 30, new[] { 15, 10, 13, 10, 15, 8 }, 2m, 450, 2, 14,
 		new Text(

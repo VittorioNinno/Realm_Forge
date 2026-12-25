@@ -13,9 +13,13 @@ namespace RealmForge.Client.Pages
 		//	Levels the character had when the wizard opened (level up: they stay)
 		public int SavedLevels { get; private set; }
 
+		//	The starting items the preview shows
 		public List<InventoryItem> PreviewInventory { get; private set; } = new();
+
+		//	The starting coins the preview shows
 		public CoinPurse? PreviewCoins { get; private set; }
 
+		//	The glossary linker of the edition, with the campaign's replacements
 		public GlossaryLinker? Terms => Glossary.Linker(Lang, Ruleset)?.WithRedirects(Context?.Replacements);
 
 		///	<summary>
@@ -30,6 +34,7 @@ namespace RealmForge.Client.Pages
 			Update();
 		}
 
+		///	<summary>The levels taken in a class.</summary>
 		public int ClassLevelOf(Guid classId) => Build.Levels.Count(l => l.ClassId == classId);
 
 		//	"Mago 3 / Guerriero 2"
@@ -139,6 +144,7 @@ namespace RealmForge.Client.Pages
 		public bool ClassSkillsShort => StartingClass is { } cls && StartingClassBuild is { } entry
 			&& entry.Skills.Count < cls.SkillChoiceCount && Steps.IndexOf(WizardStep.Class) < stepIndex;
 
+		///	<summary>Where a skill proficiency comes from (background, species, class), for its tooltip.</summary>
 		public string SkillSource(Skill skill)
 		{
 			if (Reached(WizardStep.Background) && Background?.Skills.Contains(skill) == true)
@@ -165,6 +171,7 @@ namespace RealmForge.Client.Pages
 			? UiText.AlreadyExpertise(Lang)
 			: UiText.NotProficient(Lang);
 
+		///	<summary>The name of an inventory item, from the compendium in the reader's language or its own.</summary>
 		public string ItemName(InventoryItem item) =>
 			item.EquipmentId is { } id && Context?.Items.FirstOrDefault(i => i.Id == id) is { } entry ? entry.Name : item.Name ?? string.Empty;
 
@@ -187,10 +194,12 @@ namespace RealmForge.Client.Pages
 			Input.Sheet.Coins = coins;
 		}
 
+		///	<summary>The name of the wizard step that fixes the issues of an area.</summary>
 		public string AreaName(string area) => Steps.FirstOrDefault(s => AreaOf(s) == area) is var step && AreaOf(step) == area
 			? UiText.WizardStepName(step, Ruleset, Lang)
 			: area;
 
+		///	<summary>Goes to the step that fixes the issues of an area.</summary>
 		public void JumpToArea(string area)
 		{
 			var index = Steps.FindIndex(s => AreaOf(s) == area);

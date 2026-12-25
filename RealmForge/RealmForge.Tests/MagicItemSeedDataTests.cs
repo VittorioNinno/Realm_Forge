@@ -6,6 +6,10 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base magic items: both languages, variants, official Italian names, healing potions, sheet rules and the
+///	spells they cast.
+///	</summary>
 public class MagicItemSeedDataTests
 {
 	private static readonly IReadOnlyList<MagicItem> Items = MagicItemSeeder.GetDefinitions();
@@ -17,6 +21,7 @@ public class MagicItemSeedDataTests
 	private static MagicItemProperties? Mechanics(MagicItem item) =>
 		item.Mechanics is null ? null : JsonSerializer.Deserialize<MagicItemProperties>(item.Mechanics, MagicItemSeeder.MechanicsJson);
 
+	///	<summary>Checks that the 2014 items are the SRD ones plus the DMG ones outside it.</summary>
 	[Fact]
 	public void The_2014_items_are_the_SRD_ones_plus_the_DMG_ones_outside_it()
 	{
@@ -30,6 +35,7 @@ public class MagicItemSeedDataTests
 		Assert.All(Items, i => Assert.Equal(RulesetVersion.Dnd5e_2014, i.Ruleset));
 	}
 
+	///	<summary>Checks that every item has both languages and variants point to an item.</summary>
 	[Fact]
 	public void Every_item_has_both_languages_and_variants_point_to_an_item()
 	{
@@ -57,6 +63,7 @@ public class MagicItemSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that Italian names follow the official SRD.</summary>
 	[Fact]
 	public void Italian_names_follow_the_official_SRD()
 	{
@@ -70,6 +77,7 @@ public class MagicItemSeedDataTests
 		Assert.DoesNotContain(Items.SelectMany(i => i.Translations), t => t.Name.Contains("Armastura"));
 	}
 
+	///	<summary>Checks that the healing potions heal as their table says.</summary>
 	[Fact]
 	public void The_healing_potions_heal_as_their_table_says()
 	{
@@ -81,6 +89,7 @@ public class MagicItemSeedDataTests
 		Assert.Equal(new ItemRarity?[] { ItemRarity.Common, ItemRarity.Uncommon, ItemRarity.Rare, ItemRarity.VeryRare }, variants.Select(v => v.Rarity));
 	}
 
+	///	<summary>Checks that the sheet rules are set for the common items.</summary>
 	[Fact]
 	public void The_sheet_rules_are_set_for_the_common_items()
 	{
@@ -109,6 +118,7 @@ public class MagicItemSeedDataTests
 		}
 	}
 
+	///	<summary>Checks that The d m g items outside the s r d have realm forge names.</summary>
 	[Fact]
 	public void The_DMG_items_outside_the_SRD_have_RealmForge_names()
 	{
@@ -127,6 +137,7 @@ public class MagicItemSeedDataTests
 		Assert.Equal(15, Items.Count(i => Tr(i, LanguageCode.It).Alias is not null));
 	}
 
+	///	<summary>Checks that items that cast spells list Base spells the sheet can find.</summary>
 	[Fact]
 	public void Items_that_cast_spells_list_Base_spells_the_sheet_can_find()
 	{

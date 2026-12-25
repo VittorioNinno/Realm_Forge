@@ -29,7 +29,7 @@ namespace RealmForge.Client.Pages
 
 		private async Task CheckVitalsAsync()
 		{
-			//	A change of mine still to be saved: the save answers with the encounter's values when they win
+			//	A change made on this sheet still to be saved: the save answers with the encounter's values when they win
 			if (character is null || saveStatus is SaveStatus.Pending or SaveStatus.Saving)
 			{
 				return;

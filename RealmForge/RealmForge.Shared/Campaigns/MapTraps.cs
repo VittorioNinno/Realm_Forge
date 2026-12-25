@@ -2,7 +2,9 @@ using RealmForge.Shared.Rules;
 
 namespace RealmForge.Shared.Campaigns;
 
-//	The skill that finds a hidden trap before it is sprung
+///	<summary>
+///	The skill that finds a hidden trap before it is sprung
+///	</summary>
 public enum TrapSpot
 {
 	Perception = 0,
@@ -20,27 +22,43 @@ public sealed class TrapSetup
 
 	//	The DC to find it (with Perception or Investigation), if any
 	public int? SpotDc { get; set; }
+
+	//	The skill that finds it
 	public TrapSpot SpotSkill { get; set; }
 
 	//	The save of whoever springs it (AbilityScore: 1 Strength ... 6 Charisma; 0 none) and its DC
 	public int SaveAbility { get; set; }
+
+	//	The DC of the save
 	public int SaveDc { get; set; }
 
 	//	The damage rolled when it springs (dice or a number), its type, half on a made save; the condition on a failed one
 	public string? Damage { get; set; }
+
+	//	The damage type
 	public string? DamageType { get; set; }
+
+	//	Whether a made save halves the damage
 	public bool Half { get; set; }
+
+	//	The condition put on a failed save
 	public string? Condition { get; set; }
 
 	//	The creature that springs it stops on its first cell (else it goes on through); the players see the trap once sprung
 	public bool Stops { get; set; } = true;
+
+	//	Whether the players see the trap once sprung
 	public bool Reveal { get; set; }
 }
 
-//	A trap in the way: its cells, and whether it stops whoever springs it
+///	<summary>
+///	A trap in the way: its cells, and whether it stops whoever springs it
+///	</summary>
 public record TrapZone(Guid Id, IReadOnlySet<(int Col, int Row)> Cells, bool Stops);
 
-//	A trap sprung along a move: which, and the step of the way where the creature entered it
+///	<summary>
+///	A trap sprung along a move: which, and the step of the way where the creature entered it
+///	</summary>
 public record TrapHit(Guid TrapId, int Step, (int Col, int Row) At);
 
 ///	<summary>
@@ -48,9 +66,16 @@ public record TrapHit(Guid TrapId, int Step, (int Col, int Row) At);
 ///	</summary>
 public static class MapTraps
 {
+	//	The longest notes of a trap
 	public const int MaxNotes = 1000;
+
+	//	The longest damage text
 	public const int MaxDamage = 40;
+
+	//	The longest damage type text
 	public const int MaxDamageType = 40;
+
+	//	The highest DC
 	public const int MaxDc = 40;
 
 	//	The setup made valid (texts trimmed and cut), or null when it cannot be: a DC out of 1-40, a save without its DC,

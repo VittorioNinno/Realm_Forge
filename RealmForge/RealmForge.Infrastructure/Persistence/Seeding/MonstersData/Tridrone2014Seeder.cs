@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Tridrone2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("tridrone", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Construct,
 		15, 16, "3d8 + 3", 30, new[] { 12, 13, 12, 9, 10, 9 }, 0.5m, 100, 2, 10,
 		new Text(

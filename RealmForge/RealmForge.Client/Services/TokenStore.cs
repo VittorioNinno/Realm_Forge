@@ -33,6 +33,7 @@ namespace RealmForge.Client.Services
 		//	Raised when the user logs in, logs out or the session expires
 		public event Action? OnChange;
 
+		///	<summary>The tokens kept in the browser.</summary>
 		public async Task<AuthTokens?> GetAsync()
 		{
 			await (_loadTask ??= LoadAsync());
@@ -52,6 +53,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Keeps new tokens in the browser.</summary>
 		public async Task SetAsync(AuthTokens tokens)
 		{
 			_tokens = tokens;
@@ -72,6 +74,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>The account kept for offline use.</summary>
 		public async Task<CurrentUser?> GetKnownUserAsync()
 		{
 			try
@@ -85,6 +88,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Keeps the account for offline use; null forgets it.</summary>
 		public async Task SetKnownUserAsync(CurrentUser? user)
 		{
 			try
@@ -103,6 +107,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Forgets the tokens.</summary>
 		public async Task ClearAsync()
 		{
 			var hadTokens = _tokens != null;

@@ -17,6 +17,7 @@ namespace RealmForge.Client.Services
 			_http = http;
 		}
 
+		///	<summary>The ready-made heroes of an edition in a language (GET api/heroes); empty on failure.</summary>
 		public async Task<List<HeroDto>> ListAsync(RulesetVersion ruleset, LanguageCode lang)
 		{
 			try
@@ -29,6 +30,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>The ready-made heroes for the admins (GET api/admin/heroes).</summary>
 		public async Task<List<AdminHeroDto>?> AdminListAsync()
 		{
 			try
@@ -41,6 +43,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Checks a ready-made hero before saving it (GET api/admin/heroes/check).</summary>
 		public async Task<List<HeroCheckDto>> CheckAsync()
 		{
 			try
@@ -57,6 +60,7 @@ namespace RealmForge.Client.Services
 		public async Task<(AdminHeroDto? Hero, string? Error)> SaveAsync(Guid id, SaveHeroDto dto) =>
 			await SendAsync(() => _http.PutAsJsonAsync($"api/admin/heroes/{id}", dto));
 
+		///	<summary>Brings a ready-made hero back to the one the code ships (POST api/admin/heroes/{id}/reset).</summary>
 		public async Task<(AdminHeroDto? Hero, string? Error)> ResetAsync(Guid id, string confirm) =>
 			await SendAsync(() => _http.PostAsJsonAsync($"api/admin/heroes/{id}/reset", new SaveHeroDto { Confirm = confirm }));
 
@@ -69,15 +73,12 @@ namespace RealmForge.Client.Services
 				{
 					return (await response.Content.ReadFromJsonAsync<AdminHeroDto>(), null);
 				}
-				var problem = await response.Content.ReadFromJsonAsync<ProblemBody>();
-				return (null, problem?.Title ?? response.ReasonPhrase);
+				return (null, await ApiProblem.TitleAsync(response) ?? response.ReasonPhrase);
 			}
 			catch (Exception e)
 			{
 				return (null, e.Message);
 			}
 		}
-
-		private sealed record ProblemBody(string? Title);
 	}
 }

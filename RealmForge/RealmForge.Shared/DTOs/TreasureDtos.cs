@@ -9,25 +9,48 @@ namespace RealmForge.Shared.DTOs
 	//	Revision: moves on at every change of the chest (the readers wait for it, see ?after=)
 	public record CampaignTreasureDto(CoinPurse Coins, List<TreasureItemDto> Items, List<TreasureCharacterDto> Characters, long Revision = 0);
 
-	//	Name: what the table calls it (the real name once identified, see LootCards); Appearance: what it looks like;
-	//	TrueName and Secret (the master's own words about it): for the masters only; Details: the back of its card, only for who may know it
+	///	<summary>
+	///	Name: what the table calls it (the real name once identified, see LootCards); Appearance: what it looks like;
+	///	TrueName and Secret (the master's own words about it): for the masters only; Details: the back of its card, only for who may know it
+	///	</summary>
 	public record TreasureItemDto(Guid Id, string Kind, Guid? EntryId, string Name, string Appearance, bool Identified, int Quantity, int? ValueInCopper,
 		string? TrueName = null, decimal? WeightInPounds = null, TreasureDetailsDto? Details = null, string? Secret = null);
 
-	//	What an item really is: rarity, subtitle and rules text, the effects and charges of a magic item
+	///	<summary>
+	///	What an item really is: rarity, subtitle and rules text, the effects and charges of a magic item
+	///	</summary>
 	public record TreasureDetailsDto(ItemRarity? Rarity, bool RequiresAttunement, string Subtitle, string Description, List<MagicEffect> Effects,
 		int Charges, ItemRecharge Recharge, string? RechargeDice, string? HealDice, List<string> Spells);
 
+	///	<summary>
+	///	A character the treasure can go to: whether it is active at the table and whether the reader can take for it.
+	///	</summary>
 	public record TreasureCharacterDto(Guid Id, string Name, bool Active, bool CanTake);
 
+	///	<summary>
+	///	An item of the treasure chest as it is added or changed: the compendium entry or a name, its look and whether it is identified.
+	///	</summary>
 	public class SaveTreasureItemDto
 	{
+		//	The equipment of the compendium
 		public Guid? EquipmentId { get; set; }
+
+		//	The magic item of the compendium
 		public Guid? MagicItemId { get; set; }
+
+		//	The name of a free item
 		public string? Name { get; set; }
+
+		//	How the item looks to the players while not identified
 		public string? Appearance { get; set; }
+
+		//	Whether the players know what the item is
 		public bool Identified { get; set; } = true;
+
+		//	How many
 		public int Quantity { get; set; } = 1;
+
+		//	The value of one piece in copper
 		public int? ValueInCopper { get; set; }
 
 		//	Null: the weight of the compendium entry, when it has one
@@ -37,33 +60,55 @@ namespace RealmForge.Shared.DTOs
 		public string? Description { get; set; }
 	}
 
-	//	The card of an item as the masters write it: its look, its weight and the secret of a free item
+	///	<summary>
+	///	The card of an item as the masters write it: its look, its weight and the secret of a free item
+	///	</summary>
 	public class SaveTreasureLookDto
 	{
+		//	The look of the item
 		public string? Appearance { get; set; }
+
+		//	Its weight in pounds
 		public decimal? WeightInPounds { get; set; }
+
+		//	The secret of a free item, what it really is
 		public string? Description { get; set; }
 	}
 
+	///	<summary>The character an item of the chest goes to, and how many.</summary>
 	public class GiveTreasureDto
 	{
+		//	The character
 		public Guid CharacterId { get; set; }
+
+		//	How many
 		public int Quantity { get; set; } = 1;
 	}
 
-	//	An item of the chest put on a token of a map (a chest, a creature that carries it)
+	///	<summary>
+	///	An item of the chest put on a token of a map (a chest, a creature that carries it)
+	///	</summary>
 	public class PlaceTreasureDto
 	{
+		//	The map
 		public Guid MapId { get; set; }
+
+		//	The token that gets the item
 		public Guid TokenId { get; set; }
+
+		//	How many
 		public int Quantity { get; set; } = 1;
 	}
 
-	//	The coins shared out among these characters (none: every active character at the table)
+	///	<summary>
+	///	The coins shared out among these characters (none: every active character at the table)
+	///	</summary>
 	public class SplitTreasureDto
 	{
+		//	The characters that share the coins
 		public List<Guid>? CharacterIds { get; set; }
 	}
 
+	///	<summary>The result of sharing out the coins: what each character got, what was left over, and who shared.</summary>
 	public record TreasureSplitDto(CoinPurse Each, CoinPurse Left, List<string> Characters);
 }

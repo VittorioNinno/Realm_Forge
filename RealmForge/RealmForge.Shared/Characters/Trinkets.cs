@@ -33,14 +33,17 @@ public static class Trinkets
 		("Un mozzicone di candela che una volta l'anno si riaccende da solo", "A candle stub that relights itself once a year")
 	};
 
+	//	How many trinkets the table has
 	public static int Count => Table.Length;
 
+	///	<summary>The trinket of a roll (1 to Count), in a language.</summary>
 	public static string Entry(int roll, LanguageCode lang)
 	{
 		var (it, en) = Table[Math.Clamp(roll, 1, Table.Length) - 1];
 		return lang == LanguageCode.It ? it : en;
 	}
 
+	///	<summary>A random trinket, in a language.</summary>
 	public static string Roll(LanguageCode lang) => Entry(DiceRandom.Roll(Table.Length), lang);
 
 	///	<summary>

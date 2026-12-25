@@ -1,12 +1,12 @@
 /*
- * Collegamento a RealmForge: l'indirizzo delle API (lo stesso che usa l'app, dalle sue impostazioni) e la sessione
- * dell'account aperta nell'app (gli stessi token, in localStorage). Un token scaduto si rinnova una volta e si riprova.
+ * The link to RealmForge: the address of the API (the one the app uses, from its settings) and the session of the
+ * account open in the app (the same tokens, in localStorage). An expired token is renewed once and the call retried.
  */
 const AUTH_KEY = 'realmforge.auth';
 
 let basePromise = null;
 
-/** Indirizzo delle API, con la barra finale. */
+/** Address of the API, with the trailing slash. */
 export function apiBase() {
   basePromise ??= (async () => {
     for (const file of ['/appsettings.json', '/appsettings.Development.json']) {
@@ -15,7 +15,7 @@ export function apiBase() {
         if (!response.ok) continue;
         const settings = await response.json();
         if (settings?.ApiBaseUrl) return settings.ApiBaseUrl.replace(/\/?$/, '/');
-      } catch { /* non è JSON (la pagina dell'app al suo posto): si prova il successivo */ }
+      } catch { /* not JSON (the app's page in its place): the next one is tried */ }
     }
     return `${location.origin}/`;
   })();
@@ -26,7 +26,7 @@ function readTokens() {
   try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch { return null; }
 }
 
-/** C'è una sessione di RealmForge aperta in questo browser. */
+/** A RealmForge session is open in this browser. */
 export const signedIn = () => Boolean(readTokens()?.AccessToken);
 
 async function refresh(base, tokens) {
@@ -43,12 +43,12 @@ async function refresh(base, tokens) {
       RefreshToken: body.refreshToken,
       ExpiresAt: new Date(Date.now() + body.expiresIn * 1000).toISOString(),
     };
-    try { localStorage.setItem(AUTH_KEY, JSON.stringify(renewed)); } catch { /* resta valido per questa pagina */ }
+    try { localStorage.setItem(AUTH_KEY, JSON.stringify(renewed)); } catch { /* it stays valid for this page */ }
     return renewed;
   } catch { return null; }
 }
 
-/** Chiamata alle API con la sessione dell'account; restituisce la Response. */
+/** A call to the API with the account's session; returns the Response. */
 export async function api(method, path, body) {
   const base = await apiBase();
   const send = (tokens) => fetch(`${base}${path}`, {

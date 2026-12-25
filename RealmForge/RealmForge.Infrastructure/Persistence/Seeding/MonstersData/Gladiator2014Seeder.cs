@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Gladiator2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("gladiator", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Humanoid,
 		16, 112, "15d8 + 45", 30, new[] { 18, 15, 16, 10, 12, 15 }, 5m, 1800, 3, 11,
 		new Text(

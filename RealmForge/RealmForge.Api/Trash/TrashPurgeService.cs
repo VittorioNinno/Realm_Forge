@@ -18,6 +18,7 @@ namespace RealmForge.Api.Trash
 			_logger = logger;
 		}
 
+		///	<summary>Empties the bin of entries past their retention, at intervals, until the API stops.</summary>
 		protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 		{
 			try

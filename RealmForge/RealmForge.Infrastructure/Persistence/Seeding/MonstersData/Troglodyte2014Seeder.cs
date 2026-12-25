@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Troglodyte2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("troglodyte", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Humanoid,
 		11, 13, "2d8 + 4", 30, new[] { 14, 10, 14, 6, 10, 6 }, 0.25m, 50, 2, 10,
 		new Text(

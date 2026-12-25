@@ -17,6 +17,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>Reads the tutorial (GET api/tutorial).</summary>
 		public async Task<TutorialStateDto?> GetAsync()
 		{
 			try
@@ -73,6 +74,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Hides or shows the tutorial campaign in the lists (PUT api/tutorial/hidden).</summary>
 		public async Task<bool> HideAsync(bool hidden)
 		{
 			try

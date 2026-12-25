@@ -51,10 +51,16 @@ namespace RealmForge.Api.Email
 		}
 	}
 
+	///	<summary>
+	///	A sender or recipient in the format of the Brevo transactional API: the address and an optional display name.
+	///	</summary>
 	public record BrevoAddress(
 		[property: JsonPropertyName("email")] string Email,
 		[property: JsonPropertyName("name"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Name);
 
+	///	<summary>
+	///	The body of a Brevo "send transactional e-mail" request: sender, recipients, subject, HTML and plain-text versions.
+	///	</summary>
 	public record BrevoMessage(
 		[property: JsonPropertyName("sender")] BrevoAddress Sender,
 		[property: JsonPropertyName("to")] IReadOnlyList<BrevoAddress> To,

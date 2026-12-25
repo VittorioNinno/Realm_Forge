@@ -9,8 +9,13 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.BackgroundsData;
 ///	</summary>
 public static class Urchin2014Seeder
 {
+	//	Fixed id from DeterministicGuid: the same in every database, so that references to it never break
 	public static readonly Guid BackgroundId = DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2014, "background", "urchin");
 
+	///	<summary>
+	///	The background of this file as Base content: inserted at startup when missing, brought back to this version
+	///	when changed.
+	///	</summary>
 	public static Background Build()
 	{
 		return new Background

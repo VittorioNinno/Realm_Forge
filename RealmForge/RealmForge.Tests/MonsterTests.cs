@@ -6,6 +6,10 @@ using RealmForge.Shared.Monsters;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the Base monsters: complete statblocks in both languages, official names and numbers, challenge ratings and
+///	encounter difficulty.
+///	</summary>
 public class MonsterTests
 {
 	private static readonly IReadOnlyList<Monster> Monsters = MonsterSeeder.GetDefinitions();
@@ -14,6 +18,7 @@ public class MonsterTests
 
 	private static Monster ByEnglishName(string name) => Monsters.Single(m => Tr(m, LanguageCode.En).Name == name);
 
+	///	<summary>Checks that the 2014 monsters are the Monster Manual statblocks.</summary>
 	[Fact]
 	public void The_2014_monsters_are_the_Monster_Manual_statblocks()
 	{
@@ -31,6 +36,7 @@ public class MonsterTests
 		Assert.All(Monsters, m => Assert.Equal(RulesetVersion.Dnd5e_2014, m.Ruleset));
 	}
 
+	///	<summary>Checks that every statblock is complete in both languages.</summary>
 	[Fact]
 	public void Every_statblock_is_complete_in_both_languages()
 	{
@@ -82,6 +88,7 @@ public class MonsterTests
 		}
 	}
 
+	///	<summary>Checks that statblocks keep the official names and numbers.</summary>
 	[Fact]
 	public void Statblocks_keep_the_official_names_and_numbers()
 	{
@@ -112,6 +119,7 @@ public class MonsterTests
 		Assert.Equal("Topo gigante contagioso", Tr(rat, LanguageCode.It).Name);
 	}
 
+	///	<summary>Checks that Monster Manual statblocks outside the SRD.</summary>
 	[Fact]
 	public void Monster_Manual_statblocks_outside_the_SRD()
 	{
@@ -146,6 +154,7 @@ public class MonsterTests
 		Assert.Contains("gythka", Tr(ByEnglishName("Thri-kreen"), LanguageCode.En).Description);
 	}
 
+	///	<summary>Checks that challenge numbers.</summary>
 	[Fact]
 	public void Challenge_numbers()
 	{
@@ -165,6 +174,7 @@ public class MonsterTests
 		Assert.Null(MonsterMath.Average("lots"));
 	}
 
+	///	<summary>Checks that encounter difficulty 2014 uses the multiplier.</summary>
 	[Fact]
 	public void Encounter_difficulty_2014_uses_the_multiplier()
 	{
@@ -190,6 +200,7 @@ public class MonsterTests
 		Assert.Equal(4, EncounterMath.Evaluate(RulesetVersion.Dnd5e_2014, new[] { 1 }, new[] { 450 }).Rating);
 	}
 
+	///	<summary>Checks that encounter difficulty 2024 uses the plain total.</summary>
 	[Fact]
 	public void Encounter_difficulty_2024_uses_the_plain_total()
 	{
@@ -201,6 +212,7 @@ public class MonsterTests
 		Assert.Equal(2, result.Rating);
 	}
 
+	///	<summary>Checks that encounters follow the roles.</summary>
 	[Fact]
 	public void Encounters_follow_the_roles()
 	{

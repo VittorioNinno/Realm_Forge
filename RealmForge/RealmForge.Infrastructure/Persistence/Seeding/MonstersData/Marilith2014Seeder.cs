@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Marilith2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("marilith", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Fiend,
 		18, 189, "18d10 + 90", 40, new[] { 18, 20, 20, 18, 16, 20 }, 16m, 15000, 5, 13,
 		new Text(

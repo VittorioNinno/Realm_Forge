@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Ettin2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("ettin", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Giant,
 		12, 85, "10d10 + 30", 40, new[] { 21, 8, 17, 6, 10, 8 }, 4m, 1100, 2, 14,
 		new Text(

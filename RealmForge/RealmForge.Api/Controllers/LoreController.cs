@@ -181,6 +181,7 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		///	<summary>What the signed-in account may do with a document: edit it or only read it, and the campaign it belongs to.</summary>
 		private sealed record Access(bool CanEdit, string? CampaignName);
 
 		//	Who reads a document: its owner (personal); the members of its campaign, the players once shared

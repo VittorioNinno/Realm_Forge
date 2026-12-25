@@ -13,8 +13,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding;
 ///	</summary>
 public static class BackgroundSeeder
 {
+	//	The namespace of the data classes the backgrounds are read from
 	public const string DataNamespace = "RealmForge.Infrastructure.Persistence.Seeding.BackgroundsData";
 
+	///	<summary>Every Base entry of the data classes, checked for repeated ids.</summary>
 	public static IReadOnlyList<Background> GetDefinitions()
 	{
 		var definitions = typeof(BackgroundSeeder).Assembly.GetTypes()
@@ -33,6 +35,7 @@ public static class BackgroundSeeder
 		return definitions;
 	}
 
+	///	<summary>Throws when two definitions, or their translations, share an id.</summary>
 	public static void EnsureUniqueIds(IEnumerable<Background> definitions)
 	{
 		var ids = definitions.SelectMany(b => b.Translations.Select(t => t.Id).Prepend(b.Id)).ToList();
@@ -44,6 +47,10 @@ public static class BackgroundSeeder
 		}
 	}
 
+	///	<summary>
+	///	Inserts the missing Base backgrounds and updates the existing ones to match their definition; Homebrew is
+	///	never touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

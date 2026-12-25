@@ -3,8 +3,10 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>Tests of the trinkets: a rolled trinket joins the inventory once.</summary>
 public class TrinketsTests
 {
+	///	<summary>Checks that a rolled trinket joins the inventory once.</summary>
 	[Fact]
 	public void A_rolled_trinket_joins_the_inventory_once()
 	{

@@ -9,8 +9,10 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class StatblockText
 	{
+		///	<summary>One entry of a statblock section: the name in bold and the text after it.</summary>
 		public sealed record Entry(string Name, string Body);
 
+		///	<summary>The entries of a statblock section, each with its name and text.</summary>
 		public static List<Entry> Entries(string? markdown)
 		{
 			var list = new List<Entry>();
@@ -90,8 +92,10 @@ namespace RealmForge.Client.Services
 			return m.Success ? (m.Groups[1].Value.Trim(), int.Parse(m.Groups[2].Value)) : (name, 1);
 		}
 
+		///	<summary>Whether an entry is the Multiattack.</summary>
 		public static bool IsMultiattack(Entry e) => e.Name.StartsWith("Multiattac", StringComparison.OrdinalIgnoreCase);
 
+		///	<summary>The items of a statblock line separated by commas (outside parentheses).</summary>
 		public static List<string> List(string? text) => string.IsNullOrWhiteSpace(text)
 			? new List<string>()
 			: Regex.Split(text, @",\s*(?![^()]*\))").Select(x => x.Trim()).Where(x => x.Length > 0).ToList();

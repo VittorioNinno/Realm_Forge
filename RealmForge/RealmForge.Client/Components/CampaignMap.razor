@@ -2235,7 +2235,7 @@ else
     };
 
     //	An item lying on the ground: what it is (its numbers from the compendium, its card behind "i"), and who can take
-    //	it: into the pack or in hand, from a token next to it (the action of the turn in a fight), or how far mine is
+    //	it: into the pack or in hand, from a token next to it (the action of the turn in a fight), or how far the viewer's nearest token is
     private RenderFragment GroundPopup(MapTokenDto it) => __builder =>
     {
         var (cx, cy) = MapGeometry.Center(gridType, grid, offsetX, offsetY, it.X, it.Y, it.Size);
@@ -2342,7 +2342,7 @@ else
         </section>
     };
 
-    //	The token that takes an item on the ground, when more of mine are next to it
+    //	The token that takes an item on the ground, when more of the viewer's tokens are next to it
     private Guid? groundTaker;
 
     private RenderFragment DockButton(string name, string icon, string label, string test) => __builder =>
@@ -2932,7 +2932,7 @@ else
         sheetTokenId = null;
     }
 
-    //	My characters (all of them for a master) and, for the masters, the monsters and NPCs
+    //	The viewer's characters (all of them for a master) and, for the masters, the monsters and NPCs
     //	A player reads the quick sheet of an ally (another character at the table, a friendly NPC) without touching it
     private bool PeekSheet(MapTokenDto t) => !RunsTheTable && !HasSheet(t) && IsAlly(t);
 
@@ -2963,7 +2963,7 @@ else
         _ => "other"
     };
 
-    //	The hit points of a token as far as I may know them: a bar and its text (only the state of health for the
+    //	The hit points of a token as far as the viewer may know them: a bar and its text (only the state of health for the
     //	others' monsters)
     private sealed record Life(double Fraction, string Text);
 
@@ -3973,7 +3973,7 @@ else
         }
     }
 
-    //	What can be taken from a token (an item on the ground, a beaten creature's loot), by my tokens next to it
+    //	What can be taken from a token (an item on the ground, a beaten creature's loot), by the viewer's tokens next to it
     private RenderFragment TakeList(MapTokenDto it) => __builder =>
     {
         var gear = it.Gear;
@@ -5766,7 +5766,7 @@ else
     private string InitBonus(MapCombatantDto who, MapTokenDto? t) =>
         t is not null && StatsOf(t)?.Rolls.FirstOrDefault() is { } roll ? roll.Bonus : Bonus(who.InitiativeBonus);
 
-    //	The health of a combatant in the bar: always for the masters, my own and given ones, the characters; the others
+    //	The health of a combatant in the bar: always for the masters, the viewer's own and given ones, the characters; the others
     //	only when the master shows them
     private Life? BarLifeOf(MapTokenDto? t) => t is null ? null
         : RunsTheTable || t.Controlled || t.CharacterId is not null || combat?.ShowHealth == true ? LifeOf(t) : null;
@@ -6635,7 +6635,7 @@ else
 
     private TokenStats? StatsOf(MapTokenDto t) => stats.TryGetValue(StatsKey(t), out var found) ? found : null;
 
-    //	My characters roll from the map; the masters roll for the monsters (behind the screen) and play the characters
+    //	The viewer's characters roll from the map; the masters roll for the monsters (behind the screen) and play the characters
     //	too (an absent player, a correction): attacks, spells, features
     private bool CanRoll(MapTokenDto t) =>
         (t.CharacterId is not null && (CharacterOf(t) is { } own && (own.IsMine || (RunsTheTable && own.CanEdit)) || t.Controlled))
@@ -7591,7 +7591,7 @@ else
     private MarkupString TextMarkup(MapShapeDto sh, string? erasable)
     {
         var size = Math.Max(12, grid * 0.35);
-        //	What only I see is marked with a pencil and drawn in lilac
+        //	What only the viewer sees is marked with a pencil and drawn in lilac
         var label = System.Net.WebUtility.HtmlEncode(sh.Private ? $"✎ {sh.Text}" : sh.Text ?? string.Empty);
         return new MarkupString($"<text x=\"{N(sh.Points[0])}\" y=\"{N(sh.Points[1])}\" font-size=\"{N(size)}\" font-weight=\"700\" class=\"rf-vtt-text {(sh.Private ? "master" : "")} {erasable} {(sh.CanMove ? "movable" : "")}\" "
             + $"fill=\"{(sh.Private ? "#c4b5fd" : "#ffffff")}\" stroke=\"#0a0a0a\" stroke-width=\"{N(size / 6)}\" paint-order=\"stroke\" data-shape=\"{sh.Id}\" data-movable=\"{(sh.CanMove ? "1" : "0")}\" data-test=\"map-shape\" "

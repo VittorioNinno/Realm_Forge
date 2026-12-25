@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Barlgura2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("barlgura", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Fiend,
 		15, 68, "8d10 + 24", 30, new[] { 18, 15, 16, 7, 14, 9 }, 5m, 1800, 3, 15,
 		new Text(

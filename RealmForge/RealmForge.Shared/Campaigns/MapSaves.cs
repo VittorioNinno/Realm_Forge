@@ -8,28 +8,55 @@
 ///	</summary>
 public sealed class MapSaveCall
 {
+	//	The id of the call
 	public Guid Id { get; set; } = Guid.NewGuid();
+
+	//	The token of the caster
 	public Guid CasterTokenId { get; set; }
+
+	//	The name of the caster, as shown to the table
 	public string Caster { get; set; } = string.Empty;
+
+	//	The name of the spell or trap
 	public string Spell { get; set; } = string.Empty;
 
 	//	The ability of the save (AbilityScore: 1 Strength ... 6 Charisma)
 	public int Ability { get; set; }
+
+	//	The DC of the save
 	public int Dc { get; set; }
+
+	//	The damage rolled once for every target; null for a save without damage
 	public int? Damage { get; set; }
+
+	//	The damage type
 	public string? DamageType { get; set; }
+
+	//	Whether a success halves the damage
 	public bool Half { get; set; }
 
 	//	The condition a failed save puts on the target (a trap's), if any
 	public string? Condition { get; set; }
+
+	//	Whether the caster is hidden from the players (its name is not shown)
 	public bool CasterHidden { get; set; }
+
+	//	When the call was made
 	public DateTimeOffset At { get; set; } = DateTimeOffset.UtcNow;
+
+	//	The creatures called to the save
 	public List<MapSaveTarget> Targets { get; set; } = new();
 }
 
+///	<summary>
+///	A creature called to a saving throw from the map: its token, its label, what changes its roll, and the result once rolled.
+///	</summary>
 public sealed class MapSaveTarget
 {
+	//	The token of the creature
 	public Guid TokenId { get; set; }
+
+	//	The name shown for it
 	public string Label { get; set; } = string.Empty;
 
 	//	Careful Spell, Sculpt Spells: it succeeds by itself (no damage where a success halves it)
@@ -37,14 +64,24 @@ public sealed class MapSaveTarget
 
 	//	Heightened Spell: disadvantage on the save
 	public bool Disadvantage { get; set; }
+
+	//	The total of the save, with its bonus; null until rolled
 	public int? Roll { get; set; }
+
+	//	Whether it succeeded; null until rolled
 	public bool? Saved { get; set; }
+
+	//	The damage it took
 	public int? Dealt { get; set; }
 }
 
+///	<summary>The rules of the saving throws called from the map: the limits of a call and the damage each target takes.</summary>
 public static class MapSaveRules
 {
+	//	The most calls a map keeps open
 	public const int MaxCalls = 12;
+
+	//	The most targets a call holds
 	public const int MaxTargets = 40;
 
 	///	<summary>The damage a target takes: all of it on a failure, half (rounded down) or nothing on a success.</summary>

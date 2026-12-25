@@ -3,10 +3,10 @@
 namespace RealmForge.Shared.Monsters;
 
 ///	<summary>
-///	How hard an encounter is for the party, with the experience budgets of each edition:
-///	- 2014: thresholds easy / medium / hard / deadly per character level; the monsters' XP is multiplied by a factor
-///	  that grows with their number (one step more for parties under three characters, one less from six up);
-///	- 2024: budgets low / moderate / high per character level, compared with the plain total of the monsters' XP.
+///	How hard an encounter is for the party, with the experience budgets of each edition. The 2014 rules use thresholds
+///	easy / medium / hard / deadly per character level, and the monsters' XP is multiplied by a factor that grows with
+///	their number (one step more for parties under three characters, one less from six up). The 2024 rules use budgets
+///	low / moderate / high per character level, compared with the plain total of the monsters' XP.
 ///	</summary>
 public static class EncounterMath
 {

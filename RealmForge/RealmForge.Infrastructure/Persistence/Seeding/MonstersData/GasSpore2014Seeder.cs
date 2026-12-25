@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class GasSpore2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("gas-spore", null, ContentSource.RealmForge, CreatureSize.Large, CreatureType.Plant,
 		5, 1, "1d10 - 4", 0, new[] { 5, 1, 3, 1, 1, 1 }, 0.5m, 100, 2, 5,
 		new Text(

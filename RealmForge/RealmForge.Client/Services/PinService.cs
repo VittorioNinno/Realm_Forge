@@ -12,6 +12,7 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public class PinService
 	{
+		//	The most pages that can be pinned
 		public const int MaxPins = 12;
 		private const string Key = "rf-pins";
 
@@ -23,14 +24,19 @@ namespace RealmForge.Client.Services
 			_js = js;
 		}
 
+		//	Raised when the pins change
 		public event Action? Changed;
 
+		//	The pinned pages
 		public IReadOnlyList<PinnedPage> Pins => pins ?? new List<PinnedPage>();
 
+		//	Whether no more pages can be pinned
 		public bool IsFull => Pins.Count >= MaxPins;
 
+		///	<summary>Whether a page is pinned.</summary>
 		public bool IsPinned(string href) => Pins.Any(p => Same(p.Href, href));
 
+		///	<summary>Reads the pins kept in the browser, once.</summary>
 		public async Task LoadAsync()
 		{
 			if (pins is not null)
@@ -50,6 +56,7 @@ namespace RealmForge.Client.Services
 			Changed?.Invoke();
 		}
 
+		///	<summary>Pins a page, unless it is already pinned or the list is full.</summary>
 		public async Task PinAsync(string href, string label, string icon)
 		{
 			await LoadAsync();
@@ -61,6 +68,7 @@ namespace RealmForge.Client.Services
 			await SaveAsync();
 		}
 
+		///	<summary>Unpins a page.</summary>
 		public async Task UnpinAsync(string href)
 		{
 			await LoadAsync();

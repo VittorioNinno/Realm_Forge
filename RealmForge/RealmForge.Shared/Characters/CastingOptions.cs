@@ -20,8 +20,10 @@ public sealed record CastingOptions(
 	bool Is2014 = false,
 	bool Apotheosis = false)
 {
+	//	A spell cast with no option
 	public static readonly CastingOptions None = new(null, Array.Empty<string>(), 0, false, 0, false, 0, 0);
 
+	///	<summary>Whether a Metamagic option is used.</summary>
 	public bool Has(string option) => Metamagic.Contains(option);
 
 	//	What an option costs on a spell of a level, by the caster's edition: in 2014 Heightened Spell costs 3 points
@@ -51,6 +53,7 @@ public sealed record CastingOptions(
 		("quickened", 2), ("seeking", 1), ("subtle", 1), ("transmuted", 1), ("twinned", 1)
 	};
 
+	///	<summary>The sorcery points of a Metamagic option.</summary>
 	public static int CostOf(string option) => All.FirstOrDefault(o => o.Key == option).Cost;
 
 	//	The names an option goes by in the options written on the sheet (Italian and English, both editions)

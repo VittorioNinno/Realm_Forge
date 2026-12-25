@@ -53,6 +53,10 @@ public static class FeatSeeder
 		}
 	}
 
+	///	<summary>
+	///	Inserts the missing Base feats and updates the existing ones to match their definition; Homebrew is never
+	///	touched.
+	///	</summary>
 	public static async Task SeedAsync(RealmForgeDbContext context, CancellationToken cancellationToken = default)
 	{
 		var definitions = GetDefinitions();

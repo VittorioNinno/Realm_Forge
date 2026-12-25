@@ -24,6 +24,7 @@ public class CharacterImportTests
 
 	private static string Hex(string text) => "<FEFF" + Convert.ToHexString(Encoding.BigEndianUnicode.GetBytes(text)) + ">";
 
+	///	<summary>Checks that form fields are read from the widgets.</summary>
 	[Fact]
 	public void Form_fields_are_read_from_the_widgets()
 	{
@@ -42,6 +43,7 @@ public class CharacterImportTests
 		Assert.False(fields.ContainsKey("Empty"));
 	}
 
+	///	<summary>Checks that a sheet is read from its fields.</summary>
 	[Fact]
 	public void A_sheet_is_read_from_its_fields()
 	{
@@ -77,6 +79,7 @@ public class CharacterImportTests
 		Assert.Equal(164, sheet.Coins[3]);
 	}
 
+	///	<summary>Checks that names become the keys of the Base content.</summary>
 	[Theory]
 	[InlineData("Hunter's Mark", "hunters-mark")]
 	[InlineData("Thieves’ Cant", "thieves-cant")]

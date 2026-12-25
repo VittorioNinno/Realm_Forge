@@ -12,6 +12,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static partial class SpellComponents
 {
+	///	<summary>What stops a spell's components: no free hand, or no spellcasting focus for a material component.</summary>
 	public enum Problem
 	{
 		None = 0,

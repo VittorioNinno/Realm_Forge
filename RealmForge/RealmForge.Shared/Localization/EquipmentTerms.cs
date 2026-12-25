@@ -24,6 +24,7 @@ namespace RealmForge.Shared.Localization
 			return lang == LanguageCode.It ? text.Replace(',', '.') : text;
 		}
 
+		///	<summary>The name of an equipment category.</summary>
 		public static string CategoryName(EquipmentCategory category, LanguageCode lang) => (category, lang == LanguageCode.It) switch
 		{
 			(EquipmentCategory.Weapon, true) => "Armi",
@@ -51,6 +52,7 @@ namespace RealmForge.Shared.Localization
 			_ => category.ToString()
 		};
 
+		///	<summary>The name of a weapon category with its range ("Simple Melee Weapon").</summary>
 		public static string WeaponCategoryName(WeaponCategory category, WeaponRange range, LanguageCode lang) => (category, range, lang == LanguageCode.It) switch
 		{
 			(WeaponCategory.Simple, WeaponRange.Melee, true) => "Arma semplice da mischia",
@@ -63,6 +65,7 @@ namespace RealmForge.Shared.Localization
 			_ => "Martial ranged weapon"
 		};
 
+		///	<summary>The name of a weapon category alone.</summary>
 		public static string WeaponCategoryLabel(WeaponCategory category, LanguageCode lang) => (category, lang == LanguageCode.It) switch
 		{
 			(WeaponCategory.Simple, true) => "Semplice",
@@ -71,6 +74,7 @@ namespace RealmForge.Shared.Localization
 			_ => "Martial"
 		};
 
+		///	<summary>The name of a weapon range alone (melee or ranged).</summary>
 		public static string WeaponRangeLabel(WeaponRange range, LanguageCode lang) => (range, lang == LanguageCode.It) switch
 		{
 			(WeaponRange.Melee, true) => "Mischia",
@@ -79,6 +83,7 @@ namespace RealmForge.Shared.Localization
 			_ => "Ranged"
 		};
 
+		///	<summary>The name of a weapon property.</summary>
 		public static string PropertyName(WeaponProperty property, LanguageCode lang) => (property, lang == LanguageCode.It) switch
 		{
 			(WeaponProperty.Ammunition, true) => "Munizioni",
@@ -104,6 +109,7 @@ namespace RealmForge.Shared.Localization
 			_ => property.ToString()
 		};
 
+		///	<summary>The name of a weapon mastery.</summary>
 		public static string MasteryName(WeaponMastery mastery, LanguageCode lang) => (mastery, lang == LanguageCode.It) switch
 		{
 			(WeaponMastery.Cleave, true) => "Doppio fendente",
@@ -117,6 +123,7 @@ namespace RealmForge.Shared.Localization
 			_ => mastery.ToString()
 		};
 
+		///	<summary>The name of a damage type, plural by default.</summary>
 		public static string DamageTypeName(DamageType type, LanguageCode lang, bool plural = true) => (type, lang == LanguageCode.It) switch
 		{
 			(DamageType.Acid, true) => "da acido",
@@ -135,6 +142,7 @@ namespace RealmForge.Shared.Localization
 			_ => type.ToString()
 		};
 
+		///	<summary>The name of an armour category.</summary>
 		public static string ArmorCategoryName(ArmorCategory category, LanguageCode lang) => (category, lang == LanguageCode.It) switch
 		{
 			(ArmorCategory.Light, true) => "Armatura leggera",
@@ -147,6 +155,7 @@ namespace RealmForge.Shared.Localization
 			_ => "Shield"
 		};
 
+		///	<summary>The name of a tool category.</summary>
 		public static string ToolCategoryName(ToolCategory category, LanguageCode lang) => (category, lang == LanguageCode.It) switch
 		{
 			(ToolCategory.ArtisansTools, true) => "Strumenti da artigiano",
@@ -159,6 +168,7 @@ namespace RealmForge.Shared.Localization
 			_ => "Other tools"
 		};
 
+		///	<summary>The name of a spellcasting focus type.</summary>
 		public static string FocusTypeName(FocusType type, LanguageCode lang) => (type, lang == LanguageCode.It) switch
 		{
 			(FocusType.Arcane, true) => "Focus arcano",
@@ -227,9 +237,11 @@ namespace RealmForge.Shared.Localization
 				? $"{Dec(normal * 0.3m, lang)}/{Dec(longRange * 0.3m, lang)}"
 				: $"{normal}/{longRange}";
 
+		///	<summary>The speed of a ship: miles per hour, or kilometres per hour in Italian.</summary>
 		public static string FormatShipSpeed(decimal mph, LanguageCode lang) =>
 			lang == LanguageCode.It ? $"{Dec(mph * 1.5m, lang)} km/h" : $"{Dec(mph, lang)} mph";
 
+		///	<summary>The carrying capacity of a mount: pounds, or kilograms in Italian.</summary>
 		public static string FormatCapacity(int pounds, LanguageCode lang) =>
 			lang == LanguageCode.It ? $"{Dec(pounds / 2m, lang)} kg" : $"{Int(pounds, lang)} lb.";
 

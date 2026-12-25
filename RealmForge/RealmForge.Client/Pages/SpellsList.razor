@@ -11,6 +11,9 @@
 @inject GlossaryService Glossary
 @inject ApiErrorState ApiErrors
 
+@* The compendium of spells: the list with filters by level, school, class and components, the opened spell, and the
+   Homebrew form. *@
+
 <PageTitle>RealmForge - @UiText.SpellsTitle(Lang)</PageTitle>
 
 <div class="container-fluid px-0 py-4">
@@ -546,15 +549,23 @@
 
     private async void HandleLanguageChanged()
     {
-        await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
-
-        if (SelectedSpell != null)
+        try
         {
-            SelectedSpell = await SpellService.GetSpellDetailAsync(SelectedSpell.Id, Lang);
-        }
+            await Glossary.EnsureLoadedAsync(LanguageState.CurrentLanguage);
 
-        await LoadSpellsAsync();
-        StateHasChanged();
+            if (SelectedSpell != null)
+            {
+                SelectedSpell = await SpellService.GetSpellDetailAsync(SelectedSpell.Id, Lang);
+            }
+
+            await LoadSpellsAsync();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            //	An event handler cannot be awaited: its error goes to the component, as for any other render error
+            await DispatchExceptionAsync(ex);
+        }
     }
 
     private async Task LoadSpellsAsync()

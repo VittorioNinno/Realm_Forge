@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Flumph2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("flumph", null, ContentSource.RealmForge, CreatureSize.Small, CreatureType.Aberration,
 		12, 7, "2d6", 5, new[] { 6, 15, 10, 14, 14, 11 }, 0.125m, 25, 2, 12,
 		new Text(

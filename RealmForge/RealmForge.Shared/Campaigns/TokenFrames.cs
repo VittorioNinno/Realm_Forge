@@ -7,15 +7,25 @@ namespace RealmForge.Shared.Campaigns;
 ///	</summary>
 public static class TokenFrames
 {
+	//	Runic bronze, unlocked by an account trophy
 	public const string RunicBronze = "runic-bronze";
+
+	//	Royal gold, unlocked by an account trophy
 	public const string RoyalGold = "royal-gold";
+
+	//	Arcane flame, unlocked by a campaign trophy (it moves)
 	public const string ArcaneFlame = "arcane-flame";
+
+	//	Ancient stone, unlocked by a campaign trophy
 	public const string AncientStone = "ancient-stone";
+
+	//	Dragon scale, unlocked by a campaign trophy
 	public const string DragonScale = "dragon-scale";
 
 	///	<summary>The frame and the trophy that unlocks it: an account trophy key, or a campaign trophy key.</summary>
 	public sealed record Source(string Frame, string? AccountKey, string? CampaignKey);
 
+	//	Every frame with the trophy that unlocks it
 	public static readonly IReadOnlyList<Source> All =
 	[
 		new(RunicBronze, "hero", null),
@@ -28,12 +38,16 @@ public static class TokenFrames
 	///	<summary>The frames that move (a flame): the table keeps them still under reduced or off visual effects.</summary>
 	public static readonly IReadOnlySet<string> Animated = new HashSet<string> { ArcaneFlame };
 
+	///	<summary>Whether a frame is one of those above.</summary>
 	public static bool IsKnown(string? frame) => All.Any(s => s.Frame == frame);
 
+	///	<summary>The source of a frame; null for an unknown one.</summary>
 	public static Source? Find(string? frame) => All.FirstOrDefault(s => s.Frame == frame);
 
+	///	<summary>The frame an account trophy unlocks; null for none.</summary>
 	public static string? OfAccountTrophy(string? key) => key is null ? null : All.FirstOrDefault(s => s.AccountKey == key)?.Frame;
 
+	///	<summary>The frame a campaign trophy unlocks; null for none.</summary>
 	public static string? OfCampaignTrophy(string? key) => key is null ? null : All.FirstOrDefault(s => s.CampaignKey == key)?.Frame;
 
 	///	<summary>The frames a person has unlocked, from the trophies they hold (account keys and campaign keys, none revoked).</summary>

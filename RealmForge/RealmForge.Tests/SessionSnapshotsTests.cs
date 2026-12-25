@@ -5,6 +5,9 @@ using RealmForge.Shared.Enums;
 
 namespace RealmForge.Tests;
 
+///	<summary>
+///	Tests of the table snapshots: who can take and edit them, the limits per session and per player, and the checks on pictures.
+///	</summary>
 public class SessionSnapshotsTests
 {
 	private static readonly DateTimeOffset Now = new(2026, 12, 15, 21, 0, 0, TimeSpan.Zero);
@@ -18,6 +21,7 @@ public class SessionSnapshotsTests
 		string? caption = "Il drago", int inSession = 0, int mine = 0, int inCampaign = 0) =>
 		SessionSnapshots.Refusal(role, image ?? Webp(), thumb ?? Webp(), width, height, caption, inSession, mine, inCampaign);
 
+	///	<summary>Checks that a good snapshot is accepted.</summary>
 	[Fact]
 	public void AGoodSnapshotIsAccepted()
 	{
@@ -25,12 +29,14 @@ public class SessionSnapshotsTests
 		Assert.Null(Refuse(CampaignRole.Master, Jpeg(), Jpeg()));
 	}
 
+	///	<summary>Checks that every member can take.</summary>
 	[Theory]
 	[InlineData(CampaignRole.Master)]
 	[InlineData(CampaignRole.CoMaster)]
 	[InlineData(CampaignRole.Player)]
 	public void EveryMemberCanTake(CampaignRole role) => Assert.True(SessionSnapshots.CanTake(role));
 
+	///	<summary>Checks that only masters edit any players their own.</summary>
 	[Fact]
 	public void OnlyMastersEditAnyPlayersTheirOwn()
 	{
@@ -40,6 +46,7 @@ public class SessionSnapshotsTests
 		Assert.True(SessionSnapshots.CanEdit(CampaignRole.Player, true));
 	}
 
+	///	<summary>Checks that masters are captured as the players see the table.</summary>
 	[Fact]
 	public void MastersAreCapturedAsThePlayersSeeTheTable()
 	{
@@ -48,6 +55,7 @@ public class SessionSnapshotsTests
 		Assert.False(SessionSnapshots.NeedsPlayerView(CampaignRole.Player));
 	}
 
+	///	<summary>Checks that the session has a room limit and a player a personal one.</summary>
 	[Fact]
 	public void TheSessionHasARoomLimitAndAPlayerAPersonalOne()
 	{
@@ -58,6 +66,7 @@ public class SessionSnapshotsTests
 		Assert.NotNull(Refuse(CampaignRole.Master, inCampaign: SessionSnapshots.MaxPerCampaign));
 	}
 
+	///	<summary>Checks that pictures are checked for type bytes and size.</summary>
 	[Fact]
 	public void PicturesAreCheckedForTypeBytesAndSize()
 	{
@@ -71,6 +80,7 @@ public class SessionSnapshotsTests
 		Assert.NotNull(Refuse(image: string.Empty));
 	}
 
+	///	<summary>Checks that the edge is bounded.</summary>
 	[Theory]
 	[InlineData(8, 600)]
 	[InlineData(800, 8)]
@@ -78,9 +88,11 @@ public class SessionSnapshotsTests
 	[InlineData(800, 4000)]
 	public void TheEdgeIsBounded(int width, int height) => Assert.NotNull(Refuse(width: width, height: height));
 
+	///	<summary>Checks that the largest allowed edge is accepted.</summary>
 	[Fact]
 	public void TheLargestAllowedEdgeIsAccepted() => Assert.Null(Refuse(width: SessionSnapshots.MaxEdge, height: SessionSnapshots.MaxEdge));
 
+	///	<summary>Checks that captions are cleaned.</summary>
 	[Theory]
 	[InlineData(null, "")]
 	[InlineData("   ", "")]
@@ -88,6 +100,7 @@ public class SessionSnapshotsTests
 	[InlineData("Riga\none\ttab", "Rigaonetab")]
 	public void CaptionsAreCleaned(string? raw, string expected) => Assert.Equal(expected, SessionSnapshots.CleanCaption(raw));
 
+	///	<summary>Checks that a long caption is refused.</summary>
 	[Fact]
 	public void ALongCaptionIsRefused()
 	{
@@ -100,6 +113,7 @@ public class SessionSnapshotsTests
 	private static (Guid, CampaignSessionStatus, DateTimeOffset?) S(CampaignSessionStatus status, double hours) =>
 		(Guid.NewGuid(), status, Now.AddHours(hours));
 
+	///	<summary>Checks that the session being played is the one closest to now.</summary>
 	[Fact]
 	public void TheSessionBeingPlayedIsTheOneClosestToNow()
 	{
@@ -109,6 +123,7 @@ public class SessionSnapshotsTests
 		Assert.Equal(tonight.Item1, SessionSnapshots.CurrentSession([nextWeek, lastWeek, tonight], Now));
 	}
 
+	///	<summary>Checks that cancelled undated and far sessions are not current.</summary>
 	[Fact]
 	public void CancelledUndatedAndFarSessionsAreNotCurrent()
 	{
@@ -116,6 +131,7 @@ public class SessionSnapshotsTests
 		Assert.Null(SessionSnapshots.CurrentSession([], Now));
 	}
 
+	///	<summary>Checks that the window edges count.</summary>
 	[Fact]
 	public void TheWindowEdgesCount()
 	{
@@ -125,6 +141,7 @@ public class SessionSnapshotsTests
 
 	private static SnapshotInfo Shot(Guid session, string caption, int minute) => new(Guid.NewGuid(), session, "u", caption, Now.AddMinutes(minute));
 
+	///	<summary>Checks that the recap tells the snapshots of that session in order.</summary>
 	[Fact]
 	public void TheRecapTellsTheSnapshotsOfThatSessionInOrder()
 	{
@@ -136,6 +153,7 @@ public class SessionSnapshotsTests
 		Assert.Empty(SessionSnapshots.RecapLines([Shot(other, "x", 1)], mine, LanguageCode.It));
 	}
 
+	///	<summary>Checks that the recap keeps no more than the session holds.</summary>
 	[Fact]
 	public void TheRecapKeepsNoMoreThanTheSessionHolds()
 	{
@@ -144,6 +162,7 @@ public class SessionSnapshotsTests
 		Assert.Equal(SessionSnapshots.MaxPerSession, SessionSnapshots.RecapLines(many, id, LanguageCode.En).Count);
 	}
 
+	///	<summary>Checks that the draft summary lists the snapshots.</summary>
 	[Fact]
 	public void TheDraftSummaryListsTheSnapshots()
 	{

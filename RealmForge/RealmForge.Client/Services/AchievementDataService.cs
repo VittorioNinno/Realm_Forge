@@ -28,6 +28,7 @@ namespace RealmForge.Client.Services
 
 		private async Task<bool> SignedInAsync() => (await _auth.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
 
+		///	<summary>Reads the achievements (GET api/account/achievements).</summary>
 		public async Task<List<AchievementDto>?> GetAsync()
 		{
 			try
@@ -59,6 +60,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Marks as seen (POST api/account/achievements/seen).</summary>
 		public async Task SeenAsync(IEnumerable<string> keys)
 		{
 			try
@@ -105,6 +107,10 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>
+		///	Marks the campaign trophies the account has been told about as seen (POST api/account/campaign-
+		///	trophies/seen).
+		///	</summary>
 		public async Task CampaignSeenAsync(IEnumerable<CampaignTrophyDto> told)
 		{
 			try
@@ -117,6 +123,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the token frames of the account (GET api/account/token-frame).</summary>
 		public async Task<TokenFramesDto?> GetFramesAsync()
 		{
 			try

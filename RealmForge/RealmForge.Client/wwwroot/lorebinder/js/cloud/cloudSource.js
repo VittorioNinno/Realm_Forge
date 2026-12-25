@@ -1,6 +1,6 @@
 import { api } from './api.js';
 
-/** Errore nel leggere un documento di RealmForge (status HTTP, 0 se il server non risponde). */
+/** An error reading a RealmForge document (HTTP status, 0 when the server does not answer). */
 export class CloudError extends Error {
   constructor(status) {
     super(status === 404 ? 'documento non trovato' : status === 401 ? 'accesso richiesto' : `errore ${status}`);
@@ -9,9 +9,9 @@ export class CloudError extends Error {
 }
 
 /**
- * Sorgente del documento salvata su RealmForge (al posto del browser): legge il documento e i suoi permessi,
- * salva le modifiche indicando la versione da cui partono. Se qualcun altro ha salvato nel frattempo il server
- * rifiuta (409) e i salvataggi si fermano, per non sovrascrivere il suo lavoro.
+ * A document source kept on RealmForge (instead of the browser): it reads the document and its permissions and saves
+ * the changes with the version they start from. When someone else saved in the meantime the server refuses (409) and
+ * the saves stop, so that their work is not overwritten.
  */
 export function cloudSource(id, status) {
   let version = null;
@@ -29,7 +29,7 @@ export function cloudSource(id, status) {
       pending = null;
       status.set('saving');
       let response = null;
-      try { response = await api('PUT', path, { content: text, baseVersion: version }); } catch { /* rete assente */ }
+      try { response = await api('PUT', path, { content: text, baseVersion: version }); } catch { /* no network */ }
       if (response?.ok) {
         const body = await response.json();
         version = body.version;
@@ -43,7 +43,7 @@ export function cloudSource(id, status) {
       }
       pending ??= text;
       status.set('error', response?.status ?? 0);
-      // si riprova da soli fra qualche secondo
+      // tried again by itself in a few seconds
       clearTimeout(retry);
       retry = setTimeout(() => { if (pending !== null) source.write(pending); }, 5000);
       return false;
@@ -71,7 +71,7 @@ export function cloudSource(id, status) {
       return meta.content;
     },
 
-    /** Il documento letto, nella forma in cui il Store lo salverebbe: senza modifiche non si salva. */
+    /** The document read, in the form the Store would save it: without changes nothing is saved. */
     loaded(text) { saved = text; },
 
     async write(text) {

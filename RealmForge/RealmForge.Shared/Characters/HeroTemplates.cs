@@ -10,16 +10,37 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public sealed class HeroTexts
 {
+	//	The name of the hero
 	public string Name { get; set; } = string.Empty;
+
+	//	A line that sums it up
 	public string Concept { get; set; } = string.Empty;
+
+	//	Age
 	public string? Age { get; set; }
+
+	//	Height
 	public string? Height { get; set; }
+
+	//	Weight
 	public string? Weight { get; set; }
+
+	//	Appearance
 	public string? Appearance { get; set; }
+
+	//	Personality traits
 	public string? Traits { get; set; }
+
+	//	Ideals
 	public string? Ideals { get; set; }
+
+	//	Bonds
 	public string? Bonds { get; set; }
+
+	//	Flaws
 	public string? Flaws { get; set; }
+
+	//	Backstory
 	public string? Backstory { get; set; }
 }
 
@@ -34,6 +55,7 @@ public sealed record HeroDefault(string Key, RulesetVersion Ruleset, int Positio
 ///	</summary>
 public static partial class HeroTemplates
 {
+	//	How the portable input is written: enums by name, empty values left out
 	public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
 	{
 		Converters = { new JsonStringEnumConverter() },
@@ -238,5 +260,6 @@ public static partial class HeroTemplates
 		}
 	}
 
+	///	<summary>The hero the code ships with a key; null when there is none.</summary>
 	public static HeroDefault? Default(string key) => Defaults.FirstOrDefault(d => d.Key == key);
 }

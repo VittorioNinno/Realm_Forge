@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class InvisibleStalker2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("invisible-stalker", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Elemental,
 		14, 104, "16d8 + 32", 50, new[] { 16, 19, 14, 10, 15, 11 }, 6m, 2300, 3, 18,
 		new Text(

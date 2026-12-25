@@ -30,6 +30,7 @@ public class PasskeyFlowTests
 {
 	private const string ClientOrigin = "https://localhost:7171";
 
+	///	<summary>Checks that options leave every device free and name the client domain.</summary>
 	[Fact]
 	public async Task Options_leave_every_device_free_and_name_the_client_domain()
 	{
@@ -52,6 +53,7 @@ public class PasskeyFlowTests
 		Assert.Equal("localhost", requestOptions.RootElement.GetProperty("rpId").GetString());
 	}
 
+	///	<summary>Checks that registration saves the passkey and sign in updates its counter.</summary>
 	[Fact]
 	public async Task Registration_saves_the_passkey_and_sign_in_updates_its_counter()
 	{
@@ -99,6 +101,7 @@ public class PasskeyFlowTests
 		Assert.Equal(7u, Assert.Single(await app.StoredPasskeysAsync(user.Id)).SignCount);
 	}
 
+	///	<summary>Checks that passkeys that never count keep signing in.</summary>
 	[Fact]
 	public async Task Passkeys_that_never_count_keep_signing_in()
 	{
@@ -116,6 +119,7 @@ public class PasskeyFlowTests
 		}
 	}
 
+	///	<summary>Checks that a sign in from an origin not allowed is refused.</summary>
 	[Theory]
 	[InlineData("https://evil.example")]
 	[InlineData("https://localhost:9999")]
@@ -131,6 +135,7 @@ public class PasskeyFlowTests
 		Assert.Equal(StatusCodes.Status401Unauthorized, Assert.IsType<ObjectResult>(result).StatusCode);
 	}
 
+	///	<summary>Checks that the state of a registration cannot be used to sign in.</summary>
 	[Fact]
 	public async Task The_state_of_a_registration_cannot_be_used_to_sign_in()
 	{
@@ -147,6 +152,7 @@ public class PasskeyFlowTests
 		Assert.Equal("PasskeyExpired", Assert.IsType<ProblemDetails>(problem.Value).Detail);
 	}
 
+	///	<summary>Checks that a passkey made for another site is not saved.</summary>
 	[Fact]
 	public async Task A_passkey_made_for_another_site_is_not_saved()
 	{
@@ -160,6 +166,7 @@ public class PasskeyFlowTests
 		Assert.Empty(await app.StoredPasskeysAsync(user.Id));
 	}
 
+	///	<summary>Checks that the relying party follows the configuration.</summary>
 	[Fact]
 	public void The_relying_party_follows_the_configuration()
 	{
@@ -180,7 +187,9 @@ public class PasskeyFlowTests
 		Assert.Equal("app.realmforge.example", options.ServerDomain);
 	}
 
-	//	The API's services for passkeys, as Program.cs registers them, on an in-memory database
+	///	<summary>
+	///	The API's services for passkeys, as Program.cs registers them, on an in-memory database
+	///	</summary>
 	private sealed class TestApp : IDisposable
 	{
 		private readonly ServiceProvider _root;
@@ -212,6 +221,7 @@ public class PasskeyFlowTests
 			scope.ServiceProvider.GetRequiredService<RealmForgeDbContext>().Database.EnsureCreated();
 		}
 
+		///	<summary>Creates an account.</summary>
 		public async Task<ApplicationUser> CreateUserAsync()
 		{
 			using var scope = _root.CreateScope();
@@ -220,6 +230,7 @@ public class PasskeyFlowTests
 			return user;
 		}
 
+		///	<summary>The passkeys stored for an account.</summary>
 		public async Task<IList<UserPasskeyInfo>> StoredPasskeysAsync(string userId)
 		{
 			using var scope = _root.CreateScope();
@@ -248,12 +259,15 @@ public class PasskeyFlowTests
 			};
 		}
 
+		///	<summary>The options to add a passkey to an account.</summary>
 		public async Task<PasskeyOptionsDto> CreationOptionsAsync(ApplicationUser user) =>
 			Assert.IsType<PasskeyOptionsDto>(Assert.IsType<OkObjectResult>((await Controller(user).CreationOptions()).Result).Value);
 
+		///	<summary>The options to sign in with a passkey.</summary>
 		public async Task<PasskeyOptionsDto> RequestOptionsAsync() =>
 			Assert.IsType<PasskeyOptionsDto>(Assert.IsType<OkObjectResult>((await Controller(null).RequestOptions()).Result).Value);
 
+		///	<summary>Adds a passkey made by the software authenticator to an account.</summary>
 		public async Task AddPasskeyAsync(ApplicationUser user, SoftwareAuthenticator authenticator)
 		{
 			var create = await CreationOptionsAsync(user);
@@ -272,6 +286,7 @@ public class PasskeyFlowTests
 			return (result, await new StreamReader(body).ReadToEndAsync());
 		}
 
+		///	<summary>Disposes the services and closes the database.</summary>
 		public void Dispose()
 		{
 			_root.Dispose();
@@ -288,7 +303,10 @@ public class PasskeyFlowTests
 		private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
 		private byte[] _userHandle = Array.Empty<byte>();
 
+		//	The id of the credential
 		public byte[] CredentialId { get; } = RandomNumberGenerator.GetBytes(32);
+
+		//	The relying party the credential is for; null for the one of the options
 		public string? RpId { get; init; }
 
 		//	COSE_Key: {1: 2 (EC2), 3: -7 (ES256), -1: 1 (P-256), -2: x, -3: y}
@@ -301,6 +319,7 @@ public class PasskeyFlowTests
 			}
 		}
 
+		///	<summary>The answer to a creation request: a new credential with "none" attestation, as JSON.</summary>
 		public string Create(string optionsJson, string origin)
 		{
 			using var options = JsonDocument.Parse(optionsJson);
@@ -328,6 +347,7 @@ public class PasskeyFlowTests
 			});
 		}
 
+		///	<summary>The answer to a sign-in request, signed with the key and a sign count, as JSON.</summary>
 		public string Get(string optionsJson, string origin, uint signCount)
 		{
 			using var options = JsonDocument.Parse(optionsJson);

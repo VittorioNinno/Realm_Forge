@@ -8,7 +8,10 @@ namespace RealmForge.Shared.Rules
 	///	</summary>
 	public sealed record SpellAllowance(int Cantrips, int Spells, int MaxSpellLevel)
 	{
+		//	No spells at all
 		public static readonly SpellAllowance None = new(0, 0, 0);
+
+		//	Whether the allowance gives no spells
 		public bool IsNone => Cantrips == 0 && Spells == 0;
 	}
 
@@ -22,18 +25,26 @@ namespace RealmForge.Shared.Rules
 	///	</summary>
 	public static partial class CharacterMath
 	{
+		//	The points of the point buy
 		public const int PointBuyBudget = 27;
+
+		//	The standard array, highest first
 		public static readonly IReadOnlyList<int> StandardArray = new[] { 15, 14, 13, 12, 10, 8 };
+
+		//	The six abilities, Strength to Charisma
 		public static readonly IReadOnlyList<AbilityScore> Abilities = new[]
 		{
 			AbilityScore.Strength, AbilityScore.Dexterity, AbilityScore.Constitution,
 			AbilityScore.Intelligence, AbilityScore.Wisdom, AbilityScore.Charisma
 		};
 
+		///	<summary>The modifier of an ability score: (score - 10) / 2, rounded down.</summary>
 		public static int Modifier(int score) => (int)Math.Floor((score - 10) / 2.0);
 
+		///	<summary>A modifier with its sign, a typographic minus for negative ones.</summary>
 		public static string FormatModifier(int modifier) => modifier >= 0 ? $"+{modifier}" : $"−{-modifier}";
 
+		///	<summary>The proficiency bonus of a character level: +2 at level 1, one more every four levels.</summary>
 		public static int ProficiencyBonus(int level) => 2 + (Math.Clamp(level, 1, 20) - 1) / 4;
 
 		///	<summary>
@@ -104,6 +115,7 @@ namespace RealmForge.Shared.Rules
 		public static int[] FinalScores(IReadOnlyList<int> scores, IReadOnlyList<int> bonuses) =>
 			Enumerable.Range(0, 6).Select(i => Math.Min(20, scores[i] + (i < bonuses.Count ? bonuses[i] : 0))).ToArray();
 
+		///	<summary>The score of an ability in an array ordered Strength to Charisma.</summary>
 		public static int Score(IReadOnlyList<int> scores, AbilityScore ability) => scores[(int)ability - 1];
 
 		///	<summary>

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class SlaadTadpole2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("slaad-tadpole", null, ContentSource.RealmForge, CreatureSize.Tiny, CreatureType.Aberration,
 		12, 10, "4d4", 30, new[] { 7, 15, 10, 3, 5, 3 }, 0.125m, 25, 2, 7,
 		new Text(

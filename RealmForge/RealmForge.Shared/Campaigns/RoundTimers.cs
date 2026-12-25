@@ -21,19 +21,34 @@ public enum RoundTick
 ///	</summary>
 public sealed class RoundTimer
 {
+	//	The id of the timer
 	public Guid Id { get; set; } = Guid.NewGuid();
+
+	//	The name shown on the combatant ("Bless", "Stunning Strike")
 	public string Name { get; set; } = string.Empty;
+
+	//	The condition it puts on its carrier, taken off when it ends
 	public string? Condition { get; set; }
+
+	//	The spell it comes from
 	public Guid? SpellId { get; set; }
+
+	//	Whether that spell needs concentration (it ends when the concentration does)
 	public bool Concentration { get; set; }
 
 	//	The combatant whose turn moves the counter, and who cast it (null: nobody in the fight)
 	public Guid AnchorId { get; set; }
+
+	//	The combatant who cast it
 	public Guid? CasterId { get; set; }
+
+	//	Whether the counter goes down at the start or at the end of the anchor's turn
 	public RoundTick Tick { get; set; } = RoundTick.TurnStart;
 
 	//	The rounds left and the rounds it started with
 	public int Rounds { get; set; }
+
+	//	The rounds it started with
 	public int Total { get; set; }
 
 	//	The moments of the fight that already moved the counter (round, anchor, start or end): a turn taken back and
@@ -54,9 +69,16 @@ public sealed record RoundTimerEnd(Guid CarrierId, RoundTimer Timer, bool Condit
 ///	</summary>
 public static class RoundTimers
 {
+	//	Rounds in one minute
 	public const int RoundsPerMinute = 10;
+
+	//	The longest timer, in rounds
 	public const int MaxRounds = 100;
+
+	//	The most timers a combatant carries
 	public const int MaxPerCombatant = 12;
+
+	//	The longest name of a timer
 	public const int MaxNameLength = 60;
 
 	//	"1 round", "3 rounds", "1 turno"; "1 minute", "Concentration, up to 1 minute", "fino a 1 minuto"

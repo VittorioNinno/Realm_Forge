@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class OgreZombie2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("ogre-zombie", null, ContentSource.Srd51, CreatureSize.Large, CreatureType.Undead,
 		8, 85, "9d10 + 36", 30, new[] { 19, 6, 18, 3, 6, 5 }, 2m, 450, 2, 8,
 		new Text(

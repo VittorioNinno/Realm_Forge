@@ -46,6 +46,7 @@ public static partial class CharacterTextRules
 		? EquipmentLoadout.FromBackground(text, gold is null ? null : lang == LanguageCode.It ? $"{gold} mo" : $"{gold} GP")
 		: EquipmentLoadout.FromClassText(text);
 
+	///	<summary>Whether two loadouts have the same kits and rows, item for item.</summary>
 	public static bool SameShape(EquipmentLoadout a, EquipmentLoadout b) =>
 		a.Kits.Count == b.Kits.Count && a.Rows.Count == b.Rows.Count
 		&& a.Kits.Zip(b.Kits).All(p => p.First.Letter == p.Second.Letter && p.First.Items.Count == p.Second.Items.Count)
@@ -226,6 +227,7 @@ public static partial class CharacterTextRules
 		return kinds;
 	}
 
+	///	<summary>The tool category a generic pick asks for; null for a pick that is not a tool.</summary>
 	public static ToolCategory? PickCategory(LoadoutPickKind kind) => kind switch
 	{
 		LoadoutPickKind.MusicalInstrument => ToolCategory.MusicalInstrument,
@@ -284,6 +286,9 @@ public static partial class CharacterTextRules
 		}).ToList();
 	}
 
+	///	<summary>
+	///	A paragraph of a feature text that names an option (its bold name), its body and where it starts in the text.
+	///	</summary>
 	private sealed record OptionParagraph(string Name, string Body, int Position);
 
 	private static List<OptionParagraph> OptionParagraphs(string? text)

@@ -8,6 +8,7 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public static class CharacterRests
 {
+	///	<summary>Hit dice spent of one die size.</summary>
 	public static int HitDiceSpent(CharacterSheetState sheet, int die) => sheet.HitDiceSpent.GetValueOrDefault(die);
 
 	//	Short rest: a hit die spent heals die + Constitution modifier (at least 0); null when none of that size is left

@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Wraith2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("wraith", null, ContentSource.Srd51, CreatureSize.Medium, CreatureType.Undead,
 		13, 67, "9d8 + 27", 0, new[] { 6, 16, 16, 12, 14, 15 }, 5m, 1800, 3, 12,
 		new Text(

@@ -17,8 +17,10 @@ namespace RealmForge.Client.Services
 		[GeneratedRegex(@"@\[(?<name>[^\]\n]{1,120})\]\((?<kind>[a-z]+):(?<id>[0-9a-fA-F-]{36})\)")]
 		private static partial Regex TokenPattern();
 
+		///	<summary>The text that mentions something of the campaign in a note: @[Name](kind:id).</summary>
 		public static string Token(MentionDto m) => $"@[{m.Name.Replace("]", ")").Replace("[", "(")}]({m.Kind}:{m.Id})";
 
+		///	<summary>The HTML of a note with its mentions as links.</summary>
 		public static string ToHtml(string? text)
 		{
 			if (string.IsNullOrWhiteSpace(text))

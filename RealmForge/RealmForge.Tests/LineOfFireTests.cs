@@ -3,6 +3,10 @@ using Xunit;
 
 namespace RealmForge.Tests
 {
+	///	<summary>
+	///	Tests of the line of fire: the cells a line crosses on square and hexagonal grids, the range band, the height between two
+	///	tokens and cover.
+	///	</summary>
 	public class LineOfFireTests
 	{
 		private const int Grid = 70;
@@ -20,12 +24,14 @@ namespace RealmForge.Tests
 
 		// ===== The cells crossed =====
 
+		///	<summary>Checks that Crossed a straight row is every cell of it.</summary>
 		[Fact]
 		public void Crossed_AStraightRowIsEveryCellOfIt()
 		{
 			Assert.Equal(new[] { (0, 2), (1, 2), (2, 2), (3, 2), (4, 2) }, LineOfFire.Crossed(GridType.Square, Grid, 0, 0, Mid(0, 2), Mid(4, 2)));
 		}
 
+		///	<summary>Checks that Crossed an exact diagonal goes through the corners only.</summary>
 		[Fact]
 		public void Crossed_AnExactDiagonalGoesThroughTheCornersOnly()
 		{
@@ -33,6 +39,7 @@ namespace RealmForge.Tests
 			Assert.Equal(new[] { (0, 0), (1, 1), (2, 2), (3, 3) }, LineOfFire.Crossed(GridType.Square, Grid, 0, 0, Mid(0, 0), Mid(3, 3)));
 		}
 
+		///	<summary>Checks that Crossed a shallow slope steps into the row below once.</summary>
 		[Fact]
 		public void Crossed_AShallowSlopeStepsIntoTheRowBelowOnce()
 		{
@@ -41,6 +48,7 @@ namespace RealmForge.Tests
 			Assert.Equal(new[] { (0, 0), (1, 0), (2, 0), (2, 1), (3, 1), (4, 1) }, cells);
 		}
 
+		///	<summary>Checks that Crossed works backwards and with an offset grid.</summary>
 		[Fact]
 		public void Crossed_WorksBackwardsAndWithAnOffsetGrid()
 		{
@@ -52,6 +60,7 @@ namespace RealmForge.Tests
 			Assert.Equal(new[] { (1, 1), (1, 2), (1, 3), (1, 4) }, LineOfFire.Crossed(GridType.Square, Grid, 13, 29, a, b));
 		}
 
+		///	<summary>Checks that Crossed on hexagons goes from one cell to the other.</summary>
 		[Fact]
 		public void Crossed_OnHexagonsGoesFromOneCellToTheOther()
 		{
@@ -65,6 +74,7 @@ namespace RealmForge.Tests
 
 		// ===== The range =====
 
+		///	<summary>Checks that Preview tells the band of the range.</summary>
 		[Theory]
 		[InlineData(6, true, false)]   // within the normal range (30 ft)
 		[InlineData(7, true, true)]    // past it: long range, disadvantage
@@ -78,6 +88,7 @@ namespace RealmForge.Tests
 			Assert.Equal(far, shot.Far);
 		}
 
+		///	<summary>Checks that Preview counts the height between the two.</summary>
 		[Fact]
 		public void Preview_CountsTheHeightBetweenTheTwo()
 		{
@@ -91,6 +102,7 @@ namespace RealmForge.Tests
 
 		// ===== The cover =====
 
+		///	<summary>Checks that Preview no cover in the open.</summary>
 		[Fact]
 		public void Preview_NoCoverInTheOpen()
 		{
@@ -99,6 +111,7 @@ namespace RealmForge.Tests
 			Assert.Equal(0, shot.ArmorBonus(ignoreCover: false));
 		}
 
+		///	<summary>Checks that Preview a low wall is half cover and an arrow slit three quarters.</summary>
 		[Fact]
 		public void Preview_ALowWallIsHalfCoverAndAnArrowSlitThreeQuarters()
 		{
@@ -111,6 +124,7 @@ namespace RealmForge.Tests
 			Assert.Equal(0, shot.ArmorBonus(ignoreCover: true));
 		}
 
+		///	<summary>Checks that Preview a wall or a closed door is total cover that cannot be waived.</summary>
 		[Fact]
 		public void Preview_AWallOrAClosedDoorIsTotalCoverThatCannotBeWaived()
 		{
@@ -121,6 +135,7 @@ namespace RealmForge.Tests
 			Assert.True(Shot((0, 0), (5, 0), doors: new HashSet<(int, int)> { (1, 0) }).Blocked);
 		}
 
+		///	<summary>Checks that Preview cover beside the line does not count.</summary>
 		[Fact]
 		public void Preview_CoverBesideTheLineDoesNotCount()
 		{
@@ -131,6 +146,7 @@ namespace RealmForge.Tests
 			Assert.False(Shot((0, 0), (3, 3), corner).Blocked);
 		}
 
+		///	<summary>Checks that Preview the cells of the two tokens do not cover them.</summary>
 		[Fact]
 		public void Preview_TheCellsOfTheTwoTokensDoNotCoverThem()
 		{
@@ -138,6 +154,7 @@ namespace RealmForge.Tests
 			Assert.Equal(0, Shot((0, 0), (5, 0), under).Cover);
 		}
 
+		///	<summary>Checks that Preview a creature in the way is half cover.</summary>
 		[Fact]
 		public void Preview_ACreatureInTheWayIsHalfCover()
 		{
@@ -149,6 +166,7 @@ namespace RealmForge.Tests
 			Assert.Equal(2, Shot((0, 0), (5, 0), creatures: new[] { (2, -1, 2) }).Cover);
 		}
 
+		///	<summary>Checks that Preview the terrain wins over a creature.</summary>
 		[Fact]
 		public void Preview_TheTerrainWinsOverACreature()
 		{
@@ -158,6 +176,7 @@ namespace RealmForge.Tests
 			Assert.False(shot.ByCreature);
 		}
 
+		///	<summary>Checks that Preview a large attacker shoots from its middle.</summary>
 		[Fact]
 		public void Preview_ALargeAttackerShootsFromItsMiddle()
 		{

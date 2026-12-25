@@ -12,8 +12,15 @@ namespace RealmForge.Shared.Characters;
 ///	</summary>
 public sealed record SpellChangeRule(SpellChangeKind? LongRest, bool LevelUpSpell, bool LevelUpCantrip, bool LongRestCantrip, bool Spellbook);
 
+///	<summary>
+///	When a class may change its spells: after a long rest, at a new level, or through a spellbook, for each edition.
+///	</summary>
 public static class SpellChangeRules
 {
+	///	<summary>
+	///	How a class may change its spells in an edition (a third caster: the Eldritch Knight and the Arcane
+	///	Trickster).
+	///	</summary>
 	public static SpellChangeRule For(RulesetVersion ruleset, string? classKey, bool thirdCaster)
 	{
 		var is2024 = ruleset == RulesetVersion.Dnd5e_2024;
@@ -37,6 +44,7 @@ public static class SpellChangeRules
 		};
 	}
 
+	///	<summary>How a class of the character may change its spells.</summary>
 	public static SpellChangeRule For(RulesetVersion ruleset, ClassLevelInfo info) =>
 		For(ruleset, info.Class.Key, info.Class.CasterProgression == CasterProgression.None && info.Subclass?.CasterProgression == CasterProgression.Third);
 

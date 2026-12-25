@@ -20,6 +20,7 @@ public class CampaignTrophiesTests
 
 	// ===== The rules =====
 
+	///	<summary>Checks that the trophies are defined once.</summary>
 	[Fact]
 	public void TheTrophiesAreDefinedOnce()
 	{
@@ -33,6 +34,7 @@ public class CampaignTrophiesTests
 		Assert.DoesNotContain(CampaignTrophies.All, t => AchievementRules.Find(t.Key) is not null);
 	}
 
+	///	<summary>Checks that every frame has one real trophy.</summary>
 	[Fact]
 	public void EveryFrameHasOneRealTrophy()
 	{
@@ -50,6 +52,7 @@ public class CampaignTrophiesTests
 		Assert.All(CampaignTrophies.All.Where(t => t.Frame is not null), t => Assert.Equal(t.Key, TokenFrames.Find(t.Frame)?.CampaignKey));
 	}
 
+	///	<summary>Checks that the tutorial never counts.</summary>
 	[Fact]
 	public void TheTutorialNeverCounts()
 	{
@@ -57,6 +60,7 @@ public class CampaignTrophiesTests
 		Assert.True(CampaignTrophies.Counts(isTutorial: false));
 	}
 
+	///	<summary>Checks that each trophy is reached at its target.</summary>
 	[Fact]
 	public void EachTrophyIsReachedAtItsTarget()
 	{
@@ -70,6 +74,7 @@ public class CampaignTrophiesTests
 		Assert.Contains(CampaignTrophies.ReachedBy(new CampaignCounters(NaturalTwenties: 10)), t => t.Key == "lucky");
 	}
 
+	///	<summary>Checks that surviving a party wipe needs the wipe and rolls after it.</summary>
 	[Fact]
 	public void SurvivingAPartyWipeNeedsTheWipeAndRollsAfterIt()
 	{
@@ -78,6 +83,7 @@ public class CampaignTrophiesTests
 		Assert.DoesNotContain(CampaignTrophies.ReachedBy(new CampaignCounters(PartyWipes: 0, RollsSinceWipe: 50)), t => t.Key == "tpk-survivor");
 	}
 
+	///	<summary>Checks that a fight reads as a wipe or as bosses.</summary>
 	[Fact]
 	public void AFightReadsAsAWipeOrAsBosses()
 	{
@@ -98,6 +104,7 @@ public class CampaignTrophiesTests
 		Assert.Equal(1, won.BossesDefeated);
 	}
 
+	///	<summary>Checks that the day before joining still counts for sessions.</summary>
 	[Fact]
 	public void TheDayBeforeJoiningStillCountsForSessions()
 	{
@@ -105,6 +112,7 @@ public class CampaignTrophiesTests
 		Assert.Equal(2, CampaignTrophyRules.PlayedSince([joined.AddHours(-20), joined.AddDays(3), joined.AddDays(-2)], joined));
 	}
 
+	///	<summary>Checks that a roll counts its kept twenties and finishing blows.</summary>
 	[Fact]
 	public void ARollCountsItsKeptTwentiesAndFinishingBlows()
 	{
@@ -123,6 +131,7 @@ public class CampaignTrophiesTests
 		Assert.Equal(0, stat.RollsSinceWipe);
 	}
 
+	///	<summary>Checks that a frame is picked only when unlocked.</summary>
 	[Fact]
 	public void AFrameIsPickedOnlyWhenUnlocked()
 	{
@@ -143,6 +152,7 @@ public class CampaignTrophiesTests
 
 	// ===== Counting at the table (the interceptor, on a real database) =====
 
+	///	<summary>Checks that rolls and fights count in a campaign but not in the tutorial.</summary>
 	[Fact]
 	public async Task RollsAndFightsCountInACampaignButNotInTheTutorial()
 	{
@@ -170,6 +180,7 @@ public class CampaignTrophiesTests
 		}
 	}
 
+	///	<summary>Checks that surviving a wipe earns its trophy and frame only after playing on.</summary>
 	[Fact]
 	public async Task SurvivingAWipeEarnsItsTrophyAndFrameOnlyAfterPlayingOn()
 	{
@@ -193,6 +204,7 @@ public class CampaignTrophiesTests
 		Assert.Contains(TokenFrames.ArcaneFlame, await world.FramesAsync(Player));
 	}
 
+	///	<summary>Checks that bosses of a won fight count.</summary>
 	[Fact]
 	public async Task BossesOfAWonFightCount()
 	{
@@ -206,6 +218,7 @@ public class CampaignTrophiesTests
 		Assert.Contains(await world.EarnedAsync(Player), t => t.Key == "boss-slayer");
 	}
 
+	///	<summary>Checks that played sessions of the tutorial do not earn the veteran trophy.</summary>
 	[Fact]
 	public async Task PlayedSessionsOfTheTutorialDoNotEarnTheVeteranTrophy()
 	{
@@ -221,6 +234,7 @@ public class CampaignTrophiesTests
 
 	// ===== Picking a frame (the server decides) =====
 
+	///	<summary>Checks that a locked frame cannot be picked but an unlocked one can.</summary>
 	[Fact]
 	public async Task ALockedFrameCannotBePickedButAnUnlockedOneCan()
 	{
@@ -253,6 +267,7 @@ public class CampaignTrophiesTests
 		Assert.False(await world.PickAsync(Friend, TokenFrames.RunicBronze));
 	}
 
+	///	<summary>Checks that revoking the trophy takes the frame back.</summary>
 	[Fact]
 	public async Task RevokingTheTrophyTakesTheFrameBack()
 	{
@@ -265,6 +280,7 @@ public class CampaignTrophiesTests
 		Assert.False(await world.PickAsync(Player, TokenFrames.RunicBronze));
 	}
 
+	///	<summary>Checks that picking a frame wakes the tables of their characters.</summary>
 	[Fact]
 	public async Task PickingAFrameWakesTheTablesOfTheirCharacters()
 	{
@@ -281,15 +297,23 @@ public class CampaignTrophiesTests
 
 	// ===== A small world: a campaign, the tutorial, a player with a character, a friend =====
 
+	///	<summary>
+	///	A small in-memory world for the trophy tests: a campaign, the tutorial, a player with a character and a friend, on a SQLite
+	///	database that lives as long as the test.
+	///	</summary>
 	private sealed class World : IDisposable
 	{
 		private readonly SqliteConnection _connection = new("DataSource=:memory:;Foreign Keys=False");
 		private readonly CampaignTrophyInterceptor _interceptor = new();
 		private Guid _characterId;
 
+		//	The campaign
 		public Guid Campaign { get; private set; }
+
+		//	The tutorial campaign
 		public Guid Tutorial { get; private set; }
 
+		///	<summary>Creates the world: the database, the campaigns, the people and the character.</summary>
 		public static async Task<World> CreateAsync()
 		{
 			var world = new World();
@@ -314,10 +338,13 @@ public class CampaignTrophiesTests
 			return world;
 		}
 
+		//	The id of a second character of the player, an ally
 		public Guid AllyId { get; private set; }
 
+		///	<summary>A database context on the world, with the trophy interceptor.</summary>
 		public RealmForgeDbContext Context() => new(new DbContextOptionsBuilder<RealmForgeDbContext>().UseSqlite(_connection).AddInterceptors(_interceptor).Options);
 
+		///	<summary>Saves a roll of the player's character with a d20, optionally a finishing blow.</summary>
 		public async Task RollAsync(Guid campaign, int d20, bool finishingBlow = false)
 		{
 			using var context = Context();
@@ -342,6 +369,7 @@ public class CampaignTrophiesTests
 			new() { Kind = CombatantKind.Monster, Name = "Rat", MaxHp = 2, Hp = 0, ChallengeRating = 0.125m }
 		];
 
+		///	<summary>Ends a fight with these combatants.</summary>
 		public async Task EndFightAsync(Guid campaign, List<EncounterCombatant> combatants)
 		{
 			using var context = Context();
@@ -358,6 +386,7 @@ public class CampaignTrophiesTests
 			await context.SaveChangesAsync();
 		}
 
+		///	<summary>Plays a number of sessions in a campaign.</summary>
 		public async Task PlaySessionsAsync(Guid campaign, int count)
 		{
 			using var context = Context();
@@ -368,12 +397,14 @@ public class CampaignTrophiesTests
 			await context.SaveChangesAsync();
 		}
 
+		///	<summary>The campaign trophies an account has earned.</summary>
 		public async Task<List<UserCampaignTrophy>> EarnedAsync(string user)
 		{
 			using var context = Context();
 			return await new CampaignTrophyService(context).EvaluateAsync(user);
 		}
 
+		///	<summary>The campaign trophies of an account, as the API lists them.</summary>
 		public async Task<List<CampaignTrophyDto>> ListAsync(string user)
 		{
 			using var context = Context();
@@ -383,24 +414,28 @@ public class CampaignTrophiesTests
 		private TokenFrameService Frames(RealmForgeDbContext context) =>
 			new(context, new AchievementService(context, new HomebrewLookup(context)), new CampaignTrophyService(context));
 
+		///	<summary>The token frames an account has unlocked.</summary>
 		public async Task<HashSet<string>> FramesAsync(string user)
 		{
 			using var context = Context();
 			return await Frames(context).UnlockedAsync(user);
 		}
 
+		///	<summary>The token frames of an account, as the API gives them.</summary>
 		public async Task<TokenFramesDto> GetFramesAsync(string user)
 		{
 			using var context = Context();
 			return await Frames(context).GetAsync(user);
 		}
 
+		///	<summary>Picks a token frame for an account; false when it is refused.</summary>
 		public async Task<bool> PickAsync(string user, string? frame)
 		{
 			using var context = Context();
 			return await Frames(context).PickAsync(user, frame);
 		}
 
+		///	<summary>Closes the database.</summary>
 		public void Dispose() => _connection.Dispose();
 	}
 }

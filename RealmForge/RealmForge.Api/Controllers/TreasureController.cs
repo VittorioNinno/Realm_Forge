@@ -26,7 +26,10 @@ namespace RealmForge.Api.Controllers
 	[Authorize]
 	public class TreasureController : ControllerBase
 	{
+		//	The most items in the party's chest
 		public const int MaxItems = 200;
+
+		//	The most coins of each type in the chest
 		public const int MaxCoins = 10_000_000;
 
 		private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -35,6 +38,7 @@ namespace RealmForge.Api.Controllers
 		private readonly ShareService _shares;
 		private readonly Realtime.TableSignals? _signals;
 
+		///	<summary>A controller on the database and the shares, with the signals that wake the open tables.</summary>
 		public TreasureController(RealmForgeDbContext context, ShareService shares, Realtime.TableSignals? signals = null)
 		{
 			_context = context;

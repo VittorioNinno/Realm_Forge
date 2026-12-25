@@ -18,20 +18,43 @@ namespace RealmForge.Client.Pages
 
 		private CancellationTokenSource? draftDelay;
 		private bool draftReady;
+
+		//	Whether a draft was restored when the wizard opened
 		public bool DraftRestored { get; private set; }
 
 		private string DraftKey => Id is { } id ? $"realmforge.character-draft.{id}" : "realmforge.character-draft";
 
+		///	<summary>
+		///	The wizard's work in progress, saved in the browser at every change so that a reload or a lost connection does not lose
+		///	it: the mode, the choices, the ability scores, the step reached and the hit points rolled.
+		///	</summary>
 		public sealed class WizardDraft
 		{
+			//	The version of the draft format
 			public int Version { get; set; } = 1;
+
+			//	Creation, editing or level up
 			public WizardMode Mode { get; set; }
+
+			//	The character as it was being built
 			public CharacterInput Input { get; set; } = new();
+
+			//	The ability score step
 			public WizardAbilityState.Snapshot Abilities { get; set; } = new();
+
+			//	The step reached
 			public int StepIndex { get; set; }
+
+			//	The furthest step reached
 			public int FurthestIndex { get; set; }
+
+			//	The levels the character had when saved
 			public int SavedLevels { get; set; }
+
+			//	The hit points rolled, by level and die
 			public Dictionary<string, int> RolledHitPoints { get; set; } = new();
+
+			//	When it was saved
 			public DateTimeOffset SavedAt { get; set; }
 		}
 

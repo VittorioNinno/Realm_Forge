@@ -18,6 +18,7 @@ namespace RealmForge.Client.Services
 
 		private static string Path(Guid id) => $"api/campaigns/{id}/vault";
 
+		///	<summary>The files of a vault.</summary>
 		public async Task<VaultIndexDto?> IndexAsync(Guid id)
 		{
 			try
@@ -30,10 +31,13 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>A note already read; null when it is not.</summary>
 		public string? CachedNote(Guid id, string path) => notes.GetValueOrDefault((id, path));
 
+		///	<summary>A picture already read; null when it is not.</summary>
 		public string? CachedPicture(Guid id, string path) => pictures.GetValueOrDefault((id, path));
 
+		///	<summary>The text of a note, read once.</summary>
 		public async Task<string?> NoteAsync(Guid id, string path)
 		{
 			if (notes.TryGetValue((id, path), out var known))
@@ -80,6 +84,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Searches the notes of a vault.</summary>
 		public async Task<List<VaultHitDto>> SearchAsync(Guid id, string query)
 		{
 			try
@@ -92,6 +97,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>The notes that link to a note.</summary>
 		public async Task<List<VaultHitDto>> BacklinksAsync(Guid id, string path)
 		{
 			try
@@ -104,6 +110,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes every file of a vault.</summary>
 		public async Task<bool> ClearAsync(Guid id)
 		{
 			Forget(id);
@@ -131,6 +138,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Forgets the notes and pictures read of a vault.</summary>
 		public void Forget(Guid id)
 		{
 			foreach (var key in notes.Keys.Where(k => k.Item1 == id).ToList())

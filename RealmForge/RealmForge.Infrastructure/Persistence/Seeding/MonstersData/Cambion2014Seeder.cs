@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Cambion2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("cambion", null, ContentSource.RealmForge, CreatureSize.Medium, CreatureType.Fiend,
 		19, 82, "11d8 + 33", 30, new[] { 18, 18, 16, 14, 12, 16 }, 5m, 1800, 3, 14,
 		new Text(

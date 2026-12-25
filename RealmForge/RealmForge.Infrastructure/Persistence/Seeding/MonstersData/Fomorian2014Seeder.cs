@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class Fomorian2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("fomorian", null, ContentSource.RealmForge, CreatureSize.Huge, CreatureType.Giant,
 		14, 149, "13d12 + 65", 30, new[] { 23, 10, 20, 9, 14, 6 }, 8m, 3900, 3, 18,
 		new Text(

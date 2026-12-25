@@ -26,6 +26,7 @@ namespace RealmForge.Api.Campaigns
 			_context = context;
 		}
 
+		///	<summary>The Homebrew entries with these ids, of any kind, with their names in a language.</summary>
 		public async Task<Dictionary<Guid, HomebrewEntry>> FindAsync(IReadOnlyCollection<Guid> ids, LanguageCode lang)
 		{
 			var found = new Dictionary<Guid, HomebrewEntry>();
@@ -147,6 +148,9 @@ namespace RealmForge.Api.Campaigns
 			return System.Linq.Expressions.Expression.Lambda<Func<T, bool>>(body, parameter);
 		}
 
+		///	<summary>
+		///	Rewrites an expression so that it uses another lambda parameter: lets one filter be reused on a different query.
+		///	</summary>
 		private sealed class ParameterSwap : System.Linq.Expressions.ExpressionVisitor
 		{
 			private readonly System.Linq.Expressions.ParameterExpression _from;
@@ -158,6 +162,7 @@ namespace RealmForge.Api.Campaigns
 				_to = to;
 			}
 
+			///	<summary>Replaces the parameter of one expression with the parameter of another.</summary>
 			protected override System.Linq.Expressions.Expression VisitParameter(System.Linq.Expressions.ParameterExpression node) =>
 				node == _from ? _to : base.VisitParameter(node);
 		}

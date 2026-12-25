@@ -9,6 +9,10 @@ namespace RealmForge.Infrastructure.Persistence.Seeding.MonstersData;
 ///	</summary>
 public static class MyconidSprout2014Seeder
 {
+	///	<summary>
+	///	The monster of this file as Base content: inserted at startup when missing, brought back to this version when
+	///	changed.
+	///	</summary>
 	public static Monster Build() => Create("myconid-sprout", null, ContentSource.RealmForge, CreatureSize.Small, CreatureType.Plant,
 		10, 7, "2d6", 10, new[] { 8, 10, 10, 8, 11, 5 }, 0m, 10, 2, 10,
 		new Text(

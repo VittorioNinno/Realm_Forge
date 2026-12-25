@@ -56,16 +56,25 @@ namespace RealmForge.Infrastructure.Persistence.Trash
 			_context = context;
 		}
 
+		///	<summary>What a bin entry keeps in JSON: the rows deleted with it and the references the deletion set to null.</summary>
 		private sealed class Payload
 		{
+			//	The rows deleted with the entry
 			public List<Row> Rows { get; set; } = new();
+
+			//	The references the deletion set to null
 			public List<Row> Nulled { get; set; } = new();
 		}
 
-		//	A row: its entity type and the values of its properties (for Nulled: the key and the foreign key cleared)
+		///	<summary>
+		///	A row: its entity type and the values of its properties (for Nulled: the key and the foreign key cleared)
+		///	</summary>
 		private sealed class Row
 		{
+			//	The entity type of the row
 			public string Type { get; set; } = string.Empty;
+
+			//	The values of its properties, by name
 			public Dictionary<string, JsonElement> Values { get; set; } = new();
 		}
 

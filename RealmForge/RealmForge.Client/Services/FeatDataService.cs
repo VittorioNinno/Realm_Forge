@@ -19,6 +19,7 @@ namespace RealmForge.Client.Services
 			_logger = logger;
 		}
 
+		///	<summary>The feats in a language, optionally by category, edition and origin (GET api/feats).</summary>
 		public async Task<List<FeatResponseDto>> GetFeatsAsync(
 			LanguageCode language,
 			FeatCategory? category = null,
@@ -51,6 +52,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Reads the feat detail (GET api/feats/{id}).</summary>
 		public async Task<FeatDetailResponseDto?> GetFeatDetailAsync(Guid id, LanguageCode language)
 		{
 			try
@@ -65,6 +67,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Creates the feat (POST api/feats).</summary>
 		public async Task<bool> CreateFeatAsync(CreateFeatDto dto)
 		{
 			try
@@ -79,6 +82,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Changes the feat (PUT api/feats/{id}).</summary>
 		public async Task<bool> UpdateFeatAsync(Guid id, UpdateFeatDto dto)
 		{
 			try
@@ -93,6 +97,7 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>Deletes the feat (DELETE api/feats/{id}).</summary>
 		public async Task<bool> DeleteFeatAsync(Guid id)
 		{
 			try

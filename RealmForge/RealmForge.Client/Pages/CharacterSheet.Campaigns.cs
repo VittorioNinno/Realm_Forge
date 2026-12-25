@@ -10,7 +10,7 @@ using RealmForge.Shared.DTOs;
 namespace RealmForge.Client.Pages
 {
 	///	<summary>
-	///	Bringing the character to one of my campaigns (the server checks the campaign's requirements and lists what does
+	///	Bringing the character to one of the account's campaigns (the server checks the campaign's requirements and lists what does
 	///	not fit) or taking it out, and the portrait: a new picture opens the crop, which saves the square chosen.
 	///	</summary>
 	public partial class CharacterSheet
