@@ -1,0 +1,52 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@inject GlossaryService Glossary
+@inject LanguageStateService LanguageState
+
+@* A feature, trait or feat: title, optional level and the description, collapsed until opened; the whole card
+   opens and closes it, the text inside apart (its links) *@
+<div class="rf-wizard-feature @(CanOpen ? "rf-feature-clickable" : null)" @onclick="() => open = CanOpen && !open">
+    <button type="button" class="rf-feature-toggle" aria-expanded="@open">
+        <span class="rf-wizard-feature-title">@Title</span>
+        @if (Level is { } level)
+        {
+            <span class="rf-wizard-feature-level">@UiText.CharacterLevel(level, LanguageState.CurrentLanguage)</span>
+        }
+        @if (Badge is not null)
+        {
+            <span class="rf-wizard-feature-level">@Badge</span>
+        }
+        @if (CanOpen)
+        {
+            <span class="rf-feature-chevron @(open ? "open" : null)">›</span>
+        }
+    </button>
+    @if (open && !string.IsNullOrWhiteSpace(Text))
+    {
+        <div @key="Text" class="rf-wizard-feature-desc rf-markdown-container rf-md-inset mt-2" @onclick:stopPropagation="true">@((MarkupString)MarkdownText.ToHtml(Text, Glossary.Linker(LanguageState.CurrentLanguage, Ruleset)?.WithRedirects(Redirects)))</div>
+    }
+    @if (open)
+    {
+        <div @onclick:stopPropagation="true"><EffectList Effects="Effects" /></div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+
+    //	A campaign's Homebrew in place of Base entries (the wizard and the sheet of its characters): links lead to it
+    [CascadingParameter(Name = "ContentRedirects")] public Dictionary<Guid, Guid>? Redirects { get; set; }
+    [Parameter] public string? Text { get; set; }
+    [Parameter] public int? Level { get; set; }
+    [Parameter] public string? Badge { get; set; }
+    [Parameter] public RulesetVersion Ruleset { get; set; }
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public List<RealmForge.Shared.Characters.RuleEffect>? Effects { get; set; }
+
+    private bool open;
+
+    private bool CanOpen => !string.IsNullOrWhiteSpace(Text) || Effects is { Count: > 0 };
+
+    protected override void OnInitialized() => open = Open;
+}

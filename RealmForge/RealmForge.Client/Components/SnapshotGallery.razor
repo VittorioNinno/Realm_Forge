@@ -1,0 +1,139 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* The snapshots of a session: thumbnails with their captions (the picture itself opens on click and is fetched only then).
+   Who may edit one (a master any, a player their own) changes the caption or removes it. *@
+@if (Items.Count > 0)
+{
+    <div class="rf-snaps @(Compact ? "compact" : null)" data-test="session-snapshots">
+        <span class="rf-ses-label"><Icon Name="images" /> @(Title ?? UiText.SnapGallery(Items.Count, Lang))</span>
+        <div class="rf-snaps-grid">
+            @foreach (var s in Items.OrderBy(i => i.CreatedAt))
+            {
+                var shot = s;
+                <figure class="rf-snap" data-test="session-snapshot" data-snapshot="@shot.Id">
+                    <button type="button" class="rf-snap-open" title="@UiText.SnapOpen(Lang)" aria-label="@UiText.SnapOpen(Lang)" @onclick="() => viewing = shot" data-test="session-snapshot-open">
+                        <img src="@Campaigns.SnapshotUrl(CampaignId, shot.Id, true)" loading="lazy" alt="@(string.IsNullOrWhiteSpace(shot.Caption) ? UiText.SnapNoCaption(Lang) : shot.Caption)" />
+                    </button>
+                    <figcaption>
+                        @if (editingId == shot.Id)
+                        {
+                            <input class="rf-form-control rf-snap-input" maxlength="@SessionSnapshots.MaxCaption" @bind="editText" @bind:event="oninput" @onkeydown="e => OnKey(e, shot)" data-test="session-snapshot-caption-input" />
+                            <span class="rf-snap-actions">
+                                <button type="button" class="rf-ses-icon" title="@UiText.BtnConfirm(Lang)" aria-label="@UiText.BtnConfirm(Lang)" @onclick="() => SaveCaptionAsync(shot)" data-test="session-snapshot-caption-save"><Icon Name="check" /></button>
+                                <button type="button" class="rf-ses-icon" title="@UiText.BtnCancel(Lang)" aria-label="@UiText.BtnCancel(Lang)" @onclick="() => editingId = null"><Icon Name="close" /></button>
+                            </span>
+                        }
+                        else
+                        {
+                            <span class="rf-snap-caption" data-test="session-snapshot-caption">@(string.IsNullOrWhiteSpace(shot.Caption) ? UiText.SnapNoCaption(Lang) : shot.Caption)</span>
+                            <span class="rf-snap-by">@UiText.SnapBy(shot.Author, Lang)@(string.IsNullOrWhiteSpace(shot.MapName) ? null : $" · {shot.MapName}")</span>
+                            @if (shot.CanEdit)
+                            {
+                                <span class="rf-snap-actions">
+                                    <button type="button" class="rf-ses-icon" title="@UiText.SnapEditCaption(Lang)" aria-label="@UiText.SnapEditCaption(Lang)" @onclick="() => StartEdit(shot)" data-test="session-snapshot-edit"><Icon Name="pencil" /></button>
+                                    <button type="button" class="rf-ses-icon danger" title="@UiText.SnapRemove(Lang)" aria-label="@UiText.SnapRemove(Lang)" @onclick="() => removing = shot" data-test="session-snapshot-delete"><Icon Name="close" /></button>
+                                </span>
+                            }
+                        }
+                    </figcaption>
+                </figure>
+            }
+        </div>
+        @if (error)
+        {
+            <div class="small text-warning" role="alert">@UiText.SnapFailed(Lang)</div>
+        }
+    </div>
+}
+
+@if (viewing is { } big)
+{
+    <div class="rf-modal-backdrop" @onclick="() => viewing = null">
+        <div class="rf-modal-dialog rf-snap-view" @onclick:stopPropagation="true" role="dialog" aria-label="@UiText.SnapTitle(Lang)" data-test="session-snapshot-view">
+            <button type="button" class="rf-ses-close" aria-label="@UiText.BtnClose(Lang)" @onclick="() => viewing = null"><Icon Name="close" /></button>
+            <img src="@Campaigns.SnapshotUrl(CampaignId, big.Id, false)" alt="@(string.IsNullOrWhiteSpace(big.Caption) ? UiText.SnapNoCaption(Lang) : big.Caption)" />
+            @if (!string.IsNullOrWhiteSpace(big.Caption))
+            {
+                <p class="mb-0 mt-2">@big.Caption</p>
+            }
+        </div>
+    </div>
+}
+
+@if (removing is { } gone)
+{
+    <div class="rf-modal-backdrop" @onclick="() => removing = null">
+        <div class="rf-modal-dialog" style="max-width: 440px;" @onclick:stopPropagation="true" data-test="session-snapshot-delete-confirm">
+            <p class="mb-3">@UiText.SnapRemoveConfirm(Lang)</p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => removing = null">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => RemoveAsync(gone)" data-test="session-snapshot-delete-yes">@UiText.BtnRemove(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter, EditorRequired] public IReadOnlyList<SessionSnapshotDto> Items { get; set; } = Array.Empty<SessionSnapshotDto>();
+    [Parameter] public string? Title { get; set; }
+    [Parameter] public bool Compact { get; set; }
+
+    //	Something changed (a caption, a removal): the page loads the snapshots again
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private SessionSnapshotDto? viewing;
+    private SessionSnapshotDto? removing;
+    private Guid? editingId;
+    private string editText = string.Empty;
+    private bool error;
+
+    private void StartEdit(SessionSnapshotDto shot)
+    {
+        editingId = shot.Id;
+        editText = shot.Caption;
+        error = false;
+    }
+
+    private async Task OnKey(KeyboardEventArgs e, SessionSnapshotDto shot)
+    {
+        if (e.Key == "Enter")
+        {
+            await SaveCaptionAsync(shot);
+        }
+        else if (e.Key == "Escape")
+        {
+            editingId = null;
+        }
+    }
+
+    private async Task SaveCaptionAsync(SessionSnapshotDto shot)
+    {
+        var caption = SessionSnapshots.CleanCaption(editText);
+        if (caption is null || !(await Campaigns.SaveSnapshotCaptionAsync(CampaignId, shot.Id, caption)).Ok)
+        {
+            error = true;
+            return;
+        }
+        editingId = null;
+        await OnChanged.InvokeAsync();
+    }
+
+    private async Task RemoveAsync(SessionSnapshotDto shot)
+    {
+        removing = null;
+        if (!(await Campaigns.DeleteSnapshotAsync(CampaignId, shot.Id)).Ok)
+        {
+            error = true;
+            return;
+        }
+        await OnChanged.InvokeAsync();
+    }
+}

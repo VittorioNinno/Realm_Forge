@@ -1,0 +1,411 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Dice
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using System.Text.RegularExpressions
+@inject Dice3dService Dice3d
+@inject AchievementDataService Achievements
+@inject LanguageStateService LanguageState
+
+@* The 3D dice of this device: on or off; the set chosen in a gallery (resin in a colour of the palette or any colour,
+   the special dice, shown locked with their mission until it is completed, and the secret ones, shown only once
+   unlocked by their hidden mission); sound and the rolls of the others. A test throw (and, for a special die, a natural 20) shows the
+   choice at once *@
+<div class="rf-account-card mb-3 rf-d3d" data-test="account-dice3d">
+    <header class="rf-d3d-head">
+        <div class="rf-d3d-head-text">
+            <div class="rf-account-card-title rf-d3d-title">@UiText.Dice3dTitle(Lang)</div>
+            <p class="rf-d3d-sub">@UiText.Dice3dHint(Lang)</p>
+        </div>
+        @if (settings is not null)
+        {
+            <label class="rf-d3d-master" title="@UiText.Dice3dEnabled(Lang)">
+                <span class="rf-d3d-master-label">@(settings.Enabled ? UiText.Dice3dOn(Lang) : UiText.Dice3dOff(Lang))</span>
+                <input type="checkbox" class="rf-d3d-switch-input" checked="@settings.Enabled" aria-label="@UiText.Dice3dEnabled(Lang)"
+                       @onchange="e => SetAsync(s => s.Enabled = e.Value is true)" data-test="dice3d-enabled" />
+                <span class="rf-d3d-switch" aria-hidden="true"><span></span></span>
+            </label>
+        }
+    </header>
+
+    @if (settings is null)
+    {
+        <span class="small" style="color: var(--rf-text-muted);">…</span>
+    }
+    else
+    {
+        @if (!available)
+        {
+            <p class="small text-warning mb-0" data-test="dice3d-unavailable">@UiText.Dice3dUnavailable(Lang)</p>
+        }
+        <div class="rf-d3d-body @(settings.Enabled ? null : "off")">
+            @* The set in use, and the throws that show it *@
+            <div class="rf-d3d-active" data-test="dice3d-active">
+                <div class="rf-d3d-active-set">
+                    <span class="rf-d3d-swatch lg" style="@SwatchStyle(Current)"><Icon Name="dice-5" /></span>
+                    <span class="rf-d3d-active-meta">
+                        <span class="rf-d3d-kicker">@UiText.Dice3dSelected(Lang) <span class="rf-d3d-badge">@CategoryName(Current.Category)</span></span>
+                        <strong class="rf-d3d-active-name" data-test="dice3d-active-name">@Current.Name</strong>
+                        @if (preparing > 0)
+                        {
+                            <span class="rf-d3d-preparing" role="status" data-test="dice3d-preparing">@UiText.Dice3dPreparingHint(Lang)</span>
+                        }
+                    </span>
+                </div>
+                <div class="rf-d3d-active-actions">
+                    @if (Current.Category != "resin")
+                    {
+                        <button type="button" class="rf-d3d-btn" disabled="@(!available || !settings.Enabled || testing || preparing > 0)" title="@UiText.Dice3dCritHint(Lang)" @onclick="CriticalAsync" data-test="dice3d-crit-test">
+                            <Icon Name="stars" /> @UiText.Dice3dCritTest(Lang)
+                        </button>
+                        <button type="button" class="rf-d3d-btn" disabled="@(!available || !settings.Enabled || testing || preparing > 0)" title="@UiText.Dice3dFumbleHint(Lang)" @onclick="FumbleAsync" data-test="dice3d-fumble-test">
+                            <Icon Name="dice" /> @UiText.Dice3dFumbleTest(Lang)
+                        </button>
+                    }
+                    <button type="button" class="rf-d3d-btn primary" disabled="@(!available || !settings.Enabled || testing || preparing > 0)" @onclick="TestAsync" data-test="dice3d-test">
+                        @if (preparing > 0)
+                        {
+                            <span class="rf-d3d-spinner" aria-hidden="true"></span> @UiText.Dice3dPreparing(Lang)
+                        }
+                        else
+                        {
+                            <Icon Name="dice-5" /> @UiText.Dice3dTest(Lang)
+                        }
+                    </button>
+                </div>
+            </div>
+
+            @* The gallery: every set at hand, by kind, searched by name *@
+            <div class="rf-d3d-gallery">
+                <div class="rf-d3d-toolbar">
+                    <div class="rf-d3d-filters" role="group" aria-label="@UiText.Dice3dSkin(Lang)">
+                        @foreach (var (key, count) in Filters)
+                        {
+                            var k = key;
+                            <button type="button" class="rf-d3d-pill @(filter == k ? "active" : null)" aria-pressed="@(filter == k ? "true" : "false")" @onclick="() => filter = k" data-test="dice3d-filter" data-filter="@k">
+                                @FilterName(k) (@count)
+                            </button>
+                        }
+                    </div>
+                    <span class="rf-d3d-search">
+                        <Icon Name="search" />
+                        <input type="search" class="rf-form-control" placeholder="@UiText.Dice3dSearch(Lang)" aria-label="@UiText.Dice3dSearch(Lang)" @bind="search" @bind:event="oninput" data-test="dice3d-search" />
+                    </span>
+                </div>
+
+                <div class="rf-d3d-grid" role="radiogroup" aria-label="@UiText.Dice3dSkin(Lang)" data-test="dice3d-grid">
+                    @foreach (var item in Shown)
+                    {
+                        var set = item;
+                        var on = IsSelected(set);
+                        @if (set.Locked)
+                        {
+                            var mission = missions.FirstOrDefault(m => m.Skin == set.Key);
+                            <button type="button" role="radio" aria-checked="false" disabled class="rf-d3d-card locked" title="@UiText.AchievementGoal(set.Key, Lang)" data-test="dice3d-skin" data-skin="@set.Key">
+                                <span class="rf-d3d-swatch locked" aria-hidden="true"><Icon Name="lock" /></span>
+                                <span class="rf-d3d-card-text">
+                                    <strong><Icon Name="trophy" /> @UiText.AchievementName(set.Key, Lang)</strong>
+                                    <span class="rf-d3d-mission" data-test="dice3d-mission">@UiText.AchievementGoal(set.Key, Lang)</span>
+                                    @if (mission is not null)
+                                    {
+                                        <span class="rf-d3d-mission-progress">
+                                            <span class="rf-ach-track"><span style="width: @MissionRatio(mission)%"></span></span>
+                                            <span class="rf-ach-num">@UiText.AchievementProgress(mission.Progress, mission.Target, Lang)</span>
+                                        </span>
+                                    }
+                                </span>
+                            </button>
+                        }
+                        else if (set.Category == "resin")
+                        {
+                            <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" class="rf-d3d-card @(on ? "on" : null)" title="@set.Name"
+                                    @onclick="() => SetAsync(s => { s.Skin = DiceSkins.Resin; s.Color = set.Key; })" data-test="dice3d-color" data-color="@set.Key">
+                                <span class="rf-d3d-swatch" style="@SwatchStyle(set)" aria-hidden="true"><Icon Name="dice-5" /></span>
+                                <span class="rf-d3d-card-text">
+                                    <strong>@set.Name</strong>
+                                    <span>@CategoryName(set.Category)</span>
+                                </span>
+                            </button>
+                        }
+                        else if (set.Category == "custom")
+                        {
+                            <label class="rf-d3d-card @(on ? "on" : null)" title="@UiText.Dice3dCustom(Lang)" data-test="dice3d-custom-card">
+                                <span class="rf-d3d-swatch custom" style="@(IsCustom ? SwatchStyle(set) : null)" aria-hidden="true"><Icon Name="palette" /></span>
+                                <span class="rf-d3d-card-text">
+                                    <strong>@set.Name</strong>
+                                    <span>@(IsCustom ? settings.Color : UiText.Dice3dCustomPick(Lang))</span>
+                                </span>
+                                <input type="color" class="rf-d3d-color-input" value="@CustomValue" @onchange="PickColorAsync" aria-label="@UiText.Dice3dCustom(Lang)" data-test="dice3d-custom" />
+                            </label>
+                        }
+                        else
+                        {
+                            <button type="button" role="radio" aria-checked="@(on ? "true" : "false")" class="rf-d3d-card @(on ? "on" : null)" title="@UiText.Dice3dSkinHint(set.Key, Lang)"
+                                    @onclick="() => SetAsync(s => s.Skin = set.Key)" data-test="dice3d-skin" data-skin="@set.Key">
+                                <span class="rf-d3d-swatch" style="@SwatchStyle(set)" aria-hidden="true"><Icon Name="dice-5" /></span>
+                                <span class="rf-d3d-card-text">
+                                    <strong>@set.Name</strong>
+                                    <span>@CategoryName(set.Category)</span>
+                                </span>
+                            </button>
+                        }
+                    }
+                    @if (!Shown.Any())
+                    {
+                        <p class="small mb-0 rf-d3d-none" data-test="dice3d-none">@UiText.Dice3dNone(Lang)</p>
+                    }
+                </div>
+
+                <label class="rf-d3d-hex-row">
+                    <span>@UiText.Dice3dCustomHex(Lang)</span>
+                    <input class="rf-form-control rf-d3d-hex" maxlength="7" placeholder="#rrggbb" value="@(IsCustom ? settings.Color : string.Empty)"
+                           @onchange="TypeColorAsync" aria-label="@UiText.Dice3dCustomHex(Lang)" data-test="dice3d-hex" />
+                </label>
+            </div>
+
+            @* Sound and the rolls of the others *@
+            <div class="rf-d3d-options">
+                <label class="rf-d3d-option">
+                    <span class="rf-d3d-option-text">
+                        <strong>@UiText.Dice3dSound(Lang)</strong>
+                        <span>@UiText.Dice3dSoundHint(Lang)</span>
+                    </span>
+                    <input type="checkbox" class="rf-d3d-switch-input" checked="@settings.Sound" @onchange="e => SetAsync(s => s.Sound = e.Value is true)" data-test="dice3d-sound" />
+                    <span class="rf-d3d-switch" aria-hidden="true"><span></span></span>
+                </label>
+                <label class="rf-d3d-option">
+                    <span class="rf-d3d-option-text">
+                        <strong>@UiText.Dice3dOthersShort(Lang)</strong>
+                        <span>@UiText.Dice3dOthers(Lang)</span>
+                    </span>
+                    <input type="checkbox" class="rf-d3d-switch-input" checked="@settings.Others" @onchange="e => SetAsync(s => s.Others = e.Value is true)" data-test="dice3d-others" />
+                    <span class="rf-d3d-switch" aria-hidden="true"><span></span></span>
+                </label>
+            </div>
+        </div>
+
+    }
+</div>
+
+@code {
+    //	A set of the gallery: a colour of resin, the custom colour, a special or secret die
+    private sealed record DiceSet(string Key, string Name, string Category, string C1, string C2, string Dot, bool Locked = false);
+
+    //	The swatches: two colours of the die and the colour of its numbers
+    internal static readonly Dictionary<string, (string C1, string C2, string Dot)> Swatches = new()
+    {
+        ["forge"] = ("#ffb04d", "#ff8c00", "#141414"),
+        ["ivory"] = ("#fffaf0", "#efe6d2", "#2a2117"),
+        ["graphite"] = ("#6a6a74", "#4a4a52", "#ffb347"),
+        ["ruby"] = ("#e0484e", "#c0262d", "#fff4dc"),
+        ["emerald"] = ("#3fc283", "#1f9d61", "#fff4dc"),
+        ["sapphire"] = ("#5f93f0", "#2f6fe0", "#fff4dc"),
+        ["amethyst"] = ("#b07ff0", "#8e4fd6", "#fff4dc"),
+        ["teal"] = ("#3ccfd4", "#13a3a8", "#06292a"),
+        [DiceSkins.Ember] = ("#ff6a10", "#5a1a08", "#fff0b8"),
+        [DiceSkins.Stardust] = ("#6366f1", "#1d1a5a", "#ffffff"),
+        [DiceSkins.Dawn] = ("#fff1b8", "#e0a93a", "#5a3a00"),
+        [DiceSkins.Tide] = ("#38d6ff", "#0a3550", "#e6fbff"),
+        [DiceSkins.Frost] = ("#e6f8ff", "#6fb8e0", "#0b2a44"),
+        [DiceSkins.Storm] = ("#55d6ff", "#1d2533", "#e6f6ff"),
+        [DiceSkins.Bone] = ("#f2ead6", "#c9bc9a", "#173d1a"),
+        [DiceSkins.Hoard] = ("#ffe08a", "#c8961e", "#3a2300"),
+        [DiceSkins.Abyss] = ("#7b3cff", "#0b0912", "#d7c2ff"),
+        [DiceSkins.Fey] = ("#a3c46a", "#4a6b2c", "#f6ffd9"),
+        [DiceSkins.Acid] = ("#8cff6a", "#1f8a24", "#0d2b06"),
+        [DiceSkins.Arcane] = ("#b48bff", "#2a1a5e", "#ffe9a8"),
+        [DiceSkins.Blood] = ("#ff3b5c", "#7a0a22", "#ffe3e8"),
+        [DiceSkins.Gear] = ("#f0c46a", "#c08a32", "#2a1a08"),
+        [DiceSkins.Sands] = ("#f0d49a", "#d9b26b", "#3a2a10")
+    };
+
+    private Dice3dService.Settings? settings;
+    private List<string> unlocked = new();
+
+    //	The missions of the special dice still locked, with how far they have come
+    private List<AchievementDto> missions = new();
+
+    private static string MissionRatio(AchievementDto m) =>
+        (m.Target == 0 ? 0 : Math.Min(100, 100.0 * m.Progress / m.Target)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    private bool available;
+    private bool testing;
+    private string filter = "all";
+    private string search = string.Empty;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool IsCustom => settings?.Color is { } c && c.StartsWith('#');
+    private string CustomValue => IsCustom ? settings!.Color : "#ff8c00";
+
+    //	Every set this account can see: the resin colours and the custom one, the special dice (locked or not), the
+    //	secret dice it unlocked
+    private IReadOnlyList<DiceSet> Sets
+    {
+        get
+        {
+            var list = new List<DiceSet>();
+            foreach (var color in Dice3dService.Colors)
+            {
+                var (c1, c2, dot) = Swatches[color];
+                list.Add(new DiceSet(color, UiText.Dice3dColorName(color, Lang), "resin", c1, c2, dot));
+            }
+            var custom = IsCustom ? settings!.Color : "#ff8c00";
+            list.Add(new DiceSet("custom", UiText.Dice3dCustomShort(Lang), "custom", custom, custom, "#ffffff"));
+            foreach (var skin in DiceSkins.Special)
+            {
+                var (c1, c2, dot) = Swatches[skin];
+                list.Add(new DiceSet(skin, UiText.Dice3dSkinName(skin, Lang), "special", c1, c2, dot, !unlocked.Contains(skin)));
+            }
+            foreach (var skin in DiceSkins.Secret.Where(unlocked.Contains))
+            {
+                var (c1, c2, dot) = Swatches[skin];
+                list.Add(new DiceSet(skin, UiText.Dice3dSkinName(skin, Lang), "secret", c1, c2, dot));
+            }
+            return list;
+        }
+    }
+
+    private IEnumerable<(string Key, int Count)> Filters
+    {
+        get
+        {
+            var sets = Sets;
+            yield return ("all", sets.Count);
+            yield return ("resin", sets.Count(s => s.Category is "resin" or "custom"));
+            yield return ("special", sets.Count(s => s.Category == "special"));
+            var secret = sets.Count(s => s.Category == "secret");
+            if (secret > 0)
+            {
+                yield return ("secret", secret);
+            }
+        }
+    }
+
+    private IEnumerable<DiceSet> Shown => Sets
+        .Where(s => filter == "all" || s.Category == filter || (filter == "resin" && s.Category == "custom"))
+        .Where(s => search.Trim().Length == 0 || (!s.Locked && s.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+    //	The set in use
+    private DiceSet Current
+    {
+        get
+        {
+            if (settings is null || settings.Skin == DiceSkins.Resin)
+            {
+                var color = settings?.Color ?? "forge";
+                if (color.StartsWith('#'))
+                {
+                    return new DiceSet("custom", $"{UiText.Dice3dSkinName(DiceSkins.Resin, Lang)} · {color}", "resin", color, color, "#ffffff");
+                }
+                var (c1, c2, dot) = Swatches.GetValueOrDefault(color, Swatches["forge"]);
+                return new DiceSet(color, $"{UiText.Dice3dSkinName(DiceSkins.Resin, Lang)} · {UiText.Dice3dColorName(color, Lang)}", "resin", c1, c2, dot);
+            }
+            var (s1, s2, sdot) = Swatches.GetValueOrDefault(settings.Skin, Swatches["forge"]);
+            return new DiceSet(settings.Skin, UiText.Dice3dSkinName(settings.Skin, Lang), DiceSkins.IsSecret(settings.Skin) ? "secret" : "special", s1, s2, sdot);
+        }
+    }
+
+    private bool IsSelected(DiceSet set) => settings is not null && (set.Category switch
+    {
+        "resin" => settings.Skin == DiceSkins.Resin && settings.Color == set.Key,
+        "custom" => settings.Skin == DiceSkins.Resin && IsCustom,
+        _ => settings.Skin == set.Key
+    });
+
+    private static string SwatchStyle(DiceSet set) => $"--c1: {set.C1}; --c2: {set.C2}; --dot: {set.Dot};";
+
+    private string CategoryName(string category) => category switch
+    {
+        "special" => UiText.Dice3dCategorySpecial(Lang),
+        "secret" => UiText.Dice3dCategorySecret(Lang),
+        _ => UiText.Dice3dCategoryResin(Lang)
+    };
+
+    private string FilterName(string key) => key switch
+    {
+        "resin" => UiText.Dice3dFilterResin(Lang),
+        "special" => UiText.Dice3dFilterSpecial(Lang),
+        "secret" => UiText.Dice3dFilterSecret(Lang),
+        _ => UiText.Dice3dFilterAll(Lang)
+    };
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            available = await Dice3d.AvailableAsync();
+            unlocked = await Dice3d.UnlockedAsync(reload: true);
+            missions = await Achievements.GetAsync() ?? new();
+            settings = await Dice3d.GetAsync();
+            StateHasChanged();
+        }
+    }
+
+    private async Task SetAsync(Action<Dice3dService.Settings> change)
+    {
+        if (settings is null)
+        {
+            return;
+        }
+        var look = (settings.Skin, settings.Color, settings.Enabled);
+        change(settings);
+        settings = await Dice3d.SaveAsync(settings);
+        if (available && settings.Enabled && (settings.Skin, settings.Color, settings.Enabled) != look)
+        {
+            await PrepareAsync();
+        }
+    }
+
+    //	A new look is made ready before it can be thrown: the throws wait, and the reader is told
+    private int preparing;
+
+    private async Task PrepareAsync()
+    {
+        preparing++;
+        StateHasChanged();
+        try
+        {
+            await Dice3d.ReadyAsync();
+        }
+        finally
+        {
+            preparing--;
+        }
+    }
+
+    private Task PickColorAsync(ChangeEventArgs e) => SetColorAsync(e.Value?.ToString());
+
+    private Task TypeColorAsync(ChangeEventArgs e)
+    {
+        var typed = (e.Value?.ToString() ?? string.Empty).Trim();
+        return SetColorAsync(typed.StartsWith('#') ? typed : "#" + typed);
+    }
+
+    //	Any colour as #rrggbb (the dice keep a readable ink on it)
+    private Task SetColorAsync(string? value) =>
+        value is { } hex && Regex.IsMatch(hex, "^#[0-9a-fA-F]{6}$") ? SetAsync(s => { s.Skin = DiceSkins.Resin; s.Color = hex.ToLowerInvariant(); }) : Task.CompletedTask;
+
+    //	A d20, a d6 and a d8 thrown for real (random faces: only a test)
+    private async Task TestAsync()
+    {
+        testing = true;
+        await Dice3d.RollAsync(new[] { new Components.DieFace(20, RealmForge.Shared.Rules.DiceRandom.Roll(18) + 1), new Components.DieFace(6, RealmForge.Shared.Rules.DiceRandom.Roll(6)), new Components.DieFace(8, RealmForge.Shared.Rules.DiceRandom.Roll(8)) });
+        testing = false;
+    }
+
+    //	A d20 landing on a natural 20: the effect of the special die
+    private async Task CriticalAsync()
+    {
+        testing = true;
+        await Dice3d.RollAsync(new[] { new Components.DieFace(20, 20) });
+        testing = false;
+    }
+
+    //	A d20 landing on a natural 1: the effect of the special die when it fails
+    private async Task FumbleAsync()
+    {
+        testing = true;
+        await Dice3d.RollAsync(new[] { new Components.DieFace(20, 1) });
+        testing = false;
+    }
+}

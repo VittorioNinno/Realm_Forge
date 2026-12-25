@@ -1,0 +1,453 @@
+@page "/tables"
+@using RealmForge.Client.Components
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Tables
+@implements IDisposable
+@inject RandomTableDataService Tables
+@inject LanguageStateService LanguageState
+@inject ApiErrorState ApiErrors
+
+@* Random tables: the Base ones written for RealmForge and the Homebrew ones, by category. A table opens with its
+   results and a "Tira" button (the server rolls it, dice written in the result included); the author edits it. *@
+<PageTitle>RealmForge - @UiText.TablesTitle(Lang)</PageTitle>
+
+<div class="container-fluid px-0 py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4 pb-3" style="border-bottom: 2px solid var(--rf-orange-primary);">
+        <div>
+            <h1 class="h3 fw-bold mb-2 rf-page-title">@UiText.TablesTitle(Lang)</h1>
+            <p class="mb-0 small" style="color: var(--rf-text-muted); letter-spacing: 1px; text-transform: uppercase;">@UiText.TablesSubtitle(Lang)</p>
+        </div>
+        <ForgeAction>
+            <button class="btn btn-rf-orange" @onclick="OpenCreate" data-test="table-add">@UiText.TablesAdd(Lang)</button>
+        </ForgeAction>
+    </div>
+
+    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.TablesIntro(Lang)</p>
+
+    @if (!loading && tables.Count > 0)
+    {
+        <div class="rf-tables-filter mb-4" role="tablist" data-test="tables-filter">
+            <button type="button" class="rf-pill-btn @(category is null ? "active" : null)" @onclick="() => category = null">@UiText.TablesAll(Lang)</button>
+            @foreach (var c in tables.Select(t => t.Category).Distinct().OrderBy(c => c))
+            {
+                var current = c;
+                <button type="button" class="rf-pill-btn @(category == current ? "active" : null)" @onclick="() => category = current">@UiText.TableCategory(current, Lang)</button>
+            }
+        </div>
+    }
+
+    @if (loading)
+    {
+        <div class="text-center my-5 py-5">
+            <div class="spinner-border" style="color: var(--rf-orange-primary);" role="status"></div>
+        </div>
+    }
+    else if (tables.Count == 0)
+    {
+        <div class="p-4 rounded text-center" style="background-color: var(--rf-bg-surface); border: 1px solid var(--rf-border-light);" data-test="tables-empty">
+            <p class="mb-0" style="color: var(--rf-text-muted);">@UiText.TablesEmpty(Lang)</p>
+        </div>
+    }
+    else
+    {
+        <div class="row row-cols-1 row-cols-md-2 row-cols-xl-3 g-4">
+            @foreach (var table in tables.Where(t => category is null || t.Category == category))
+            {
+                var current = table;
+                <div class="col">
+                    <div class="rf-card h-100 d-flex flex-column justify-content-between" style="cursor: pointer;" @onclick="() => OpenDetailAsync(current.Id)" data-test="table-card">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-start mb-3 gap-2">
+                                <span class="rf-card-title mb-0">@table.Name</span>
+                                <ContentBadge IsBase="table.IsBase" Visibility="table.Visibility" />
+                            </div>
+                            <p class="small lh-base mb-3" style="color: var(--rf-text-secondary); text-align: left;">
+                                @(string.IsNullOrWhiteSpace(table.ShortDescription) ? UiText.NoDescription(Lang) : table.ShortDescription)
+                            </p>
+                        </div>
+                        <div class="pt-3 d-flex flex-wrap gap-2 align-items-center" style="border-top: 1px solid var(--rf-border-subtle);">
+                            <span class="badge bg-dark border border-warning text-warning small py-2 px-2">@UiText.TableCategory(table.Category, Lang)</span>
+                            <span class="small" style="color: var(--rf-text-muted);"><Icon Name="dice" /> @table.Dice · @UiText.TableResults(table.Results, Lang)</span>
+                            @if (table.Author is { } author)
+                            {
+                                <span class="small ms-auto" style="color: var(--rf-text-muted);">@author</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@if (selected is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="CloseDetail">
+        <div class="rf-modal-dialog" style="max-width: 760px;" @onclick:stopPropagation="true" data-test="table-detail">
+            <div class="d-flex justify-content-between align-items-start mb-3 pb-2" style="border-bottom: 2px solid var(--rf-orange-primary);">
+                <div>
+                    <h2 class="h3 mb-2" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@selected.Name</h2>
+                    <div class="d-flex flex-wrap gap-2 mt-2 align-items-center">
+                        <ContentBadge IsBase="selected.IsBase" Visibility="selected.Visibility" />
+                        <span class="badge bg-dark border border-warning text-warning small">@UiText.TableCategory(selected.Category, Lang)</span>
+                        @if (selected.Author is { } author)
+                        {
+                            <span class="small" style="color: var(--rf-text-muted);">@author</span>
+                        }
+                    </div>
+                </div>
+                <button class="btn btn-sm btn-rf-outline" @onclick="CloseDetail" aria-label="@UiText.BtnClose(Lang)"><Icon Name="close" /></button>
+            </div>
+
+            <ForkBar Kind="table" EntityId="selected.Id" />
+            @if (!selected.IsBase)
+            {
+                <ShareLink Visibility="selected.Visibility" CanEdit="selected.CanEdit" EntityId="selected.Id" Path="@($"tables?id={selected.Id}")" />
+            }
+
+            @if (!string.IsNullOrWhiteSpace(selected.Description))
+            {
+                <div class="mb-3 p-3 rounded" style="background-color: var(--rf-bg-main); border-left: 3px solid var(--rf-border-light);">
+                    <div class="rf-markdown-container">@((MarkupString)MarkdownText.ToHtml(selected.Description))</div>
+                </div>
+            }
+
+            @* The roll: what came up, highlighted in the table below *@
+            <div class="rf-table-roll" data-test="table-roll">
+                <button type="button" class="btn btn-rf-orange" disabled="@rolling" @onclick="RollAsync" data-test="table-roll-go">
+                    <Icon Name="dice" /> @UiText.TableRoll(selected.Dice, Lang)
+                </button>
+                @if (lastRoll is { } roll)
+                {
+                    <div class="rf-table-roll-result" data-test="table-roll-result">
+                        <span class="rf-table-roll-total">@roll.Total</span>
+                        <span class="rf-table-roll-text" data-test="table-roll-text">@roll.Text</span>
+                    </div>
+                }
+            </div>
+
+            <div class="rf-table-rows" data-test="table-rows">
+                <table>
+                    <thead><tr><th>@selected.Dice</th><th>@UiText.TableResult(Lang)</th></tr></thead>
+                    <tbody>
+                        @for (var i = 0; i < selected.Rows.Count; i++)
+                        {
+                            var row = selected.Rows[i];
+                            <tr class="@(lastRoll?.Row == i ? "hit" : null)">
+                                <td class="range">@(row.Min == row.Max ? row.Min.ToString() : $"{row.Min}–{row.Max}")</td>
+                                <td>@row.TextIn(Lang)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex justify-content-between align-items-center pt-3 mt-4" style="border-top: 1px solid var(--rf-border-light);">
+                @if (selected.CanEdit)
+                {
+                    <div class="d-flex gap-3">
+                        <button class="btn btn-sm btn-rf-outline text-uppercase" style="letter-spacing: 1px;" @onclick="() => OpenEdit(selected)" data-test="table-edit">@UiText.Edit(Lang)</button>
+                        <button class="btn btn-sm btn-rf-outline text-uppercase px-3" style="border-color: #dc3545; color: #dc3545;" @onclick="() => deleting = selected" data-test="table-delete">@UiText.Delete(Lang)</button>
+                    </div>
+                }
+                else
+                {
+                    <div></div>
+                }
+                <button class="btn btn-rf-outline text-uppercase" style="letter-spacing: 1px;" @onclick="CloseDetail">@UiText.BtnClose(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (editing)
+{
+    <div class="rf-modal-backdrop" @onclick="() => editing = false">
+        <div class="rf-modal-dialog" style="max-width: 860px;" @onclick:stopPropagation="true" data-test="table-editor">
+            <h2 class="h4 mb-3 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);">@UiText.TableEditTitle(editId is not null, Lang)</h2>
+
+            @if (error is not null)
+            {
+                <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3" data-test="table-error">@error</div>
+            }
+
+            <VisibilityPicker @bind-Value="visibility" />
+
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="rf-form-label">@UiText.TableCategoryLabel(Lang)</label>
+                    <RfSelect TValue="RandomTableCategory" @bind-Value="categoryEdit"
+                              Options="@(Enum.GetValues<RandomTableCategory>().Select(c => new RfSelect<RandomTableCategory>.OptionItem(c, UiText.TableCategory(c, Lang))).ToList())" />
+                </div>
+                <div class="col-md-6">
+                    <label class="rf-form-label">@UiText.TableDiceLabel(Lang)</label>
+                    <input class="rf-form-control" maxlength="40" @bind="dice" placeholder="1d20" data-test="table-dice" />
+                </div>
+            </div>
+
+            <div class="p-3 mb-3 rounded" style="background-color: var(--rf-bg-card); border-left: 3px solid var(--rf-orange-primary);">
+                <div class="fw-bold mb-2 small" style="color: var(--rf-orange-primary);">@UiText.TabItalian(Lang)</div>
+                <div class="mb-2">
+                    <label class="rf-form-label">@UiText.LabelName(Lang)</label>
+                    <input type="text" class="rf-form-control" maxlength="100" @bind="nameIt" data-test="table-name-it" />
+                </div>
+                <div>
+                    <label class="rf-form-label">@UiText.LabelDescription(Lang)</label>
+                    <textarea class="rf-form-control" rows="2" maxlength="4000" @bind="descIt"></textarea>
+                </div>
+            </div>
+
+            <div class="p-3 mb-3 rounded" style="background-color: var(--rf-bg-card); border-left: 3px solid #666;">
+                <div class="fw-bold mb-2 small text-secondary">@UiText.TabEnglish(Lang)</div>
+                <div class="mb-2">
+                    <label class="rf-form-label" style="color: var(--rf-text-secondary);">@UiText.LabelName(Lang)</label>
+                    <input type="text" class="rf-form-control" maxlength="100" @bind="nameEn" data-test="table-name-en" />
+                </div>
+                <div>
+                    <label class="rf-form-label" style="color: var(--rf-text-secondary);">@UiText.LabelDescription(Lang)</label>
+                    <textarea class="rf-form-control" rows="2" maxlength="4000" @bind="descEn"></textarea>
+                </div>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                <h3 class="h6 text-uppercase mb-0" style="color: var(--rf-orange-primary); letter-spacing: 1px;">@UiText.TableResultsTitle(Lang)</h3>
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(rows.Count == 0)" title="@UiText.TableSpreadHint(Lang)" @onclick="Spread" data-test="table-spread">@UiText.TableSpread(Lang)</button>
+            </div>
+            <p class="small mb-3" style="color: var(--rf-text-muted);">@UiText.TableRowsHint(Lang)</p>
+
+            <div class="rf-table-editor-rows" data-test="table-editor-rows">
+                @for (var i = 0; i < rows.Count; i++)
+                {
+                    var row = rows[i];
+                    var index = i;
+                    <div class="rf-table-editor-row" data-test="table-editor-row">
+                        <div class="rf-table-editor-range">
+                            <input type="number" class="rf-form-control" value="@row.Min" @onchange="e => row.Min = Num(e, row.Min)" aria-label="min" data-test="table-row-min" />
+                            <span>–</span>
+                            <input type="number" class="rf-form-control" value="@row.Max" @onchange="e => row.Max = Num(e, row.Max)" aria-label="max" data-test="table-row-max" />
+                        </div>
+                        <div class="rf-table-editor-texts">
+                            <input class="rf-form-control" maxlength="@RandomTableRules.MaxText" placeholder="@UiText.TabItalian(Lang)" value="@Text(row, LanguageCode.It)"
+                                   @onchange="e => SetText(row, LanguageCode.It, e)" data-test="table-row-it" />
+                            <input class="rf-form-control" maxlength="@RandomTableRules.MaxText" placeholder="@UiText.TabEnglish(Lang)" value="@Text(row, LanguageCode.En)"
+                                   @onchange="e => SetText(row, LanguageCode.En, e)" data-test="table-row-en" />
+                        </div>
+                        <button type="button" class="btn btn-sm btn-rf-outline" aria-label="@UiText.Delete(Lang)" @onclick="() => rows.RemoveAt(index)"><Icon Name="trash" /></button>
+                    </div>
+                }
+            </div>
+            <button type="button" class="btn btn-sm btn-rf-outline mt-2" @onclick="AddRow" data-test="table-row-add"><Icon Name="plus" /> @UiText.TableAddResult(Lang)</button>
+
+            <div class="d-flex justify-content-end gap-2 pt-3 mt-3" style="border-top: 1px solid var(--rf-border-light);">
+                <button class="btn btn-rf-outline" @onclick="() => editing = false">@UiText.BtnCancel(Lang)</button>
+                <button class="btn btn-rf-orange" @onclick="SaveAsync" disabled="@saving" data-test="table-save">@(saving ? "..." : UiText.TableSave(Lang))</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (deleting is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => deleting = null">
+        <div class="rf-modal-dialog" @onclick:stopPropagation="true" style="max-width: 450px; text-align: center;">
+            <h2 class="h4 mb-3" style="color: var(--rf-orange-primary);">@UiText.ConfirmDeletion(Lang)</h2>
+            <div class="p-3 mb-4 rounded" style="background-color: var(--rf-bg-main); border: 1px solid var(--rf-border-subtle); color: var(--rf-text-secondary); line-height: 1.5;">
+                @UiText.TableDeleteWarning(deleting.Name, Lang)
+            </div>
+            <div class="d-flex justify-content-center gap-3">
+                <button class="btn btn-rf-outline" @onclick="() => deleting = null">@UiText.BtnCancel(Lang)</button>
+                <button class="btn btn-rf-orange" style="background-color: #dc3545; border-color: #dc3545;" @onclick="DeleteAsync" data-test="table-delete-confirm">@UiText.Delete(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "id")] public Guid? QueryId { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    private List<RandomTableResponseDto> tables = new();
+    private bool loading = true;
+    private RandomTableCategory? category;
+    private RandomTableDetailDto? selected;
+    private RandomTableDetailDto? deleting;
+    private RandomTableRollDto? lastRoll;
+    private bool rolling;
+
+    private bool editing;
+    private bool saving;
+    private Guid? editId;
+    private string? error;
+    private ContentVisibility visibility = ContentVisibility.Private;
+    private RandomTableCategory categoryEdit = RandomTableCategory.Other;
+    private string dice = "1d6";
+    private string nameIt = string.Empty, nameEn = string.Empty, descIt = string.Empty, descEn = string.Empty;
+    private List<RandomTableRow> rows = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += HandleLanguageChanged;
+        await LoadAsync();
+        if (QueryId is { } id)
+        {
+            await OpenDetailAsync(id);
+            if (selected is null)
+            {
+                ApiErrors.Report(ApiErrorKind.NotAvailable);
+            }
+        }
+    }
+
+    private async void HandleLanguageChanged()
+    {
+        await LoadAsync();
+        if (selected is not null)
+        {
+            selected = await Tables.GetTableAsync(selected.Id, Lang);
+        }
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        loading = true;
+        tables = await Tables.GetTablesAsync(Lang);
+        loading = false;
+    }
+
+    private async Task OpenDetailAsync(Guid id)
+    {
+        lastRoll = null;
+        selected = await Tables.GetTableAsync(id, Lang);
+    }
+
+    private void CloseDetail()
+    {
+        selected = null;
+        lastRoll = null;
+    }
+
+    private async Task RollAsync()
+    {
+        if (selected is null)
+        {
+            return;
+        }
+        rolling = true;
+        lastRoll = await Tables.RollAsync(selected.Id, Lang);
+        rolling = false;
+    }
+
+    private void OpenCreate()
+    {
+        editId = null;
+        error = null;
+        visibility = ContentVisibility.Private;
+        categoryEdit = RandomTableCategory.Other;
+        dice = "1d6";
+        nameIt = nameEn = descIt = descEn = string.Empty;
+        rows = Enumerable.Range(1, 6).Select(i => new RandomTableRow { Min = i, Max = i }).ToList();
+        editing = true;
+    }
+
+    private void OpenEdit(RandomTableDetailDto table)
+    {
+        selected = null;
+        editId = table.Id;
+        error = null;
+        visibility = table.Visibility;
+        categoryEdit = table.Category;
+        dice = table.Dice;
+        var it = table.Translations.FirstOrDefault(t => t.Language == LanguageCode.It);
+        var en = table.Translations.FirstOrDefault(t => t.Language == LanguageCode.En);
+        nameIt = it?.Name ?? string.Empty;
+        descIt = it?.Description ?? string.Empty;
+        nameEn = en?.Name ?? string.Empty;
+        descEn = en?.Description ?? string.Empty;
+        rows = table.Rows.Select(r => new RandomTableRow { Min = r.Min, Max = r.Max, Text = new(r.Text) }).ToList();
+        editing = true;
+    }
+
+    private static int Num(ChangeEventArgs e, int fallback) => int.TryParse(e.Value?.ToString(), out var n) ? n : fallback;
+
+    private static string Text(RandomTableRow row, LanguageCode lang) => row.Text.GetValueOrDefault(lang) ?? string.Empty;
+
+    private static void SetText(RandomTableRow row, LanguageCode lang, ChangeEventArgs e) => row.Text[lang] = e.Value?.ToString() ?? string.Empty;
+
+    private void AddRow()
+    {
+        var next = rows.Count == 0 ? 1 : rows.Max(r => r.Max) + 1;
+        rows.Add(new RandomTableRow { Min = next, Max = next });
+    }
+
+    //	One result after the other: ranges and die from how many results there are
+    private void Spread()
+    {
+        var (spreadDice, ranges) = RandomTableRules.Spread(rows.Count);
+        dice = spreadDice;
+        for (var i = 0; i < rows.Count; i++)
+        {
+            (rows[i].Min, rows[i].Max) = ranges[i];
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (string.IsNullOrWhiteSpace(nameIt) && string.IsNullOrWhiteSpace(nameEn))
+        {
+            error = UiText.ErrFillNames(Lang);
+            return;
+        }
+        //	Empty texts are dropped; a language without any text is left out
+        var cleaned = rows.Select(r => new RandomTableRow
+        {
+            Min = r.Min, Max = r.Max,
+            Text = r.Text.Where(t => !string.IsNullOrWhiteSpace(t.Value)).ToDictionary(t => t.Key, t => t.Value.Trim())
+        }).ToList();
+        if (RandomTableRules.Validate(dice, cleaned) is { } problem)
+        {
+            error = UiText.TableError(problem, Lang);
+            return;
+        }
+        var translations = new List<RandomTableTranslationDto>();
+        if (!string.IsNullOrWhiteSpace(nameIt))
+        {
+            translations.Add(new RandomTableTranslationDto { Language = LanguageCode.It, Name = nameIt.Trim(), Description = descIt.Trim() });
+        }
+        if (!string.IsNullOrWhiteSpace(nameEn))
+        {
+            translations.Add(new RandomTableTranslationDto { Language = LanguageCode.En, Name = nameEn.Trim(), Description = descEn.Trim() });
+        }
+        saving = true;
+        error = null;
+        var result = await Tables.SaveAsync(editId, new SaveRandomTableDto { Category = categoryEdit, Visibility = visibility, Dice = dice, Rows = cleaned, Translations = translations }, Lang);
+        saving = false;
+        if (!result.Ok)
+        {
+            error = result.Code is null ? UiText.ErrApiSave(Lang) : UiText.TableError(result.Code, Lang);
+            return;
+        }
+        editing = false;
+        await LoadAsync();
+        if (result.Id is { } id)
+        {
+            await OpenDetailAsync(id);
+        }
+    }
+
+    private async Task DeleteAsync()
+    {
+        if (deleting is { } table && await Tables.DeleteAsync(table.Id))
+        {
+            deleting = null;
+            selected = null;
+            await LoadAsync();
+        }
+    }
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= HandleLanguageChanged;
+}

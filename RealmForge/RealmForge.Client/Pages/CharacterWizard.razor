@@ -1,0 +1,172 @@
+﻿@page "/characters/new"
+@page "/characters/{Id:guid}/edit"
+@using RealmForge.Client.Components
+@using RealmForge.Client.Components.Wizard
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@using RealmForge.Shared.Enums
+
+<PageTitle>RealmForge - @Title</PageTitle>
+
+<CascadingValue Name="ContentRedirects" Value="Context?.Replacements">
+<AuthorizeView>
+    <Authorized>
+        <div class="py-4">
+            @if (Id is { } backId)
+            {
+                <a href="@ReturnPath.With($"characters/{backId}", ReturnTo)" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.BtnBackToSheet(Lang)</a>
+            }
+            else
+            {
+                <a href="characters" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.BtnBackToCharacters(Lang)</a>
+            }
+
+            <div class="rf-wizard-workspace @(ShowRecap ? "with-recap" : null)">
+            <div class="rf-wizard" data-test="character-wizard" data-ruleset="@((int)Ruleset)">
+                <h1 class="rf-wizard-header rf-page-title">@Title</h1>
+
+                @if (loadFailed)
+                {
+                    <div class="rf-wizard-error" data-test="wizard-load-failed">@(Id is null ? UiText.RulesUnavailable(Lang) : UiText.CharacterNotFound(Lang))</div>
+                }
+                else if (loading || Context is null)
+                {
+                    <div class="text-center small" style="color: var(--rf-text-muted);">@UiText.WizardLoading(Lang)</div>
+                }
+                else
+                {
+                    @if (DraftRestored)
+                    {
+                        <div class="rf-wizard-draft" data-test="wizard-draft">
+                            <span>@UiText.DraftRestored(Lang)</span>
+                            <button type="button" class="btn btn-rf-outline btn-sm" @onclick="DiscardDraftAsync" data-test="wizard-draft-discard">@UiText.BtnStartOver(Lang)</button>
+                        </div>
+                    }
+                    <div class="rf-wizard-steps">
+                        @for (var i = 0; i < Steps.Count; i++)
+                        {
+                            var index = i;
+                            var step = Steps[index];
+                            <button type="button" class="rf-wizard-dot @(index == stepIndex ? "active" : index <= furthestIndex ? "done" : null)"
+                                    aria-label="@UiText.WizardStepName(step, Ruleset, Lang)" title="@UiText.WizardStepName(step, Ruleset, Lang)"
+                                    @onclick="() => GoTo(index)" data-test="wizard-dot-@step.ToString().ToLowerInvariant()"></button>
+                        }
+                    </div>
+                    <div class="rf-wizard-step-title" data-test="wizard-step-title">
+                        @UiText.WizardStepOf(stepIndex + 1, Steps.Count, Lang)@UiText.WizardStepName(CurrentStep, Ruleset, Lang)
+                    </div>
+
+                    @if (Imported is { } imported && CurrentStep == WizardStep.Summary && (imported.ToCheck.Count > 0 || imported.NotImported.Count > 0))
+                    {
+                        @* The imported sheet: the steps to look at again, and what the compendium does not have *@
+                        <div class="rf-import-report" data-test="wizard-import-report">
+                            @if (imported.ToCheck.Count > 0)
+                            {
+                                <div class="rf-import-report-row">
+                                    <span class="rf-import-report-label"><Icon Name="warning" /> @UiText.ImportCheck(Lang)</span>
+                                    @foreach (var area in imported.ToCheck)
+                                    {
+                                        var step = ImportStep(area);
+                                        <button type="button" class="rf-chip-btn" @onclick="() => GoTo(Steps.IndexOf(step))" data-test="wizard-import-check">@UiText.WizardStepName(step, Ruleset, Lang)</button>
+                                    }
+                                </div>
+                            }
+                            @if (imported.NotImported.Count > 0)
+                            {
+                                <div class="rf-import-report-row">
+                                    <span class="rf-import-report-label">@UiText.ImportLeftOut(Lang)</span>
+                                    <span class="rf-import-report-list" data-test="wizard-import-missing">@string.Join(", ", imported.NotImported)</span>
+                                </div>
+                            }
+                        </div>
+                    }
+                    <div class="rf-wizard-section" @key="CurrentStep" data-test="wizard-step-@CurrentStep.ToString().ToLowerInvariant()">
+                        @switch (CurrentStep)
+                        {
+                            case WizardStep.Identity:
+                                <WizardIdentityStep W="this" />
+                                break;
+                            case WizardStep.Species:
+                                <WizardSpeciesStep W="this" />
+                                break;
+                            case WizardStep.Class:
+                                <WizardClassStep W="this" />
+                                break;
+                            case WizardStep.Background:
+                                <WizardBackgroundStep W="this" />
+                                break;
+                            case WizardStep.Abilities:
+                                <WizardAbilitiesStep W="this" />
+                                break;
+                            case WizardStep.Progression:
+                                <WizardProgressionStep W="this" />
+                                break;
+                            case WizardStep.Languages:
+                                <WizardLanguagesStep W="this" />
+                                break;
+                            case WizardStep.Equipment:
+                                <WizardEquipmentStep W="this" />
+                                break;
+                            case WizardStep.Spells:
+                                <WizardSpellsStep W="this" />
+                                break;
+                            case WizardStep.Details:
+                                <WizardDetailsStep W="this" />
+                                break;
+                            default:
+                                <WizardSummaryStep W="this" />
+                                break;
+                        }
+                    </div>
+
+                    @if (stepProblems.Count > 0)
+                    {
+                        <div class="rf-wizard-error" data-test="wizard-error">
+                            <div class="fw-bold mb-2">@UiText.WizardStepIncomplete(Lang)</div>
+                            <ul class="mb-0 ps-3">
+                                @foreach (var problem in stepProblems)
+                                {
+                                    <li>@problem</li>
+                                }
+                            </ul>
+                        </div>
+                    }
+                    @if (saveError is not null)
+                    {
+                        <div class="rf-wizard-error" data-test="wizard-save-error">@UiText.ErrSave(Lang) @saveError</div>
+                    }
+
+                    <div class="rf-wizard-footer">
+                        <button type="button" class="rf-wizard-btn secondary" disabled="@(stepIndex == 0 || saving)" @onclick="Back" data-test="wizard-back">@UiText.BtnWizardBack(Lang)</button>
+                        @if (stepIndex < Steps.Count - 1)
+                        {
+                            <button type="button" class="rf-wizard-btn" disabled="@Abilities.Rolling" @onclick="NextAsync" data-test="wizard-next">@UiText.BtnWizardNext(Lang)</button>
+                        }
+                        else
+                        {
+                            <button type="button" class="rf-wizard-btn" disabled="@(saving || !Computed.CanSave)" @onclick="SaveAsync" data-test="wizard-forge">
+                                @(saving ? UiText.WizardSaving(Lang) : Mode == WizardMode.Create ? UiText.BtnWizardForge(Lang) : UiText.BtnWizardSave(Lang))
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+            @if (ShowRecap)
+            {
+                <WizardRecap W="this" />
+            }
+            </div>
+        </div>
+    </Authorized>
+    <NotAuthorized>
+        <div class="py-4">
+            <div class="rf-wizard text-center">
+                <h1 class="rf-wizard-header rf-page-title">@UiText.WizardTitle(Lang)</h1>
+                <p style="color: var(--rf-text-secondary);">@UiText.CharactersSignIn(Lang)</p>
+                <a href="account" class="btn btn-rf-orange">@UiText.BtnLoginToForge(Lang)</a>
+            </div>
+        </div>
+    </NotAuthorized>
+</AuthorizeView>
+</CascadingValue>

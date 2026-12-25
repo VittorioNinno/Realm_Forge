@@ -1,0 +1,120 @@
+﻿.page {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+.sidebar {
+    background-color: var(--rf-bg-surface);
+    background-image: none;
+}
+
+.top-row {
+    background-color: #f7f7f7;
+    border-bottom: 1px solid #d6d5d5;
+    justify-content: flex-end;
+    height: 56px;
+    display: flex;
+    align-items: center;
+}
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        white-space: nowrap;
+        margin-left: 24px;
+        text-decoration: none;
+    }
+
+    .top-row ::deep a:hover, .top-row ::deep .btn-link:hover {
+        text-decoration: underline;
+    }
+
+    .top-row ::deep a:first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+@media (max-width: 640.98px) {
+    .top-row {
+        justify-content: space-between;
+    }
+
+    .top-row ::deep a, .top-row ::deep .btn-link {
+        margin-left: 0;
+    }
+}
+
+@media (min-width: 641px) {
+    .page {
+        flex-direction: row;
+    }
+
+    .sidebar {
+        height: 100vh;
+        position: sticky;
+        top: 0;
+    }
+
+    .top-row {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+    }
+
+    .top-row.auth ::deep a:first-child {
+        flex: 1;
+        text-align: right;
+        width: 0;
+    }
+
+    .top-row, article {
+        padding-left: 32px !important;
+        padding-right: 24px !important;
+    }
+}
+
+.rf-github-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--rf-text-secondary);
+    font-size: 0.85rem;
+}
+
+    .rf-github-link:hover {
+        color: var(--rf-text-primary);
+    }
+
+/* Phones: the version notice would overlap the language selector, so the top row keeps only the controls */
+@media (max-width: 640.98px) {
+    .rf-version-notice {
+        display: none;
+    }
+
+    .top-row {
+        justify-content: flex-end !important;
+    }
+}
+
+/* The side menu: 256 px, folded to its icons 64 px (desktop) */
+@media (min-width: 641px) {
+    .sidebar {
+        width: 256px;
+        transition: width .2s cubic-bezier(.4, 0, .2, 1);
+        z-index: 40;
+    }
+
+    .page.sidebar-collapsed .sidebar {
+        width: 64px;
+    }
+}
+
+/* Folded, the menu's tab sticks out over the top bar: the version notice moves a little further away */
+@media (min-width: 641px) {
+    .page.sidebar-collapsed .top-row {
+        padding-left: 48px !important;
+    }
+}

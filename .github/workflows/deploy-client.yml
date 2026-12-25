@@ -1,0 +1,62 @@
+name: deploy-client
+
+# Publishes the Blazor client to Cloudflare Pages after every push to main whose build passes (and on demand).
+# Repository settings → Secrets and variables → Actions:
+#   secrets   CLOUDFLARE_API_TOKEN   (permission: Cloudflare Pages · Edit)
+#             CLOUDFLARE_ACCOUNT_ID
+#   variables API_BASE_URL           (address of the API on Render, e.g. https://realmforge-api.onrender.com/)
+#             CLOUDFLARE_PAGES_PROJECT (name of the Pages project, e.g. realmforge)
+on:
+  workflow_run:
+    workflows: [ build ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-client
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check configuration
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          API: ${{ vars.API_BASE_URL }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+        run: |
+          missing=""
+          [ -n "$TOKEN" ] || missing="$missing CLOUDFLARE_API_TOKEN"
+          [ -n "$ACCOUNT" ] || missing="$missing CLOUDFLARE_ACCOUNT_ID"
+          [ -n "$API" ] || missing="$missing API_BASE_URL"
+          [ -n "$PROJECT" ] || missing="$missing CLOUDFLARE_PAGES_PROJECT"
+          if [ -n "$missing" ]; then
+            echo "::error title=deploy-client::Missing repository settings:$missing (see the comment at the top of deploy-client.yml)"
+            exit 1
+          fi
+
+      # The commit the build checked, not a newer one pushed in the meantime
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Publish client with the production settings
+        env:
+          API: ${{ vars.API_BASE_URL }}
+        run: .github/scripts/publish-client.sh "$API" publish
+
+      # --branch=main is the production branch of a Pages project created with "Upload assets" (other names publish a preview)
+      - name: Deploy to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy publish/wwwroot --project-name=${{ vars.CLOUDFLARE_PAGES_PROJECT }} --branch=main --commit-dirty=true

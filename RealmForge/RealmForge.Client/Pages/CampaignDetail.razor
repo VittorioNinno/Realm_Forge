@@ -1,0 +1,983 @@
+﻿@page "/campaigns/{Id:guid}"
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject CampaignDataService Campaigns
+@inject CharacterDataService Characters
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+@inject LiveTableService Live
+@inject TutorialDataService Tutorial
+
+<PageTitle>RealmForge - @(campaign?.Name ?? UiText.CampaignsTitle(Lang))</PageTitle>
+
+<div class="container-fluid px-0 py-4">
+    @if (loading)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">@UiText.LoadingCampaigns(Lang)</div>
+    }
+    else if (campaign is null)
+    {
+        <div class="rf-account-card text-center" data-test="campaign-missing">
+            <p class="mb-3" style="color: var(--rf-text-secondary);">@UiText.CampaignNotFound(Lang)</p>
+            <a href="campaigns" class="btn btn-rf-outline">@UiText.CampaignsTitle(Lang)</a>
+        </div>
+    }
+    else
+    {
+        var role = campaign.MyRole;
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-3 pb-3" style="border-bottom: 2px solid var(--rf-orange-primary);">
+            <div>
+                <a href="campaigns" class="small" style="color: var(--rf-text-muted);"><Icon Name="left" /> @UiText.CampaignsTitle(Lang)</a>
+                <h1 class="h3 fw-bold mb-2 rf-page-title" data-test="campaign-title">@campaign.Name</h1>
+                <div class="d-flex flex-wrap gap-2 align-items-center small" style="color: var(--rf-text-secondary);">
+                    <span class="badge rf-role-badge rf-role-@role.ToString().ToLowerInvariant()" data-test="campaign-role">@UiText.CampaignRoleName(role, Lang)</span>
+                    <span>@(campaign.Ruleset is { } ruleset ? UiText.FormatRuleset(ruleset, Lang) : UiText.CampaignAnyEdition(Lang))</span>
+                    <span>· @UiText.CampaignMembersCount(campaign.Members.Count, Lang)</span>
+                </div>
+            </div>
+            @* The dice of the campaign (its shared log, on the Dice page) and the table, side by side on the right *@
+            <div class="rf-campaign-actions" data-test="campaign-actions">
+                <a href="@($"dice?campaign={campaign.Id}")" class="btn btn-rf-outline" data-test="campaign-open-dice"><Icon Name="dice" /> @UiText.CampaignTabRolls(Lang)</a>
+                <a href="@($"campaigns/{campaign.Id}/vtt")" class="btn @(campaign.Table is null ? "btn-rf-orange" : "btn-rf-outline")" data-test="campaign-open-vtt"><Icon Name="map" /> @UiText.VttTitle(Lang)</a>
+            </div>
+        </div>
+
+        @* The tutorial campaign: the account's alone; the guide, a fresh start, out of the list *@
+        @if (campaign.IsTutorial)
+        {
+            <div class="rf-tutorial-banner mb-3" data-test="tutorial-banner">
+                <div>
+                    <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.TutorialBadge(Lang)</span>
+                    <p class="mb-0">@UiText.TutorialBannerText(Lang)</p>
+                </div>
+                <div class="rf-tutorial-banner-actions">
+                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => touring = true" data-test="tutorial-guide"><Icon Name="play" /> @UiText.TutorialGuide(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => restarting = true" data-test="tutorial-restart"><Icon Name="arrow-counterclockwise" /> @UiText.TutorialRestart(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="HideTutorialAsync" data-test="tutorial-hide"><Icon Name="eye-slash" /> @UiText.TutorialHide(Lang)</button>
+                </div>
+            </div>
+            <GuidedTour CampaignId="campaign.Id" Steps="TourSteps" @bind-Open="touring" Page="@GuidedTour.Pages.Campaign" OnTab="TourTab" OnPage="TourPage" OnFinished="() => finishedTour = true" />
+            @if (finishedTour)
+            {
+                <div class="rf-tutorial-banner done mb-3" data-test="tutorial-done">
+                    <p class="mb-0">@UiText.TutorialDone(Lang)</p>
+                    <div class="rf-tutorial-banner-actions">
+                        <button type="button" class="btn btn-sm btn-rf-orange" @onclick="HideTutorialAsync"><Icon Name="eye-slash" /> @UiText.TutorialHide(Lang)</button>
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => finishedTour = false">@UiText.TutorialKeep(Lang)</button>
+                    </div>
+                </div>
+            }
+            @if (restarting)
+            {
+                <div class="rf-modal-backdrop" @onclick="() => restarting = false">
+                    <div class="rf-modal-dialog" style="max-width: 460px;" @onclick:stopPropagation="true" data-test="tutorial-restart-confirm">
+                        <h2 class="h5 mb-3" style="color: var(--rf-orange-primary);">@UiText.TutorialRestart(Lang)</h2>
+                        <p class="small">@UiText.TutorialRestartWarning(Lang)</p>
+                        <div class="d-flex justify-content-end gap-2">
+                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => restarting = false">@UiText.BtnCancel(Lang)</button>
+                            <button type="button" class="btn btn-sm btn-rf-orange" @onclick="RestartTutorialAsync" data-test="tutorial-restart-yes">@UiText.TutorialRestart(Lang)</button>
+                        </div>
+                    </div>
+                </div>
+            }
+        }
+
+        @* The table is open: the way in, first thing on the page *@
+        @if (campaign.Table is { } live)
+        {
+            <div class="rf-live-banner mb-3" data-test="campaign-live">
+                <span class="rf-live-notice-icon"><Icon Name="broadcast" /></span>
+                <div class="rf-live-banner-text">
+                    <span class="rf-live-banner-title"><span class="rf-live-dot"></span> @UiText.TableSessionLive(Lang)</span>
+                    <span class="rf-live-banner-by">@UiText.TableOpenedBy(live.OpenedBy, live.OpenedAt, Lang)</span>
+                </div>
+                <a href="@($"campaigns/{campaign.Id}/vtt")" class="btn btn-rf-orange" data-test="campaign-live-join"><Icon Name="map" /> @UiText.TableJoin(Lang)</a>
+            </div>
+        }
+
+        @if (message is not null)
+        {
+            <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3" data-test="campaign-message">@message</div>
+        }
+
+        @* Sections of the campaign: folder tabs like the sheet's, so that the pills inside a section (the kinds of notes)
+           read as a second level *@
+        <div class="rf-tabs-scroller mb-3" @ref="tabsScroller" data-test="campaign-tabs-scroller">
+        <button type="button" class="rf-tabs-arrow left" data-scroll="left" tabindex="-1" aria-label="@UiText.TabsScrollBack(Lang)" title="@UiText.TabsScrollBack(Lang)" data-test="campaign-tabs-left"><Icon Name="chevron-left" /></button>
+        <div class="rf-sheet-tabs" role="tablist" data-test="campaign-tabs">
+            @foreach (var t in VisibleTabs(role))
+            {
+                var current = t;
+                <button type="button" role="tab" class="rf-sheet-tab @(tab == current ? "active" : null)" aria-selected="@(tab == current)"
+                        @onclick="() => SelectTab(current)" data-test="@($"campaign-tab-{current.ToString().ToLowerInvariant()}")">
+                    @TabName(current)
+                    @if (current == Tab.Content && PendingCount > 0 && CampaignRules.CanReview(role))
+                    {
+                        <span class="rf-tab-count">@PendingCount</span>
+                    }
+                </button>
+            }
+        </div>
+        <button type="button" class="rf-tabs-arrow right" data-scroll="right" tabindex="-1" aria-label="@UiText.TabsScrollForward(Lang)" title="@UiText.TabsScrollForward(Lang)" data-test="campaign-tabs-right"><Icon Name="chevron-right" /></button>
+        </div>
+
+        @switch (tab)
+        {
+            case Tab.Overview:
+                @if (CampaignSessions.NextSession(sessions) is { } next)
+                {
+                    <button type="button" class="rf-next-session mb-3" @onclick="() => SelectTab(Tab.Sessions)" data-test="campaign-next-session">
+                        <span class="rf-next-session-icon"><Icon Name="calendar-event" /></span>
+                        <span class="rf-next-session-text">
+                            <span class="rf-mini-label">@UiText.SessionNext(Lang) · @UiText.SessionNumber(next.Number, Lang)</span>
+                            <span class="rf-next-session-when">
+                                @(next.ScheduledAt is { } at ? UiText.FormatDateTime(at, Lang) : UiText.SessionNoDate(Lang))
+                                @if (next.ScheduledAt is { } day && UiText.SessionCountdown(day, Lang) is { Length: > 0 } countdown)
+                                {
+                                    <span class="rf-session-countdown">&nbsp;· @countdown</span>
+                                }
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(next.Title))
+                            {
+                                <span class="rf-next-session-title">@next.Title</span>
+                            }
+                        </span>
+                        <Icon Name="chevron-right" />
+                    </button>
+                }
+                <div class="rf-ov-grid">
+                    <CampaignClock CampaignId="campaign.Id" Role="role" />
+
+                    <div class="rf-ov-side">
+                        <section class="rf-ov-card" data-test="campaign-overview">
+                            <header class="rf-ov-head">
+                                <div class="rf-ov-stack">
+                                    <span class="rf-ov-role-row">
+                                        <span class="rf-ov-kicker">@UiText.CampaignDetailsTitle(Lang)</span>
+                                        <span class="rf-ov-role">@UiText.CampaignRoleName(role, Lang)</span>
+                                    </span>
+                                    <span class="rf-ov-perms">@UiText.CampaignRoleHint(role, Lang)</span>
+                                </div>
+                                @if (CampaignRules.CanEditCampaign(role))
+                                {
+                                    <button type="button" class="rf-ov-ghost" @onclick="OpenEdit" data-test="campaign-edit"><Icon Name="pencil" /> @UiText.BtnEditShort(Lang)</button>
+                                }
+                            </header>
+                            <div class="rf-markdown-container rf-ov-description" data-test="campaign-description">
+                                @if (string.IsNullOrWhiteSpace(campaign.Description))
+                                {
+                                    <p class="rf-ov-none">@UiText.CampaignNoDescription(Lang)</p>
+                                }
+                                else
+                                {
+                                    @((MarkupString)MarkdownText.ToHtml(campaign.Description, null))
+                                }
+                            </div>
+                        </section>
+
+                        @if (CampaignRules.CanManageInviteLink(role) && !campaign.IsTutorial)
+                        {
+                            <section class="rf-ov-card" data-test="campaign-link">
+                                <header class="rf-ov-head">
+                                    <div class="rf-ov-stack">
+                                        <span class="rf-ov-kicker">@UiText.CampaignLinkTitle(Lang)</span>
+                                        <span class="rf-ov-perms">@(campaign.InviteCode is null ? UiText.CampaignLinkDisabled(Lang) : UiText.CampaignLinkHint(Lang))</span>
+                                    </div>
+                                    <span class="rf-ov-status @(campaign.InviteCode is null ? "off" : "on")">@(campaign.InviteCode is null ? UiText.CampaignLinkOff(Lang) : UiText.CampaignLinkOn(Lang))</span>
+                                </header>
+                                @if (campaign.InviteCode is { } code)
+                                {
+                                    <div class="rf-ov-link">
+                                        <input class="rf-form-control rf-ov-url" readonly value="@JoinUrl(code)" data-test="campaign-link-url" />
+                                        <button type="button" class="btn btn-rf-orange @(copied ? "rf-ov-copied" : null)" @onclick="() => CopyAsync(JoinUrl(code))">@if (copied) { <Icon Name="check" /> } @(copied ? UiText.LinkCopied(Lang) : UiText.BtnCopyLink(Lang))</button>
+                                    </div>
+                                    <div class="rf-ov-actions">
+                                        <button type="button" class="rf-ov-ghost" @onclick="NewLinkAsync" data-test="campaign-link-new"><Icon Name="arrow-counterclockwise" /> @UiText.BtnNewLink(Lang)</button>
+                                        <button type="button" class="rf-ov-ghost danger" @onclick="DisableLinkAsync" data-test="campaign-link-disable">@UiText.BtnDisableLink(Lang)</button>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="rf-ov-actions">
+                                        <button type="button" class="btn btn-rf-orange" @onclick="NewLinkAsync" data-test="campaign-link-new">@UiText.BtnEnableLink(Lang)</button>
+                                    </div>
+                                }
+                            </section>
+                        }
+
+                        <section class="rf-ov-card rf-ov-danger">
+                            <div class="rf-ov-danger-row">
+                                <div class="rf-ov-stack">
+                                    <span class="rf-ov-micro danger">@UiText.CampaignDangerZone(Lang)</span>
+                                    <span class="rf-ov-perms">@UiText.CampaignDangerHint(Lang)</span>
+                                </div>
+                                <div class="rf-ov-actions">
+                                    <button type="button" class="rf-ov-ghost" @onclick="() => confirm = Confirm.Leave" data-test="campaign-leave">@UiText.BtnLeaveCampaign(Lang)</button>
+                                    @if (CampaignRules.CanDeleteCampaign(role))
+                                    {
+                                        <button type="button" class="rf-ov-danger-btn" @onclick="() => confirm = Confirm.Delete" data-test="campaign-delete">@UiText.BtnDeleteCampaign(Lang)</button>
+                                    }
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+                break;
+
+            case Tab.Members:
+                var masters = campaign.Members.Count(m => m.Role == CampaignRole.Master);
+                var comasters = campaign.Members.Count(m => m.Role == CampaignRole.CoMaster);
+                var players = campaign.Members.Count(m => m.Role == CampaignRole.Player);
+                <div class="rf-pl">
+                    <header class="rf-pl-top">
+                        <div class="rf-pl-top-text">
+                            <span class="rf-ov-kicker">@UiText.PlayersKicker(Lang)</span>
+                            <p class="rf-ses-intro">@UiText.PlayersIntro(Lang)</p>
+                        </div>
+                        <div class="rf-pl-pills">
+                            <span class="rf-pl-pill accent">@UiText.PlayersMasters(masters, Lang)</span>
+                            <span class="rf-pl-pill">@UiText.PlayersCoMasters(comasters, Lang)</span>
+                            <span class="rf-pl-pill">@UiText.PlayersPlayers(players, Lang)</span>
+                        </div>
+                    </header>
+                    <div class="rf-pl-grid">
+                        <section class="rf-ov-card" data-test="campaign-members">
+                            <header class="rf-pl-card-head">
+                                <span class="rf-pl-title"><span class="rf-ov-kicker">@UiText.PlayersAtTable(Lang)</span> <span class="rf-pl-count">@campaign.Members.Count</span></span>
+                                <span class="rf-pl-hint">@UiText.PlayersColorHint(Lang)</span>
+                            </header>
+                            <div class="rf-pl-list">
+                                @foreach (var member in campaign.Members)
+                                {
+                                    var m = member;
+                                    <div class="rf-pl-row @(m.IsMe ? "me" : null)" data-test="campaign-member">
+                                        <div class="rf-pl-who">
+                                            <span class="rf-pl-avatar" style="--rf-p: @m.Color;" title="@UiText.RollMyColor(Lang)">@Initials(m.Name)<i></i></span>
+                                            <span class="rf-pl-name">
+                                                <strong>@m.Name @if (m.IsMe) { <span class="rf-pl-me">@UiText.CampaignYou(Lang)</span> }</strong>
+                                                <span>@UiText.CampaignRoleName(m.Role, Lang)</span>
+                                            </span>
+                                        </div>
+                                        <div class="rf-pl-controls">
+                                            @if (CampaignRules.CanChangeRoles(role))
+                                            {
+                                                <div class="rf-campaign-role-select" data-test="campaign-member-role">
+                                                    <RfSelect TValue="CampaignRole" Value="m.Role" ValueChanged="v => ChangeRoleAsync(m, v)" Options="RoleOptions(_ => true)" />
+                                                </div>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge rf-role-badge rf-role-@m.Role.ToString().ToLowerInvariant()">@UiText.CampaignRoleName(m.Role, Lang)</span>
+                                            }
+                                            @if (!m.IsMe && CampaignRules.CanRemoveMember(role, false))
+                                            {
+                                                <button type="button" class="rf-pl-remove" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => RemoveMemberAsync(m)" data-test="campaign-member-remove"><Icon Name="close" /></button>
+                                            }
+                                            else
+                                            {
+                                                <span class="rf-pl-spacer"></span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                            <footer class="rf-pl-legend">
+                                <span><strong>@UiText.CampaignRoleName(CampaignRole.Master, Lang):</strong> @UiText.PlayersMasterRights(Lang)</span>
+                                <span><strong>@UiText.CampaignRoleName(CampaignRole.CoMaster, Lang):</strong> @UiText.PlayersCoMasterRights(Lang)</span>
+                            </footer>
+                        </section>
+
+                        <div class="rf-ov-side">
+                            @if (CampaignRules.CanInvite(role, CampaignRole.Player) && !campaign.IsTutorial)
+                            {
+                                <section class="rf-ov-card rf-ov-time" data-test="campaign-invite">
+                                    <span class="rf-ov-kicker">@UiText.CampaignInviteTitle(Lang)</span>
+                                    <input type="email" class="rf-form-control" placeholder="email@example.com" @bind="inviteEmail" data-test="campaign-invite-email" />
+                                    <div class="rf-pl-invite-row">
+                                        <div class="rf-campaign-role-select" data-test="campaign-invite-role">
+                                            <RfSelect TValue="CampaignRole" @bind-Value="inviteRole" Options="RoleOptions(r => CampaignRules.CanInvite(role, r))" />
+                                        </div>
+                                        <button type="button" class="btn btn-rf-orange rf-pl-invite" @onclick="InviteAsync" data-test="campaign-invite-send"><Icon Name="envelope" /> @UiText.BtnInvite(Lang)</button>
+                                    </div>
+                                    @if (inviteNote is not null)
+                                    {
+                                        <div class="small" style="color: var(--rf-text-secondary);" data-test="campaign-invite-note">@inviteNote</div>
+                                    }
+                                </section>
+                                <section class="rf-ov-card">
+                                    <span class="rf-pl-title"><span class="rf-ov-kicker">@UiText.CampaignPendingInvites(Lang)</span> <span class="rf-pl-count">@campaign.Invites.Count</span></span>
+                                    @if (campaign.Invites.Count == 0)
+                                    {
+                                        <div class="rf-ov-empty">@UiText.PlayersNoInvites(Lang)</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="rf-pl-list">
+                                            @foreach (var invite in campaign.Invites)
+                                            {
+                                                var i = invite;
+                                                <div class="rf-pl-invite-item" data-test="campaign-pending-invite">
+                                                    <span class="rf-pl-who"><i class="rf-pl-dot"></i><strong>@i.Name</strong> <span class="rf-pl-role-pill">@UiText.CampaignRoleName(i.Role, Lang)</span></span>
+                                                    @if (CampaignRules.CanInvite(role, i.Role))
+                                                    {
+                                                        <button type="button" class="rf-ov-ghost danger" @onclick="() => WithdrawInviteAsync(i)">@UiText.BtnWithdraw(Lang)</button>
+                                                    }
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                </section>
+                            }
+                        </div>
+                    </div>
+                </div>
+                break;
+
+            case Tab.Characters:
+                <section class="mb-3">
+                    @if (campaign.Characters.Count == 0)
+                    {
+                        <div class="rf-account-card text-center mb-3" data-test="campaign-characters-empty">@UiText.CampaignCharactersEmpty(Lang)</div>
+                    }
+                    else
+                    {
+                        <div class="rf-character-grid mb-3" data-test="campaign-characters">
+                            @foreach (var entry in campaign.Characters)
+                            {
+                                var e = entry;
+                                var ch = e.Character;
+                                @* The card opens the sheet; edit, deactivate and remove only for the owner, the master and the co-masters *@
+                                <CharacterCard Character="ch" Href="@(e.CanOpen ? ReturnPath.With($"characters/{ch.Id}", HereBack) : null)" Shared="!e.IsMine" Inactive="!e.Active"
+                                               Owner="@(e.IsMine ? UiText.CharacterYours(Lang) : UiText.CharacterOf(e.OwnerName, Lang))" DataTest="campaign-character"
+                                               Actions="@(e.CanRemove ? CampaignCharacterActions(e) : null)" />
+                            }
+                        </div>
+                    }
+
+                    <div class="rf-card2" data-test="campaign-bring">
+                        <div class="rf-mini-title">@UiText.CampaignAddCharacter(Lang)</div>
+                        @if (Bringable.Count == 0)
+                        {
+                            <div class="small" style="color: var(--rf-text-muted);">@UiText.CampaignNoCharacterToAdd(Lang)</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+                                <div class="flex-grow-1" data-test="campaign-bring-select">
+                                    <RfSelect TValue="Guid?" @bind-Value="bringId"
+                                              Options="BringOptions" Placeholder="@UiText.SelectorPlaceholder(Lang)" />
+                                </div>
+                                <button type="button" class="btn btn-rf-orange" disabled="@(bringId is null)" @onclick="BringAsync" data-test="campaign-bring-add">@UiText.BtnBring(Lang)</button>
+                            </div>
+                            <CampaignCheckIssues Check="bringCheck" Ruleset="campaign.Ruleset" />
+                        }
+                    </div>
+                </section>
+                break;
+
+            case Tab.Content:
+                <section class="mb-3">
+                    <div class="small mb-3" style="color: var(--rf-text-muted);">@UiText.CampaignContentHint(campaign.Ruleset, Lang)</div>
+                    <CampaignCollections CampaignId="campaign.Id" OnChanged="ContentChangedAsync" />
+                    @{ var pending = campaign.Contents.Where(c => c.Status == CampaignContentStatus.Pending).ToList(); }
+                    @if (pending.Count > 0)
+                    {
+                        <div class="rf-card2 mb-3" data-test="campaign-content-pending">
+                            <div class="rf-mini-title">@UiText.CampaignContentPending(Lang)</div>
+                            @foreach (var item in pending)
+                            {
+                                var c = item;
+                                <div class="rf-campaign-row" data-test="campaign-content-row">
+                                    <div class="rf-campaign-row-main">
+                                        <span class="rf-spell-flag">@UiText.CampaignKindName(c.Kind, Lang)</span>
+                                        <a href="@c.Link">@c.Name</a>
+                                        <span class="small" style="color: var(--rf-text-muted);">@UiText.CampaignSharedBy(c.SharedBy, c.SharedByRole, Lang)</span>
+                                    </div>
+                                    <div class="d-flex gap-2">
+                                        @if (c.CanReview)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-rf-orange" @onclick="() => ApproveAsync(c)" data-test="campaign-content-approve">@UiText.BtnApprove(Lang)</button>
+                                        }
+                                        @if (c.CanRemove)
+                                        {
+                                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => RemoveContentAsync(c)" data-test="campaign-content-remove">@(c.CanReview ? UiText.BtnDecline(Lang) : UiText.BtnWithdraw(Lang))</button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+
+                    <div class="rf-card2 mb-3" data-test="campaign-content-approved">
+                        <div class="rf-mini-title">@UiText.CampaignContentApproved(Lang)</div>
+                        @{ var approved = campaign.Contents.Where(c => c.Status == CampaignContentStatus.Approved).ToList(); }
+                        @if (approved.Count == 0)
+                        {
+                            <div class="small" style="color: var(--rf-text-muted);">@UiText.CampaignContentEmpty(Lang)</div>
+                        }
+                        @foreach (var item in approved)
+                        {
+                            var c = item;
+                            <div class="rf-campaign-row" data-test="campaign-content-row">
+                                <div class="rf-campaign-row-main">
+                                    <span class="rf-spell-flag">@UiText.CampaignKindName(c.Kind, Lang)</span>
+                                    <a href="@c.Link">@c.Name</a>
+                                    <span class="small" style="color: var(--rf-text-muted);">@UiText.CampaignSharedBy(c.SharedBy, c.SharedByRole, Lang)</span>
+                                </div>
+                                @if (c.CanRemove)
+                                {
+                                    <button type="button" class="rf-mini-btn" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" @onclick="() => RemoveContentAsync(c)" data-test="campaign-content-remove"><Icon Name="close" /></button>
+                                }
+                            </div>
+                        }
+                    </div>
+
+                    <div class="rf-card2" data-test="campaign-share">
+                        <div class="rf-mini-title">@UiText.CampaignShareTitle(Lang)</div>
+                        <div class="small mb-2" style="color: var(--rf-text-muted);">
+                            @(CampaignRules.StatusOfNewShare(role) == CampaignContentStatus.Approved ? UiText.CampaignShareHintMaster(Lang) : UiText.CampaignShareHintPlayer(Lang))
+                        </div>
+                        @if (shareable is null)
+                        {
+                            <div class="small" style="color: var(--rf-text-muted);">…</div>
+                        }
+                        else if (shareable.Count == 0)
+                        {
+                            <div class="small" style="color: var(--rf-text-muted);">@UiText.CampaignNothingToShare(Lang)</div>
+                        }
+                        else
+                        {
+                            <div class="d-flex flex-wrap gap-2">
+                                <div class="flex-grow-1" data-test="campaign-share-select">
+                                    <RfSelect TValue="Guid?" @bind-Value="shareId"
+                                              Options="ShareOptions" Placeholder="@UiText.SelectorPlaceholder(Lang)" />
+                                </div>
+                                <button type="button" class="btn btn-rf-orange" disabled="@(shareId is null)" @onclick="ShareAsync" data-test="campaign-share-add">@UiText.BtnShareWithTable(Lang)</button>
+                            </div>
+                        }
+                    </div>
+                </section>
+                break;
+
+            case Tab.Encounters when CampaignRules.RunsTheTable(role):
+                <CampaignEncounters Campaign="campaign" />
+                break;
+
+            case Tab.Notes:
+                <CampaignNotes CampaignId="campaign.Id" Role="role" />
+                break;
+
+            case Tab.Lore:
+                <CampaignLore CampaignId="campaign.Id" Role="role" />
+                break;
+
+            case Tab.Vault when CampaignRules.RunsTheTable(role):
+                <VaultNotes CampaignId="campaign.Id" />
+                break;
+
+            case Tab.Audio when CampaignRules.RunsTheTable(role):
+                <CampaignSoundboard CampaignId="campaign.Id" Standalone="true" />
+                break;
+
+            case Tab.Handouts:
+                <CampaignHandouts CampaignId="campaign.Id" Role="role" />
+                break;
+
+            case Tab.Progress:
+                <CampaignProgress CampaignId="campaign.Id" Role="role" />
+                break;
+
+            case Tab.Bonds:
+                <div class="rf-bonds-views" role="tablist" aria-label="@UiText.CampaignTabBonds(Lang)">
+                    <button type="button" role="tab" class="rf-bonds-view @(BoardView ? null : "active")" aria-selected="@(!BoardView)" @onclick="() => SelectBondsView(false)" data-test="bonds-view-map">
+                        <Icon Name="people" /> @UiText.BondsViewMap(Lang)
+                    </button>
+                    <button type="button" role="tab" class="rf-bonds-view @(BoardView ? "active" : null)" aria-selected="@BoardView" @onclick="() => SelectBondsView(true)" data-test="bonds-view-board">
+                        <Icon Name="pin-angle" /> @UiText.BondsViewBoard(Lang)
+                    </button>
+                </div>
+                @if (BoardView)
+                {
+                    <CampaignBoard CampaignId="campaign.Id" />
+                }
+                else
+                {
+                    <CampaignBonds CampaignId="campaign.Id" />
+                }
+                break;
+
+            case Tab.Treasure:
+                <CampaignTreasure CampaignId="campaign.Id" Role="role" Ruleset="campaign.Ruleset" />
+                break;
+
+            case Tab.Shops:
+                <CampaignShops CampaignId="campaign.Id" Role="role" Ruleset="campaign.Ruleset" />
+                break;
+
+            case Tab.Sessions:
+                <CampaignSessions CampaignId="campaign.Id" CampaignName="@campaign.Name" Role="role" OnChanged="s => sessions = s" />
+                break;
+
+            case Tab.Map when CampaignRules.RunsTheTable(role):
+                <CampaignMap CampaignId="campaign.Id" Role="role" Characters="campaign.Characters" Members="campaign.Members" />
+                break;
+        }
+    }
+</div>
+
+@if (editOpen && campaign is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => editOpen = false">
+        <div class="rf-modal-dialog" style="max-width: 560px;" @onclick:stopPropagation="true" data-test="campaign-form">
+            <h2 class="h4 mb-3 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);">@UiText.BtnEditCampaign(Lang)</h2>
+            <div class="mb-3">
+                <label class="rf-form-label" for="campaign-name">@UiText.CampaignName(Lang)</label>
+                <input id="campaign-name" class="rf-form-control" maxlength="100" @bind="form.Name" data-test="campaign-name" />
+            </div>
+            <div class="mb-3">
+                <label class="rf-form-label">@UiText.CampaignEdition(Lang)</label>
+                <div data-test="campaign-ruleset">
+                    <RfSelect TValue="RulesetVersion?" @bind-Value="form.Ruleset" Options="EditionOptions" />
+                </div>
+            </div>
+            <div class="mb-3">
+                <label class="rf-form-label" for="campaign-description">@UiText.CampaignDescription(Lang)</label>
+                <textarea id="campaign-description" class="rf-form-control" rows="8" maxlength="8000" placeholder="@UiText.CampaignDescriptionHint(Lang)" @bind="form.Description" data-test="campaign-description-input"></textarea>
+            </div>
+            @if (formError is not null)
+            {
+                <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3">@formError</div>
+            }
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-rf-outline" @onclick="() => editOpen = false">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-rf-orange" @onclick="SaveEditAsync" data-test="campaign-save">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (confirm != Confirm.None && campaign is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => confirm = Confirm.None">
+        <div class="rf-modal-dialog" style="max-width: 450px; text-align: center;" @onclick:stopPropagation="true" data-test="campaign-confirm">
+            <div class="p-3 mb-4 rounded" style="background-color: var(--rf-bg-main); border: 1px solid var(--rf-border-subtle); color: var(--rf-text-secondary);">
+                @(confirm == Confirm.Delete ? UiText.CampaignDeleteWarning(campaign.Name, Lang) : UiText.CampaignLeaveWarning(Lang))
+            </div>
+            <div class="d-flex justify-content-center gap-3">
+                <button type="button" class="btn btn-rf-outline" @onclick="() => confirm = Confirm.None">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-rf-orange" style="background-color: #dc3545; border-color: #dc3545;" @onclick="ConfirmAsync" data-test="campaign-confirm-yes">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+
+    //	The section open (?tab=sessions): kept in the address, so that going back or reloading opens it again
+    [SupplyParameterFromQuery(Name = "tab")] public string? TabQuery { get; set; }
+
+    //	In the bonds section, ?view=board opens the investigation board in place of the map of bonds
+    [SupplyParameterFromQuery(Name = "view")] public string? ViewQuery { get; set; }
+
+    private bool BoardView => string.Equals(ViewQuery, "board", StringComparison.OrdinalIgnoreCase);
+
+    private void SelectBondsView(bool board) =>
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("view", board ? "board" : null), replace: true);
+
+    //	?tour=1: the tutorial campaign just made (or the guide coming back from the table), the guide opens at once;
+    //	?tour=done: the guide finished at the table, the page offers to hide the campaign
+    [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
+
+    // ===== The tutorial campaign =====
+
+    private bool touring;
+    private bool restarting;
+    private bool finishedTour;
+
+    //	"Bonds:board" opens the bonds section on its investigation board; "Bonds", on the map of bonds
+    private Task TourTab(string name)
+    {
+        var parts = name.Split(':', 2);
+        if (!Enum.TryParse<Tab>(parts[0], true, out var next))
+        {
+            return Task.CompletedTask;
+        }
+        var board = next == Tab.Bonds && parts.Length > 1 && parts[1] == "board";
+        if (next != tab || board != BoardView)
+        {
+            tab = next;
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["tab"] = next == Tab.Overview ? null : next.ToString().ToLowerInvariant(),
+                ["view"] = board ? "board" : null
+            }), replace: true);
+        }
+        return Task.CompletedTask;
+    }
+
+    //	The guide goes on at the table
+    private Task TourPage(string page)
+    {
+        if (page == GuidedTour.Pages.Table)
+        {
+            Navigation.NavigateTo($"campaigns/{Id}/vtt?tour=1");
+        }
+        return Task.CompletedTask;
+    }
+
+    private async Task HideTutorialAsync()
+    {
+        if (await Tutorial.HideAsync(true))
+        {
+            Navigation.NavigateTo("campaigns");
+        }
+    }
+
+    private async Task RestartTutorialAsync()
+    {
+        restarting = false;
+        if (await Tutorial.StartAsync(Lang, restart: true) is { } fresh)
+        {
+            Navigation.NavigateTo($"campaigns/{fresh}?tour=1", forceLoad: true);
+        }
+    }
+
+    //	The steps of the guide: each tab of the campaign, the dice, then every tool of the virtual tabletop
+    private List<GuidedTour.Step> TourSteps => UiText.TutorialSteps(Lang)
+        .Select(s => new GuidedTour.Step(s.Tab, s.Selector, s.Title, s.Text, s.Try, s.Page, s.Action)).ToList();
+
+    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Lore, Vault, Handouts, Shops, Treasure, Progress, Bonds }
+    private enum Confirm { None, Leave, Delete }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    private CampaignDetailDto? campaign;
+    private List<CharacterSummaryDto> myCharacters = new();
+    private List<ShareableEntryDto>? shareable;
+    private List<CampaignSessionDto>? sessions;
+    private bool loading = true;
+    private Tab tab = Tab.Overview;
+    private Confirm confirm;
+    private string? message;
+    private bool copied;
+
+    private string inviteEmail = string.Empty;
+    private CampaignRole inviteRole = CampaignRole.Player;
+    private string? inviteNote;
+    private Guid? bringId;
+    private CampaignCharacterCheckDto? bringCheck;
+    private Guid? shareId;
+
+    private bool editOpen;
+    private string? formError;
+    private SaveCampaignDto form = new();
+
+    private int PendingCount => campaign?.Contents.Count(c => c.Status == CampaignContentStatus.Pending) ?? 0;
+
+    private string TabName(Tab t) => t switch
+    {
+        Tab.Overview => UiText.CampaignTabOverview(Lang),
+        Tab.Members => UiText.CampaignTabMembers(Lang),
+        Tab.Characters => UiText.CampaignTabCharacters(Lang),
+        Tab.Content => UiText.CampaignTabContent(Lang),
+        Tab.Encounters => UiText.CampaignTabEncounters(Lang),
+        Tab.Sessions => UiText.CampaignTabSessions(Lang),
+        Tab.Map => UiText.CampaignTabMaps(Lang),
+        Tab.Handouts => UiText.CampaignTabHandouts(Lang),
+        Tab.Audio => UiText.CampaignTabAudio(Lang),
+        Tab.Shops => UiText.CampaignTabShops(Lang),
+        Tab.Treasure => UiText.CampaignTabTreasure(Lang),
+        Tab.Progress => UiText.CampaignTabProgress(Lang),
+        Tab.Bonds => UiText.CampaignTabBonds(Lang),
+        Tab.Vault => UiText.CampaignTabVault(Lang),
+        Tab.Lore => UiText.CampaignTabLore(Lang),
+        _ => UiText.CampaignTabNotes(Lang)
+    };
+
+    //	Maps, encounters, the audio and the vault are the masters' preparation: the players meet them at the virtual tabletop
+    //	The bar of the sections: arrows and fades at its edges while some tabs are past them (js/tabs.js)
+    private ElementReference tabsScroller;
+    private bool tabsAttached;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!tabsAttached && campaign is not null && tabsScroller.Context is not null)
+        {
+            tabsAttached = true;
+            try
+            {
+                await JS.InvokeVoidAsync("rfTabs.attach", tabsScroller);
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
+    private static IEnumerable<Tab> VisibleTabs(CampaignRole role) =>
+        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Bonds, Tab.Content, Tab.Notes, Tab.Lore, Tab.Vault }
+            .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio && t != Tab.Vault));
+
+    //	My characters not yet at the table, of the campaign's edition
+    private List<CharacterSummaryDto> Bringable => campaign is null ? new() : myCharacters
+        .Where(c => campaign.Ruleset is null || c.Ruleset == campaign.Ruleset)
+        .Where(c => campaign.Characters.All(e => e.Character.Id != c.Id))
+        .ToList();
+
+    private string JoinUrl(string code) => Navigation.ToAbsoluteUri($"campaigns/join/{code}").ToString();
+
+    protected override void OnParametersSet()
+    {
+        tab = Enum.TryParse<Tab>(TabQuery, true, out var fromQuery) && Enum.IsDefined(fromQuery) ? fromQuery : Tab.Overview;
+    }
+
+    //	A section chosen: written in the address in place of the current one (no new step in the history)
+    private void SelectTab(Tab next)
+    {
+        tab = next;
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["tab"] = next == Tab.Overview ? null : next.ToString().ToLowerInvariant(),
+            ["view"] = null
+        }), replace: true);
+    }
+
+    //	The way back to this section, for the pages opened from it (a character's sheet or its editing)
+    private string HereBack => tab == Tab.Overview ? $"campaigns/{Id}" : $"campaigns/{Id}?tab={tab.ToString().ToLowerInvariant()}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += HandleLanguageChanged;
+        Live.Changed += HandleLiveChanged;
+        await LoadAsync();
+        //	The guide's demo hero left at the table (the window closed while it showed the table): taken away
+        if (campaign is { IsTutorial: true, Characters.Count: > 0 } && await Tutorial.RemoveDemoAsync())
+        {
+            await LoadAsync();
+        }
+        loading = false;
+        touring = TourQuery == "1" && campaign?.IsTutorial == true;
+        finishedTour = TourQuery == "done" && campaign?.IsTutorial == true;
+    }
+
+    //	The check of open tables (every half minute): the banner comes and goes with the table
+    private void HandleLiveChanged()
+    {
+        if (campaign is not null)
+        {
+            campaign = campaign with { Table = Live.Of(campaign.Id) };
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private async void HandleLanguageChanged()
+    {
+        await LoadAsync();
+        StateHasChanged();
+    }
+
+    private async Task LoadAsync()
+    {
+        var detail = Campaigns.GetCampaignAsync(Id, Lang);
+        var mine = Characters.GetCharactersAsync(Lang);
+        var entries = Campaigns.GetShareableAsync(Id, Lang);
+        var planned = Campaigns.GetSessionsAsync(Id);
+        campaign = await detail;
+        sessions = await planned;
+        myCharacters = await mine ?? new List<CharacterSummaryDto>();
+        shareable = await entries;
+        if (campaign is not null && !CampaignRules.CanInvite(campaign.MyRole, inviteRole))
+        {
+            inviteRole = CampaignRole.Player;
+        }
+    }
+
+    //	Runs an action, reports a failure in the page and reloads
+    private async Task RunAsync(Func<Task<CampaignResult>> action, bool contentChanged = false)
+    {
+        var result = await action();
+        message = result.Ok ? null : UiText.CampaignActionFailed(result.Status, Lang);
+        if (result.Ok && contentChanged)
+        {
+            Characters.InvalidateContexts();
+        }
+        await LoadAsync();
+    }
+
+    //	Entries switched on or off together (a collection of Homebrew)
+    private async Task ContentChangedAsync()
+    {
+        Characters.InvalidateContexts();
+        await LoadAsync();
+    }
+
+    private async Task CopyAsync(string text)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", text);
+            copied = true;
+        }
+        catch (JSException)
+        {
+            copied = false;
+        }
+    }
+
+    private Task NewLinkAsync() => RunAsync(() => Campaigns.NewInviteCodeAsync(Id));
+
+    private Task DisableLinkAsync() => RunAsync(() => Campaigns.DisableInviteCodeAsync(Id));
+
+
+    private async Task InviteAsync()
+    {
+        if (string.IsNullOrWhiteSpace(inviteEmail))
+        {
+            return;
+        }
+        var email = inviteEmail.Trim();
+        var result = await Campaigns.InviteAsync(Id, email, inviteRole);
+        inviteNote = result.Ok
+            ? UiText.CampaignInviteSent(email, Lang)
+            : result.Status switch
+            {
+                System.Net.HttpStatusCode.NotFound => UiText.ShareNoAccount(Lang),
+                System.Net.HttpStatusCode.Conflict => UiText.CampaignInviteMember(Lang),
+                _ => UiText.CampaignActionFailed(result.Status, Lang)
+            };
+        if (result.Ok)
+        {
+            inviteEmail = string.Empty;
+            await LoadAsync();
+        }
+    }
+
+    private Task WithdrawInviteAsync(CampaignPendingInviteDto invite) => RunAsync(() => Campaigns.DeleteInviteAsync(invite.Id));
+
+    private async Task ChangeRoleAsync(CampaignMemberDto member, CampaignRole value)
+    {
+        if (value != member.Role)
+        {
+            await RunAsync(() => Campaigns.ChangeRoleAsync(Id, member.UserId, value), contentChanged: true);
+        }
+    }
+
+    private List<RfSelect<CampaignRole>.OptionItem> RoleOptions(Func<CampaignRole, bool> allowed) =>
+        Enum.GetValues<CampaignRole>().Where(allowed).Select(r => new RfSelect<CampaignRole>.OptionItem(r, UiText.CampaignRoleName(r, Lang))).ToList();
+
+    private List<RfSelect<Guid?>.OptionItem> BringOptions =>
+        Bringable.Select(c => new RfSelect<Guid?>.OptionItem(c.Id, $"{c.Name} ({c.ClassLine})"))
+            .ToList();
+
+    private List<RfSelect<Guid?>.OptionItem> ShareOptions =>
+        (shareable ?? new()).Select(e => new RfSelect<Guid?>.OptionItem(e.EntityId, $"{UiText.CampaignKindName(e.Kind, Lang)} · {e.Name}"))
+            .ToList();
+
+    private List<RfSelect<RulesetVersion?>.OptionItem> EditionOptions => new()
+    {
+        new(null, UiText.CampaignAnyEdition(Lang)),
+        new(RulesetVersion.Dnd5e_2014, UiText.FormatRuleset(RulesetVersion.Dnd5e_2014, Lang)),
+        new(RulesetVersion.Dnd5e_2024, UiText.FormatRuleset(RulesetVersion.Dnd5e_2024, Lang))
+    };
+
+    private Task RemoveMemberAsync(CampaignMemberDto member) => RunAsync(() => Campaigns.RemoveMemberAsync(Id, member.UserId));
+
+    //	The server checks the campaign's requirements; when the character does not meet them the reasons are listed
+    private async Task BringAsync()
+    {
+        if (bringId is { } characterId)
+        {
+            var (result, check) = await Campaigns.AddCharacterAsync(Id, characterId, Lang);
+            bringCheck = check;
+            if (result.Ok)
+            {
+                bringId = null;
+            }
+            message = result.Ok || check is not null ? null : UiText.CampaignActionFailed(result.Status, Lang);
+            await LoadAsync();
+        }
+    }
+
+    private Task RemoveCharacterAsync(CampaignCharacterDto entry) => RunAsync(() => Campaigns.RemoveCharacterAsync(Id, entry.Character.Id));
+
+    private Task ToggleActiveAsync(CampaignCharacterDto entry) => RunAsync(() => Campaigns.SetCharacterActiveAsync(Id, entry.Character.Id, !entry.Active));
+
+    //	The owner edits the character in the wizard; a master or a co-master edits another player's character on its sheet
+    private RenderFragment CampaignCharacterActions(CampaignCharacterDto e) => @<text>
+        <a class="rf-pc-action" href="@ReturnPath.With(e.IsMine ? $"characters/{e.Character.Id}/edit" : $"characters/{e.Character.Id}", HereBack)" data-test="campaign-character-edit"><Icon Name="edit" /> @UiText.BtnEditShort(Lang)</a>
+        <button type="button" class="rf-pc-action" title="@UiText.HintDeactivate(Lang)" @onclick="() => ToggleActiveAsync(e)" data-test="campaign-character-active">
+            <Icon Name="@(e.Active ? "pause" : "resume")" /> @(e.Active ? UiText.BtnDeactivate(Lang) : UiText.BtnActivate(Lang))
+        </button>
+        <button type="button" class="rf-pc-action danger" title="@UiText.BtnTakeOut(Lang)" @onclick="() => RemoveCharacterAsync(e)" data-test="campaign-character-remove"><Icon Name="remove-person" /> @UiText.BtnTakeOutShort(Lang)</button>
+    </text>;
+
+    private async Task ShareAsync()
+    {
+        if (shareId is { } entityId)
+        {
+            shareId = null;
+            await RunAsync(() => Campaigns.ShareAsync(Id, entityId), contentChanged: true);
+        }
+    }
+
+    private Task ApproveAsync(CampaignContentDto content) => RunAsync(() => Campaigns.ApproveAsync(Id, content.EntityId), contentChanged: true);
+
+    private Task RemoveContentAsync(CampaignContentDto content) => RunAsync(() => Campaigns.RemoveContentAsync(Id, content.EntityId), contentChanged: true);
+
+    private void OpenEdit()
+    {
+        if (campaign is null)
+        {
+            return;
+        }
+        form = new SaveCampaignDto { Name = campaign.Name, Description = campaign.Description, Ruleset = campaign.Ruleset };
+        formError = null;
+        editOpen = true;
+    }
+
+
+    private async Task SaveEditAsync()
+    {
+        if (string.IsNullOrWhiteSpace(form.Name))
+        {
+            formError = UiText.CampaignNameMissing(Lang);
+            return;
+        }
+        var result = await Campaigns.UpdateAsync(Id, form);
+        if (!result.Ok)
+        {
+            formError = UiText.CampaignActionFailed(result.Status, Lang);
+            return;
+        }
+        editOpen = false;
+        await LoadAsync();
+    }
+
+    private async Task ConfirmAsync()
+    {
+        var leaving = confirm == Confirm.Leave;
+        confirm = Confirm.None;
+        var result = leaving ? await Campaigns.RemoveMemberAsync(Id, "me") : await Campaigns.DeleteAsync(Id);
+        if (result.Ok)
+        {
+            Characters.InvalidateContexts();
+            Navigation.NavigateTo("campaigns");
+            return;
+        }
+        message = leaving && result.Status == System.Net.HttpStatusCode.BadRequest ? UiText.CampaignLastMaster(Lang) : UiText.CampaignActionFailed(result.Status, Lang);
+    }
+
+    public void Dispose()
+    {
+        LanguageState.OnLanguageChanged -= HandleLanguageChanged;
+        Live.Changed -= HandleLiveChanged;
+    }
+
+    private static string Initials(string name) => string.Concat(name.Where(char.IsLetterOrDigit).Take(2)).ToUpperInvariant();
+}

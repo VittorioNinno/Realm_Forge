@@ -1,0 +1,134 @@
+using System.Text.Json;
+using RealmForge.Shared.Campaigns;
+using RealmForge.Shared.Characters;
+using RealmForge.Shared.DTOs;
+using Xunit;
+
+namespace RealmForge.Tests
+{
+	public class LootCardsTests
+	{
+		private const string TrueName = "Wand of Fireballs";
+		private const string Secret = "It once belonged to the archmage.";
+
+		private static readonly Guid EntryId = Guid.NewGuid();
+
+		private static readonly TreasureDetailsDto Back = new(ItemRarity.Rare, true, "Wand, rare", "Cast fireball with it.",
+			new() { new MagicEffect { Kind = MagicEffectKind.SpellAttack, Value = 1 } }, 7, ItemRecharge.LongRest, "1d6+1", null, new() { "Fireball" });
+
+		private static LootFacts Wand(bool identified) =>
+			new(Guid.NewGuid(), null, EntryId, "Charred stick", TrueName, "A stick that smells of smoke", identified, 1, 500000, 1m, Secret);
+
+		private static LootFacts Gem(bool identified, string look = "A red stone") =>
+			new(Guid.NewGuid(), null, null, "Bloodstone of Ur", "Bloodstone of Ur", look, identified, 3, 100000, null, Secret);
+
+		// ===== What a player may see of an unidentified item =====
+
+		[Fact]
+		public void See_Unidentified_APlayerGetsOnlyTheFront()
+		{
+			var card = LootCards.See(Wand(false), Back, runs: false);
+
+			Assert.Equal("Charred stick", card.Name);
+			Assert.Equal("A stick that smells of smoke", card.Appearance);
+			Assert.Equal(1m, card.WeightInPounds);
+			Assert.False(card.Identified);
+			Assert.Equal(LootCards.UnknownKind, card.Kind);
+			Assert.Null(card.EntryId);
+			Assert.Null(card.ValueInCopper);
+			Assert.Null(card.TrueName);
+			Assert.Null(card.Secret);
+			Assert.Null(card.Details);
+		}
+
+		[Fact]
+		public void See_Unidentified_NothingRealIsInTheAnswer()
+		{
+			var json = JsonSerializer.Serialize(new[] { LootCards.See(Wand(false), Back, false), LootCards.See(Gem(false), Back, false) });
+
+			foreach (var secret in new[] { TrueName, "Bloodstone", Secret, "Cast fireball", "Fireball", "Wand, rare", "1d6+1", "500000", "100000", EntryId.ToString(), LootCards.MagicItemKind })
+			{
+				Assert.DoesNotContain(secret, json);
+			}
+		}
+
+		[Fact]
+		public void See_Unidentified_AMasterGetsBothSides()
+		{
+			var card = LootCards.See(Wand(false), Back, runs: true);
+
+			Assert.Equal("Charred stick", card.Name);
+			Assert.Equal(TrueName, card.TrueName);
+			Assert.Equal(Secret, card.Secret);
+			Assert.Equal(LootCards.MagicItemKind, card.Kind);
+			Assert.Equal(EntryId, card.EntryId);
+			Assert.Same(Back, card.Details);
+		}
+
+		[Fact]
+		public void PublicName_AFreeItemUnidentifiedHasNone()
+		{
+			Assert.Equal(string.Empty, LootCards.PublicName(Gem(false)));
+			Assert.Equal("Bloodstone of Ur", LootCards.PublicName(Gem(true)));
+		}
+
+		// ===== Identification =====
+
+		[Theory]
+		[InlineData(false, false, false)]
+		[InlineData(false, true, true)]
+		[InlineData(true, false, true)]
+		[InlineData(true, true, true)]
+		public void SeesBack_OnceIdentifiedOrRunningTheTable(bool identified, bool runs, bool expected)
+		{
+			Assert.Equal(expected, LootCards.SeesBack(identified, runs));
+		}
+
+		[Fact]
+		public void See_Identified_APlayerGetsTheBack()
+		{
+			var card = LootCards.See(Wand(false) with { Identified = true }, Back, runs: false);
+
+			Assert.Equal(TrueName, card.Name);
+			Assert.Equal(LootCards.MagicItemKind, card.Kind);
+			Assert.Equal(EntryId, card.EntryId);
+			Assert.Equal(500000, card.ValueInCopper);
+			Assert.Same(Back, card.Details);
+			//	The master's own fields stay with the master (what the secret says is in the back)
+			Assert.Null(card.TrueName);
+			Assert.Null(card.Secret);
+		}
+
+		// ===== Assignment =====
+
+		[Theory]
+		[InlineData(true, false, true)]
+		[InlineData(true, true, true)]
+		[InlineData(false, true, true)]
+		[InlineData(false, false, false)]
+		public void CanReceive_AMasterGivesToAnyone_APlayerToTheirOwn(bool runs, bool owns, bool expected)
+		{
+			Assert.Equal(expected, LootCards.CanReceive(runs, owns));
+		}
+
+		[Theory]
+		[InlineData(1, 3, true)]
+		[InlineData(3, 3, true)]
+		[InlineData(0, 3, false)]
+		[InlineData(4, 3, false)]
+		public void CanTake_OnlyWhatIsInTheChest(int quantity, int available, bool expected)
+		{
+			Assert.Equal(expected, LootCards.CanTake(quantity, available));
+		}
+
+		[Fact]
+		public void CarriedName_NeverTellsWhatAnUnidentifiedItemIs()
+		{
+			Assert.Equal(TrueName, LootCards.CarriedName(Wand(true), "Unknown item"));
+			Assert.Equal("Charred stick", LootCards.CarriedName(Wand(false), "Unknown item"));
+			Assert.Equal("A red stone", LootCards.CarriedName(Gem(false), "Unknown item"));
+			Assert.Equal("Unknown item", LootCards.CarriedName(Gem(false, look: ""), "Unknown item"));
+			Assert.Equal(100, LootCards.CarriedName(Gem(false, look: new string('x', 500)), "Unknown item").Length);
+		}
+	}
+}

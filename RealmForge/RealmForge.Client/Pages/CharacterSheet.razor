@@ -1,0 +1,1974 @@
+﻿@page "/characters/{Id:guid}"
+@using RealmForge.Client.Components
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Localization
+@using RealmForge.Shared.Rules
+
+<PageTitle>RealmForge - @(character?.Name ?? UiText.NavCharacters(Lang))</PageTitle>
+
+<CascadingValue Name="ContentRedirects" Value="context?.Replacements">
+<div class="py-4">
+    <a href="@(Back ?? "characters")" class="small text-decoration-none d-inline-block mb-3" style="color: var(--rf-text-muted);" data-test="sheet-back"><Icon Name="left" /> @(Back is null ? UiText.BtnBackToCharacters(Lang) : UiText.BtnBackToCampaign(Lang))</a>
+
+    @if (loading)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">@UiText.LoadingCharacters(Lang)</div>
+    }
+    else if (character is null)
+    {
+        <div class="rf-account-card text-center" data-test="character-missing">@UiText.CharacterNotFound(Lang)</div>
+    }
+    else if (computed is null || context is null)
+    {
+        <div class="rf-account-card text-center">@UiText.RulesUnavailable(Lang)</div>
+    }
+    else
+    {
+        var c = computed;
+        <div class="rf-sheet2" data-test="character-sheet">
+
+            @* ===== Toolbar: save state and the less frequent actions, kept out of the way ===== *@
+            @if (ReadOnly)
+            {
+                <div class="rf-readonly" data-test="sheet-readonly">
+                    <span>@UiText.ReadOnlySheet(Lang)</span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="rf-tool-btn" @onclick="ReloadAsync" data-test="sheet-reload"><Icon Name="refresh" /> @UiText.BtnRefresh(Lang)</button>
+                        <button type="button" class="rf-tool-btn" @onclick="DownloadPdfAsync" title="@UiText.BtnDownloadPdf(Lang)" data-test="sheet-pdf"><Icon Name="download" /><span>PDF</span></button>
+                        <button type="button" class="rf-tool-btn danger" @onclick="StopFollowingAsync" data-test="sheet-unfollow">@UiText.BtnStopFollowing(Lang)</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                @if (!character.IsOwner)
+                {
+                    @* A master or co-master of one of its campaigns: the changes go to the character itself *@
+                    <div class="rf-master-banner" data-test="sheet-master">
+                        <span>@UiText.SheetEditingAsMaster(character.OwnerName ?? string.Empty, Lang)</span>
+                    </div>
+                }
+                <div class="rf-sheet-toolbar">
+                    <span class="rf-sheet-save @(saveStatus is SaveStatus.Failed or SaveStatus.Offline ? "text-warning" : null)" data-test="sheet-save-status">@SaveText</span>
+                    @if (character.LastEditedBy is { } editor)
+                    {
+                        <span class="small" style="color: var(--rf-text-muted);" data-test="sheet-last-edit">@UiText.SheetLastEditedBy(editor, Lang)</span>
+                    }
+                    @if (character.IsOwner)
+                    {
+                        <button type="button" class="rf-tool-btn" @onclick="OpenCampaignsAsync" title="@UiText.SheetCampaignTitle(Lang)" data-test="sheet-campaign"><Icon Name="map" /><span>@UiText.BtnCampaign(Lang)</span></button>
+                        <button type="button" class="rf-tool-btn" @onclick="() => shareOpen = true" title="@UiText.BtnShareCharacter(Lang)" data-test="sheet-share"><Icon Name="share" /><span>@UiText.BtnShare(Lang)</span></button>
+                    }
+                    else
+                    {
+                        <button type="button" class="rf-tool-btn" @onclick="ReloadAsync" data-test="sheet-reload"><Icon Name="refresh" /> @UiText.BtnRefresh(Lang)</button>
+                    }
+                    <a class="rf-tool-btn" href="@ReturnPath.With($"characters/{character.Id}/edit", Back)" title="@UiText.BtnEditCharacter(Lang)" data-test="sheet-edit"><Icon Name="edit" /><span>@UiText.BtnEditShort(Lang)</span></a>
+                    <button type="button" class="rf-tool-btn" @onclick="DownloadPdfAsync" title="@UiText.BtnDownloadPdf(Lang)" data-test="sheet-pdf"><Icon Name="download" /><span>PDF</span></button>
+                    <button type="button" class="rf-tool-btn" @onclick="() => DownloadPdfAsync(true)" title="@UiText.BtnDownloadPdfRested(Lang)" aria-label="@UiText.BtnDownloadPdfRested(Lang)" data-test="sheet-pdf-rested"><Icon Name="moon-stars" /><span>PDF</span></button>
+                    <button type="button" class="rf-tool-btn" @onclick="DownloadJsonAsync" title="@UiText.BtnDownloadJson(Lang)" data-test="sheet-json"><Icon Name="download" /><span>JSON</span></button>
+                    @if (transferError is not null)
+                    {
+                        <span class="small text-warning" data-test="sheet-json-error">@transferError</span>
+                    }
+                    @if (character.IsOwner)
+                    {
+                        <button type="button" class="rf-tool-btn danger" @onclick="() => deleteOpen = true" title="@UiText.Delete(Lang)" data-test="sheet-delete"><Icon Name="trash" /><span>@UiText.Delete(Lang)</span></button>
+                    }
+                </div>
+            }
+
+            @* ===== Identity card: portrait, name, origin and classes, with inspiration and the level up in the corner;
+                     personal details, senses and traits, proficiencies across the whole card ===== *@
+            <section class="rf-card2 rf-hero">
+                <div class="rf-hero-header">
+                    @* Square frame: choosing or changing the picture opens the crop *@
+                    <div class="rf-hero-portrait @(Sheet.Portrait is null ? "empty" : null)" style="@PortraitStyle" data-test="sheet-portrait">
+                        @if (!ReadOnly)
+                        {
+                            <label class="rf-hero-portrait-upload" title="@(Sheet.Portrait is null ? UiText.BtnPortrait(Lang) : UiText.BtnPortraitChange(Lang))" data-test="sheet-portrait-upload">
+                                <InputFile OnChange="UploadPortraitAsync" accept="image/*" class="d-none" />
+                                @if (Sheet.Portrait is null) { @UiText.BtnPortrait(Lang) } else { <Icon Name="edit" /> }
+                            </label>
+                            @if (Sheet.Portrait is not null)
+                            {
+                                <button type="button" class="rf-hero-portrait-remove" @onclick="RemovePortrait" title="@UiText.BtnRemove(Lang)" aria-label="@UiText.BtnRemove(Lang)" data-test="sheet-portrait-remove"><Icon Name="close" /></button>
+                            }
+                        }
+                    </div>
+                    <div class="rf-hero-main">
+                        <div class="rf-hero-titlerow">
+                            <div class="rf-hero-titles">
+                                <div class="rf-sheet-name" data-test="sheet-name">@character.Name</div>
+                                <div class="rf-hero-origin">
+                                    @SpeciesLabel.Of(c.Species?.Name, c.Subspecies?.Name)
+                                    <span class="rf-hero-sep">•</span>
+                                    <a href="@($"backgrounds?id={Linked(character.BackgroundId)}")" class="text-reset">@c.Background?.Name</a>
+                                </div>
+                            </div>
+                            <div class="rf-hero-actions">
+                                <button type="button" class="rf-hero-pill @(Sheet.Inspiration ? "on" : null)" @onclick="ToggleInspiration" aria-pressed="@Sheet.Inspiration"
+                                        title="@UiText.SheetInspiration(Ruleset, Lang)" data-test="sheet-inspiration">
+                                    <Icon Name="@(Sheet.Inspiration ? "star-fill" : "star")" />
+                                    <span>@UiText.SheetInspiration(Ruleset, Lang)</span>
+                                </button>
+                                @if (c.Level < 20 && !ReadOnly)
+                                {
+                                    <a class="rf-hero-pill @(ReadyToLevelUp ? "ready rf-pulse" : null)" href="@ReturnPath.With($"characters/{character.Id}/edit?levelup=true", Back)" data-test="sheet-levelup">
+                                        <Icon Name="up" /><span>@UiText.BtnLevelUp(Lang)</span>
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                        @* One class: its name (and subclass) next to the level; more classes: one chip each with its levels *@
+                        <div class="rf-hero-classline" data-test="sheet-classes">
+                            @if (c.Classes.Count == 1)
+                            {
+                                var only = c.Classes[0];
+                                <span class="rf-hero-class">
+                                    @only.Class.Name
+                                    @if (only.Subclass is not null)
+                                    {
+                                        <small>· @only.Subclass.Name</small>
+                                    }
+                                </span>
+                            }
+                            else
+                            {
+                                @foreach (var cl in c.Classes)
+                                {
+                                    <span class="rf-hero-class-chip" title="@cl.Subclass?.Name">@cl.Class.Name <span>@cl.Level</span></span>
+                                }
+                            }
+                            <span class="rf-hero-level">@UiText.CharacterLevel(c.Level, Lang)</span>
+                        </div>
+                    </div>
+                </div>
+                @if (portraitError is not null)
+                {
+                    <div class="small text-warning">@portraitError</div>
+                }
+
+                <div class="rf-hero-attrs">
+                    @BioField(UiText.LabelAge(Lang), Sheet.Age, v => Sheet.Age = v, "age")
+                    @BioField(UiText.LabelGender(Lang), Sheet.Gender, v => Sheet.Gender = v, "gender")
+                    <div><div class="rf-mini-label">@UiText.LabelAlignment(Lang)</div><div class="rf-hero-bio-value">@UiText.AlignmentName(character.Build.Alignment, Lang)</div></div>
+                    @BioField(UiText.LabelFaith(Lang), Sheet.Faith, v => Sheet.Faith = v, "faith")
+                    <div><div class="rf-mini-label">@UiText.LabelSize(Lang)</div><div class="rf-hero-bio-value">@UiText.FormatSizeSingle(character.Build.Size, Lang)</div></div>
+                    <div><div class="rf-mini-label">@UiText.LabelEdition(Lang)</div><div class="rf-hero-bio-value">@UiText.FormatRuleset(Ruleset, Lang)</div></div>
+                </div>
+
+                @if (SpeciesTraits.Any())
+                {
+                    <div class="rf-hero-traits">
+                        <div class="rf-mini-title">@UiText.SheetSensesAndTraits(Lang)</div>
+                        <div class="rf-chip-list">
+                            @foreach (var trait in SpeciesTraits)
+                            {
+                                var t = trait;
+                                <button type="button" class="rf-chip @(openTrait == t.Name ? "open" : null)" @onclick="() => ToggleTrait(t.Name)" data-test="sheet-trait">@t.Name</button>
+                            }
+                        </div>
+                        @if (SpeciesTraits.FirstOrDefault(t => t.Name == openTrait) is { } shown)
+                        {
+                            @* Keyed by the trait: a new box for each trait, so that nothing of the previous text (its linked terms) stays *@
+                            <div @key="shown.Name" class="rf-chip-detail rf-markdown-container rf-md-inset">@((MarkupString)MarkdownText.ToHtml(shown.Description, Glossary.Linker(Lang, Ruleset)?.WithRedirects(context?.Replacements)))</div>
+                        }
+                    </div>
+                }
+
+                <div class="rf-hero-profs">
+                    <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.LabelLanguages(Ruleset, Lang)</span>@string.Join(", ", c.Languages.Select(l => CharacterLanguages.Name(Ruleset, l, Lang)))</div>
+                    @if (c.Feats.Count > 0)
+                    {
+                        <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.SheetFeats(Lang)</span>@string.Join(", ", c.Feats.Select(f => f.Feat.Name))</div>
+                    }
+                    <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.SheetArmorTraining(Lang)</span>@UiText.ArmorTrainingText(c.ArmorTraining, Lang)</div>
+                    @if (UiText.SensesText(c, Lang) is { Length: > 0 } senses)
+                    {
+                        <div class="rf-hero-prof" data-test="sheet-senses"><span class="rf-mini-label">@UiText.SheetSenses(Lang)</span>@senses</div>
+                    }
+                    @if (UiText.DefensesText(c, Lang) is { Length: > 0 } defenses)
+                    {
+                        <div class="rf-hero-prof" data-test="sheet-defenses"><span class="rf-mini-label">@UiText.SheetDefenses(Lang)</span>@defenses</div>
+                    }
+                    @if (c.Breath is { } breath)
+                    {
+                        <div class="rf-hero-prof" data-test="sheet-breath"><span class="rf-mini-label">@UiText.SheetBreath(Lang)</span>@UiText.BreathText(breath, Lang)</div>
+                    }
+                    @if (c.ExtraWeapons.Count > 0)
+                    {
+                        <div class="rf-hero-prof"><span class="rf-mini-label">@UiText.SheetWeaponTraining(Lang)</span>@string.Join(", ", c.ExtraWeapons.Select(w => context?.Items.FirstOrDefault(i => string.Equals(i.EnglishName, w, StringComparison.OrdinalIgnoreCase))?.Name ?? w))</div>
+                    }
+                    @if (c.Tools.Count > 0 || c.ExtraTools.Count > 0)
+                    {
+                        <div class="rf-hero-prof" data-test="sheet-tools"><span class="rf-mini-label">@UiText.LabelTools(Lang)</span>@string.Join(", ", c.Tools.Concat(c.ExtraTools).Where(t => !string.IsNullOrWhiteSpace(t)).Distinct(StringComparer.OrdinalIgnoreCase))</div>
+                    }
+                    @if (c.Modules.Count > 0)
+                    {
+                        <div class="rf-hero-prof" data-test="sheet-modules"><span class="rf-mini-label">@UiText.SheetModulesTitle(Lang)</span>@string.Join(", ", c.Modules.Select(m => m.Name))</div>
+                    }
+                </div>
+            </section>
+
+            @if (c.Issues.Count > 0)
+            {
+                <div class="rf-sheet-todo" data-test="sheet-todo">
+                    <span class="fw-bold">@UiText.SheetTodoBanner(Lang)</span>
+                    @string.Join(" · ", c.Issues.Select(i => UiText.Issue(i, Ruleset, Lang)).Distinct().Take(6))
+                    <a href="@ReturnPath.With($"characters/{character.Id}/edit", Back)" class="ms-2">@UiText.BtnEditCharacter(Lang)</a>
+                </div>
+            }
+
+            @* ===== Stats strip: defenses, speed, inspiration and passive scores ===== *@
+            <section class="rf-stat-strip" data-test="sheet-stats">
+                <div class="rf-defense"><div class="rf-mini-label">@UiText.SheetArmorClass(Lang)</div><div class="rf-defense-value" data-test="sheet-ac">@c.ArmorClass</div></div>
+                <button type="button" class="rf-defense rf-rollable" @onclick="() => RollTest(UiText.SheetInitiative(Lang), c.Initiative, ConditionRules.Test.Initiative)" data-test="sheet-initiative">
+                    <div class="rf-mini-label">@UiText.SheetInitiative(Lang)</div><div class="rf-defense-value">@CharacterMath.FormatModifier(c.Initiative)</div>
+                </button>
+                <div class="rf-defense"><div class="rf-mini-label">@UiText.SheetSpeed(Lang)</div><div class="rf-defense-value rf-defense-small">@UiText.FormatSpeed(c.Speed, Lang)</div></div>
+                <div class="rf-defense"><div class="rf-mini-label">@UiText.SheetProficiency(Lang)</div><div class="rf-defense-value">@CharacterMath.FormatModifier(c.ProficiencyBonus)</div></div>
+                <div class="rf-defense"><div class="rf-mini-label">@UiText.PassiveShort(GameTerms.SkillName(Skill.Perception, Lang), Lang)</div><div class="rf-defense-value">@c.PassivePerception</div></div>
+                <div class="rf-defense"><div class="rf-mini-label">@UiText.PassiveShort(GameTerms.SkillName(Skill.Investigation, Lang), Lang)</div><div class="rf-defense-value">@Passive(Skill.Investigation)</div></div>
+                <div class="rf-defense"><div class="rf-mini-label">@UiText.PassiveShort(GameTerms.SkillName(Skill.Insight, Lang), Lang)</div><div class="rf-defense-value">@Passive(Skill.Insight)</div></div>
+            </section>
+
+            @* ===== Hit points, death saves, hit dice and rests, experience ===== *@
+            <section class="rf-card2" data-test="sheet-hp-box">
+                <div class="rf-hp @HpState" data-test="sheet-hp-panel">
+                    <div class="rf-hp-top">
+                        <div class="rf-hp-heart" aria-hidden="true">
+                            <Icon Name="heart" />
+                        </div>
+                        <div class="rf-hp-numbers">
+                            <div class="rf-mini-label">@UiText.SheetHitPoints(Lang)</div>
+                            <div class="rf-hp-value">
+                                <span class="rf-hp-current" data-test="sheet-hp-current">@CurrentHp</span>
+                                <span class="rf-hp-max">/ <span data-test="sheet-hp">@MaxHp</span></span>
+                                @if (Sheet.TemporaryHitPoints > 0)
+                                {
+                                    <span class="rf-hp-temp-chip" data-test="sheet-hp-temp">+@Sheet.TemporaryHitPoints @UiText.SheetTempShort(Lang)</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="rf-hp-actions">
+                            <div class="rf-hp-stepper">
+                                <button type="button" class="rf-hp-step" @onclick="() => amount = Math.Max(1, amount - 1)" aria-label="−1">−</button>
+                                <input type="number" min="0" max="9999" class="rf-hp-amount" value="@amount" @onchange="e => amount = int.TryParse(e.Value?.ToString(), out var v) ? Math.Max(0, v) : 0"
+                                       aria-label="@UiText.PlaceholderAmount(Lang)" data-test="sheet-hp-amount" />
+                                <button type="button" class="rf-hp-step" @onclick="() => amount = Math.Min(9999, amount + 1)" aria-label="+1">+</button>
+                            </div>
+                            <div class="rf-hp-buttons">
+                                <button type="button" class="rf-hp-btn damage" @onclick="Damage" data-test="sheet-damage">@UiText.BtnDamage(Lang)</button>
+                                @if (CurrentHp == 0 && !Dead)
+                                {
+                                    <button type="button" class="rf-hp-btn critical" @onclick="DamageCritical" title="@UiText.CriticalHitHint(Lang)" data-test="sheet-damage-critical">@UiText.BtnCriticalDamage(Lang)</button>
+                                }
+                                <button type="button" class="rf-hp-btn heal" @onclick="Heal" data-test="sheet-heal">@UiText.BtnHeal(Lang)</button>
+                                <button type="button" class="rf-hp-btn temp" @onclick="SetTemp" data-test="sheet-temp">@UiText.BtnTempHp(Lang)</button>
+                            </div>
+                        </div>
+                    </div>
+                    @if (vitalsNote is not null)
+                    {
+                        <div class="rf-vitals-note" data-test="sheet-vitals-note">
+                            <Icon Name="info" /> <span>@vitalsNote</span>
+                            <button type="button" class="rf-mini-btn ms-auto" @onclick="() => vitalsNote = null" aria-label="@UiText.BtnClose(Lang)"><Icon Name="close" /></button>
+                        </div>
+                    }
+                    <div class="rf-hp-track" role="progressbar" aria-valuemin="0" aria-valuemax="@MaxHp" aria-valuenow="@CurrentHp">
+                        <div class="rf-hp-fill" style="width: @(FillPercent)%;"></div>
+                        @if (Sheet.TemporaryHitPoints > 0)
+                        {
+                            <div class="rf-hp-temp-fill" style="width: @(TempPercent)%;"></div>
+                        }
+                    </div>
+
+                    @if (CurrentHp == 0)
+                    {
+                        <div class="rf-death @(Stable ? "stable" : Dead ? "dead" : null)" data-test="sheet-death-saves">
+                            <div class="rf-death-head">
+                                <span class="rf-mini-label">@UiText.SheetDeathSaves(Lang)</span>
+                                @if (Stable || Dead)
+                                {
+                                    <span class="rf-death-state" data-test="sheet-death-state">@(Stable ? UiText.DeathSaveStable(Lang) : UiText.DeathSaveDead(Lang))</span>
+                                }
+                            </div>
+                            <div class="rf-death-body">
+                                <div class="rf-death-group">
+                                    <span>@UiText.SheetSuccesses(Lang)</span>
+                                    @for (var i = 1; i <= 3; i++)
+                                    {
+                                        var value = i;
+                                        <button type="button" class="rf-death-box success @(Sheet.DeathSaveSuccesses >= value ? "on" : null)" @onclick="() => SetDeathSaves(true, value)" aria-label="@UiText.SheetSuccesses(Lang) @value"></button>
+                                    }
+                                </div>
+                                <div class="rf-death-group">
+                                    <span>@UiText.SheetFailures(Lang)</span>
+                                    @for (var i = 1; i <= 3; i++)
+                                    {
+                                        var value = i;
+                                        <button type="button" class="rf-death-box fail @(Sheet.DeathSaveFailures >= value ? "on" : null)" @onclick="() => SetDeathSaves(false, value)" aria-label="@UiText.SheetFailures(Lang) @value"></button>
+                                    }
+                                </div>
+                                <button type="button" class="rf-death-roll" disabled="@(Stable || Dead || deathRolling)" @onclick="RollDeathSaveAsync" data-test="sheet-death-roll">@UiText.BtnRollDeathSave(Lang)</button>
+                            </div>
+                            @if (deathNote is not null)
+                            {
+                                <div class="rf-death-note" data-test="sheet-death-note">@deathNote</div>
+                            }
+                        </div>
+                    }
+
+                    <div class="rf-hp-footer">
+                        <div class="rf-hp-footer-dice">
+                            <span class="rf-mini-label">@UiText.SheetHitDice(Lang)</span>
+                            @foreach (var (die, count) in c.HitDice)
+                            {
+                                <span class="rf-hitdice-value" data-test="sheet-hit-dice">@(count - HitDiceSpent(die))<span>/@(count)</span> <small>d@(die)</small></span>
+                            }
+                        </div>
+                        <div class="rf-hp-footer-rests">
+                            <button type="button" class="rf-rest-btn short" @onclick="OpenShortRest" data-test="sheet-short-rest">@UiText.BtnShortRest(Lang)</button>
+                            <button type="button" class="rf-rest-btn long" @onclick="() => longRestOpen = true" data-test="sheet-long-rest">@UiText.BtnLongRest(Lang)</button>
+                        </div>
+                    </div>
+                </div>
+
+                @* Experience only for XP-based progression; the progression is chosen in the character's edit *@
+                @if (Sheet.Advancement != AdvancementType.Milestone)
+                {
+                    <div class="rf-bar-row mb-0" data-test="sheet-xp">
+                        <div class="rf-bar-label">
+                            <span>@UiText.SheetExperience(Lang)</span>
+                            <span data-test="sheet-xp-value">@Sheet.Experience / @NextLevelExperience</span>
+                        </div>
+                        <div class="rf-bar"><div class="rf-bar-fill xp" style="width: @(ExperiencePercent)%;"></div></div>
+                        <div class="rf-bar-controls">
+                            <NumberStepper Value="xpAmount" ValueChanged="v => xpAmount = v" Min="-1000000" Max="1000000" Step="10" AriaLabel="@UiText.SheetExperience(Lang)" InputTest="sheet-xp-amount" />
+                            <button type="button" class="rf-wizard-btn" @onclick="AddExperience" data-test="sheet-xp-add">@UiText.BtnAddExperience(Lang)</button>
+                        </div>
+                        @if (ReadyToLevelUp)
+                        {
+                            <div class="small mt-2" style="color: var(--rf-orange-primary);">@UiText.ReadyToLevelUp(Lang)</div>
+                        }
+                    </div>
+                }
+            </section>
+
+            @* ===== Ability scores, with how the d20 is rolled (normal, advantage, disadvantage) ===== *@
+            <div class="rf-ability-head">
+                <span class="rf-ability-head-title">@UiText.SheetAbilitiesTitle(Lang)</span>
+                <div class="rf-segmented" role="radiogroup" aria-label="@UiText.RollModeLabel(Lang)" title="@UiText.HintClickToRoll(Lang)" data-test="sheet-roll-mode">
+                    <span class="rf-segmented-label">d20</span>
+                    @foreach (var mode in Enum.GetValues<RollMode>())
+                    {
+                        var m = mode;
+                        <button type="button" role="radio" aria-checked="@(rollMode == m)" class="@(rollMode == m ? "on" : null) @m.ToString().ToLowerInvariant()" @onclick="() => rollMode = m">@RollModeName(m)</button>
+                    }
+                </div>
+            </div>
+            <div class="rf-ability-grid" style="--rf-abilities: @(6 + c.ExtraAbilities.Count);" data-test="sheet-scores">
+                @foreach (var ability in CharacterMath.Abilities)
+                {
+                    var a = ability;
+                    var proficient = c.SaveProficiencies.Contains(a);
+                    var saveLabel = UiText.SheetSaveShort(Lang) + " " + FeatPrerequisiteFormatter.AbilityName(a, Lang);
+                    <div class="rf-ability-card">
+                        <button type="button" class="rf-ability-main rf-rollable" @onclick="() => RollTest(FeatPrerequisiteFormatter.AbilityName(a, Lang), c.AbilityCheck(a), ConditionRules.Test.Check, a)">
+                            <div class="rf-mini-label">@FeatPrerequisiteFormatter.AbilityName(a, Lang)</div>
+                            <div class="rf-ability-mod">@CharacterMath.FormatModifier(c.Modifier(a))</div>
+                            <div class="rf-ability-score">@c.Score(a)</div>
+                        </button>
+                        <button type="button" class="rf-ability-save rf-rollable @(proficient ? "proficient" : null)" @onclick="() => RollTest(saveLabel, c.SaveBonus(a), ConditionRules.Test.Save, a)" title="@UiText.SheetSaves(Lang)">
+                            @UiText.SheetSaveShort(Lang) @CharacterMath.FormatModifier(c.SaveBonus(a))
+                        </button>
+                    </div>
+                }
+                @* Abilities added by rule modules (Fortuna): rolled like the others, with their saving throw when they have one *@
+                @foreach (var extra in c.ExtraAbilities)
+                {
+                    var x = extra;
+                    var name = x.Definition.Name(Lang);
+                    var extraSaveLabel = UiText.SheetSaveShort(Lang) + " " + name;
+                    <div class="rf-ability-card rf-ability-extra" title="@x.Module" data-test="sheet-extra-ability">
+                        <button type="button" class="rf-ability-main rf-rollable" @onclick="() => RollTest(name, x.Modifier + c.CheckBonusAll, ConditionRules.Test.Check)">
+                            <div class="rf-mini-label">@name</div>
+                            <div class="rf-ability-mod">@CharacterMath.FormatModifier(x.Modifier)</div>
+                            <div class="rf-ability-score">@x.Score</div>
+                        </button>
+                        @if (x.HasSave)
+                        {
+                            <button type="button" class="rf-ability-save rf-rollable @(x.SaveProficient ? "proficient" : null)" @onclick="() => RollTest(extraSaveLabel, x.SaveBonus, ConditionRules.Test.Save)" title="@UiText.SheetSaves(Lang)">
+                                @UiText.SheetSaveShort(Lang) @CharacterMath.FormatModifier(x.SaveBonus)
+                            </button>
+                        }
+                        else
+                        {
+                            <div class="rf-ability-save rf-ability-save-none">—</div>
+                        }
+                    </div>
+                }
+            </div>
+            @* Advantages on saving throws of the species and feats: when they apply *@
+            @{
+                var saveAdvantages = c.ModuleEffects.Where(e => e.Effect.Kind == RuleEffectKind.SaveAdvantage).ToList();
+            }
+            @if (saveAdvantages.Count > 0)
+            {
+                <div class="rf-save-advantages" data-test="sheet-save-advantages">
+                    <span class="rf-mini-label">@UiText.SheetSaveAdvantages(Lang)</span>
+                    @foreach (var (advantage, source) in saveAdvantages)
+                    {
+                        <span class="rf-save-advantage" title="@source">@UiText.EffectText(advantage, null, Lang)</span>
+                    }
+                </div>
+            }
+
+            @* ===== Conditions and exhaustion ===== *@
+            <section class="rf-card2" data-test="sheet-conditions">
+                <div class="rf-card2-head"><span>@UiText.SheetConditionsTitle(Lang)</span></div>
+                <div class="rf-exhaustion @(Sheet.Exhaustion > 0 ? "active" : null)">
+                    <span>@UiText.SheetExhaustion(Lang) (@UiText.LevelShort(Lang) @Sheet.Exhaustion)</span>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="rf-mini-btn" @onclick="() => ChangeExhaustion(-1)" data-test="sheet-exhaustion-minus">−</button>
+                        <button type="button" class="rf-mini-btn" @onclick="() => ChangeExhaustion(1)" data-test="sheet-exhaustion-plus">+</button>
+                        <button type="button" class="rf-mini-btn" @onclick="() => ChangeExhaustion(-ExhaustionMax)">@UiText.BtnReset(Lang)</button>
+                    </div>
+                </div>
+                <div class="rf-condition-grid">
+                    @foreach (var condition in conditions)
+                    {
+                        var cond = condition;
+                        var active = Sheet.Conditions.Contains(cond.Key);
+                        var implied = IsImplied(cond.Key);
+                        <button type="button" class="rf-condition @(active ? "active" : implied ? "implied" : null)" title="@cond.Summary"
+                                @onclick="() => ClickCondition(cond.Key)" data-test="sheet-condition">@cond.Name</button>
+                    }
+                </div>
+                @if (Sheet.Exhaustion > 0 || Sheet.Conditions.Count > 0)
+                {
+                    <div class="rf-condition-notes">
+                        @if (Sheet.Exhaustion > 0)
+                        {
+                            <div><strong class="text-danger">@UiText.SheetExhaustion(Lang) [@Sheet.Exhaustion]:</strong> @UiText.ExhaustionEffect(Ruleset, Sheet.Exhaustion, Lang)</div>
+                        }
+                        @foreach (var condition in conditions.Where(x => Sheet.Conditions.Contains(x.Key) || IsImplied(x.Key)))
+                        {
+                            <div><strong>@condition.Name.ToUpperInvariant() @(IsImplied(condition.Key) ? UiText.ConditionEffect(Lang) : UiText.ConditionCause(Lang)):</strong> @condition.Summary</div>
+                        }
+                    </div>
+                }
+            </section>
+
+            @TurnSummary(c)
+
+            <div class="rf-sheet-tabs" role="tablist">
+                @foreach (var t in Enum.GetValues<SheetTab>())
+                {
+                    var current = t;
+                    <button type="button" role="tab" class="rf-sheet-tab @(tab == current ? "active" : null)" @onclick="() => tab = current" data-test="sheet-tab-@current.ToString().ToLowerInvariant()">@TabName(current)</button>
+                }
+            </div>
+
+            <div class="rf-sheet-tab-body">
+                @switch (tab)
+                {
+                    case SheetTab.Overview:
+                        @OverviewTab(c)
+                        break;
+                    case SheetTab.Spells:
+                        @SpellsTab(c)
+                        break;
+                    case SheetTab.Inventory:
+                        @InventoryTab(c)
+                        break;
+                    case SheetTab.Features:
+                        @FeaturesTab(c)
+                        break;
+                    default:
+                        @NotesTab(c)
+                        break;
+                }
+            </div>
+        </div>
+    }
+</div>
+</CascadingValue>
+
+<SpellDetailModal SpellId="spellDetailId" OnClose="CloseSpell" Actions="CastPanel()" />
+
+@if (attackDraft is { } draft)
+{
+    @* Before rolling: which of the features that can join this attack apply now *@
+    <div class="rf-modal-backdrop" @onclick="() => attackDraft = null">
+        <div class="rf-modal-dialog rf-attack-dialog" @onclick:stopPropagation="true" role="dialog" aria-modal="true" data-test="attack-options">
+            <h2 class="h5 mb-1" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@draft.Name</h2>
+            <p class="small mb-3" style="color: var(--rf-text-muted);">@UiText.AttackOptionsHint(Lang)</p>
+            <div class="d-flex flex-column gap-2 mb-3">
+                @foreach (var rider in draft.Riders)
+                {
+                    var r = rider;
+                    <div class="rf-rider @(r.Automatic || draft.Chosen.Contains(r.Key) ? "on" : null)" data-test="attack-rider" data-key="@r.Key">
+                        <label class="rf-checkbox-wrapper mb-0">
+                            <input type="checkbox" class="rf-checkbox" checked="@(r.Automatic || draft.Chosen.Contains(r.Key))" disabled="@(r.Automatic || (r.Kind == AttackRiders.Kind.SlotDice && SmiteLevels.Count == 0) || (r.ResourceKey is not null && !draft.Chosen.Contains(r.Key) && RiderUsesLeft(r) == 0))"
+                                   @onchange="() => ToggleRider(r.Key)" data-test="@($"attack-rider-{r.Key}")" />
+                            <span>
+                                <strong>@UiText.RiderName(r, Lang)</strong>
+                                <span class="rf-rider-value">@UiText.RiderValue(r, Lang)</span>
+                            </span>
+                        </label>
+                        <div class="rf-rider-when">@(r.Automatic ? UiText.RiderAutomatic(Lang) : r.ResourceKey is not null ? UiText.RiderUses(RiderUsesLeft(r), Lang) : UiText.RiderCondition(r.Key, Lang))@(r.OncePerTurn ? $" {UiText.RiderOncePerTurn(Lang)}" : null)</div>
+                        @if (r.Kind == AttackRiders.Kind.SlotDice && draft.Chosen.Contains(r.Key))
+                        {
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <span class="rf-mini-label mb-0">@UiText.RiderSlot(Lang)</span>
+                                @foreach (var level in SmiteLevels.Where(l => l <= 5))
+                                {
+                                    var lv = level;
+                                    <button type="button" class="rf-pill-btn @(draft.SmiteLevel == lv ? "active" : null)" @onclick="() => draft.SmiteLevel = lv" data-test="attack-smite-level">@GameTerms.SpellLevel(lv, Lang) · @AttackRiders.SmiteDice(lv, draft.UndeadOrFiend)</button>
+                                }
+                                <label class="rf-checkbox-wrapper mb-0 small">
+                                    <input type="checkbox" class="rf-checkbox" checked="@draft.UndeadOrFiend" @onchange="() => draft.UndeadOrFiend = !draft.UndeadOrFiend" />
+                                    <span>@UiText.RiderUndead(Lang)</span>
+                                </label>
+                            </div>
+                        }
+                    </div>
+                }
+                <label class="rf-checkbox-wrapper mb-0 small">
+                    <input type="checkbox" class="rf-checkbox" checked="@draft.Critical" @onchange="() => draft.Critical = !draft.Critical" data-test="attack-critical" />
+                    <span>@UiText.RiderCritical(Lang)</span>
+                </label>
+            </div>
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+                <button type="button" class="btn btn-rf-outline" @onclick="() => attackDraft = null">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-rf-outline" @onclick="RollDraftHit" data-test="attack-roll-hit">@UiText.LabelToHit(Lang) @CharacterMath.FormatModifier(draft.Bonus + (PowerAttack ? -5 : 0))</button>
+                <button type="button" class="btn btn-rf-orange" @onclick="RollDraftDamage" data-test="attack-roll-damage">@UiText.AttackRollDamage(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (encumbranceNotice)
+{
+    @* The weight just went over the carrying capacity: what it means at the table *@
+    <div class="rf-notice" role="alert" data-test="sheet-encumbrance-notice">
+        <div class="rf-notice-head">
+            <span class="rf-notice-icon"><Icon Name="info" /></span>
+            <strong>@UiText.EncumbranceTitle(Lang)</strong>
+            <button type="button" class="rf-mini-btn ms-auto" @onclick="() => encumbranceNotice = false" aria-label="@UiText.BtnClose(Lang)" data-test="sheet-encumbrance-close"><Icon Name="close" /></button>
+        </div>
+        <p class="mb-2">@UiText.EncumbranceWeight(UiText.FormatWeight(CarriedWeight, Lang), UiText.FormatWeight(CarryingCapacity, Lang), Lang)</p>
+        <ul class="rf-notice-list">
+            @foreach (var line in UiText.EncumbranceEffects(UiText.FormatWeight(CarryingCapacity * 2, Lang), Lang))
+            {
+                <li>@line</li>
+            }
+        </ul>
+        <p class="small mb-0" style="color: var(--rf-text-muted);">@UiText.EncumbranceHint(Lang)</p>
+    </div>
+}
+<DiceTray @ref="diceTray" OnRoll="ShareRollAsync" SharedNote="@(SharesRolls ? UiText.SheetRollShared(Lang) : null)" />
+@if (campaignOpen && character is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => campaignOpen = false">
+        <div class="rf-modal-dialog" style="max-width: 560px;" @onclick:stopPropagation="true" data-test="sheet-campaign-dialog">
+            <h2 class="h5 mb-3" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@UiText.SheetCampaignTitle(Lang)</h2>
+            @if (myCampaigns is null)
+            {
+                <div class="small" style="color: var(--rf-text-muted);">…</div>
+            }
+            else if (myCampaigns.Count == 0)
+            {
+                <p class="small" style="color: var(--rf-text-muted);">@UiText.SheetCampaignNone(Lang)</p>
+                <a href="campaigns" class="btn btn-sm btn-rf-outline">@UiText.CampaignsTitle(Lang)</a>
+            }
+            else
+            {
+                @foreach (var campaign in myCampaigns)
+                {
+                    var cmp = campaign;
+                    <div class="rf-campaign-row" data-test="sheet-campaign-row">
+                        <div class="rf-campaign-row-main">
+                            <a href="@($"campaigns/{cmp.Id}")">@cmp.Name</a>
+                            <span class="small" style="color: var(--rf-text-muted);">@(cmp.Ruleset is { } r ? UiText.FormatRuleset(r, Lang) : UiText.CampaignAnyEdition(Lang))</span>
+                        </div>
+                        @if (InCampaign(cmp.Id))
+                        {
+                            <div class="d-flex align-items-center gap-3">
+                                <span class="small" style="color: var(--rf-text-secondary);" data-test="sheet-campaign-in"><Icon Name="check" /> @UiText.SheetCampaignAlready(Lang)</span>
+                                <button type="button" class="rf-ghost-btn danger" disabled="@(campaignBusy is not null)" title="@UiText.BtnTakeOut(Lang)" @onclick="() => LeaveCampaignAsync(cmp)" data-test="sheet-campaign-leave"><Icon Name="remove-person" /> @UiText.BtnTakeOutShort(Lang)</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(campaignBusy is not null)" @onclick="() => BringToCampaignAsync(cmp)" data-test="sheet-campaign-bring">@UiText.BtnBring(Lang)</button>
+                        }
+                    </div>
+                    @if (campaignCheckFor == cmp.Id)
+                    {
+                        <CampaignCheckIssues Check="campaignCheck" Ruleset="cmp.Ruleset" />
+                    }
+                }
+            }
+            @if (campaignNote is not null)
+            {
+                <div class="small mt-3" style="color: var(--rf-text-secondary);" data-test="sheet-campaign-note">@campaignNote</div>
+            }
+            <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn btn-rf-outline" @onclick="() => campaignOpen = false">@UiText.BtnClose(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (cropSource is not null)
+{
+    <div class="rf-modal-backdrop">
+        <div class="rf-modal-dialog rf-crop-dialog" @onclick:stopPropagation="true" data-test="portrait-crop">
+            <h2 class="h5 mb-2" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@UiText.PortraitCropTitle(Lang)</h2>
+            <p class="small mb-3" style="color: var(--rf-text-muted);">@UiText.PortraitCropHint(Lang)</p>
+            <div class="rf-crop-frame @(cropDragging ? "dragging" : null)" style="@CropStyle" tabindex="0"
+                 @onpointerdown="StartCropDrag" @onpointermove="CropDrag" @onpointerup="EndCropDrag" @onpointerleave="EndCropDrag" @onpointercancel="EndCropDrag"
+                 @onkeydown="CropWithKeys" data-test="portrait-crop-frame"></div>
+            <label class="rf-crop-zoom">
+                <span class="rf-mini-label">@UiText.PortraitZoom(Lang)</span>
+                <input type="range" min="100" max="300" step="5" value="@cropZoom" @oninput="SetCropZoom" data-test="portrait-crop-zoom" />
+            </label>
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-rf-outline" @onclick="CloseCrop">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-rf-orange" @onclick="SaveCropAsync" data-test="portrait-crop-save">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (shareOpen && character is not null && !ReadOnly && character.IsOwner)
+{
+    var characterId = character.Id;
+    <div class="rf-modal-backdrop" @onclick="() => shareOpen = false">
+        <div class="rf-modal-dialog" style="max-width: 520px;" @onclick:stopPropagation="true" data-test="sheet-share-dialog">
+            <h2 class="h5 mb-2" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@UiText.BtnShareCharacter(Lang)</h2>
+            <SharePeople Title="@UiText.ShareCharacterTitle(Lang)" Hint="@UiText.ShareCharacterHint(Lang)"
+                         Load="() => Characters.GetCharacterSharesAsync(characterId)" Add="email => Characters.ShareCharacterAsync(characterId, email)"
+                         Remove="userId => Characters.UnshareCharacterAsync(characterId, userId)" DataTest="sheet-share-people" />
+            <div class="d-flex justify-content-end mt-3">
+                <button type="button" class="btn btn-rf-outline" @onclick="() => shareOpen = false">@UiText.BtnClose(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+@BookEditor()
+@if (magicEditorOpen)
+{
+    <MagicItemEditor IsNew="magicTarget is null" ItemName="@(magicTarget is null ? null : ItemName(magicTarget))" Kind="MagicKindOf(magicTarget)"
+                     Initial="magicTarget?.Magic" Ruleset="Ruleset" OnSave="SaveMagic" OnCancel="() => magicEditorOpen = false" />
+}
+
+@if (shortRestOpen && computed is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => shortRestOpen = false">
+        <div class="rf-modal-dialog" style="max-width: 460px;" @onclick:stopPropagation="true" data-test="sheet-short-rest-dialog">
+            <h2 class="h5 mb-2" style="color: var(--rf-orange-primary);">@UiText.BtnShortRest(Lang)</h2>
+            <p class="small" style="color: var(--rf-text-secondary);">@UiText.ShortRestIntro(Lang)</p>
+            <div class="rf-rest-hp">
+                <span class="rf-mini-label">@UiText.SheetHitPoints(Lang)</span>
+                <strong>@CurrentHp / @MaxHp</strong>
+            </div>
+            @if (CurrentHp >= MaxHp)
+            {
+                <div class="small mb-2" style="color: var(--rf-text-muted);" data-test="sheet-rest-full">@UiText.ShortRestFull(Lang)</div>
+            }
+            <div class="rf-rest-dice">
+                @foreach (var (die, count) in computed.HitDice)
+                {
+                    var d = die;
+                    var total = count;
+                    var left = total - HitDiceSpent(d);
+                    <div class="rf-rest-die">
+                        <span>@UiText.HitDiceLeft(d, left, total, Lang)</span>
+                        <button type="button" class="rf-slot-use" disabled="@(left == 0 || CurrentHp >= MaxHp)" @onclick="() => SpendHitDie(d, total)" data-test="sheet-spend-hit-die">@UiText.BtnSpendOne(d, Lang)</button>
+                    </div>
+                }
+            </div>
+            @if (shortRestLog.Count > 0)
+            {
+                <ul class="rf-rest-log" data-test="sheet-rest-log">
+                    @foreach (var line in shortRestLog)
+                    {
+                        <li>@line</li>
+                    }
+                </ul>
+            }
+            <div class="rf-rest-recovers">
+                <span class="rf-mini-label">@UiText.ShortRestRecovers(Lang)</span>
+                <span>@string.Join(" · ", ShortRestRecoveries)</span>
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <button class="btn btn-rf-outline" @onclick="() => shortRestOpen = false">@UiText.BtnCancel(Lang)</button>
+                <button class="btn btn-rf-orange" @onclick="FinishShortRest" data-test="sheet-short-rest-done">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (longRestOpen)
+{
+    <div class="rf-modal-backdrop" @onclick="() => longRestOpen = false">
+        <div class="rf-modal-dialog" style="max-width: 460px; text-align: center;" @onclick:stopPropagation="true" data-test="sheet-long-rest-dialog">
+            <h2 class="h5 mb-2" style="color: var(--rf-orange-primary);">@UiText.BtnLongRest(Lang)</h2>
+            <p style="color: var(--rf-text-secondary);">@UiText.LongRestText(Ruleset, Lang)</p>
+            <div class="d-flex justify-content-center gap-2">
+                <button class="btn btn-rf-outline" @onclick="() => longRestOpen = false">@UiText.BtnCancel(Lang)</button>
+                <button class="btn btn-rf-orange" @onclick="LongRest" data-test="sheet-long-rest-done">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@if (deleteOpen && character is not null)
+{
+    <div class="rf-modal-backdrop" @onclick="() => deleteOpen = false">
+        <div class="rf-modal-dialog" @onclick:stopPropagation="true" style="max-width: 450px; text-align: center;">
+            <h2 class="h4 mb-3" style="color: var(--rf-orange-primary);">@UiText.ConfirmDeletion(Lang)</h2>
+            <div class="p-3 mb-4 rounded" style="background-color: var(--rf-bg-main); border: 1px solid var(--rf-border-subtle); color: var(--rf-text-secondary); line-height: 1.5;">
+                @UiText.DeleteCharacterWarning(character.Name, Lang)
+            </div>
+            <div class="d-flex justify-content-center gap-3">
+                <button class="btn btn-rf-outline" @onclick="() => deleteOpen = false">@UiText.BtnCancel(Lang)</button>
+                <button class="btn btn-rf-orange" style="background-color: #dc3545; border-color: #dc3545;" @onclick="DeleteAsync" data-test="sheet-delete-confirm">@UiText.Delete(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string TabName(SheetTab t) => t switch
+    {
+        SheetTab.Overview => UiText.TabCombat(Lang),
+        SheetTab.Spells => UiText.TabSpells(Lang),
+        SheetTab.Inventory => UiText.TabInventory(Lang),
+        SheetTab.Features => UiText.TabFeatures(Lang),
+        _ => UiText.TabNotes(Lang)
+    };
+
+    private string RollModeName(RollMode m) => m switch
+    {
+        RollMode.Advantage => UiText.RollAdvantage(Lang),
+        RollMode.Disadvantage => UiText.RollDisadvantage(Lang),
+        _ => UiText.RollNormal(Lang)
+    };
+
+    private RenderFragment BioField(string label, string? value, Action<string?> set, string key) => @<div>
+        <div class="rf-mini-label">@label</div>
+        <input class="rf-hero-bio-input" value="@value" maxlength="40" placeholder="—" @onchange="e => SetBio(set, e)" aria-label="@label" data-test="@($"sheet-bio-{key}")" />
+    </div>;
+
+    // ===== Combat: skills, attacks, proficiencies =====
+    private RenderFragment OverviewTab(ComputedCharacter c) => @<div class="rf-sheet-columns">
+        <section class="rf-card2">
+            <div class="rf-card2-head"><span>@UiText.SheetSkills(Lang)</span></div>
+            <ul class="rf-sheet-list rf-sheet-rolls" data-test="sheet-skills">
+                @foreach (var skill in Enum.GetValues<Skill>().OrderBy(s => GameTerms.SkillName(s, Lang)))
+                {
+                    var s = skill;
+                    var proficient = c.SkillProficiencies.Contains(s);
+                    <li class="@(proficient ? "rf-sheet-proficient" : null) @(c.Expertise.Contains(s) ? "rf-sheet-expert" : null)" @onclick="() => RollTest(GameTerms.SkillName(s, Lang), c.SkillBonus(s), ConditionRules.Test.Check, GameTerms.SkillAbility(s))">
+                        <span>@GameTerms.SkillName(s, Lang) <span class="small" style="color: var(--rf-text-muted);">(@UiText.AbilityShort(GameTerms.SkillAbility(s), Lang))</span></span>
+                        <span>@CharacterMath.FormatModifier(c.SkillBonus(s))</span>
+                    </li>
+                }
+            </ul>
+        </section>
+        <div>
+            @if (ClassResources.Count > 0)
+            {
+                <section class="rf-card2" data-test="sheet-class-resources">
+                    <div class="rf-card2-head"><span>@UiText.SheetClassResources(Lang)</span></div>
+                    @foreach (var resource in ClassResources)
+                    {
+                        @ClassResourceRow(resource)
+                    }
+                </section>
+            }
+            <section class="rf-card2">
+                <div class="rf-card2-head"><span>@UiText.SheetAttacks(Lang)</span></div>
+                @if (c.Attacks.Count == 0)
+                {
+                    <div class="small mb-2" style="color: var(--rf-text-muted);">@UiText.NoAttacks(Lang)</div>
+                }
+                <div class="rf-attacks" data-test="sheet-attacks">
+                    @foreach (var attack in c.Attacks.Where(a => a.InHand))
+                    {
+                        @AttackRow(attack)
+                    }
+                    @UnarmedRow(c)
+                </div>
+                @if (c.Attacks.Where(a => !a.InHand).ToList() is { Count: > 0 } ready)
+                {
+                    <div class="rf-attack-reserve" data-test="sheet-weapons-ready">
+                        <span class="rf-attack-reserve-tag">@UiText.WeaponReserve(Lang)</span>
+                        <span class="rf-attack-reserve-names">@string.Join(", ", ready.Select(a => a.Item.Name))</span>
+                        <button type="button" class="rf-tool-btn" @onclick="SwapWeapons" data-test="sheet-weapons-swap">@UiText.BtnSwapWeapons(Lang)</button>
+                    </div>
+                }
+                @if (ammoNote is not null)
+                {
+                    <div class="rf-cast-warning soft mt-2" role="status" data-test="sheet-ammo-note">@ammoNote</div>
+                }
+            </section>
+            <section class="rf-card2">
+                <div class="rf-card2-head"><span>@UiText.SheetProficiencies(Lang)</span></div>
+                @foreach (var info in c.Classes.Where(i => i.Starting))
+                {
+                    if (classDetails.GetValueOrDefault(info.Class.Id) is { } detail)
+                    {
+                        if (!string.IsNullOrWhiteSpace(detail.WeaponProficiencies))
+                        {
+                            <div class="rf-wizard-text small mb-2"><strong>@UiText.LabelWeapons(Lang):</strong> @detail.WeaponProficiencies</div>
+                        }
+                        if (!string.IsNullOrWhiteSpace(detail.ToolProficiencies))
+                        {
+                            <div class="rf-wizard-text small mb-2"><strong>@UiText.LabelTools(Lang):</strong> @detail.ToolProficiencies</div>
+                        }
+                    }
+                }
+                <div class="rf-wizard-text small mb-2"><strong>@UiText.SheetArmorTraining(Lang):</strong> @UiText.ArmorTrainingText(c.ArmorTraining, Lang)</div>
+                @if (!string.IsNullOrWhiteSpace(Sheet.OtherProficiencies))
+                {
+                    <div class="rf-wizard-text small mb-2">@Sheet.OtherProficiencies</div>
+                }
+            </section>
+        </div>
+    </div>;
+
+    // ===== Spells: slots used with a button, spells with their details =====
+    private RenderFragment SpellsTab(ComputedCharacter c) => @<div>
+        @ConcentrationBanner()
+        <div class="small mb-3" style="color: var(--rf-text-muted);">@UiText.HintCastFromSpell(Lang)</div>
+        @if (c.SpellSlots.Any(s => s > 0) || c.PactSlots > 0)
+        {
+            <section class="rf-card2" data-test="sheet-slots">
+                <div class="rf-card2-head"><span>@UiText.SheetSpellSlots(Lang)</span></div>
+                @for (var l = 1; l <= 9; l++)
+                {
+                    var level = l;
+                    var total = c.SpellSlots[level - 1];
+                    if (total == 0)
+                    {
+                        continue;
+                    }
+                    var left = total - SpentSlots(level);
+                    <div class="rf-slot-row">
+                        <span class="rf-slot-level">@UiText.SlotLevel(level, Lang)</span>
+                        <div class="rf-slot-dots">
+                            @for (var i = 0; i < total; i++)
+                            {
+                                var index = i;
+                                <button type="button" class="rf-slot-dot @(index < left ? "full" : null)" @onclick="() => ToggleSlot(level, total - 1 - index)" aria-label="@UiText.SlotLevel(level, Lang) @(index + 1)" data-test="sheet-slot"></button>
+                            }
+                        </div>
+                        <span class="rf-slot-count">@left / @total</span>
+                    </div>
+                }
+                @if (c.PactSlots > 0)
+                {
+                    var pactLeft = c.PactSlots - Sheet.SpentPactSlots;
+                    <div class="rf-slot-row">
+                        <span class="rf-slot-level">@UiText.SheetPactSlots(c.PactSlotLevel, Lang)</span>
+                        <div class="rf-slot-dots">
+                            @for (var i = 0; i < c.PactSlots; i++)
+                            {
+                                var index = i;
+                                <button type="button" class="rf-slot-dot @(index < pactLeft ? "full" : null)" @onclick="() => TogglePactSlot(c.PactSlots - 1 - index)" data-test="sheet-pact-slot"></button>
+                            }
+                        </div>
+                        <span class="rf-slot-count">@pactLeft / @c.PactSlots</span>
+                    </div>
+                }
+            </section>
+        }
+
+        @if (!c.AllSpellSources().Any() && ItemSpells.Count == 0)
+        {
+            <div class="small" style="color: var(--rf-text-muted);">@UiText.NoSpellsForClass(Lang)</div>
+        }
+        @foreach (var source in c.AllSpellSources())
+        {
+            var name = source.Class is { } cls ? (source.Source == "subclass" || (cls.Subclass is not null && cls.Class.CasterProgression == CasterProgression.None) ? $"{cls.Class.Name} · {cls.Subclass?.Name}" : cls.Class.Name)
+                : source.Source == "species" ? UiText.SpellSourceSpecies(Ruleset, Lang) : source.Source == "subclass" ? UiText.SpellSourceSubclass(Lang) : source.Source;
+            var spells = source.Known.Select(id => context!.Spells.FirstOrDefault(s => s.Id == id)).Where(s => s is not null).Select(s => s!).ToList();
+            var attackLabel = UiText.SheetSpellAttack(Lang);
+            <section class="rf-card2 rf-casting" data-test="sheet-spellcasting">
+                @* Header: the class, how it casts (ability, save DC, attack, which rolls), the changes allowed and the editor *@
+                <div class="rf-casting-head">
+                    <div class="rf-casting-left">
+                        <h2 class="rf-casting-title">@name</h2>
+                        <div class="rf-casting-stats">
+                            <span class="rf-casting-pill"><span>@UiText.SheetCastingAbility(Lang)</span>@FeatPrerequisiteFormatter.AbilityName(source.Ability, Lang)</span>
+                            <span class="rf-casting-pill"><span>@UiText.SheetSaveDc(Lang)</span>@source.SaveDc</span>
+                            <button type="button" class="rf-casting-pill rf-rollable" @onclick="() => RollTest(attackLabel, source.AttackBonus, ConditionRules.Test.Attack)" title="@attackLabel">
+                                <span>@UiText.SheetAttackShort(Lang)</span><strong>@CharacterMath.FormatModifier(source.AttackBonus)</strong>
+                            </button>
+                        </div>
+                    </div>
+                    @if (source.Class is not null && source.Source == "class" && !ReadOnly)
+                    {
+                        var src = source;
+                        <div class="rf-casting-right">
+                            <span class="rf-casting-status" data-test="sheet-book-changes">@ChangesText(src)</span>
+                            <button type="button" class="rf-casting-manage" @onclick="() => OpenBook(src)" data-test="sheet-book-open"><Icon Name="edit" /> @UiText.BtnManageSpells(IsWizardBook(src), Lang)</button>
+                        </div>
+                    }
+                </div>
+                @{
+                    var firstLevel = true;
+                }
+                @foreach (var group in spells.GroupBy(s => s.Level).OrderBy(g => g.Key))
+                {
+                    var cantrips = group.Key == 0;
+                    var counter = cantrips ? $"{source.ChosenCantrips.Count} / {source.Cantrips}"
+                        : firstLevel ? UiText.SheetPreparedCounter(source.ChosenSpells.Count, source.Spells, Lang) : null;
+                    if (!cantrips)
+                    {
+                        firstLevel = false;
+                    }
+                    <div class="rf-casting-section">
+                        <div class="rf-casting-bar">
+                            <span class="rf-casting-section-title">@(cantrips ? UiText.LabelCantrips(Lang) : GameTerms.SpellLevel(group.Key, Lang))</span>
+                            @if (counter is not null)
+                            {
+                                <span class="rf-casting-counter">@counter</span>
+                            }
+                        </div>
+                        <div class="rf-casting-grid" data-test="sheet-spells" data-level="@group.Key">
+                            @foreach (var spell in group.OrderBy(s => s.Name))
+                            {
+                                var sp = spell;
+                                <a href="@($"spells?id={Linked(sp.Id)}")" class="rf-casting-card @(Sheet.Concentration == sp.Id ? "concentrating" : null)" @onclick="() => OpenSpell(sp, source)" @onclick:preventDefault="true">
+                                    <span class="rf-casting-card-name">@sp.Name</span>
+                                    @if (source.Always.Contains(sp.Id))
+                                    {
+                                        <span class="rf-casting-card-always" title="@UiText.SpellAlwaysPreparedTitle(Lang)" data-test="sheet-spell-always">@UiText.SpellAlwaysShort(Lang)</span>
+                                    }
+                                    <span class="rf-casting-card-meta">
+                                        <span class="rf-casting-card-school">@GameTerms.SchoolName(sp.School, Lang)</span>
+                                        <span class="rf-casting-card-tags">
+                                            @if (sp.Concentration)
+                                            {
+                                                <span class="c" title="@UiText.ConcentrationShort(Lang)">C</span>
+                                            }
+                                            @if (sp.Ritual)
+                                            {
+                                                <span class="r" title="@UiText.RitualShort(Lang)">R</span>
+                                            }
+                                        </span>
+                                    </span>
+                                </a>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (spells.Count == 0)
+                {
+                    <div class="rf-turn-none">@UiText.SheetNoSpellsChosen(Lang)</div>
+                }
+            </section>
+        }
+        @if (ItemSpells.Count > 0)
+        {
+            @* Spells of the magic items worn (and attuned when they need it): cast with the item's charges *@
+            <section class="rf-card2 rf-casting" data-test="sheet-item-spells">
+                <div class="rf-casting-head">
+                    <div class="rf-casting-left">
+                        <h2 class="rf-casting-title"><Icon Name="magic-items" /> @UiText.SheetItemSpells(Lang)</h2>
+                    </div>
+                </div>
+                <div class="rf-casting-grid">
+                    @foreach (var entry in ItemSpells)
+                    {
+                        var e = entry;
+                        <a href="@($"spells?id={e.Id}")" class="rf-casting-card" @onclick="() => OpenItemSpell(e)" @onclick:preventDefault="true" data-test="sheet-item-spell">
+                            <span class="rf-casting-card-name">@e.Name</span>
+                            <span class="rf-casting-card-meta">
+                                <span class="rf-casting-card-school">@ItemName(e.Item)</span>
+                                <span class="rf-casting-card-tags">
+                                    <span title="@UiText.MagicSpellCharges(Lang)">@(e.Spell.Charges == 0 ? UiText.ItemSpellNoCharge(Lang) : UiText.ItemSpellCharges(e.Spell.Charges, Lang))</span>
+                                </span>
+                            </span>
+                        </a>
+                    }
+                </div>
+            </section>
+        }
+    </div>;
+
+    // ===== Inventory: coins, worn items, backpack =====
+    private RenderFragment InventoryTab(ComputedCharacter c) => @<section class="rf-card2">
+        <div class="rf-coin-grid" data-test="sheet-coins">
+            @foreach (var coin in new[] { CoinType.Cp, CoinType.Sp, CoinType.Ep, CoinType.Gp, CoinType.Pp })
+            {
+                var type = coin;
+                <div class="rf-coin @($"rf-coin-{type.ToString().ToLowerInvariant()}")">
+                    <div class="rf-coin-head">
+                        <span class="rf-coin-badge">@UiText.CoinName(type, Lang)</span>
+                        <span class="rf-mini-label">@UiText.CoinLongName(type, Lang)</span>
+                    </div>
+                    <div class="rf-coin-stepper">
+                        <button type="button" class="rf-mini-btn" @onclick="() => AddCoin(type, -1)" aria-label="−1">−</button>
+                        <input type="number" min="0" class="rf-coin-input" value="@Coin(type)" @onchange="e => SetCoin(type, e.Value?.ToString())" aria-label="@UiText.CoinLongName(type, Lang)" data-test="sheet-coin-@type.ToString().ToLowerInvariant()" />
+                        <button type="button" class="rf-mini-btn" @onclick="() => AddCoin(type, 1)" aria-label="+1">+</button>
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (SupplyEntries.Count > 0 || InventoryRules.SpentAmmunitionCount(Sheet) > 1)
+        {
+            <div class="rf-supplies mt-3" data-test="sheet-supplies">
+                <span class="rf-mini-label">@UiText.SuppliesTitle(Lang)</span>
+                <div class="rf-supplies-grid">
+                    @foreach (var supplyRow in SupplyEntries)
+                    {
+                        var supplyEntry = supplyRow;
+                        <div class="rf-supply" data-test="sheet-supply">
+                            <span class="rf-supply-icon"><Icon Name="@SupplyIcon(supplyEntry.Kind)" /></span>
+                            <span class="rf-supply-name" title="@supplyEntry.Name">@supplyEntry.Name</span>
+                            <span class="rf-coin-stepper">
+                                <button type="button" class="rf-mini-btn" @onclick="() => StepSupply(supplyEntry.Item, -1)" aria-label="@UiText.SuppliesUseOne(Lang)">−</button>
+                                <span class="rf-supply-count" data-test="sheet-supply-count">@supplyEntry.Item.Quantity</span>
+                                <button type="button" class="rf-mini-btn" @onclick="() => StepSupply(supplyEntry.Item, 1)" aria-label="@UiText.SuppliesAddOne(Lang)">+</button>
+                            </span>
+                        </div>
+                    }
+                </div>
+                @if (InventoryRules.SpentAmmunitionCount(Sheet) is > 1 and var spentAmmo)
+                {
+                    <button type="button" class="btn btn-sm btn-rf-outline align-self-start" @onclick="RecoverAmmunition" data-test="sheet-recover-ammo"><Icon Name="arrow-counterclockwise" /> @UiText.SuppliesRecover(spentAmmo, Lang)</button>
+                }
+                @if (suppliesNote is not null)
+                {
+                    <span class="small" role="status">@suppliesNote</span>
+                }
+            </div>
+        }
+
+        @if (Sheet.TimedEffects.Count > 0)
+        {
+            <div class="rf-supplies mt-3" data-test="sheet-timed-effects">
+                <span class="rf-mini-label">@UiText.SheetEffectsTitle(Lang)</span>
+                @if (character?.GameMinutes is { } effectsNow)
+                {
+                    <span class="small" style="color: var(--rf-text-muted);">@UiText.SheetEffectsHint(effectsNow, Lang)</span>
+                }
+                <ul class="rf-timed-effects">
+                    @foreach (var effectRow in Sheet.TimedEffects.OrderBy(x => x.Until))
+                    {
+                        var timedEffect = effectRow;
+                        <li data-test="sheet-timed-effect">
+                            <Icon Name="hourglass-split" />
+                            <strong>@timedEffect.Name</strong>
+                            @if (character?.GameMinutes is { } effectClock && character.ClockCampaignId == timedEffect.CampaignId)
+                            {
+                                <span class="small">@UiText.ClockLeft(timedEffect.Until - effectClock, Lang)</span>
+                            }
+                            <button type="button" class="rf-vtt-row-action ms-auto" title="@UiText.SheetEffectEnd(Lang)" aria-label="@UiText.SheetEffectEnd(Lang)" @onclick="() => EndTimedEffect(timedEffect)" data-test="sheet-timed-effect-end"><Icon Name="close" /></button>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+
+        <div class="position-relative my-3">
+            <input class="rf-wizard-input" placeholder="@UiText.PlaceholderSearchItem(Lang)" value="@itemSearch" @oninput="e => itemSearch = e.Value?.ToString() ?? string.Empty" data-test="sheet-item-search" />
+            @if (!string.IsNullOrWhiteSpace(itemSearch))
+            {
+                <div class="rf-forge-selector-menu" style="left: 0; right: 0;">
+                    @foreach (var item in SearchResults)
+                    {
+                        var it = item;
+                        <button type="button" class="rf-forge-selector-option" @onclick="() => StartPurchase(it)" data-test="sheet-item-result">@it.Name <span class="small" style="color: var(--rf-text-muted);">· @EquipmentTerms.CategoryName(it.Category, Lang)</span></button>
+                    }
+                    <button type="button" class="rf-forge-selector-option" @onclick="AddFreeItem" data-test="sheet-item-free">@UiText.BtnAddFreeItem(itemSearch.Trim(), Lang)</button>
+                </div>
+            }
+        </div>
+
+        @if (purchase is { } buying)
+        {
+            <div class="rf-purchase" data-test="sheet-purchase">
+                <div class="rf-purchase-head">
+                    <strong>@buying.Item.Name</strong>
+                    <span class="small" style="color: var(--rf-text-muted);">@UiText.PurchaseListPrice(EquipmentTerms.FormatCost(buying.Item.CostInCopper, Lang), Lang)</span>
+                </div>
+                <div class="rf-purchase-row">
+                    <div class="rf-res-field">
+                        <span class="rf-mini-label">@UiText.LabelQuantity(Lang)</span>
+                        <NumberStepper Value="buying.Quantity" ValueChanged="SetPurchaseQuantity" Min="1" Max="999" AriaLabel="@UiText.LabelQuantity(Lang)" InputTest="sheet-purchase-qty" />
+                    </div>
+                    <label class="rf-checkbox-wrapper small mb-0">
+                        <input type="checkbox" class="rf-checkbox" checked="@buying.Buy" @onchange="() => buying.Buy = !buying.Buy" data-test="sheet-purchase-buy" />
+                        <span>@UiText.PurchaseBuy(Lang)</span>
+                    </label>
+                    @if (buying.Buy)
+                    {
+                        <label class="rf-res-field mb-0">
+                            <span class="rf-mini-label">@UiText.PurchasePrice(Lang)</span>
+                            <input type="number" min="0" step="0.01" class="rf-wizard-input rf-purchase-price" value="@buying.Price.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)"
+                                   @onchange="e => SetPurchasePrice(e.Value?.ToString())" data-test="sheet-purchase-price" />
+                        </label>
+                    }
+                </div>
+                @if (purchaseError is not null)
+                {
+                    <div class="rf-cast-warning soft" data-test="sheet-purchase-error">@purchaseError</div>
+                }
+                <div class="d-flex gap-2 justify-content-end">
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => purchase = null">@UiText.BtnCancel(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-orange" @onclick="ConfirmPurchase" data-test="sheet-purchase-confirm">@(buying.Buy ? UiText.PurchaseConfirmBuy(Lang) : UiText.PurchaseConfirmAdd(Lang))</button>
+                </div>
+            </div>
+        }
+
+        <div class="rf-magic-bar">
+            <span class="rf-attune-count @(MagicItemRules.AttunedCount(Sheet) >= MagicItemRules.MaxAttuned ? "full" : null)" data-test="sheet-attunement">
+                <Icon Name="magic-items" /> @UiText.AttunementCount(MagicItemRules.AttunedCount(Sheet), MagicItemRules.MaxAttuned, Lang)
+            </span>
+            <button type="button" class="rf-tool-btn" @onclick="OpenNewMagic" data-test="sheet-magic-add"><Icon Name="magic-items" /> @UiText.BtnAddMagicItem(Lang)</button>
+        </div>
+        @if (attuneError is not null)
+        {
+            <div class="rf-cast-warning soft mb-2" data-test="sheet-attune-error">@attuneError</div>
+        }
+        @if (equipError is not null)
+        {
+            <div class="rf-cast-warning soft mb-2 d-flex justify-content-between align-items-start gap-2" role="alert" data-test="sheet-equip-error">
+                <span>@equipError</span>
+                <button type="button" class="rf-mini-btn" @onclick="() => equipError = null" aria-label="@UiText.BtnClose(Lang)"><Icon Name="close" /></button>
+            </div>
+        }
+        @if (identifyFailed)
+        {
+            <div class="rf-cast-warning soft mb-2" role="alert" data-test="sheet-identify-error">@UiText.SheetIdentifyFailed(Lang)</div>
+        }
+
+        <div data-test="sheet-inventory">
+            @foreach (var group in new[] { true, false })
+            {
+                var equipped = group;
+                var items = Sheet.Inventory.Where(i => i.Equipped == equipped).ToList();
+                if (items.Count == 0 && equipped)
+                {
+                    continue;
+                }
+                <div class="rf-mini-title">@(equipped ? UiText.SheetEquippedGroup(Lang) : UiText.SheetBackpack(Lang))</div>
+                @foreach (var entry in items)
+                {
+                    var item = entry;
+                    var info = ItemOf(item);
+                    <div class="rf-item-row @(item.Magic is not null ? "magic" : null)" data-test="sheet-item">
+                        <div class="rf-item-name">
+                            <div>
+                                @if (info is not null)
+                                {
+                                    <a href="@($"equipment?id={info.Id}")" target="_blank" rel="noopener" class="text-reset">@info.Name</a>
+                                    <span class="small" style="color: var(--rf-text-muted);">@ItemDetail(info)</span>
+                                    @if (item.Equipped && !InHand(item))
+                                    {
+                                        <span class="rf-item-reserve" title="@UiText.WeaponReserveHint(Lang)" data-test="sheet-item-reserve">@UiText.WeaponReserve(Lang)</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span>@item.Name</span>
+                                }
+                                @if (item.UnidentifiedId is not null)
+                                {
+                                    <span class="rf-shop-tag rf-treasure-tag" data-test="sheet-item-unidentified">@UiText.TreasureUnidentified(Lang)</span>
+                                }
+                            </div>
+                            @if (item.Lore is { Length: > 0 } lore)
+                            {
+                                <div class="small rf-item-lore" data-test="sheet-item-lore">@lore</div>
+                            }
+                            @if (item.Magic is { } magic)
+                            {
+                                <div class="rf-item-magic" data-test="sheet-item-magic-line">
+                                    <span class="rf-rarity @($"rf-rarity-{magic.Rarity.ToString().ToLowerInvariant()}")"><Icon Name="magic-items" /> @UiText.RarityName(magic.Rarity, Lang)</span>
+                                    @if (MagicLine(magic) is { Length: > 0 } line)
+                                    {
+                                        <span>@line</span>
+                                    }
+                                    @if (magic.RequiresAttunement && !item.Attuned)
+                                    {
+                                        <span class="rf-item-warning">@UiText.NeedsAttunement(Lang)</span>
+                                    }
+                                    else if (magic.Effects.Count > 0 && !item.Equipped)
+                                    {
+                                        <span class="rf-item-warning">@UiText.NeedsEquip(Lang)</span>
+                                    }
+                                </div>
+                                @if (magic.Charges > 0)
+                                {
+                                    var left = magic.Charges - magic.ChargesUsed;
+                                    <div class="rf-item-charges">
+                                        <span class="rf-mini-label">@UiText.MagicCharges(Lang)</span>
+                                        <div class="rf-slot-dots">
+                                            @for (var i = 0; i < magic.Charges; i++)
+                                            {
+                                                var index = i;
+                                                <button type="button" class="rf-slot-dot @(index < left ? "full" : null)" @onclick="() => ToggleCharge(item, magic.Charges - 1 - index)" aria-label="@UiText.MagicCharges(Lang) @(index + 1)"></button>
+                                            }
+                                        </div>
+                                        <button type="button" class="rf-slot-use" disabled="@(left == 0)" @onclick="() => UseCharge(item)" data-test="sheet-item-charge-use">@UiText.BtnUse(Lang)</button>
+                                    </div>
+                                }
+                            }
+                        </div>
+                        <div class="rf-item-controls">
+                            <button type="button" class="rf-mini-btn" @onclick="() => ChangeQuantity(item, -1)" aria-label="−1">−</button>
+                            <span class="rf-item-qty">×@item.Quantity</span>
+                            <button type="button" class="rf-mini-btn" @onclick="() => ChangeQuantity(item, 1)" aria-label="+1">+</button>
+                            @if (item.Magic?.HealDice is not null)
+                            {
+                                <button type="button" class="rf-item-equip drink" @onclick="() => Drink(item)" data-test="sheet-item-drink">@UiText.BtnDrink(Lang)</button>
+                            }
+                            else if (IsConsumable(item))
+                            {
+                                <button type="button" class="rf-item-equip drink" @onclick="() => UseItem(item)" data-test="sheet-item-use">@UiText.BtnUse(Lang)</button>
+                            }
+                            else if (IsWearable(item))
+                            {
+                                <button type="button" class="rf-item-equip @(item.Equipped ? "on" : null)" @onclick="() => Equip(item)" data-test="sheet-item-equip">@(item.Equipped ? UiText.BtnUnequip(Lang) : UiText.BtnEquip(Lang))</button>
+                            }
+                            @if (item.Magic?.RequiresAttunement == true)
+                            {
+                                <button type="button" class="rf-mini-btn @(item.Attuned ? "on" : null)" title="@(item.Attuned ? UiText.BtnEndAttunement(Lang) : UiText.BtnAttune(Lang))"
+                                        aria-pressed="@item.Attuned" @onclick="() => ToggleAttuned(item)" data-test="sheet-item-attune"><Icon Name="attune" /></button>
+                            }
+                            @if (item.UnidentifiedId is null)
+                            {
+                                <button type="button" class="rf-mini-btn @(item.Magic is not null ? "on" : null)" title="@UiText.BtnMagicProperties(Lang)" aria-label="@UiText.BtnMagicProperties(Lang)" @onclick="() => OpenMagic(item)" data-test="sheet-item-magic"><Icon Name="magic-items" /></button>
+                            }
+                            else if (!ReadOnly)
+                            {
+                                <button type="button" class="rf-item-equip" disabled="@identifying" @onclick="() => IdentifyAsync(item)" data-test="sheet-item-identify">@UiText.TreasureIdentify(Lang)</button>
+                            }
+                            <button type="button" class="rf-mini-btn" @onclick="() => RemoveItem(item)" title="@UiText.BtnDeleteItem(Lang)" aria-label="@UiText.BtnDeleteItem(Lang)" data-test="sheet-item-remove"><Icon Name="close" /></button>
+                        </div>
+                    </div>
+                }
+            }
+        </div>
+        @if (Overloaded)
+        {
+            <div class="rf-cast-warning mt-2" data-test="sheet-encumbrance">
+                <strong>@UiText.EncumbranceTitle(Lang):</strong>
+                @string.Join(" ", UiText.EncumbranceEffects(UiText.FormatWeight(CarryingCapacity * 2, Lang), Lang))
+            </div>
+        }
+        <div class="small mt-2 @(CarriedWeight > CarryingCapacity ? "text-warning" : null)" style="color: var(--rf-text-muted);">
+            @UiText.SheetCarrying(UiText.FormatWeight(CarriedWeight, Lang), UiText.FormatWeight(CarryingCapacity, Lang), Lang)
+        </div>
+    </section>;
+
+    private string ItemDetail(ContextItem info)
+    {
+        var parts = new List<string>();
+        if (info.ArmorCategory is not null && info.ArmorClass is not null)
+        {
+            parts.Add(EquipmentTerms.FormatArmorClass(info.ArmorCategory, info.ArmorClass, info.ArmorAddsDexterity, info.ArmorMaxDexterityBonus, Lang));
+        }
+        if (info.DamageDice is not null)
+        {
+            parts.Add(EquipmentTerms.FormatDamage(info.DamageDice, info.DamageType, Lang));
+        }
+        if (info.WeightInPounds is { } w)
+        {
+            parts.Add(UiText.FormatWeight(w, Lang));
+        }
+        return parts.Count == 0 ? string.Empty : "· " + string.Join(" · ", parts);
+    }
+
+    // ===== Features: resources, class, species and background features =====
+    private RenderFragment FeaturesTab(ComputedCharacter c) => @<div>
+        <section class="rf-card2">
+            <div class="rf-card2-head"><span>@UiText.SheetOtherResources(Lang)</span></div>
+            <div class="small mb-2" style="color: var(--rf-text-muted);">@UiText.HintOtherResources(Lang)</div>
+            @foreach (var counter in Sheet.Resources.ToList())
+            {
+                var resource = counter;
+                <div class="rf-slot-row" data-test="sheet-resource">
+                    <div class="rf-resource-name">
+                        <span>@resource.Name</span>
+                        <small>@(resource.ShortRest ? UiText.ResetShortRest(Lang) : UiText.ResetLongRest(Lang))</small>
+                    </div>
+                    <div class="rf-slot-dots">
+                        @for (var i = 0; i < resource.Maximum; i++)
+                        {
+                            var index = i;
+                            <button type="button" class="rf-slot-dot @(index < resource.Maximum - resource.Used ? "full" : null)" @onclick="() => UseResource(resource, resource.Maximum - 1 - index)" aria-label="@resource.Name @(index + 1)"></button>
+                        }
+                    </div>
+                    <button type="button" class="rf-mini-btn" @onclick="() => RemoveResource(resource)" aria-label="@UiText.BtnRemove(Lang)"><Icon Name="close" /></button>
+                </div>
+            }
+            <div class="rf-res-form">
+                <div class="rf-res-form-title">@UiText.NewResource(Lang)</div>
+                <div class="rf-res-form-row">
+                    <input class="rf-wizard-input rf-res-name" placeholder="@UiText.PlaceholderResource(Lang)" value="@newResource" @oninput="e => newResource = e.Value?.ToString() ?? string.Empty" aria-label="@UiText.MagicName(Lang)" data-test="sheet-resource-name" />
+                    <div class="rf-res-field">
+                        <span class="rf-mini-label">@UiText.LabelUses(Lang)</span>
+                        <NumberStepper Value="newResourceMax" ValueChanged="v => newResourceMax = v" Min="1" Max="99" AriaLabel="@UiText.LabelUses(Lang)" />
+                    </div>
+                    <div class="rf-res-field">
+                        <span class="rf-mini-label">@UiText.MagicRecharge(Lang)</span>
+                        <div class="rf-segmented rf-res-reset">
+                            <button type="button" class="@(!newResourceShort ? "on" : null)" @onclick="() => newResourceShort = false">@UiText.ResetLongShort(Lang)</button>
+                            <button type="button" class="@(newResourceShort ? "on" : null)" @onclick="() => newResourceShort = true" data-test="sheet-resource-short">@UiText.ResetShortShort(Lang)</button>
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-rf-orange rf-res-add" disabled="@string.IsNullOrWhiteSpace(newResource)" @onclick="AddResource" data-test="sheet-resource-add">@UiText.BtnAdd(Lang)</button>
+                </div>
+            </div>
+        </section>
+
+        @if (c.Feats.Count > 0)
+        {
+            <section class="rf-card2">
+                <div class="rf-card2-head"><span>@UiText.SheetFeats(Lang)</span></div>
+                <div class="rf-chip-list">
+                    @foreach (var feat in c.Feats)
+                    {
+                        <a href="@($"feats?id={Linked(feat.Feat.Id)}")" target="_blank" rel="noopener" class="rf-chip text-decoration-none">@feat.Feat.Name</a>
+                    }
+                </div>
+            </section>
+        }
+
+        @foreach (var info in c.Classes)
+        {
+            if (classDetails.GetValueOrDefault(info.Class.Id) is { } detail)
+            {
+                <section class="rf-card2">
+                    <div class="rf-card2-head"><span>@UiText.SheetFeaturesOf(info.Class.Name, info.Level, Lang)</span></div>
+                    @foreach (var feature in detail.Features.Where(f => f.Level <= info.Level).OrderBy(f => f.Level).ThenBy(f => f.SortOrder))
+                    {
+                        <FeatureBlock Title="@feature.Name" Text="@feature.Description" Level="feature.Level" Ruleset="Ruleset" Effects="feature.Effects" />
+                    }
+                    @if (detail.Subclasses.FirstOrDefault(s => s.Id == info.Subclass?.Id) is { } subclass)
+                    {
+                        @foreach (var feature in subclass.Features.Where(f => f.Level <= info.Level).OrderBy(f => f.Level).ThenBy(f => f.SortOrder))
+                        {
+                            <FeatureBlock Title="@feature.Name" Text="@feature.Description" Level="feature.Level" Badge="@subclass.Name" Ruleset="Ruleset" Effects="feature.Effects" />
+                        }
+                    }
+                </section>
+            }
+        }
+
+        @if (c.Invocations.Count > 0)
+        {
+            <section class="rf-card2" data-test="sheet-invocations">
+                <div class="rf-card2-head"><span>@UiText.SheetInvocations(Lang)</span></div>
+                @foreach (var invocation in c.Invocations)
+                {
+                    <FeatureBlock Title="@invocation.Name" Text="@invocation.Text" Ruleset="Ruleset" />
+                }
+            </section>
+        }
+
+        @if (backgroundDetail is not null && !string.IsNullOrWhiteSpace(backgroundDetail.FeatureName))
+        {
+            <section class="rf-card2">
+                <div class="rf-card2-head"><span>@UiText.LabelBackgroundFeature(Lang)</span></div>
+                <FeatureBlock Title="@backgroundDetail.FeatureName" Text="@backgroundDetail.FeatureDescription" Ruleset="Ruleset" />
+            </section>
+        }
+
+        <section class="rf-card2">
+            <div class="rf-card2-head"><span>@UiText.LabelFeatureNotes(Lang)</span></div>
+            <textarea class="rf-wizard-input rf-wizard-textarea" rows="4" value="@Sheet.FeatureNotes" @onchange="e => SetText(v => Sheet.FeatureNotes = v, e)" data-test="sheet-feature-notes"></textarea>
+        </section>
+    </div>;
+
+    // ===== Notes: personality, story, physical details, manual adjustments =====
+    private RenderFragment NotesTab(ComputedCharacter c) => @<div>
+        <section class="rf-card2">
+            @NoteField(UiText.LabelPersonalityTraits(Lang), Sheet.Traits, v => Sheet.Traits = v, 2)
+            @NoteField(UiText.LabelIdeals(Lang), Sheet.Ideals, v => Sheet.Ideals = v, 2)
+            @NoteField(UiText.LabelBonds(Lang), Sheet.Bonds, v => Sheet.Bonds = v, 2)
+            @NoteField(UiText.LabelFlaws(Lang), Sheet.Flaws, v => Sheet.Flaws = v, 2)
+            @NoteField(UiText.LabelAppearance(Lang), Sheet.Appearance, v => Sheet.Appearance = v, 2)
+            @TextRow(UiText.LabelHeight(Lang), Sheet.Height, v => Sheet.Height = v, "height")
+            @TextRow(UiText.SheetWeight(Lang), Sheet.Weight, v => Sheet.Weight = v, "weight")
+            @NoteField(UiText.LabelBackstory(Lang), Sheet.Backstory, v => Sheet.Backstory = v, 5)
+            @TextRow(UiText.LabelTrinket(Lang), Sheet.Trinket, v => Sheet.Trinket = v, "trinket")
+            @NoteField(UiText.LabelAllies(Lang), Sheet.Allies, v => Sheet.Allies = v, 2)
+            @NoteField(UiText.LabelNotes(Lang), Sheet.Notes, v => Sheet.Notes = v, 6)
+        </section>
+
+        @* Manual modifiers: four numbers in a row, the skills in a 6 × 3 grid, expertise and saves side by side *@
+        <details class="rf-card2 rf-collapsible rf-mods" data-test="sheet-adjustments">
+            <summary class="rf-mods-summary">
+                <span class="rf-mods-title">@UiText.SheetAdjustments(Lang)</span>
+                <span class="rf-mods-badge">@UiText.LabelAdvanced(Lang)</span>
+            </summary>
+            <div class="rf-mods-body">
+                <p class="rf-mods-desc">@UiText.HintAdjustments(Lang)</p>
+                <div class="rf-mods-numbers">
+                    @ModNumber(UiText.LabelMaxHpAdjustment(Lang), Sheet.MaxHitPointsAdjustment, v => Sheet.MaxHitPointsAdjustment = v, "max-hp")
+                    @ModNumber(UiText.SheetArmorClass(Lang), Sheet.ArmorClassAdjustment, v => Sheet.ArmorClassAdjustment = v, "ac")
+                    @ModNumber(UiText.SheetSpeed(Lang), Sheet.SpeedAdjustment, v => Sheet.SpeedAdjustment = v, "speed")
+                    @ModNumber(UiText.SheetInitiative(Lang), Sheet.InitiativeAdjustment, v => Sheet.InitiativeAdjustment = v, "initiative")
+                </div>
+                <div class="rf-mods-section">
+                    <h3 class="rf-mods-heading">@UiText.LabelExtraSkills(Lang)</h3>
+                    <div class="rf-mods-skills">
+                        @foreach (var skill in Enum.GetValues<Skill>().OrderBy(s => GameTerms.SkillName(s, Lang)))
+                        {
+                            var s = skill;
+                            <button type="button" class="rf-mods-pill @(Sheet.ExtraSkills.Contains(s) ? "selected" : null)" aria-pressed="@Sheet.ExtraSkills.Contains(s)" title="@GameTerms.SkillName(s, Lang)" @onclick="() => ToggleExtra(Sheet.ExtraSkills, s)">@GameTerms.SkillName(s, Lang)</button>
+                        }
+                    </div>
+                </div>
+                <div class="rf-mods-dual">
+                    <div class="rf-mods-box">
+                        <h3 class="rf-mods-heading">@UiText.LabelExtraExpertise(Lang)</h3>
+                        <div class="rf-mods-flex">
+                            @foreach (var skill in c.SkillProficiencies.OrderBy(s => GameTerms.SkillName(s, Lang)))
+                            {
+                                var s = skill;
+                                <button type="button" class="rf-mods-pill @(Sheet.ExtraExpertise.Contains(s) ? "selected" : null)" aria-pressed="@Sheet.ExtraExpertise.Contains(s)" @onclick="() => ToggleExtra(Sheet.ExtraExpertise, s)">@GameTerms.SkillName(s, Lang)</button>
+                            }
+                        </div>
+                    </div>
+                    <div class="rf-mods-box">
+                        <h3 class="rf-mods-heading">@UiText.LabelExtraSaves(Lang)</h3>
+                        <div class="rf-mods-saves">
+                            @foreach (var ability in CharacterMath.Abilities)
+                            {
+                                var a = ability;
+                                <button type="button" class="rf-mods-pill @(Sheet.ExtraSaves.Contains(a) ? "selected" : null)" aria-pressed="@Sheet.ExtraSaves.Contains(a)" @onclick="() => ToggleExtra(Sheet.ExtraSaves, a)">@FeatPrerequisiteFormatter.AbilityName(a, Lang)</button>
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="rf-mods-section">
+                    <label class="rf-mods-label" for="sheet-other-proficiencies">@UiText.LabelOtherProficiencies(Lang)</label>
+                    <textarea id="sheet-other-proficiencies" class="rf-form-control" rows="3" value="@Sheet.OtherProficiencies" placeholder="@UiText.PlaceholderOtherProficiencies(Lang)" @onchange="e => SetText(v => Sheet.OtherProficiencies = v, e)" data-test="sheet-other-proficiencies"></textarea>
+                </div>
+            </div>
+        </details>
+    </div>;
+
+    private RenderFragment TextRow(string label, string? value, Action<string?> set, string key) => @<div class="rf-wizard-row">
+        <div class="rf-wizard-label">@label</div>
+        <div class="rf-wizard-field">
+            <input class="rf-wizard-input" value="@value" maxlength="40" @onchange="e => SetText(set, e)" data-test="@($"sheet-{key}")" />
+        </div>
+    </div>;
+
+    private RenderFragment ModNumber(string label, int value, Action<int> set, string key) => @<div class="rf-mods-number">
+        <span class="rf-mods-label">@label</span>
+        <NumberStepper Value="value" ValueChanged="v => SetAdjustment(set, v)" Min="-99" Max="99" AriaLabel="@label" InputTest="@($"sheet-adjust-{key}")" />
+    </div>;
+
+    private RenderFragment NumberRow(string label, int value, Action<int> set, string key) => @<div class="rf-wizard-row">
+        <div class="rf-wizard-label">@label</div>
+        <div class="rf-wizard-field">
+            <NumberStepper Value="value" ValueChanged="v => SetAdjustment(set, v)" Min="-99" Max="99" AriaLabel="@label" InputTest="@($"sheet-adjust-{key}")" />
+        </div>
+    </div>;
+
+    //	A class resource: dots with "use" for a few uses, a counter for pools of points (Lay on Hands, Ki…)
+    private RenderFragment ClassResourceRow(ClassResource resource) => @<div class="rf-slot-row" data-test="sheet-class-resource">
+        <div class="rf-resource-name">
+            <span>@resource.Name</span>
+            <small>@ResetName(resource.Reset)</small>
+        </div>
+        @if (resource.Pool || resource.Maximum > 10)
+        {
+            <div class="rf-resource-pool">
+                <button type="button" class="rf-mini-btn" @onclick="() => SetResourceLeft(resource, ResourceLeft(resource) - 1)" aria-label="−1">−</button>
+                <input type="number" min="0" max="@resource.Maximum" class="rf-coin-input" value="@ResourceLeft(resource)" @onchange="e => SetResourceInput(resource, e)" aria-label="@resource.Name" data-test="sheet-class-resource-left" />
+                <span class="rf-resource-max">/ @resource.Maximum</span>
+                <button type="button" class="rf-mini-btn" @onclick="() => SetResourceLeft(resource, ResourceLeft(resource) + 1)" aria-label="+1">+</button>
+            </div>
+        }
+        else
+        {
+            var left = ResourceLeft(resource);
+            <div class="rf-slot-dots">
+                @for (var i = 0; i < resource.Maximum; i++)
+                {
+                    var index = i;
+                    <button type="button" class="rf-slot-dot @(index < left ? "full" : null)" @onclick="() => ToggleResource(resource, resource.Maximum - 1 - index)" aria-label="@resource.Name @(index + 1)"></button>
+                }
+            </div>
+            <button type="button" class="rf-slot-use" disabled="@(left == 0)" @onclick="() => UseFeature(resource)" data-test="sheet-class-resource-use">@UiText.BtnUse(Lang)</button>
+        }
+    </div>;
+
+    private void SetAdjustment(Action<int> set, int value)
+    {
+        set(value);
+        Changed();
+    }
+
+    private RenderFragment ConcentrationBanner() => @<text>
+        @if (ConcentrationSpell is { } focus)
+        {
+            <div class="rf-concentration" data-test="sheet-concentration">
+                <span class="rf-concentration-dot"></span>
+                <span>@UiText.ConcentratingOn(Lang) <strong>@focus.Name</strong></span>
+                @if (concentrationDc is { } dc)
+                {
+                    <button type="button" class="rf-concentration-save" @onclick="RollConcentrationAsync" data-test="sheet-concentration-save">@UiText.ConcentrationSave(dc, Lang)</button>
+                }
+                <button type="button" class="rf-tool-btn" @onclick="EndConcentration" data-test="sheet-concentration-end">@UiText.BtnEndConcentration(Lang)</button>
+            </div>
+        }
+    </text>;
+
+    // ===== What the character can do in a turn =====
+    // ===== Attacks: one row per weapon, every button says what it rolls =====
+    private RenderFragment AttackRow(AttackInfo at) => @<div class="rf-attack">
+        <div class="rf-attack-name">
+            <span>@at.Item.Name</span>
+            <small>@AttackDetail(at)</small>
+        </div>
+        <div class="rf-attack-rolls">
+            <button type="button" class="rf-attack-btn" @onclick="() => AttackHit(at.Item.Name, at.AttackBonus, at.Damage, at.Item)" data-test="sheet-attack-hit">
+                <span class="rf-attack-btn-label">@UiText.LabelToHit(Lang)</span><span class="rf-attack-btn-value">@CharacterMath.FormatModifier(at.AttackBonus)</span>
+            </button>
+            <button type="button" class="rf-attack-btn damage" @onclick="() => AttackDamage(at.Item.Name, at.AttackBonus, at.Damage, at.Item)" data-test="sheet-attack-damage">
+                <span class="rf-attack-btn-label">@UiText.LabelDamage(Lang)</span><span class="rf-attack-btn-value">@at.Damage @(at.DamageType is { } dt ? EquipmentTerms.DamageTypeName(dt, Lang) : null)</span>
+            </button>
+            @if (at.VersatileDamage is { } versatile)
+            {
+                <button type="button" class="rf-attack-btn damage" @onclick="() => AttackDamage(at.Item.Name, at.AttackBonus, versatile, at.Item)">
+                    <span class="rf-attack-btn-label">@UiText.LabelTwoHands(Lang)</span><span class="rf-attack-btn-value">@versatile</span>
+                </button>
+            }
+        </div>
+    </div>;
+
+    //	The Unarmed Strike and those of the natural weapons of the species
+    private RenderFragment UnarmedRow(ComputedCharacter c) => @<text>
+        @foreach (var strike in TurnActions.UnarmedStrikes(c, Lang))
+        {
+            @UnarmedLine(strike.Name, strike.Bonus, strike.Damage, strike.Type)
+        }
+    </text>;
+
+    private RenderFragment UnarmedLine(string name, int bonus, string damage, DamageType type)
+    {
+        return @<div class="rf-attack unarmed">
+            <div class="rf-attack-name">
+                <span>@name</span>
+                <small>@UiText.UnarmedDetail(Lang)</small>
+            </div>
+            <div class="rf-attack-rolls">
+                <button type="button" class="rf-attack-btn" @onclick="() => AttackHit(name, bonus, damage, null)">
+                    <span class="rf-attack-btn-label">@UiText.LabelToHit(Lang)</span><span class="rf-attack-btn-value">@CharacterMath.FormatModifier(bonus)</span>
+                </button>
+                <button type="button" class="rf-attack-btn damage" @onclick="() => AttackDamage(name, bonus, damage, null)">
+                    <span class="rf-attack-btn-label">@UiText.LabelDamage(Lang)</span><span class="rf-attack-btn-value">@damage @EquipmentTerms.DamageTypeName(type, Lang)</span>
+                </button>
+            </div>
+        </div>;
+    }
+
+    private string AttackDetail(AttackInfo at)
+    {
+        var parts = new List<string>();
+        if (at.Item.WeaponRange is { } range)
+        {
+            parts.Add(EquipmentTerms.WeaponRangeLabel(range, Lang));
+        }
+        if (at.Item.NormalRange is { } normal && at.Item.LongRange is { } longRange)
+        {
+            parts.Add($"{EquipmentTerms.FormatRange(normal, longRange, Lang)} {(Lang == LanguageCode.It ? "m" : "ft")}");
+        }
+        parts.AddRange(at.Item.WeaponProperties.Where(p => p != WeaponProperty.Versatile).Select(p => EquipmentTerms.PropertyName(p, Lang)));
+        if (at.Item.Mastery is { } mastery && character!.Build.Classes.Any(e => e.WeaponMasteries.Contains(at.Item.Id)))
+        {
+            parts.Add($"{UiText.LabelMastery(Lang)}: {EquipmentTerms.MasteryName(mastery, Lang)}");
+        }
+        if (!at.Proficient)
+        {
+            parts.Add(UiText.SheetNotProficient(Lang));
+        }
+        return string.Join(" · ", parts);
+    }
+
+    // ===== What the character can do in a turn: every option, ready to roll or cast =====
+    private RenderFragment TurnSummary(ComputedCharacter c)
+    {
+        var features = TurnActions.Features(c, Lang);
+        var attacks = TurnActions.AttacksPerAction(c);
+        var magicKey = Ruleset == RulesetVersion.Dnd5e_2024 ? "magic" : "cast-a-spell";
+        var attackRule = StandardActions.FirstOrDefault(a => a.Key == "attack");
+        var magicRule = StandardActions.FirstOrDefault(a => a.Key == magicKey);
+        var actionSpells = SpellsFor(TurnSlot.Action).Where(x => CanCastNow(x.Spell, x.Source)).ToList();
+        var bonusSpells = SpellsFor(TurnSlot.BonusAction).Where(x => CanCastNow(x.Spell, x.Source)).ToList();
+        var reactionSpells = SpellsFor(TurnSlot.Reaction).Where(x => CanCastNow(x.Spell, x.Source)).ToList();
+        var offHand = OffHandAttacks(c);
+        var unarmed = TurnActions.UnarmedStrikes(c, Lang);
+        return @<section class="rf-card2 rf-turn" data-test="sheet-turn">
+            <div class="rf-turn-header">
+                <h2 class="rf-turn-title">@UiText.TurnTitle(Lang)</h2>
+                <span class="rf-turn-move"><span>@UiText.TurnMovementLabel(Lang)</span>@UiText.FormatSpeed(c.Speed, Lang)</span>
+            </div>
+            @ConcentrationBanner()
+            @if (CannotAct)
+            {
+                <div class="rf-cast-warning" role="status" data-test="sheet-turn-blocked">@TurnBlockedText</div>
+            }
+            @if (lastCast is not null)
+            {
+                <div class="small" style="color: var(--rf-text-secondary);" data-test="sheet-last-cast">@UiText.LastCast(Lang) <strong>@lastCast</strong></div>
+            }
+
+            @* The action: attack, magic, features and the other actions, one labelled row each *@
+            <div class="rf-turn-box">
+                <span class="rf-turn-tag">@UiText.TurnAction(Lang)</span>
+                <div class="rf-turn-group">
+                    <div class="rf-turn-label">@(attackRule?.Name ?? "Attack")@(attacks > 1 ? $" ×{attacks}" : null)</div>
+                    <div class="rf-turn-wrap" data-test="sheet-turn-attacks">
+                        @foreach (var attack in c.Attacks.Where(a => a.InHand))
+                        {
+                            var at = attack;
+                            @TurnAttack(at.Item.Name, at.AttackBonus, at.Damage, at.Item)
+                        }
+                        @foreach (var strike in unarmed)
+                        {
+                            @TurnAttack(strike.Name, strike.Bonus, strike.Damage, null)
+                        }
+                    </div>
+                </div>
+                @if (c.AllSpellSources().Any())
+                {
+                    <div class="rf-turn-group">
+                        <div class="rf-turn-label">@(magicRule?.Name ?? "Magic")</div>
+                        <div class="rf-turn-magic" data-test="sheet-turn-spells">
+                            @foreach (var level in actionSpells.GroupBy(x => x.Spell.Level).OrderBy(g => g.Key))
+                            {
+                                <div class="rf-turn-spell-row">
+                                    <span class="rf-turn-subtag">@(level.Key == 0 ? UiText.TurnCantrips(Lang) : GameTerms.SpellLevel(level.Key, Lang))</span>
+                                    <div class="rf-turn-wrap">
+                                        @foreach (var (spell, source) in level)
+                                        {
+                                            var sp = spell;
+                                            var src = source;
+                                            <button type="button" class="rf-turn-pill spell" @onclick="() => OpenSpell(sp, src)">@sp.Name</button>
+                                        }
+                                    </div>
+                                </div>
+                            }
+                            @if (actionSpells.Count == 0)
+                            {
+                                <span class="rf-turn-none">@UiText.TurnNoSpells(Lang)</span>
+                            }
+                        </div>
+                    </div>
+                }
+                @if (features.Any(f => f.Slot == TurnSlot.Action))
+                {
+                    <div class="rf-turn-group">
+                        <div class="rf-turn-label">@UiText.TurnFeatures(Lang)</div>
+                        <div class="rf-turn-wrap">@FeatureChipList(features.Where(f => f.Slot == TurnSlot.Action))</div>
+                    </div>
+                }
+                <div class="rf-turn-group">
+                    <div class="rf-turn-label">@UiText.TurnOtherActions(Lang)</div>
+                    <div class="rf-turn-wrap">
+                        @foreach (var action in StandardActions.Where(a => a.Key != "attack" && a.Key != magicKey))
+                        {
+                            <a class="rf-turn-pill" href="@($"rules?id={action.Id}")" target="_blank" rel="noopener" title="@action.Summary">@action.Name</a>
+                        }
+                    </div>
+                </div>
+            </div>
+
+            @* Bonus action, reaction and what takes no action, side by side *@
+            <div class="rf-turn-split">
+                <div class="rf-turn-box">
+                    <div class="rf-turn-box-head">
+                        <span class="rf-turn-tag">@UiText.TurnBonusAction(Lang)</span>
+                        @RuleLink(Ruleset == RulesetVersion.Dnd5e_2024 ? "bonus-action" : "bonus-actions")
+                    </div>
+                    <div class="rf-turn-wrap" data-test="sheet-turn-bonus">
+                        @foreach (var attack in offHand)
+                        {
+                            var at = attack;
+                            @TurnAttack($"{at.Item.Name} · {UiText.TurnOffHand(Lang)}", at.AttackBonus, OffHandDamage(at), at.Item)
+                        }
+                        @FeatureChipList(features.Where(f => f.Slot == TurnSlot.BonusAction))
+                        @foreach (var (spell, source) in bonusSpells)
+                        {
+                            var sp = spell;
+                            var src = source;
+                            <button type="button" class="rf-turn-pill spell" @onclick="() => OpenSpell(sp, src)">@sp.Name@if (sp.Level > 0) { <small>(@(sp.Level)°)</small> }</button>
+                        }
+                        @if (offHand.Count == 0 && !features.Any(f => f.Slot == TurnSlot.BonusAction) && bonusSpells.Count == 0)
+                        {
+                            <span class="rf-turn-none">@UiText.TurnNothing(Lang)</span>
+                        }
+                    </div>
+                </div>
+                <div class="rf-turn-box">
+                    <div class="rf-turn-box-head">
+                        <span class="rf-turn-tag">@UiText.TurnReaction(Lang)</span>
+                        @RuleLink(Ruleset == RulesetVersion.Dnd5e_2024 ? "reaction" : "opportunity-attacks")
+                    </div>
+                    <div class="rf-turn-wrap reaction" data-test="sheet-turn-reaction">
+                        @FeatureChipList(features.Where(f => f.Slot == TurnSlot.Reaction))
+                        @foreach (var (spell, source) in reactionSpells)
+                        {
+                            var sp = spell;
+                            var src = source;
+                            <button type="button" class="rf-turn-pill spell" @onclick="() => OpenSpell(sp, src)">@sp.Name@if (sp.Level > 0) { <small>(@(sp.Level)°)</small> }</button>
+                        }
+                    </div>
+                </div>
+                <div class="rf-turn-box">
+                    <div class="rf-turn-box-head">
+                        <span class="rf-turn-tag">@UiText.TurnFree(Lang)</span>
+                    </div>
+                    <div class="rf-turn-wrap">
+                        <span class="rf-turn-pill muted">@UiText.TurnInteract(Lang)</span>
+                        <span class="rf-turn-pill muted">@UiText.TurnTalk(Lang)</span>
+                    </div>
+                </div>
+            </div>
+        </section>;
+    }
+
+    private RenderFragment TurnAttack(string name, int bonus, string damage, ContextItem? item) => @<span class="rf-turn-weapon">
+        <span class="rf-turn-weapon-name">@name</span>
+        <button type="button" class="hit" @onclick="() => AttackHit(name, bonus, damage, item)" title="@UiText.LabelToHit(Lang)">@CharacterMath.FormatModifier(bonus)</button>
+        <button type="button" class="dmg" @onclick="() => AttackDamage(name, bonus, damage, item)" title="@UiText.LabelDamage(Lang)">@damage</button>
+    </span>;
+
+    private RenderFragment FeatureChipList(IEnumerable<TurnFeature> features) => @<text>
+        @foreach (var feature in features)
+        {
+            var left = FeatureUsesLeft(feature);
+            <span class="rf-turn-pill feature @(left == 0 ? "spent" : null)" title="@feature.Note">
+                @feature.Name@(feature.Note is null ? null : $" · {feature.Note}")
+                @if (left is { } uses)
+                {
+                    <span class="rf-turn-uses">@uses</span>
+                }
+            </span>
+        }
+    </text>;
+
+    private RenderFragment RuleLink(string key) => @<text>
+        @if (RuleEntry(key) is { } rule)
+        {
+            <a class="rf-turn-rule" href="@($"rules?id={rule.Id}")" target="_blank" rel="noopener" title="@rule.Summary">@UiText.TurnRule(Lang) <Icon Name="external" /></a>
+        }
+    </text>;
+
+    // ===== Casting a spell from its details =====
+    private RenderFragment CastPanel() => @<text>
+        @if (castItem is { } fromItem)
+        {
+            var left = fromItem.Item.Magic!.Charges - fromItem.Item.Magic.ChargesUsed;
+            <div class="rf-cast" data-test="spell-cast">
+                @if (CannotAct)
+                {
+                    <div class="rf-cast-warning" data-test="spell-cast-blocked">@CastBlockedText</div>
+                }
+                else
+                {
+                    <div class="rf-mini-label mb-2">@UiText.CastWith(Lang)</div>
+                    <div class="rf-cast-options">
+                        <button type="button" class="rf-cast-option primary" disabled="@(!MagicItemRules.CanCast(fromItem.Item, fromItem.Spell))" @onclick="CastFromItem" data-test="spell-cast-item">
+                            <strong>@ItemName(fromItem.Item)</strong>
+                            <small>@UiText.ItemSpellCastHint(fromItem.Spell.Charges, left, fromItem.Spell.Level, fromItem.Spell.SaveDc, Lang)</small>
+                        </button>
+                    </div>
+                }
+            </div>
+        }
+        else if (castSpell is { } sp && castSource is { } src && computed is { } c)
+        {
+            <div class="rf-cast" data-test="spell-cast">
+                @if (CannotAct)
+                {
+                    <div class="rf-cast-warning" data-test="spell-cast-blocked">@CastBlockedText</div>
+                }
+                else
+                {
+                    @if (sp.Concentration && Sheet.Concentration is { } current && current != sp.Id && ConcentrationSpell is { } other)
+                    {
+                        <div class="rf-cast-warning soft">@UiText.CastEndsConcentration(other.Name, Lang)</div>
+                    }
+                    @if (sp.Level == 0)
+                    {
+                        <button type="button" class="rf-cast-option primary" @onclick="() => Cast(sp, UiText.LabelCantrips(Lang))" data-test="spell-cast-cantrip">@UiText.BtnCast(Lang)</button>
+                    }
+                    else
+                    {
+                        <div class="rf-mini-label mb-2">@UiText.CastWith(Lang)</div>
+                        <div class="rf-cast-options">
+                            @if (HasFreeUse(src, sp))
+                            {
+                                <button type="button" class="rf-cast-option free" disabled="@(!FreeUseLeft(sp))" @onclick="() => CastFree(sp)" data-test="spell-cast-free">
+                                    <strong>@UiText.CastFree(Lang)</strong><small>@(FreeUseLeft(sp) ? UiText.CastFreeHint(Lang) : UiText.CastFreeUsed(Lang))</small>
+                                </button>
+                            }
+                            @if (CanCastAsRitual(src, sp))
+                            {
+                                <button type="button" class="rf-cast-option" @onclick="() => Cast(sp, UiText.CastRitual(Lang))" data-test="spell-cast-ritual">
+                                    <strong>@UiText.CastRitual(Lang)</strong><small>@UiText.CastRitualHint(Lang)</small>
+                                </button>
+                            }
+                            @for (var l = sp.Level; l <= 9; l++)
+                            {
+                                var level = l;
+                                var total = c.SpellSlots[level - 1];
+                                if (total == 0)
+                                {
+                                    continue;
+                                }
+                                var left = total - SpentSlots(level);
+                                <button type="button" class="rf-cast-option" disabled="@(left == 0)" @onclick="() => CastWithSlot(sp, level)" data-test="@($"spell-cast-slot-{level}")">
+                                    <strong>@UiText.SlotLevel(level, Lang)</strong>
+                                    <small>@UiText.SlotsLeft(left, total, Lang)@(level > sp.Level ? $" · {UiText.CastUpcast(Lang)}" : null)</small>
+                                </button>
+                            }
+                            @if (c.PactSlots > 0 && c.PactSlotLevel >= sp.Level)
+                            {
+                                var pactLeft = c.PactSlots - Sheet.SpentPactSlots;
+                                <button type="button" class="rf-cast-option" disabled="@(pactLeft == 0)" @onclick="() => CastWithPact(sp)" data-test="spell-cast-pact">
+                                    <strong>@UiText.CastPact(c.PactSlotLevel, Lang)</strong><small>@UiText.SlotsLeft(pactLeft, c.PactSlots, Lang)</small>
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        }
+    </text>;
+
+    // ===== Spells changed as the rules allow (long rest, level up), wizard spellbook =====
+    private RenderFragment BookEditor() => @<text>
+        @if (bookSource is { } src && computed is not null)
+        {
+            var wizard = IsWizardBook(src);
+            <div class="rf-modal-backdrop" @onclick="CloseBook">
+                <div class="rf-modal-dialog rf-book" @onclick:stopPropagation="true" data-test="spell-book">
+                    <h2 class="h5 mb-2" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@UiText.BookTitle(src.Class?.Class.Name ?? string.Empty, wizard, Lang)</h2>
+                    <div class="small mb-2" style="color: var(--rf-text-secondary);">@UiText.SpellChangeRuleText(SpellChangeRules.For(Ruleset, src.Class!), Lang)</div>
+                    <div class="rf-book-status">
+                        <span>@UiText.BookNow(Lang) <strong>@ChangesText(src)</strong></span>
+                        <button type="button" class="rf-toggle @(bookFree ? "on" : null)" aria-pressed="@bookFree" @onclick="() => bookFree = !bookFree" data-test="spell-book-free">
+                            <span class="rf-toggle-track"><span class="rf-toggle-thumb"></span></span>
+                            <span>@UiText.BookFreeCorrection(Lang)</span>
+                        </button>
+                    </div>
+
+                    @if (wizard)
+                    {
+                        <div class="rf-book-tabs">
+                            <button type="button" class="rf-sheet-tab @(!bookOnSpellbook ? "active" : null)" @onclick="() => bookOnSpellbook = false">@UiText.BookPrepared(Lang)</button>
+                            <button type="button" class="rf-sheet-tab @(bookOnSpellbook ? "active" : null)" @onclick="() => bookOnSpellbook = true" data-test="spell-book-tab-book">@UiText.BookSpellbook(Lang)</button>
+                        </div>
+                    }
+
+                    <input class="rf-wizard-input mb-2" placeholder="@UiText.PlaceholderSearchSpell(Lang)" value="@bookSearch" @oninput="e => bookSearch = e.Value?.ToString() ?? string.Empty" />
+
+                    @if (wizard && bookOnSpellbook)
+                    {
+                        <div class="rf-book-counter">
+                            @UiText.BookFreeLeft(Math.Max(0, LearnedLeft), Lang)
+                            @if (CopyCost > 0)
+                            {
+                                <span> · @UiText.BookCopyCost(CopyCost, Lang)</span>
+                            }
+                        </div>
+                        <div class="rf-book-list">
+                            @foreach (var spell in BookOptions(1, src.MaxSpellLevel))
+                            {
+                                var sp = spell;
+                                var inBook = draftBook.Contains(sp.Id);
+                                var copied = draftCopied.Contains(sp.Id);
+                                <div class="rf-book-row @(inBook ? "on" : null)">
+                                    <span class="rf-book-name">@sp.Name <small>@GameTerms.SpellLevel(sp.Level, Lang)</small></span>
+                                    @if (inBook)
+                                    {
+                                        <span class="rf-book-tag">@(copied ? UiText.BookCopied(Lang) : UiText.BookLearned(Lang))</span>
+                                        @if (!originalBook.Contains(sp.Id) || bookFree)
+                                        {
+                                            <button type="button" class="rf-mini-btn" @onclick="() => RemoveFromBook(sp.Id)" aria-label="@UiText.BtnRemove(Lang)"><Icon Name="close" /></button>
+                                        }
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="rf-book-add" @onclick="() => AddToBook(sp.Id)" data-test="spell-book-add">
+                                            @(LearnedLeft > 0 ? UiText.BookWrite(Lang) : UiText.BookCopy(SpellChangeRules.CopyCostGold(sp.Level), Lang))
+                                        </button>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        @if (src.Cantrips > 0)
+                        {
+                            <div class="rf-book-counter">@UiText.LabelCantrips(Lang) @draftCantrips.Count / @src.Cantrips</div>
+                            <div class="rf-book-list">
+                                @foreach (var spell in BookOptions(0, 0))
+                                {
+                                    var sp = spell;
+                                    var chosen = draftCantrips.Contains(sp.Id);
+                                    <button type="button" class="rf-book-pick @(chosen ? "on" : null)" disabled="@((chosen && !CanRemoveCantrip(sp.Id)) || (!chosen && draftCantrips.Count >= src.Cantrips))"
+                                            @onclick="() => ToggleDraftCantrip(sp.Id)" data-test="spell-book-cantrip">@sp.Name</button>
+                                }
+                            </div>
+                        }
+                        <div class="rf-book-counter">@UiText.SheetSpellsPrepared(Lang) @draftSpells.Count / @src.Spells</div>
+                        <div class="rf-book-list">
+                            @foreach (var spell in (wizard ? BookOptions(1, src.MaxSpellLevel).Where(s => draftBook.Contains(s.Id)) : BookOptions(1, src.MaxSpellLevel)))
+                            {
+                                var sp = spell;
+                                var chosen = draftSpells.Contains(sp.Id);
+                                <button type="button" class="rf-book-pick @(chosen ? "on" : null)" disabled="@((chosen && !CanRemoveSpell(sp.Id)) || (!chosen && draftSpells.Count >= src.Spells))"
+                                        @onclick="() => ToggleDraftSpell(sp.Id)" data-test="spell-book-spell">
+                                    @sp.Name <small>@sp.Level°</small>
+                                </button>
+                            }
+                        </div>
+                    }
+
+                    @if (bookError is not null)
+                    {
+                        <div class="rf-cast-warning mt-2" data-test="spell-book-error">@bookError</div>
+                    }
+                    <div class="d-flex justify-content-end gap-2 mt-3">
+                        <button type="button" class="btn btn-rf-outline" @onclick="CloseBook">@UiText.BtnCancel(Lang)</button>
+                        <button type="button" class="btn btn-rf-orange" disabled="@bookSaving" @onclick="SaveBookAsync" data-test="spell-book-save">@UiText.BtnConfirm(Lang)</button>
+                    </div>
+                </div>
+            </div>
+        }
+    </text>;
+
+    private RenderFragment NoteField(string label, string? value, Action<string?> set, int rows) => @<div class="rf-wizard-row">
+        <div class="rf-wizard-label">@label</div>
+        <div class="rf-wizard-field">
+            <textarea class="rf-wizard-input rf-wizard-textarea" rows="@rows" value="@value" @onchange="e => SetText(set, e)"></textarea>
+        </div>
+    </div>;
+}

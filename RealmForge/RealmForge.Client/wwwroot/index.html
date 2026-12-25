@@ -1,0 +1,1583 @@
+﻿<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RealmForge</title>
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="stylesheet" href="lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="css/app.css" />
+    <!-- RealmForge emblem (new file names, so browsers do not keep the cached Blazor icon) -->
+    <link rel="icon" type="image/png" sizes="32x32" href="img/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="img/icon-192.png" />
+    <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <meta name="theme-color" content="#0d0d0d" />
+    <link href="RealmForge.Client.styles.css" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script type="importmap"></script>
+</head>
+
+<body>
+    <div id="app">
+        <svg class="loading-progress">
+            <circle r="40%" cx="50%" cy="50%" />
+            <circle r="40%" cx="50%" cy="50%" />
+        </svg>
+        <div class="loading-progress-text"></div>
+    </div>
+
+    <div id="blazor-error-ui">
+        An unhandled error has occurred.
+        <a href="." class="reload">Reload</a>
+        <span class="dismiss" aria-label="Close"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.146 2.854a.5.5 0 1 1 .708-.708L8 7.293l5.146-5.147a.5.5 0 0 1 .708.708L8.707 8l5.147 5.146a.5.5 0 0 1-.708.708L8 8.707l-5.146 5.147a.5.5 0 0 1-.708-.708L7.293 8z" /></svg></span>
+    </div>
+    <script>
+        // Small helpers called from .NET (LanguageStateService, CrossTabService)
+        window.realmForge = {
+            setDocumentLanguage: (lang) => { document.documentElement.lang = lang; },
+
+            // Messages between the RealmForge tabs open in the same browser (e.g. "e-mail confirmed")
+            tabs: (() => {
+                const channel = 'BroadcastChannel' in window ? new BroadcastChannel('realmforge') : null;
+                let listener = null;
+                let pongs = 0;
+
+                // Coming back to this tab (also from another browser profile or window): let .NET refresh stale states
+                // (visibilitychange covers switching tabs, focus covers switching between windows side by side)
+                const backToTab = () => { if (document.visibilityState === 'visible' && listener) { listener.invokeMethodAsync('OnTabMessage', 'tab-visible'); } };
+                document.addEventListener('visibilitychange', backToTab);
+                window.addEventListener('focus', backToTab);
+
+                if (channel) {
+                    channel.onmessage = (e) => {
+                        const type = e.data && e.data.type;
+                        if (type === 'ping') { channel.postMessage({ type: 'pong' }); }
+                        else if (type === 'pong') { pongs++; }
+                        else if (type && listener) { listener.invokeMethodAsync('OnTabMessage', type); }
+                    };
+                }
+
+                return {
+                    listen: (dotnetRef) => { listener = dotnetRef; },
+                    announce: (type) => { if (channel) { channel.postMessage({ type }); } },
+                    // True when at least one other RealmForge tab answers within 400 ms
+                    hasOtherTabs: () => new Promise((resolve) => {
+                        if (!channel) { resolve(false); return; }
+                        pongs = 0;
+                        channel.postMessage({ type: 'ping' });
+                        setTimeout(() => resolve(pongs > 0), 400);
+                    }),
+                    // Browsers allow it only for tabs opened by a link with no history (like a link in an e-mail)
+                    tryClose: () => { window.close(); }
+                };
+            })()
+        };
+    </script>
+    <script>
+        // Tooltip of the rules terms linked in the descriptions (a.rf-term, see GlossaryLinker): one floating box for the page,
+        // filled with textContent only. Hover or keyboard focus shows it; a click follows the link to the glossary
+        (() => {
+            let tip = null;
+            const termOf = (target) => (target && target.closest) ? target.closest('a.rf-term') : null;
+
+            const show = (el) => {
+                if (!tip) {
+                    tip = document.createElement('div');
+                    tip.className = 'rf-term-tip';
+                    tip.setAttribute('role', 'tooltip');
+                    document.body.appendChild(tip);
+                }
+                const head = document.createElement('div');
+                head.className = 'rf-term-tip-head';
+                const name = document.createElement('strong');
+                name.textContent = el.dataset.termName || el.textContent;
+                head.appendChild(name);
+                if (el.dataset.termLabel) {
+                    const label = document.createElement('span');
+                    label.className = 'rf-term-tip-label';
+                    label.textContent = el.dataset.termLabel;
+                    head.appendChild(label);
+                }
+                const body = document.createElement('div');
+                body.textContent = el.dataset.termTip || '';
+                tip.replaceChildren(head, body);
+                tip.classList.add('visible');
+
+                // Above the term when there is room, otherwise below; always inside the window
+                const r = el.getBoundingClientRect();
+                const t = tip.getBoundingClientRect();
+                const left = Math.min(Math.max(8, r.left + r.width / 2 - t.width / 2), window.innerWidth - t.width - 8);
+                const top = r.top - t.height - 8 >= 8 ? r.top - t.height - 8 : r.bottom + 8;
+                tip.style.left = left + 'px';
+                tip.style.top = top + 'px';
+            };
+            const hide = () => { if (tip) { tip.classList.remove('visible'); } };
+
+            document.addEventListener('mouseover', (e) => { const el = termOf(e.target); if (el) { show(el); } });
+            document.addEventListener('mouseout', (e) => { const el = termOf(e.target); if (el && !el.contains(e.relatedTarget)) { hide(); } });
+            document.addEventListener('focusin', (e) => { const el = termOf(e.target); if (el) { show(el); } else { hide(); } });
+            document.addEventListener('click', hide);
+            window.addEventListener('scroll', hide, true);
+        })();
+    </script>
+    <script>
+        // The title of the page open now (the name of a page pinned to the side menu)
+        window.rfPageTitle = () => document.title;
+
+        // Download of a file generated by the client (the character PDF): bytes in base64, saved with its name
+        window.rfDownloadFile = (name, mime, base64) => {
+            const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
+            const url = URL.createObjectURL(new Blob([bytes], { type: mime }));
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = name;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 10000);
+        };
+    </script>
+    <script>
+        // Portrait crop: the size of a picture, and the square chosen in the crop dialog saved as a JPEG
+        // (x, y: position of the square in % like background-position; zoom: 1 = the short side fills the square)
+        window.rfImageSize = (src) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => resolve([img.naturalWidth, img.naturalHeight]);
+            img.onerror = () => resolve([0, 0]);
+            img.src = src;
+        });
+        // The virtual tabletop: where an element is on screen, and a map picture scaled down to max px on its longer side
+        window.rfRect = (el) => {
+            const r = el.getBoundingClientRect();
+            return [r.left, r.top, r.width, r.height];
+        };
+        window.rfResizeImage = (src, max) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                const width = Math.max(1, Math.round(img.naturalWidth * scale));
+                const height = Math.max(1, Math.round(img.naturalHeight * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, 0, 0, width, height);
+                resolve({ url: canvas.toDataURL('image/jpeg', 0.82), width, height });
+            };
+            img.onerror = () => resolve({ url: '', width: 0, height: 0 });
+            img.src = src;
+        });
+        // The virtual tabletop board: dragging tokens (moved by the browser, the cell chosen by the app on release),
+        // panning the view, the ruler. The board ([data-board]) is in map pixels, scaled by its data-zoom
+        // Notices of a table opened by a master: the browser's own, only with the user's leave and when the tab is not in view
+        window.rfLive = {
+            permission: () => ('Notification' in window) ? Notification.permission : 'unsupported',
+            ask: async () => ('Notification' in window) ? await Notification.requestPermission() : 'unsupported',
+            notify: (title, body, url, tag) => {
+                if (!('Notification' in window) || Notification.permission !== 'granted' || document.visibilityState === 'visible') return;
+                try {
+                    const n = new Notification(title, { body, tag, icon: 'img/icon-192.png' });
+                    n.onclick = () => {
+                        window.focus();
+                        if (window.Blazor && Blazor.navigateTo) Blazor.navigateTo(url); else location.href = url;
+                        n.close();
+                    };
+                } catch { /* some browsers only notify from a service worker */ }
+            }
+        };
+
+        // The table screen: whether this screen only knows fingers (a touch screen); the QR code of a link to it, drawn
+        // by the QR generator of Kazuhiko Arase (MIT, lib/qrcode), loaded the first time it is needed
+        window.rfQr = (() => {
+            let ready = null;
+            const load = () => ready ??= new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = 'lib/qrcode/qrcode.js';
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+            return {
+                svg: async (text) => {
+                    await load();
+                    const code = qrcode(0, 'M');
+                    code.addData(text);
+                    code.make();
+                    return code.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+                }
+            };
+        })();
+        // The Obsidian vault of a campaign: a folder picked and read in batches (its notes as text, its pictures in Base64,
+        // nothing hidden like .obsidian), and the links of a note followed by the page instead of the browser
+        window.rfVault = {
+            pickFolder: (dotnet) => new Promise((resolve) => {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.multiple = true;
+                input.webkitdirectory = true;
+                input.onchange = async () => {
+                    const pictures = /\.(png|jpe?g|gif|webp|avif|bmp)$/i;
+                    const files = [...input.files]
+                        .map((f) => ({ f, path: (f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name }))
+                        .filter(({ f, path }) => !path.split('/').some((p) => p.startsWith('.'))
+                            && ((/\.md$/i.test(path) && f.size <= 1048576) || (pictures.test(path) && f.size <= 4194304)));
+                    let batch = [], bytes = 0, done = 0;
+                    const send = async () => {
+                        if (batch.length === 0) return true;
+                        const ok = await dotnet.invokeMethodAsync('UploadBatch', batch, done, files.length);
+                        batch = []; bytes = 0;
+                        return ok;
+                    };
+                    for (const { f, path } of files) {
+                        if (/\.md$/i.test(path)) {
+                            batch.push({ path, text: await f.text(), base64: null });
+                        } else {
+                            const data = new Uint8Array(await f.arrayBuffer());
+                            let binary = '';
+                            for (let i = 0; i < data.length; i += 0x8000) binary += String.fromCharCode.apply(null, data.subarray(i, i + 0x8000));
+                            batch.push({ path, text: null, base64: btoa(binary) });
+                        }
+                        done++;
+                        bytes += f.size * (/\.md$/i.test(path) ? 1 : 1.37);
+                        if (bytes > 6000000 || batch.length >= 200) { if (!(await send())) { resolve(-1); return; } }
+                    }
+                    resolve((await send()) ? files.length : -1);
+                };
+                input.addEventListener('cancel', () => resolve(0));
+                input.click();
+            }),
+            wire: (element, dotnet) => {
+                if (!element || element.rfVaultWired) return;
+                element.rfVaultWired = true;
+                element.addEventListener('click', (e) => {
+                    const a = e.target.closest('a[href^="#vault"], a[href^="#tag:"]');
+                    if (!a || !element.contains(a)) return;
+                    e.preventDefault();
+                    dotnet.invokeMethodAsync('Follow', decodeURIComponent(a.getAttribute('href').slice(1)));
+                });
+            },
+            // The heading of a note: its text in the page (headings get an id from their text)
+            scrollTo: (element, heading) => {
+                if (!element) return;
+                const want = (heading || '').trim().toLowerCase();
+                const found = [...element.querySelectorAll('h1,h2,h3,h4,h5,h6')].find((h) => h.textContent.trim().toLowerCase() === want);
+                (found || element).scrollIntoView({ block: 'start', behavior: 'smooth' });
+            }
+        };
+
+        window.rfScreen = {
+            select: (input) => { if (input) { input.focus(); input.select(); } },
+            touchOnly: () => window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches
+        };
+
+        // The person's own clock (an IANA time zone such as Europe/Rome), for the achievements made at night
+        window.rfClock = { zone: () => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch { return ''; } } };
+
+        // A media query watched for a component: told now and on every change (the table on a phone)
+        window.rfMedia = (() => {
+            const watched = new Map();
+            return {
+                watch(ref, query, method) {
+                    const list = window.matchMedia(query);
+                    const tell = () => ref.invokeMethodAsync(method, list.matches).catch(() => { });
+                    list.addEventListener('change', tell);
+                    watched.set(ref._id, () => list.removeEventListener('change', tell));
+                    tell();
+                },
+                unwatch(ref) {
+                    watched.get(ref._id)?.();
+                    watched.delete(ref._id);
+                }
+            };
+        })();
+
+        // The browser's network: the table is told when it goes and comes back (the connection indicator)
+        window.rfNet = (() => {
+            const watched = new Map();
+            return {
+                watch(ref) {
+                    const tell = () => ref.invokeMethodAsync('NetworkChanged', navigator.onLine).catch(() => { });
+                    watched.set(ref._id, tell);
+                    window.addEventListener('online', tell);
+                    window.addEventListener('offline', tell);
+                    if (!navigator.onLine) {
+                        tell();
+                    }
+                },
+                unwatch(ref) {
+                    const tell = watched.get(ref._id);
+                    if (tell) {
+                        window.removeEventListener('online', tell);
+                        window.removeEventListener('offline', tell);
+                        watched.delete(ref._id);
+                    }
+                }
+            };
+        })();
+
+        // The soundboard of the table: one track (music, ambience) in a loop, kept in time with the master's start, and
+        // one-shot effects; the browser plays only after a gesture on the page (unlock), the volume is the reader's
+        window.rfSound = (() => {
+            let track = null, trackKey = null, unlocked = false, volume = 1, preview = null;
+            // The ambience loops of a sound scene, by id: each fades in and out on its own
+            const loops = new Map();
+            const fade = (a, to, ms, done) => {
+                const from = a.volume, start = performance.now();
+                const step = (now) => {
+                    const k = Math.min(1, (now - start) / ms);
+                    try { a.volume = Math.min(1, Math.max(0, from + (to - from) * k)); } catch { }
+                    if (k < 1) requestAnimationFrame(step); else if (done) done();
+                };
+                requestAnimationFrame(step);
+            };
+            try { const v = parseFloat(localStorage.getItem('rf-sound-volume')); if (!isNaN(v)) volume = Math.min(1, Math.max(0, v)); } catch { }
+            const level = (v) => Math.min(1, Math.max(0, (v / 100) * volume));
+            return {
+                unlocked: () => unlocked,
+                unlock() {
+                    unlocked = true;
+                    if (track) track.play().catch(() => { });
+                    loops.forEach(a => a.play().catch(() => { }));
+                    return true;
+                },
+                volume: () => volume,
+                setVolume(v) {
+                    volume = Math.min(1, Math.max(0, v));
+                    try { localStorage.setItem('rf-sound-volume', String(volume)); } catch { }
+                    if (track) track.volume = level(track._rfVolume);
+                    loops.forEach(a => { a.volume = level(a._rfVolume); });
+                },
+                // The loops of the scene: [{id, url, volume}]; those gone fade out, the new ones fade in
+                layers(list, offsetSeconds) {
+                    const wanted = new Map((list || []).filter(l => l && l.url).map(l => [l.id, l]));
+                    loops.forEach((a, id) => {
+                        if (wanted.has(id)) return;
+                        loops.delete(id);
+                        fade(a, 0, 800, () => { a.pause(); a.src = ''; });
+                    });
+                    wanted.forEach((l, id) => {
+                        const playing = loops.get(id);
+                        if (playing) {
+                            playing._rfVolume = l.volume;
+                            playing.volume = level(l.volume);
+                            return;
+                        }
+                        const a = new Audio(l.url);
+                        a.loop = true;
+                        a._rfVolume = l.volume;
+                        a.volume = 0;
+                        a.addEventListener('loadedmetadata', () => {
+                            if (isFinite(a.duration) && a.duration > 0 && offsetSeconds > 0) {
+                                try { a.currentTime = offsetSeconds % a.duration; } catch { }
+                            }
+                        }, { once: true });
+                        loops.set(id, a);
+                        if (unlocked) a.play().then(() => fade(a, level(l.volume), 1200)).catch(() => { });
+                        else a.volume = level(l.volume);
+                    });
+                },
+                playing: () => (track ? 1 : 0) + loops.size,
+                // The track of the table: the same key keeps playing (only the volume follows), a new one starts at its offset.
+                // One track gives way to the next with a crossfade (the music of a fight taking over, the ambience coming back)
+                track(key, url, trackVolume, offsetSeconds) {
+                    const out = (a) => {
+                        if (!a) return;
+                        if (unlocked && !a.paused) fade(a, 0, 1500, () => { a.pause(); a.src = ''; });
+                        else { a.pause(); a.src = ''; }
+                    };
+                    if (!url) {
+                        out(track);
+                        track = null; trackKey = null;
+                        return;
+                    }
+                    if (key === trackKey && track) {
+                        track._rfVolume = trackVolume;
+                        track.volume = level(trackVolume);
+                        return;
+                    }
+                    const crossfade = !!track && unlocked;
+                    out(track);
+                    trackKey = key;
+                    track = new Audio(url);
+                    track.loop = true;
+                    track._rfVolume = trackVolume;
+                    track.volume = crossfade ? 0 : level(trackVolume);
+                    track.addEventListener('loadedmetadata', () => {
+                        if (isFinite(track.duration) && track.duration > 0 && offsetSeconds > 0) {
+                            try { track.currentTime = offsetSeconds % track.duration; } catch { }
+                        }
+                    }, { once: true });
+                    if (unlocked) {
+                        const a = track;
+                        a.play().then(() => { if (crossfade) fade(a, level(a._rfVolume), 1500); }).catch(() => { a.volume = level(a._rfVolume); });
+                    }
+                },
+                cue(url, cueVolume) {
+                    if (!url || !unlocked) return;
+                    const a = new Audio(url);
+                    a.volume = level(cueVolume);
+                    a.play().catch(() => { });
+                },
+                // Listening to one sound on this device only (the preparation page): again on the same one stops it.
+                // Resolves true while it plays; the callback hears when it ends
+                preview(url, previewVolume, ended) {
+                    const same = preview && preview._rfUrl === url;
+                    if (preview) { preview.pause(); preview.src = ''; preview = null; }
+                    if (same || !url) return false;
+                    unlocked = true;
+                    const a = new Audio(url);
+                    a._rfUrl = url;
+                    a.volume = level(previewVolume);
+                    a.addEventListener('ended', () => { if (preview === a) preview = null; if (ended) ended.invokeMethodAsync('PreviewEnded').catch(() => { }); });
+                    preview = a;
+                    return a.play().then(() => true, () => { if (preview === a) preview = null; return false; });
+                },
+                stopAll() {
+                    if (track) { track.pause(); track.src = ''; }
+                    track = null; trackKey = null;
+                    loops.forEach(a => { a.pause(); a.src = ''; });
+                    loops.clear();
+                }
+            };
+        })();
+
+        // @mentions in a textarea: where the caret is, and a mention written in place of what was typed after the @
+        window.rfMention = {
+            caret: (el) => el ? el.selectionStart ?? 0 : 0,
+            insert(el, start, end, text) {
+                if (!el) return '';
+                el.focus();
+                el.setRangeText(text, start, end, 'end');
+                return el.value;
+            }
+        };
+
+        window.rfVtt = (() => {
+            const boards = new WeakMap();
+            // A new token dragged from the masters' panel (a character, a monster, a marker, an object): what it is travels
+            // with the drag, the map it is dropped on places it on that cell
+            const dragType = 'application/x-rf-token';
+            document.addEventListener('dragstart', (e) => {
+                const el = e.target.closest?.('[data-drag-token]');
+                if (!el || !e.dataTransfer) return;
+                e.dataTransfer.setData(dragType, el.dataset.dragToken);
+                e.dataTransfer.setData('text/plain', el.textContent.trim());
+                e.dataTransfer.effectAllowed = 'copy';
+            });
+            const S3 = Math.sqrt(3);
+            const cell = (t, g) => t === 1 ? [g, 2 * g / S3] : t === 2 ? [2 * g / S3, g] : [g, g];
+            const center = (t, g, ox, oy, c, r) => {
+                const [w, h] = cell(t, g);
+                if (t === 1) return [ox + w / 2 + c * w + (r & 1 ? w / 2 : 0), oy + h / 2 + r * 0.75 * h];
+                if (t === 2) return [ox + w / 2 + c * 0.75 * w, oy + h / 2 + r * h + (c & 1 ? h / 2 : 0)];
+                return [ox + (c + 0.5) * g, oy + (r + 0.5) * g];
+            };
+            const nearest = (t, g, ox, oy, x, y) => {
+                if (t === 0) return [Math.floor((x - ox) / g), Math.floor((y - oy) / g)];
+                const [w, h] = cell(t, g);
+                const gc = Math.round(t === 1 ? (x - ox - w / 2) / w : (x - ox - w / 2) / (0.75 * w));
+                const gr = Math.round(t === 1 ? (y - oy - h / 2) / (0.75 * h) : (y - oy - h / 2) / h);
+                let best = [gc, gr], bd = Infinity;
+                for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) {
+                    const [cx, cy] = center(t, g, ox, oy, gc + dc, gr + dr);
+                    const d = (cx - x) ** 2 + (cy - y) ** 2;
+                    if (d < bd) { bd = d; best = [gc + dc, gr + dr]; }
+                }
+                return best;
+            };
+            const axial = (t, c, r) => t === 1 ? [c - (r - (r & 1)) / 2, r] : [c, r - (c - (c & 1)) / 2];
+            const distance = (t, a, b) => {
+                if (t === 0) return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]));
+                const [q1, r1] = axial(t, a[0], a[1]), [q2, r2] = axial(t, b[0], b[1]);
+                const dq = q1 - q2, dr = r1 - r2;
+                return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2;
+            };
+
+            // The areas of spells, as MapAreas in the app: the outline and the cells whose centre is inside
+            const areaOutline = (kind, ox, oy, tx, ty, length, c) => {
+                if (kind === 'sphere') return null;
+                const d = Math.hypot(tx - ox, ty - oy);
+                const [dx, dy] = d < 0.001 ? [1, 0] : [(tx - ox) / d, (ty - oy) / d];
+                const [nx, ny] = [-dy, dx];
+                const reach = length + c / 2;
+                const half = kind === 'line' ? c / 2 : kind === 'cube' ? length / 2 : reach / 2;
+                const [ex, ey] = [ox + dx * reach, oy + dy * reach];
+                if (kind === 'cone') return [[ox, oy], [ex + nx * half, ey + ny * half], [ex - nx * half, ey - ny * half]];
+                const [sx, sy] = [ox + dx * c / 2, oy + dy * c / 2];
+                return [[sx + nx * half, sy + ny * half], [ex + nx * half, ey + ny * half], [ex - nx * half, ey - ny * half], [sx - nx * half, sy - ny * half]];
+            };
+            const segDist = (a, b, x, y) => {
+                const vx = b[0] - a[0], vy = b[1] - a[1], l2 = vx * vx + vy * vy;
+                const t = l2 < 1e-9 ? 0 : Math.max(0, Math.min(1, ((x - a[0]) * vx + (y - a[1]) * vy) / l2));
+                return Math.hypot(a[0] + t * vx - x, a[1] + t * vy - y);
+            };
+            const inPolygon = (poly, x, y) => {
+                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) if (segDist(poly[j], poly[i], x, y) <= 0.5) return true;
+                let inside = false;
+                for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+                    const [xi, yi] = poly[i], [xj, yj] = poly[j];
+                    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+                }
+                return inside;
+            };
+            const corners = (t, g, ox, oy, c, r) => {
+                const [cx, cy] = center(t, g, ox, oy, c, r);
+                if (t === 0) return [[cx - g / 2, cy - g / 2], [cx + g / 2, cy - g / 2], [cx + g / 2, cy + g / 2], [cx - g / 2, cy + g / 2]];
+                const [w, h] = cell(t, g), rad = t === 1 ? h / 2 : w / 2, start = t === 1 ? -90 : 0;
+                return [0, 1, 2, 3, 4, 5].map(i => [cx + rad * Math.cos((start + 60 * i) * Math.PI / 180), cy + rad * Math.sin((start + 60 * i) * Math.PI / 180)]);
+            };
+            const areaCells = (t, g, gx, gy, kind, ox, oy, tx, ty, size) => {
+                const length = size * g, poly = areaOutline(kind, ox, oy, tx, ty, length, g);
+                const xs = poly ? poly.map(p => p[0]) : [ox - length, ox + length], ys = poly ? poly.map(p => p[1]) : [oy - length, oy + length];
+                const a = nearest(t, g, gx, gy, Math.min(...xs), Math.min(...ys)), b = nearest(t, g, gx, gy, Math.max(...xs), Math.max(...ys));
+                const o = nearest(t, g, gx, gy, ox, oy), out = [];
+                for (let c = Math.max(0, a[0] - 1); c <= b[0] + 1; c++) for (let r = Math.max(0, a[1] - 1); r <= b[1] + 1; r++) {
+                    if (kind !== 'sphere' && c === o[0] && r === o[1]) continue;
+                    const [x, y] = center(t, g, gx, gy, c, r);
+                    if (x < 0 || y < 0) continue;
+                    if (kind === 'sphere' ? (x - ox) ** 2 + (y - oy) ** 2 <= length * length + 0.01 : inPolygon(poly, x, y)) out.push([c, r]);
+                }
+                return out;
+            };
+
+            function attach(stage, dotnet, options) {
+                detach(stage);
+                const st = { dotnet, options, tool: 'select', drag: null, pan: null, ruler: null, touches: new Map(), pinch: null };
+                const board = () => stage.querySelector('[data-board]');
+                const zoom = () => parseFloat(board()?.dataset.zoom || '1');
+                const toMap = (e) => {
+                    const r = board().getBoundingClientRect(), z = zoom();
+                    return [(e.clientX - r.left) / z, (e.clientY - r.top) / z];
+                };
+                const grid = () => {
+                    const d = board().dataset;
+                    return [parseInt(d.gridType, 10), parseFloat(d.grid), parseFloat(d.ox), parseFloat(d.oy)];
+                };
+                const drawRuler = () => {
+                    const svg = board()?.querySelector('[data-ruler]');
+                    if (!svg) return;
+                    if (!st.ruler) { svg.innerHTML = ''; return; }
+                    const [t, g, ox, oy] = grid();
+                    const a = nearest(t, g, ox, oy, st.ruler.from[0], st.ruler.from[1]);
+                    const b = nearest(t, g, ox, oy, st.ruler.to[0], st.ruler.to[1]);
+                    const [x1, y1] = center(t, g, ox, oy, a[0], a[1]);
+                    const [x2, y2] = center(t, g, ox, oy, b[0], b[1]);
+                    const cells = distance(t, a, b);
+                    const z = zoom();
+                    const label = `${cells} · ${(cells * st.options.perCell).toLocaleString(st.options.locale)} ${st.options.unit}`;
+                    const fs = 14 / z, pad = 8 / z;
+                    svg.innerHTML = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#ff8c00" stroke-width="${3 / z}" stroke-dasharray="${8 / z} ${6 / z}" stroke-linecap="round"/>`
+                        + `<circle cx="${x1}" cy="${y1}" r="${5 / z}" fill="#ff8c00"/><circle cx="${x2}" cy="${y2}" r="${5 / z}" fill="#ff8c00"/>`
+                        + `<g transform="translate(${x2 + pad * 2} ${y2 - pad * 2})"><rect x="0" y="${-fs - pad}" width="${(label.length * 0.62 * fs) + pad * 2}" height="${fs + pad * 2}" rx="${4 / z}" fill="rgba(10,10,10,.85)" stroke="#ff8c00" stroke-width="${1 / z}"/>`
+                        + `<text x="${pad}" y="0" font-size="${fs}" font-weight="700" fill="#ffffff" data-test="map-ruler-label">${label}</text></g>`;
+                };
+                const layer = () => board()?.querySelector('[data-ruler]');
+                // A token being dragged: the cells it covers from where it was, against its speed (and what it already
+                // moved in this turn)
+                // The way of a player's token around the walls and the closed doors (as MapTerrain.FindPath in the app):
+                // every step 1, 2 into difficult terrain, no diagonal between two blocked squares; null when there is none
+                const neighbours = (t, c, r) => {
+                    if (t === 0) { const out = []; for (let dc = -1; dc <= 1; dc++) for (let dr = -1; dr <= 1; dr++) if (dc || dr) out.push([c + dc, r + dr]); return out; }
+                    const [q, ar] = axial(t, c, r);
+                    return [[1, 0], [-1, 0], [0, 1], [0, -1], [1, -1], [-1, 1]].map(([dq, dr]) => {
+                        const nq = q + dq, nr = ar + dr;
+                        return t === 1 ? [nq + (nr - (nr & 1)) / 2, nr] : [nq, nr + (nq - (nq & 1)) / 2];
+                    });
+                };
+                const findPath = (t, from, to, size) => {
+                    const ter = st.terrain;
+                    const side = t === 0 ? Math.max(1, size) : 1;
+                    const covers = (c, r, test) => { for (let i = 0; i < side; i++) for (let j = 0; j < side; j++) if (test((c + i) + ',' + (r + j))) return true; return false; };
+                    const free = (c, r) => c >= 0 && r >= 0 && !covers(c, r, k => ter.walls.has(k) || ter.closed.has(k));
+                    const step = (c, r) => covers(c, r, k => ter.difficult.has(k)) ? 2 : 1;
+                    const key = (c, r) => c + ',' + r;
+                    if (from[0] === to[0] && from[1] === to[1]) return { cost: 0, path: [] };
+                    if (!free(to[0], to[1])) return null;
+                    // Among the ways of the same cost the one nearest the straight line (no zig-zag): a second key after the cost
+                    const [ax, ay] = center(t, 100, 0, 0, from[0], from[1]), [bx, by] = center(t, 100, 0, 0, to[0], to[1]);
+                    const len = Math.max(1, Math.hypot(bx - ax, by - ay));
+                    const off = (c, r) => { const [px, py] = center(t, 100, 0, 0, c, r); return Math.round(Math.abs((bx - ax) * (py - ay) - (by - ay) * (px - ax)) / len); };
+                    const less = (x, y) => x[0] < y[0] || (x[0] === y[0] && x[1] < y[1]);
+                    const best = new Map([[key(from[0], from[1]), [0, 0]]]), back = new Map(), open = [[0, 0, from[0], from[1]]];
+                    while (open.length) {
+                        let bi = 0;
+                        for (let i = 1; i < open.length; i++) if (less(open[i], open[bi])) bi = i;
+                        const [cost, dev, c, r] = open.splice(bi, 1)[0];
+                        const seen = best.get(key(c, r));
+                        if (seen && less(seen, [cost, dev])) continue;
+                        if (c === to[0] && r === to[1]) {
+                            const path = [];
+                            for (let k = key(c, r); k !== key(from[0], from[1]); k = back.get(k)) path.unshift(k.split(',').map(Number));
+                            return { cost, path };
+                        }
+                        for (const [nc, nr] of neighbours(t, c, r)) {
+                            if (!free(nc, nr)) continue;
+                            if (t === 0 && nc !== c && nr !== r && !free(nc, r) && !free(c, nr)) continue;
+                            const total = [cost + step(nc, nr), dev + off(nc, nr)];
+                            const had = best.get(key(nc, nr));
+                            if (total[0] > 120 || (had && !less(total, had))) continue;
+                            best.set(key(nc, nr), total);
+                            back.set(key(nc, nr), key(c, r));
+                            open.push([total[0], total[1], nc, nr]);
+                        }
+                    }
+                    return null;
+                };
+                const drawMove = (el, dx, dy) => {
+                    const svg = layer();
+                    if (!svg) return;
+                    if (!el) { svg.innerHTML = ''; st.route = null; return; }
+                    const [t, g, ox, oy] = grid(), z = zoom();
+                    const x1 = parseFloat(el.dataset.cx), y1 = parseFloat(el.dataset.cy);
+                    const a = nearest(t, g, ox, oy, x1, y1), b = nearest(t, g, ox, oy, x1 + dx, y1 + dy);
+                    // The players' tokens follow the way around the walls (worked out once per cell under the pointer)
+                    let way = null, blocked = false;
+                    if (st.terrain && st.terrain.block) {
+                        const k = `${el.dataset.token}:${b[0]},${b[1]}`;
+                        if (!st.route || st.route.k !== k) {
+                            const from = [parseInt(el.dataset.col, 10), parseInt(el.dataset.row, 10)];
+                            const to = [from[0] + b[0] - a[0], from[1] + b[1] - a[1]];
+                            st.route = { k, way: findPath(t, from, to, parseInt(el.dataset.size || '1', 10)), from, a };
+                        }
+                        way = st.route.way;
+                        blocked = !way;
+                    }
+                    const cells = (way ? way.cost : distance(t, a, b)) + parseInt(el.dataset.moved || '0', 10);
+                    const speed = parseInt(el.dataset.speed || '0', 10);
+                    const per = st.options.perCell, fmt = (n) => (n * per).toLocaleString(st.options.locale);
+                    const label = blocked ? (st.options.blockedText || '✕') : speed > 0 ? `${fmt(cells)} / ${fmt(speed)} ${st.options.unit}` : `${fmt(cells)} ${st.options.unit}`;
+                    const over = blocked || (speed > 0 && cells > speed), color = over ? '#ef4444' : '#ff8c00';
+                    const [cx2, cy2] = center(t, g, ox, oy, b[0], b[1]);
+                    const fs = 14 / z, pad = 8 / z;
+                    // The way drawn through the centres of its cells (shifted as the token's own corner is)
+                    const shift = [x1 - center(t, g, ox, oy, a[0], a[1])[0], y1 - center(t, g, ox, oy, a[0], a[1])[1]];
+                    const pts = way && way.path.length ? [[x1, y1], ...way.path.map(([c, r]) => {
+                        const [px, py] = center(t, g, ox, oy, c - st.route.from[0] + a[0], r - st.route.from[1] + a[1]);
+                        return [px + shift[0], py + shift[1]];
+                    })] : null;
+                    svg.innerHTML = (pts
+                        ? `<polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="${3 / z}" stroke-dasharray="${8 / z} ${6 / z}" stroke-linejoin="round" data-test="map-move-path"/>`
+                        : `<line x1="${x1}" y1="${y1}" x2="${cx2}" y2="${cy2}" stroke="${color}" stroke-width="${3 / z}" stroke-dasharray="${8 / z} ${6 / z}"/>`)
+                        + `<g transform="translate(${x1 + dx + pad * 3} ${y1 + dy - pad * 3})"><rect x="0" y="${-fs - pad}" width="${label.length * 0.62 * fs + pad * 2}" height="${fs + pad * 2}" rx="${4 / z}" fill="rgba(10,10,10,.85)" stroke="${color}" stroke-width="${1 / z}"/>`
+                        + `<text x="${pad}" y="0" font-size="${fs}" font-weight="700" fill="#ffffff" data-test="map-move-label">${label}</text></g>`;
+                };
+                // The fog and the terrain share the brush: cells painted one by one, or a box
+                const brushing = () => st.tool === 'terrain' ? st.options.terrainShape !== 'rect' : st.options.fogShape === 'brush';
+                // A box of whole cells (the terrain, and the fog in the map editor) rather than a free area
+                const snapping = () => !brushing() && (st.tool === 'terrain' || (st.tool === 'fog' && st.options.fogCells));
+                const terrainColors = { walkable: '#22c55e', wall: '#ef4444', difficult: '#f59e0b', door: '#38bdf8' };
+                const drawFog = () => {
+                    const svg = layer();
+                    if (!svg) return;
+                    if (!st.fog) { svg.innerHTML = ''; return; }
+                    const z = zoom(), reveal = st.options.fogMode !== 'cover';
+                    const color = st.tool === 'terrain' ? (terrainColors[st.options.terrain] || '#ff8c00') : reveal ? '#7dd3fc' : '#0b0b0b';
+                    if (brushing() || snapping()) {
+                        // The cells painted so far, as one shape (the outline of each cell, no circles)
+                        const [t, g, ox, oy] = grid();
+                        const list = brushing() ? [...st.fog.cells.values()] : pairs(boxCells(st.fog));
+                        const d = list.map(([c, r]) => 'M' + corners(t, g, ox, oy, c, r).map(q => q.join(',')).join('L') + 'Z').join('');
+                        svg.innerHTML = `<path d="${d}" fill="${color}" fill-opacity=".45" stroke="#7dd3fc" stroke-width="${1 / z}" stroke-opacity=".6"/>`;
+                    } else {
+                        const f = st.fog, x = Math.min(f.from[0], f.to[0]), y = Math.min(f.from[1], f.to[1]);
+                        svg.innerHTML = `<rect x="${x}" y="${y}" width="${Math.abs(f.to[0] - f.from[0])}" height="${Math.abs(f.to[1] - f.from[1])}" fill="${color}" fill-opacity=".35" stroke="#7dd3fc" stroke-width="${2 / z}" stroke-dasharray="${6 / z} ${4 / z}"/>`;
+                    }
+                };
+                // Erasing by area: the box being dragged
+                const drawErase = () => {
+                    const svg = layer();
+                    if (!svg) return;
+                    if (!st.eraseBox) { svg.innerHTML = ''; return; }
+                    const z = zoom(), b = st.eraseBox, x = Math.min(b.from[0], b.to[0]), y = Math.min(b.from[1], b.to[1]);
+                    svg.innerHTML = `<rect x="${x}" y="${y}" width="${Math.abs(b.to[0] - b.from[0])}" height="${Math.abs(b.to[1] - b.from[1])}" fill="#ef4444" fill-opacity=".12" stroke="#ef4444" stroke-width="${2 / z}" stroke-dasharray="${6 / z} ${4 / z}" data-test="map-erase-box"/>`;
+                };
+                // The fog brush: the cells within (size - 1) steps of the cell under the point (the terrain: that cell)
+                const paintCells = (p) => {
+                    const [t, g, ox, oy] = grid(), ring = st.tool === 'terrain' ? 0 : Math.max(0, (st.options.fogBrush || 1) - 1);
+                    const o = nearest(t, g, ox, oy, p[0], p[1]);
+                    for (let dc = -ring - 1; dc <= ring + 1; dc++) for (let dr = -ring - 1; dr <= ring + 1; dr++) {
+                        const c = o[0] + dc, r = o[1] + dr;
+                        if (c < -1 || r < -1 || st.fog.cells.size >= 4000) continue;
+                        if (distance(t, o, [c, r]) <= ring) st.fog.cells.set(c + ',' + r, [c, r]);
+                    }
+                };
+                // Along the pointer's path, every half cell, so that a quick stroke leaves no gaps
+                const paintTo = (p) => {
+                    const g = grid()[1], last = st.fog.last;
+                    const steps = Math.max(1, Math.ceil(Math.hypot(p[0] - last[0], p[1] - last[1]) / (g / 2)));
+                    for (let i = 1; i <= steps; i++) paintCells([last[0] + (p[0] - last[0]) * i / steps, last[1] + (p[1] - last[1]) * i / steps]);
+                    st.fog.last = p;
+                };
+                // The whole cells from the one under the start of the drag to the one under its end (the cut cells of the
+                // edges, column and row -1, included)
+                const boxCells = (f) => {
+                    const [t, g, ox, oy] = grid();
+                    const a = nearest(t, g, ox, oy, f.from[0], f.from[1]), b = nearest(t, g, ox, oy, f.to[0], f.to[1]), out = [];
+                    const c1 = Math.max(-1, Math.min(a[0], b[0])), c2 = Math.max(a[0], b[0]), r1 = Math.max(-1, Math.min(a[1], b[1])), r2 = Math.max(a[1], b[1]);
+                    if (t === 0) {
+                        for (let c = c1; c <= c2; c++) for (let r = r1; r <= r2 && out.length < 8000; r++) out.push(c, r);
+                        return out;
+                    }
+                    // Hexagons: those whose centre lies between the centres of the two cells
+                    const [ax, ay] = center(t, g, ox, oy, a[0], a[1]), [bx, by] = center(t, g, ox, oy, b[0], b[1]), [w, h] = cell(t, g);
+                    const x1 = Math.min(ax, bx) - w / 4, x2 = Math.max(ax, bx) + w / 4, y1 = Math.min(ay, by) - h / 4, y2 = Math.max(ay, by) + h / 4;
+                    for (let c = c1 - 1; c <= c2 + 1; c++) for (let r = r1 - 1; r <= r2 + 1; r++) {
+                        if (c < -1 || r < -1) continue;
+                        const [x, y] = center(t, g, ox, oy, c, r);
+                        if (x >= x1 && x <= x2 && y >= y1 && y <= y2 && out.length < 8000) out.push(c, r);
+                    }
+                    return out;
+                };
+                const pairs = (flat) => { const out = []; for (let i = 0; i + 1 < flat.length; i += 2) out.push([flat[i], flat[i + 1]]); return out; };
+                const drawStroke = () => {
+                    const svg = layer();
+                    if (!svg) return;
+                    if (!st.stroke) { svg.innerHTML = ''; return; }
+                    const g = grid()[1];
+                    svg.innerHTML = `<polyline points="${st.stroke.map(p => p.join(',')).join(' ')}" fill="none" stroke="${st.options.color || '#ff8c00'}" stroke-width="${Math.max(2, g / 14)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+                };
+                // The size of an area being drawn, in whole cells (a sphere by its radius)
+                const areaSize = (a) => {
+                    const g = grid()[1];
+                    return Math.min(40, Math.round(Math.hypot(a.to[0] - a.from[0], a.to[1] - a.from[1]) / g));
+                };
+                const drawArea = () => {
+                    const svg = layer();
+                    if (!svg) return;
+                    if (!st.area) { svg.innerHTML = ''; return; }
+                    const [t, g, ox, oy] = grid(), z = zoom(), kind = st.options.area || 'cone', a = st.area, size = Math.max(1, areaSize(a));
+                    const color = st.options.color || '#ff8c00';
+                    const cells = areaCells(t, g, ox, oy, kind, a.from[0], a.from[1], a.to[0], a.to[1], size)
+                        .map(([c, r]) => `<polygon points="${corners(t, g, ox, oy, c, r).map(p => p.join(',')).join(' ')}" fill="${color}" fill-opacity=".3"/>`).join('');
+                    const poly = areaOutline(kind, a.from[0], a.from[1], a.to[0], a.to[1], size * g, g);
+                    const shape = poly
+                        ? `<polygon points="${poly.map(p => p.join(',')).join(' ')}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width="${2 / z}"/>`
+                        : `<circle cx="${a.from[0]}" cy="${a.from[1]}" r="${size * g}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width="${2 / z}"/>`;
+                    const label = `${(size * st.options.perCell).toLocaleString(st.options.locale)} ${st.options.unit}`;
+                    const fs = 14 / z, pad = 8 / z;
+                    svg.innerHTML = cells + shape + `<g transform="translate(${a.to[0] + pad * 2} ${a.to[1] - pad * 2})"><rect x="0" y="${-fs - pad}" width="${label.length * 0.62 * fs + pad * 2}" height="${fs + pad * 2}" rx="${4 / z}" fill="rgba(10,10,10,.85)" stroke="${color}" stroke-width="${1 / z}"/><text x="${pad}" y="0" font-size="${fs}" font-weight="700" fill="#ffffff" data-test="map-area-label">${label}</text></g>`;
+                };
+                // The area of a spell being cast: from the caster (pointed with the pointer) or centred on a cell within
+                // range (an even cube on the corner between cells); ok is false out of range
+                // Whether a cell is seen from a point: no wall or closed door on the line between them (the cell of the
+                // point and the cell itself left out)
+                const seen = (x, y, cell) => {
+                    if (!st.sight) return true;
+                    const [t, g, ox, oy] = grid(), [bx, by] = center(t, g, ox, oy, cell[0], cell[1]);
+                    const start = nearest(t, g, ox, oy, x, y), steps = Math.max(1, Math.ceil(Math.hypot(bx - x, by - y) / Math.max(1, g / 6)));
+                    for (let i = 1; i < steps; i++) {
+                        const k = nearest(t, g, ox, oy, x + (bx - x) * i / steps, y + (by - y) * i / steps);
+                        if ((k[0] === start[0] && k[1] === start[1]) || (k[0] === cell[0] && k[1] === cell[1])) continue;
+                        if (st.sight.has(k[0] + ',' + k[1])) return false;
+                    }
+                    return true;
+                };
+                // The point an area spreads from: the middle of a cube, the origin of the others
+                const spread = (plan, g) => plan.kind === 'cube' ? [plan.ox + plan.size * g / 2, plan.oy] : [plan.ox, plan.oy];
+                const planCells = (plan) => {
+                    const [t, g, ox, oy] = grid(), [sx, sy] = spread(plan, g);
+                    return areaCells(t, g, ox, oy, plan.kind, plan.ox, plan.oy, plan.tx, plan.ty, plan.size).filter(k => seen(sx, sy, k));
+                };
+                const castPlan = (p) => {
+                    const c = st.options.cast;
+                    if (!c) return null;
+                    const [t, g, ox, oy] = grid(), kind = c.kind, size = c.size;
+                    if (c.fromCaster) {
+                        return kind === 'sphere'
+                            ? { kind, ox: c.x, oy: c.y, tx: c.x, ty: c.y, size, ok: true }
+                            : { kind, ox: c.x, oy: c.y, tx: p[0], ty: p[1], size, ok: true };
+                    }
+                    const cell = nearest(t, g, ox, oy, p[0], p[1]);
+                    let [cx, cy] = center(t, g, ox, oy, cell[0], cell[1]);
+                    let d = Infinity;
+                    const span = t === 0 ? c.casterSize : 1;
+                    for (let i = 0; i < span; i++) for (let j = 0; j < span; j++) d = Math.min(d, distance(t, [c.col + i, c.row + j], cell));
+                    const ok = (c.range >= 999 || d <= c.range) && seen(c.x, c.y, cell);
+                    if (kind === 'cube') {
+                        if (t === 0 && size % 2 === 0) { cx += g / 2; cy += g / 2; }
+                        const x0 = cx - g / 2 - size * g / 2;
+                        return { kind, ox: x0, oy: cy, tx: x0 + g, ty: cy, size, ok };
+                    }
+                    return { kind, ox: cx, oy: cy, tx: cx + g, ty: cy, size, ok };
+                };
+                const drawCast = (p) => {
+                    const svg = layer();
+                    if (!svg) return;
+                    const plan = p && castPlan(p), c = st.options.cast;
+                    if (!plan) { svg.innerHTML = ''; return; }
+                    const [t, g, ox, oy] = grid(), z = zoom();
+                    const color = plan.ok ? (st.options.color || '#ff8c00') : '#ef4444';
+                    const cells = planCells(plan)
+                        .map(([cc, r]) => `<polygon points="${corners(t, g, ox, oy, cc, r).map(q => q.join(',')).join(' ')}" fill="${color}" fill-opacity=".3"/>`).join('');
+                    const poly = areaOutline(plan.kind, plan.ox, plan.oy, plan.tx, plan.ty, plan.size * g, g);
+                    const shape = poly
+                        ? `<polygon points="${poly.map(q => q.join(',')).join(' ')}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width="${2 / z}"/>`
+                        : `<circle cx="${plan.ox}" cy="${plan.oy}" r="${plan.size * g}" fill="${color}" fill-opacity=".12" stroke="${color}" stroke-width="${2 / z}"/>`;
+                    let reach = '';
+                    if (!c.fromCaster && c.range < 999) {
+                        const r = (c.range + c.casterSize / 2) * g;
+                        reach = t === 0
+                            ? `<rect x="${c.x - r}" y="${c.y - r}" width="${2 * r}" height="${2 * r}" fill="none" stroke="#7dd3fc" stroke-width="${2 / z}" stroke-dasharray="${6 / z} ${4 / z}" data-test="map-cast-range"/>`
+                            : `<circle cx="${c.x}" cy="${c.y}" r="${r}" fill="none" stroke="#7dd3fc" stroke-width="${2 / z}" stroke-dasharray="${6 / z} ${4 / z}" data-test="map-cast-range"/>`;
+                    }
+                    svg.innerHTML = reach + cells + shape;
+                };
+                // Aligning the grid: the box drawn over one cell of the picture
+                const drawBox = () => {
+                    const svg = board()?.querySelector('[data-ruler]');
+                    if (!svg) return;
+                    if (!st.box) { svg.innerHTML = ''; return; }
+                    const z = zoom();
+                    const x = Math.min(st.box.from[0], st.box.to[0]), y = Math.min(st.box.from[1], st.box.to[1]);
+                    const w = Math.abs(st.box.to[0] - st.box.from[0]), h = Math.abs(st.box.to[1] - st.box.from[1]);
+                    svg.innerHTML = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="rgba(255,140,0,.18)" stroke="#ff8c00" stroke-width="${2 / z}" stroke-dasharray="${6 / z} ${4 / z}"/>`;
+                };
+                // Two fingers on the map: they move the view and pinch the zoom, whatever the tool; what one finger had
+                // started (a drag, a pan, a ping on hold) is dropped
+                const pinchStart = () => {
+                    const [a, b] = [...st.touches.values()];
+                    st.pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, left: stage.scrollLeft, top: stage.scrollTop };
+                };
+                st.down = (e) => {
+                    if (e.pointerType === 'touch' && board()) {
+                        st.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                        if (st.touches.size === 2) {
+                            if (st.pan) { clearTimeout(st.pan.timer); st.pan = null; stage.classList.remove('panning'); }
+                            if (st.drag) { st.drag.el.style.transform = ''; st.drag = null; }
+                            st.ruler = null;
+                            pinchStart();
+                            e.preventDefault();
+                            return;
+                        }
+                        if (st.touches.size > 2) return;
+                    }
+                    if (e.button !== 0 || !board()) return;
+                    // The token's toolbar and the other controls drawn on the map work as a normal page
+                    if (e.target.closest('[data-ui]')) return;
+                    const token = e.target.closest('[data-token]');
+                    // Alt+click: the plain ping at once; Alt+Shift+click: the menu of the kinds of ping
+                    if (e.altKey) {
+                        const p = toMap(e);
+                        e.preventDefault();
+                        if (e.shiftKey) dotnet.invokeMethodAsync('PingMenuAt', p[0], p[1]);
+                        else dotnet.invokeMethodAsync('Pinged', p[0], p[1], 0, null, null);
+                        return;
+                    }
+                    // The ping tool: the kind chosen in its bar, sent when the pointer leaves (a drag gives a "go there"
+                    // ping its way, from where it started)
+                    if (st.tool === 'ping') {
+                        st.pingFrom = toMap(e);
+                        e.preventDefault();
+                        return;
+                    }
+                    if (st.tool === 'cast') {
+                        const plan = castPlan(toMap(e));
+                        e.preventDefault();
+                        if (plan && plan.ok) {
+                            drawCast(null);
+                            dotnet.invokeMethodAsync('CastPlaced', plan.kind, plan.ox, plan.oy, plan.tx, plan.ty, plan.size);
+                        }
+                        return;
+                    }
+                    if (st.tool === 'fog' || st.tool === 'terrain') {
+                        const p = toMap(e);
+                        st.fog = { from: p, to: p, last: p, cells: new Map() };
+                        if (brushing()) paintCells(p);
+                        drawFog();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (st.tool === 'calibrate') {
+                        const p = toMap(e);
+                        st.box = { from: p, to: p };
+                        drawBox();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (st.tool === 'ruler') {
+                        const p = toMap(e);
+                        st.ruler = { from: p, to: p, active: true };
+                        drawRuler();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (st.tool === 'erase' && st.options.eraseArea) {
+                        const p = toMap(e);
+                        st.eraseBox = { from: p, to: p };
+                        drawErase();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (st.tool === 'erase') {
+                        const shape = e.target.closest('[data-shape]');
+                        if (shape) {
+                            e.preventDefault();
+                            dotnet.invokeMethodAsync('ShapeErased', shape.dataset.shape);
+                            return;
+                        }
+                    }
+                    if (st.tool === 'draw') {
+                        st.stroke = [toMap(e)];
+                        drawStroke();
+                        e.preventDefault();
+                        return;
+                    }
+                    // A text of mine (or one a master moves): dragged with the selection or the text tool
+                    const text = e.target.closest('[data-shape][data-movable="1"]');
+                    if (text && (st.tool === 'select' || st.tool === 'text')) {
+                        e.preventDefault();
+                        st.textDrag = { el: text, id: text.dataset.shape, x: e.clientX, y: e.clientY, moved: false };
+                        return;
+                    }
+                    if (st.tool === 'text') {
+                        const p = toMap(e);
+                        e.preventDefault();
+                        dotnet.invokeMethodAsync('TextAt', p[0], p[1]);
+                        return;
+                    }
+                    if (st.tool === 'area') {
+                        const [t, g, ox, oy] = grid();
+                        const p = toMap(e), o = nearest(t, g, ox, oy, p[0], p[1]);
+                        const c = center(t, g, ox, oy, o[0], o[1]);
+                        st.area = { from: c, to: c };
+                        drawArea();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (st.tool === 'select' && token) {
+                        e.preventDefault();
+                        st.drag = { el: token, id: token.dataset.token, x: e.clientX, y: e.clientY, moved: false, movable: token.dataset.movable === '1' };
+                        if (st.drag.movable) dotnet.invokeMethodAsync('TokenGrabbed');
+                        return;
+                    }
+                    if (e.target.closest('[data-board]') || e.target === stage) {
+                        const p = toMap(e);
+                        // Only the "move the view" tool drags the map; the selection clicks on it (or pings, held still)
+                        st.pan = { x: e.clientX, y: e.clientY, left: stage.scrollLeft, top: stage.scrollTop, moved: false, drag: st.tool === 'pan' || !st.options.wheelZoom };
+                        if (st.pan.drag) stage.classList.add('panning');
+                        // Holding still for half a second with the selection, at the table: the menu of the kinds of ping
+                        // (never while moving the view)
+                        if (st.tool === 'select' && st.options.wheelZoom) st.pan.timer = setTimeout(() => {
+                            if (st.pan && !st.pan.moved) {
+                                st.pan = null;
+                                stage.classList.remove('panning');
+                                dotnet.invokeMethodAsync('PingMenuAt', p[0], p[1]);
+                            }
+                        }, 500);
+                    }
+                };
+                st.move = (e) => {
+                    if (e.pointerType === 'touch' && st.touches.has(e.pointerId)) {
+                        st.touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+                        if (st.pinch && st.touches.size >= 2) {
+                            const [a, b] = [...st.touches.values()];
+                            const d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+                            stage.scrollLeft = st.pinch.left - (cx - st.pinch.cx);
+                            stage.scrollTop = st.pinch.top - (cy - st.pinch.cy);
+                            const ratio = d / st.pinch.d;
+                            if (ratio > 1.18 || ratio < 0.85) {
+                                dotnet.invokeMethodAsync('Wheel', ratio > 1 ? 1 : -1);
+                                pinchStart();
+                            }
+                            e.preventDefault();
+                            return;
+                        }
+                    }
+                    if (st.textDrag) {
+                        const d = st.textDrag, z = zoom();
+                        if (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
+                        d.moved = true;
+                        d.el.setAttribute('transform', `translate(${(e.clientX - d.x) / z} ${(e.clientY - d.y) / z})`);
+                        return;
+                    }
+                    if (st.drag) {
+                        const z = zoom(), dx = (e.clientX - st.drag.x) / z, dy = (e.clientY - st.drag.y) / z;
+                        if (!st.drag.moved && Math.hypot(e.clientX - st.drag.x, e.clientY - st.drag.y) < 4) return;
+                        st.drag.moved = true;
+                        if (st.drag.movable) {
+                            st.drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
+                            st.drag.el.classList.add('dragging');
+                            drawMove(st.drag.el, dx, dy);
+                        }
+                    } else if (st.pan) {
+                        // Any movement at all: no ping
+                        if (Math.hypot(e.clientX - st.pan.x, e.clientY - st.pan.y) >= 2) clearTimeout(st.pan.timer);
+                        if (!st.pan.moved && Math.hypot(e.clientX - st.pan.x, e.clientY - st.pan.y) < 4) return;
+                        st.pan.moved = true;
+                        if (!st.pan.drag) return;
+                        stage.scrollLeft = st.pan.left - (e.clientX - st.pan.x);
+                        stage.scrollTop = st.pan.top - (e.clientY - st.pan.y);
+                    } else if (st.eraseBox) {
+                        st.eraseBox.to = toMap(e);
+                        drawErase();
+                    } else if (st.fog) {
+                        const p = toMap(e);
+                        st.fog.to = p;
+                        if (brushing()) paintTo(p);
+                        drawFog();
+                    } else if (st.stroke) {
+                        const p = toMap(e), last = st.stroke[st.stroke.length - 1];
+                        if (Math.hypot(p[0] - last[0], p[1] - last[1]) * zoom() >= 4 && st.stroke.length < 1000) {
+                            st.stroke.push(p);
+                            drawStroke();
+                        }
+                    } else if (st.area) {
+                        st.area.to = toMap(e);
+                        drawArea();
+                    } else if (st.box) {
+                        st.box.to = toMap(e);
+                        drawBox();
+                    } else if (st.ruler?.active) {
+                        st.ruler.to = toMap(e);
+                        drawRuler();
+                    } else if (st.tool === 'cast') {
+                        drawCast(toMap(e));
+                    }
+                };
+                st.up = async (e) => {
+                    if (e && e.pointerType === 'touch') {
+                        st.touches.delete(e.pointerId);
+                        if (st.pinch) {
+                            // The pinch ends when the fingers leave: nothing under them is clicked
+                            if (st.touches.size < 2) st.pinch = st.touches.size === 0 ? null : st.pinch;
+                            return;
+                        }
+                    }
+                    if (st.pingFrom) {
+                        const from = st.pingFrom;
+                        st.pingFrom = null;
+                        const to = e && e.clientX !== undefined ? toMap(e) : from;
+                        await dotnet.invokeMethodAsync('Pinged', to[0], to[1], -1, from[0], from[1]);
+                        return;
+                    }
+                    if (st.eraseBox) {
+                        const b = st.eraseBox;
+                        st.eraseBox = null;
+                        drawErase();
+                        const w = Math.abs(b.to[0] - b.from[0]), h = Math.abs(b.to[1] - b.from[1]);
+                        if (w * zoom() > 4 && h * zoom() > 4) {
+                            const round = (v) => Math.round(v * 10) / 10;
+                            await dotnet.invokeMethodAsync('EraseArea', round(Math.min(b.from[0], b.to[0])), round(Math.min(b.from[1], b.to[1])), round(w), round(h));
+                        }
+                        return;
+                    }
+                    if (st.fog && st.tool === 'terrain') {
+                        const f = st.fog, brush = brushing();
+                        st.fog = null;
+                        drawFog();
+                        const cells = brush ? [...f.cells.values()].flat() : boxCells(f);
+                        if (cells.length > 0) await dotnet.invokeMethodAsync('TerrainPainted', cells);
+                        return;
+                    }
+                    if (st.fog) {
+                        const f = st.fog;
+                        st.fog = null;
+                        drawFog();
+                        const snap = snapping(), brush = st.options.fogShape === 'brush' || snap;
+                        const numbers = snap ? boxCells(f) : brush
+                            ? [...f.cells.values()].flat()
+                            : [Math.min(f.from[0], f.to[0]), Math.min(f.from[1], f.to[1]), Math.abs(f.to[0] - f.from[0]), Math.abs(f.to[1] - f.from[1])];
+                        if (brush || (numbers[2] > 4 && numbers[3] > 4)) await dotnet.invokeMethodAsync('FogDrawn', brush, numbers.map(v => Math.round(v * 10) / 10));
+                        return;
+                    }
+                    if (st.textDrag) {
+                        const d = st.textDrag;
+                        st.textDrag = null;
+                        if (!d.moved) return;
+                        const z = zoom();
+                        const x = parseFloat(d.el.getAttribute('x')) + (e.clientX - d.x) / z, y = parseFloat(d.el.getAttribute('y')) + (e.clientY - d.y) / z;
+                        try {
+                            await dotnet.invokeMethodAsync('ShapeMoved', d.id, Math.round(x * 10) / 10, Math.round(y * 10) / 10);
+                        } finally {
+                            d.el.removeAttribute('transform');
+                        }
+                        return;
+                    }
+                    if (st.drag) {
+                        const d = st.drag;
+                        st.drag = null;
+                        if (!d.moved) {
+                            await dotnet.invokeMethodAsync('TokenClicked', d.id);
+                            return;
+                        }
+                        if (!d.movable) return;
+                        const z = zoom();
+                        const cx = parseFloat(d.el.dataset.cx) + (e.clientX - d.x) / z;
+                        const cy = parseFloat(d.el.dataset.cy) + (e.clientY - d.y) / z;
+                        drawMove(null);
+                        try {
+                            await dotnet.invokeMethodAsync('TokenDropped', d.id, cx, cy);
+                        } finally {
+                            d.el.style.transform = '';
+                            d.el.classList.remove('dragging');
+                        }
+                    } else if (st.pan) {
+                        clearTimeout(st.pan.timer);
+                        const moved = st.pan.moved;
+                        st.pan = null;
+                        stage.classList.remove('panning');
+                        if (!moved && st.tool === 'select') dotnet.invokeMethodAsync('BoardClicked');
+                    } else if (st.stroke) {
+                        const points = st.stroke.flat().map(v => Math.round(v * 10) / 10);
+                        st.stroke = null;
+                        if (points.length >= 4) await dotnet.invokeMethodAsync('Drawn', points);
+                        drawStroke();
+                    } else if (st.area) {
+                        const a = st.area;
+                        st.area = null;
+                        const size = areaSize(a);
+                        if (size > 0) await dotnet.invokeMethodAsync('AreaDrawn', st.options.area || 'cone', a.from[0], a.from[1], a.to[0], a.to[1], size);
+                        drawArea();
+                    } else if (st.box) {
+                        const b = st.box;
+                        st.box = null;
+                        drawBox();
+                        const x = Math.min(b.from[0], b.to[0]), y = Math.min(b.from[1], b.to[1]);
+                        await dotnet.invokeMethodAsync('Calibrated', x, y, Math.abs(b.to[0] - b.from[0]), Math.abs(b.to[1] - b.from[1]));
+                    } else if (st.ruler?.active) {
+                        st.ruler.active = false;
+                    }
+                };
+                st.wheel = (e) => {
+                    if (!st.options.wheelZoom && !e.ctrlKey) return;
+                    e.preventDefault();
+                    dotnet.invokeMethodAsync('Wheel', e.deltaY < 0 ? 1 : -1);
+                };
+                stage.addEventListener('pointerdown', st.down);
+                // A new token dropped on the map: the cell under the pointer is highlighted, the drop places it there
+                st.dragover = (e) => {
+                    if (!board() || !e.dataTransfer || !Array.from(e.dataTransfer.types).includes(dragType)) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                    const [t, g, ox, oy] = grid(), p = toMap(e), c = nearest(t, g, ox, oy, p[0], p[1]);
+                    const svg = layer();
+                    if (svg) {
+                        const z = zoom(), pts = corners(t, g, ox, oy, c[0], c[1]).map(q => q.join(',')).join(' ');
+                        svg.innerHTML = `<polygon points="${pts}" fill="rgba(255,140,0,.25)" stroke="#ff8c00" stroke-width="${2 / z}" data-test="map-drop-cell"/>`;
+                    }
+                    stage.classList.add('dropping');
+                };
+                st.dragleave = (e) => {
+                    if (stage.contains(e.relatedTarget)) return;
+                    stage.classList.remove('dropping');
+                    const svg = layer();
+                    if (svg) svg.innerHTML = '';
+                };
+                st.drop = (e) => {
+                    const key = e.dataTransfer?.getData(dragType);
+                    stage.classList.remove('dropping');
+                    const svg = layer();
+                    if (svg) svg.innerHTML = '';
+                    if (!key || !board()) return;
+                    e.preventDefault();
+                    const p = toMap(e);
+                    dotnet.invokeMethodAsync('NewTokenDropped', key, p[0], p[1]);
+                };
+                stage.addEventListener('dragover', st.dragover);
+                stage.addEventListener('dragleave', st.dragleave);
+                stage.addEventListener('drop', st.drop);
+                window.addEventListener('pointermove', st.move);
+                window.addEventListener('pointerup', st.up);
+                // A pointer lost (released outside the window, a gesture taken by the browser): what it was doing stops
+                st.cancel = (e) => {
+                    if (e && e.pointerType === 'touch') { st.touches.delete(e.pointerId); if (st.touches.size === 0) st.pinch = null; }
+                    if (st.pan) { clearTimeout(st.pan.timer); st.pan = null; stage.classList.remove('panning'); }
+                };
+                window.addEventListener('pointercancel', st.cancel);
+                stage.addEventListener('scroll', () => { if (st.pan && !st.pan.drag) clearTimeout(st.pan.timer); }, { passive: true });
+                stage.addEventListener('wheel', st.wheel, { passive: false });
+                // Arrows and Esc for the token whose toolbar is open (not while typing)
+                st.key = (e) => {
+                    // Ctrl+Z (Cmd+Z): a master takes back their last edit of the map
+                    if (stage.isConnected && (e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'z'
+                        && !(e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) {
+                        e.preventDefault();
+                        dotnet.invokeMethodAsync('UndoPressed');
+                        return;
+                    }
+                    if (!stage.isConnected || !['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Escape'].includes(e.key)) return;
+                    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+                    if (!board()?.querySelector('.rf-vtt-toolbar') && !document.querySelector('[data-targeting="1"]')) return;
+                    e.preventDefault();
+                    dotnet.invokeMethodAsync('KeyPressed', e.key);
+                };
+                document.addEventListener('keydown', st.key);
+                // A bigger or smaller window: the app may fit the map again
+                let resizeTimer = 0;
+                st.observer = new ResizeObserver(() => {
+                    clearTimeout(resizeTimer);
+                    resizeTimer = setTimeout(() => dotnet.invokeMethodAsync('Resized').catch(() => { }), 150);
+                });
+                st.observer.observe(stage);
+                st.drawRuler = drawRuler;
+                st.drawCast = drawCast;
+                boards.set(stage, st);
+            }
+
+            // The walls, difficult cells and closed doors the players' tokens go around (null: they move straight)
+            function terrain(stage, data) {
+                const st = boards.get(stage);
+                if (!st) return;
+                st.route = null;
+                st.sight = data && data.sight && data.sight.length ? new Set(data.sight) : null;
+                st.terrain = data && data.block ? {
+                    block: true,
+                    walls: new Set(data.walls || []),
+                    difficult: new Set(data.difficult || []),
+                    closed: new Set(data.closed || [])
+                } : null;
+            }
+
+            // The effect of a hit, a miss, the damage or the healing on a token: a flash, a small shake, a number rising
+            function strike(stage, tokenId, kind, text, damageType) {
+                const el = stage && stage.querySelector(`.rf-vtt-token[data-token="${tokenId}"]`);
+                if (!el) return;
+                // The particles of the hit, in the colour of its damage type (wwwroot/js/fx.js)
+                if (window.rfFx) window.rfFx.strike(stage, tokenId, kind, damageType);
+                const cls = `fx-${kind}`;
+                el.classList.remove('fx-hit', 'fx-miss', 'fx-crit', 'fx-heal');
+                void el.offsetWidth;
+                el.classList.add(cls);
+                setTimeout(() => el.classList.remove(cls), 900);
+                if (text) {
+                    const f = document.createElement('span');
+                    f.className = `rf-fx-float ${kind}`;
+                    f.textContent = text;
+                    f.setAttribute('data-test', 'map-fx');
+                    el.appendChild(f);
+                    setTimeout(() => f.remove(), 1500);
+                }
+            }
+
+            // A token that just went down (a creature defeated, a character dying): its state is already on the token (a
+            // class); this is the effect of the fall, a collapse and a label. With the effects off nothing moves.
+            function fall(stage, tokenId, kind, text) {
+                const el = stage && stage.querySelector(`.rf-vtt-token[data-token="${tokenId}"]`);
+                if (!el) return;
+                const level = window.rfFx && window.rfFx.level ? window.rfFx.level() : 'full';
+                if (level === 'off') return;
+                const cls = `fx-fall-${kind}`;
+                el.classList.remove('fx-fall-defeated', 'fx-fall-dying');
+                void el.offsetWidth;
+                el.classList.add(cls);
+                setTimeout(() => el.classList.remove(cls), 1400);
+                if (level === 'full' && window.rfFx) window.rfFx.burstOn(el, 'fumble', 1.2);
+                if (text) {
+                    const f = document.createElement('span');
+                    f.className = `rf-fx-float fall ${kind}`;
+                    f.textContent = text;
+                    f.setAttribute('data-test', 'map-fall');
+                    el.appendChild(f);
+                    setTimeout(() => f.remove(), 1700);
+                }
+            }
+
+            // The Inspiration token moving on the board: it flies from a character to another (give), comes down on a token
+            // (grant), rises and fades away (take) or bursts on the roller (spend); the token reached glows
+            function inspire(stage, fromId, toId, kind) {
+                if (!stage) return;
+                const find = (id) => id ? stage.querySelector(`.rf-vtt-token[data-token="${id}"]`) : null;
+                const from = find(fromId), to = find(toId);
+                const center = (el) => { const r = el.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; };
+                const start = from || to;
+                if (!start) return;
+                const still = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                const land = kind === 'give' || kind === 'grant' ? to : from;
+                const glow = (delay) => {
+                    if (!land) return;
+                    setTimeout(() => {
+                        land.classList.remove('fx-insp');
+                        void land.offsetWidth;
+                        land.classList.add('fx-insp');
+                        setTimeout(() => land.classList.remove('fx-insp'), 1000);
+                    }, delay);
+                };
+                if (still) { glow(0); return; }
+                const a = center(start);
+                const star = document.createElement('span');
+                star.className = `rf-insp-fly ${kind}`;
+                star.setAttribute('aria-hidden', 'true');
+                star.setAttribute('data-test', 'map-inspiration-fx');
+                star.innerHTML = '<svg viewBox="0 0 16 16" width="32" height="32" fill="currentColor"><path d="M3.612 15.443c-.386.198-.824-.149-.746-.592l.83-4.73L.173 6.765c-.329-.314-.158-.888.283-.95l4.898-.696L7.538.792c.197-.39.73-.39.927 0l2.184 4.327 4.898.696c.441.062.612.636.282.95l-3.522 3.356.83 4.73c.078.443-.36.79-.746.592L8 13.187l-4.389 2.256z"/></svg>';
+                star.style.left = `${a.x}px`;
+                star.style.top = `${a.y}px`;
+                document.body.appendChild(star);
+                let frames, duration = 1000;
+                if (kind === 'give' && from && to) {
+                    const b = center(to), dx = b.x - a.x, dy = b.y - a.y;
+                    frames = [
+                        { transform: 'translate(0, 0) scale(.6) rotate(0deg)', opacity: 0 },
+                        { transform: 'translate(0, -16px) scale(1.2) rotate(45deg)', opacity: 1, offset: .15 },
+                        { transform: `translate(${dx / 2}px, ${dy / 2 - 64}px) scale(1.6) rotate(200deg)`, opacity: 1, offset: .55 },
+                        { transform: `translate(${dx}px, ${dy}px) scale(.9) rotate(360deg)`, opacity: 1, offset: .9 },
+                        { transform: `translate(${dx}px, ${dy}px) scale(2)`, opacity: 0 }
+                    ];
+                    duration = 1400;
+                } else if (kind === 'grant') {
+                    frames = [
+                        { transform: 'translate(0, -96px) scale(.4) rotate(-180deg)', opacity: 0 },
+                        { transform: 'translate(0, 0) scale(1.5) rotate(0deg)', opacity: 1, offset: .7 },
+                        { transform: 'translate(0, 0) scale(2)', opacity: 0 }
+                    ];
+                } else if (kind === 'take') {
+                    frames = [
+                        { transform: 'translate(0, 0) scale(1.2)', opacity: 1 },
+                        { transform: 'translate(0, -64px) scale(.4) rotate(180deg)', opacity: 0 }
+                    ];
+                } else {
+                    frames = [
+                        { transform: 'scale(.6) rotate(0deg)', opacity: 1 },
+                        { transform: 'scale(1.6) rotate(72deg)', opacity: 1, offset: .4 },
+                        { transform: 'scale(3) rotate(144deg)', opacity: 0 }
+                    ];
+                    duration = 900;
+                }
+                const done = () => star.remove();
+                try {
+                    star.animate(frames, { duration, easing: 'cubic-bezier(.22, .8, .3, 1)', fill: 'forwards' }).onfinish = done;
+                } catch { done(); }
+                setTimeout(done, duration + 400);
+                glow(kind === 'give' ? duration * .85 : kind === 'grant' ? duration * .6 : 0);
+            }
+
+            function reveal(selector) {
+                const el = document.querySelector(selector);
+                if (el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+            }
+
+            function detach(stage) {
+                const st = stage && boards.get(stage);
+                if (!st) return;
+                stage.removeEventListener('pointerdown', st.down);
+                stage.removeEventListener('dragover', st.dragover);
+                stage.removeEventListener('dragleave', st.dragleave);
+                stage.removeEventListener('drop', st.drop);
+                window.removeEventListener('pointermove', st.move);
+                window.removeEventListener('pointerup', st.up);
+                window.removeEventListener('pointercancel', st.cancel);
+                stage.removeEventListener('wheel', st.wheel);
+                document.removeEventListener('keydown', st.key);
+                st.observer?.disconnect();
+                boards.delete(stage);
+            }
+
+            function tool(stage, name, extra) {
+                const st = boards.get(stage);
+                if (!st) return;
+                if (extra) Object.assign(st.options, extra);
+                st.tool = name;
+                st.stroke = null;
+                st.area = null;
+                st.fog = null;
+                st.eraseBox = null;
+                st.pingFrom = null;
+                if (name !== 'ruler') st.ruler = null;
+                st.box = null;
+                st.drawRuler();
+                if (name === 'cast' && st.options.cast) {
+                    const g = parseFloat(stage.querySelector('[data-board]').dataset.grid);
+                    st.drawCast([st.options.cast.x + g * (st.options.cast.casterSize + 1), st.options.cast.y]);
+                } else if (name !== 'cast') {
+                    st.options.cast = null;
+                }
+            }
+
+            // The zoom that fits the whole map in the stage
+            function fit(stage, width, height) {
+                // The room left by the tools and the dock floating over the stage (its padding) does not count
+                const r = stage.getBoundingClientRect(), cs = getComputedStyle(stage);
+                const w = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+                const h = r.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+                return Math.min((w - 16) / width, (h - 16) / height);
+            }
+
+            // Where the map starts in what the stage scrolls (at the table the map has room around it to be moved freely)
+            function origin(stage) {
+                const m = stage.querySelector('.rf-vtt-map');
+                if (!m) return [0, 0];
+                const a = m.getBoundingClientRect(), b = stage.getBoundingClientRect();
+                return [a.left - b.left - stage.clientLeft + stage.scrollLeft, a.top - b.top - stage.clientTop + stage.scrollTop];
+            }
+
+            // The centre of what the stage shows, in pixels of the map; and the stage moved to show a point in its centre
+            function view(stage) {
+                const z = parseFloat(stage.querySelector('[data-board]')?.dataset.zoom || '1'), [ox, oy] = origin(stage);
+                return [(stage.scrollLeft - ox + stage.clientWidth / 2) / z, (stage.scrollTop - oy + stage.clientHeight / 2) / z];
+            }
+
+            function centerOn(stage, x, y, instant) {
+                const z = parseFloat(stage.querySelector('[data-board]')?.dataset.zoom || '1'), [ox, oy] = origin(stage);
+                stage.scrollTo({ left: x * z + ox - stage.clientWidth / 2, top: y * z + oy - stage.clientHeight / 2, behavior: instant ? 'instant' : 'smooth' });
+            }
+
+            // A token's pop-up kept inside the visible part of the stage: to the left of the token when it does not fit on
+            // its right, up when it would go under the bottom (the dock lives there), down when it starts above the top
+            function keepVisible(stage) {
+                const card = stage.querySelector('.rf-vtt-toolbar');
+                if (!card) return;
+                const z = parseFloat(stage.querySelector('[data-board]')?.dataset.zoom || '1');
+                card.style.translate = '';
+                const s = stage.getBoundingClientRect(), c = card.getBoundingClientRect();
+                const pad = 8, bottomRoom = 72;
+                let dx = 0, dy = 0;
+                if (c.right > s.right - pad) {
+                    const token = stage.querySelector(`[data-token="${card.dataset.tokenId || ''}"]`);
+                    const t = token?.getBoundingClientRect();
+                    // Flipped to the left of the token if there is room, else just pulled back in
+                    dx = t && t.left - pad - c.width >= s.left + pad ? (t.left - pad - c.width) - c.left : (s.right - pad) - c.right;
+                }
+                if (c.left + dx < s.left + pad) dx = (s.left + pad) - c.left;
+                if (c.bottom > s.bottom - bottomRoom) dy = (s.bottom - bottomRoom) - c.bottom;
+                if (c.top + dy < s.top + pad) dy = (s.top + pad) - c.top;
+                if (dx || dy) card.style.translate = `${dx / z}px ${dy / z}px`;
+            }
+
+            function fullscreen(el) {
+                if (document.fullscreenElement) return document.exitFullscreen();
+                return el.requestFullscreen?.();
+            }
+
+            return { attach, detach, tool, terrain, strike, fall, inspire, reveal, fit, fullscreen, view, center: centerOn, keepVisible };
+        })();
+        window.rfCropImage = (src, x, y, zoom, size) => new Promise((resolve) => {
+            const img = new Image();
+            img.onload = () => {
+                const side = Math.min(img.naturalWidth, img.naturalHeight) / zoom;
+                const sx = (img.naturalWidth - side) * x / 100;
+                const sy = (img.naturalHeight - side) * y / 100;
+                const canvas = document.createElement('canvas');
+                canvas.width = size;
+                canvas.height = size;
+                const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+                resolve(canvas.toDataURL('image/jpeg', 0.85));
+            };
+            img.onerror = () => resolve('');
+            img.src = src;
+        });
+    </script>
+    <script>
+        // Passkeys (WebAuthn): the API sends the options as JSON with base64url buffers, the browser answers with the
+        // credential as JSON. Older browsers without parse...FromJSON / toJSON get the conversion by hand.
+        window.rfPasskeys = (() => {
+            const toBuffer = (s) => {
+                const b64 = s.replace(/-/g, '+').replace(/_/g, '/');
+                const bin = atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4));
+                return Uint8Array.from(bin, (c) => c.charCodeAt(0)).buffer;
+            };
+            const toBase64Url = (buffer) => {
+                let bin = '';
+                for (const b of new Uint8Array(buffer)) bin += String.fromCharCode(b);
+                return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            };
+            const creation = (o) => PublicKeyCredential.parseCreationOptionsFromJSON
+                ? PublicKeyCredential.parseCreationOptionsFromJSON(o)
+                : { ...o, challenge: toBuffer(o.challenge), user: { ...o.user, id: toBuffer(o.user.id) },
+                    excludeCredentials: (o.excludeCredentials || []).map((c) => ({ ...c, id: toBuffer(c.id) })) };
+            const request = (o) => PublicKeyCredential.parseRequestOptionsFromJSON
+                ? PublicKeyCredential.parseRequestOptionsFromJSON(o)
+                : { ...o, challenge: toBuffer(o.challenge), allowCredentials: (o.allowCredentials || []).map((c) => ({ ...c, id: toBuffer(c.id) })) };
+            const asJson = (credential) => {
+                if (typeof credential.toJSON === 'function') return JSON.stringify(credential.toJSON());
+                const r = credential.response;
+                const json = { id: credential.id, rawId: toBase64Url(credential.rawId), type: credential.type,
+                    authenticatorAttachment: credential.authenticatorAttachment ?? null,
+                    clientExtensionResults: credential.getClientExtensionResults(), response: { clientDataJSON: toBase64Url(r.clientDataJSON) } };
+                if (r.attestationObject) {
+                    json.response.attestationObject = toBase64Url(r.attestationObject);
+                    json.response.transports = typeof r.getTransports === 'function' ? r.getTransports() : [];
+                } else {
+                    json.response.authenticatorData = toBase64Url(r.authenticatorData);
+                    json.response.signature = toBase64Url(r.signature);
+                    json.response.userHandle = r.userHandle ? toBase64Url(r.userHandle) : null;
+                }
+                return JSON.stringify(json);
+            };
+            const run = async (call) => {
+                try {
+                    const credential = await call();
+                    return credential ? { ok: true, credential: asJson(credential) } : { ok: false, error: 'NotAllowedError' };
+                } catch (e) {
+                    return { ok: false, error: e && e.name ? e.name : 'Error' };
+                }
+            };
+            // The passkeys offered by the e-mail field (conditional mediation: Safari on iPhone shows them above the
+            // keyboard, the desktop browsers in the autofill list); stopped before any other request, since a browser
+            // runs one at a time
+            let pending = null;
+            const stop = () => { if (pending) { pending.abort(); pending = null; } };
+            // Safari (iPhone, iPad, Mac) only shows the dialog while the click that asked for it is fresh: the options
+            // are read before the click, and the call here starts with nothing awaited before it
+            return {
+                supported: (rpId) => {
+                    if (!(window.PublicKeyCredential && navigator.credentials && window.isSecureContext)) return false;
+                    // A passkey belongs to the site's domain: on another address (a preview) the browser refuses it
+                    const host = location.hostname;
+                    return !rpId || host === rpId || host.endsWith('.' + rpId);
+                },
+                autofillAvailable: async () => {
+                    try {
+                        return !!(window.PublicKeyCredential && PublicKeyCredential.isConditionalMediationAvailable
+                            && await PublicKeyCredential.isConditionalMediationAvailable());
+                    } catch { return false; }
+                },
+                create: (options) => { stop(); return run(() => navigator.credentials.create({ publicKey: creation(JSON.parse(options)) })); },
+                get: (options) => { stop(); return run(() => navigator.credentials.get({ publicKey: request(JSON.parse(options)) })); },
+                autofill: (options) => {
+                    stop();
+                    const controller = new AbortController();
+                    pending = controller;
+                    return run(() => navigator.credentials.get({ publicKey: request(JSON.parse(options)), mediation: 'conditional', signal: controller.signal }))
+                        .finally(() => { if (pending === controller) pending = null; });
+                },
+                stop
+            };
+        })();
+    </script>
+    <script src="js/dice3d.js"></script>
+    <script src="js/fx.js"></script>
+    <script src="js/snapshot.js"></script>
+    <script src="js/backstory.js"></script>
+    <script src="js/wrapped.js"></script>
+    <script src="js/tour.js"></script>
+    <script src="js/tabs.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script>
+        // Installed as an app and usable offline (not under automated browsers: the tests always want the network)
+        if ('serviceWorker' in navigator && !navigator.webdriver) {
+            // A new version of the app published: the page reloads once on it
+            const hadWorker = !!navigator.serviceWorker.controller;
+            let reloaded = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (hadWorker && !reloaded) { reloaded = true; location.reload(); }
+            });
+            navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).catch(() => { });
+        }
+        // Signing out forgets the characters read and kept for offline on this device
+        window.rfForgetOffline = () => {
+            try {
+                if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage('rf-forget');
+                if (window.caches) caches.delete('rf-api-v1');
+            } catch { }
+        };
+    </script>
+    <script>
+        // The initiative strip, in a line: the mouse wheel scrolls it sideways
+        document.addEventListener('wheel', (e) => {
+            const strip = e.target.closest && e.target.closest('.rf-init-widget:not(.vertical) .rf-init-strip');
+            if (strip && e.deltaY !== 0 && strip.scrollWidth > strip.clientWidth) {
+                e.preventDefault();
+                strip.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+    </script>
+</body>
+
+</html>

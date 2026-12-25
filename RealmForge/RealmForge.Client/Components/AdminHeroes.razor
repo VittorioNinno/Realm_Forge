@@ -1,0 +1,346 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject HeroDataService HeroData
+@inject CharacterDataService Characters
+@inject LanguageStateService LanguageState
+
+@* The ready-made heroes for the admins: each one read only, with whether it still makes a complete character. Changing one
+   takes three steps on purpose (rules, texts, the hero's name typed to confirm); the code's version can come back *@
+<div data-test="admin-heroes">
+    <div class="small mb-3" style="color: var(--rf-text-muted);">@UiText.AdminHeroesHint(Lang)</div>
+    @if (heroes is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else
+    {
+        @foreach (var group in heroes.GroupBy(h => h.Ruleset).OrderByDescending(g => g.Key))
+        {
+            <h2 class="rf-homebrew-kind">@UiText.FormatRuleset(group.Key, Lang)</h2>
+            <div class="rf-account-card mb-4">
+                @foreach (var hero in group)
+                {
+                    var h = hero;
+                    var check = checks.FirstOrDefault(c => c.Id == h.Id);
+                    var texts = Lang == LanguageCode.En ? h.En : h.It;
+                    <div class="rf-admin-row" data-test="admin-hero">
+                        <div class="rf-admin-row-main">
+                            <div class="rf-admin-row-title">
+                                <span>@texts.Name</span>
+                                @if (h.Customized)
+                                {
+                                    <span class="badge badge-edition-2024">@UiText.AdminHeroCustomized(Lang)</span>
+                                }
+                                @if (check is { Valid: false })
+                                {
+                                    <span class="rf-admin-locked" title="@string.Join("; ", check.Problems)" data-test="admin-hero-invalid"><Icon Name="warning" /> @UiText.AdminHeroInvalid(Lang)</span>
+                                }
+                            </div>
+                            <div class="rf-admin-muted small">
+                                @texts.Concept
+                                @if (h.Customized)
+                                {
+                                    <text> · @UiText.AdminHeroChanged(h.UpdatedAt, h.UpdatedBy, Lang)</text>
+                                }
+                            </div>
+                        </div>
+                        <div class="rf-admin-row-actions">
+                            @if (h.Customized)
+                            {
+                                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => StartReset(h)" data-test="admin-hero-reset">@UiText.AdminHeroReset(Lang)</button>
+                            }
+                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => StartEditAsync(h)" data-test="admin-hero-edit"><Icon Name="pencil" /> @UiText.BtnEditShort(Lang)</button>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    }
+</div>
+
+@if (editing is not null)
+{
+    var current = Lang == LanguageCode.En ? editing.En : editing.It;
+    <div class="rf-modal-backdrop">
+        <div class="rf-modal-dialog" style="max-width: 720px;" data-test="admin-hero-dialog">
+            <h2 class="h5 mb-1" style="font-family: var(--rf-font-display);">@UiText.AdminHeroEditTitle(current.Name, Lang)</h2>
+            <ol class="rf-hero-steps mb-3">
+                @for (var i = 1; i <= 3; i++)
+                {
+                    <li class="@(step == i ? "active" : step > i ? "done" : null)">@UiText.AdminHeroStep(i, Lang)</li>
+                }
+            </ol>
+
+            @if (step == 1)
+            {
+                <p class="small" style="color: var(--rf-text-secondary);">@UiText.AdminHeroRulesHint(Lang)</p>
+                <label class="rf-module-pick @(sourceId is null ? "active" : null)">
+                    <input type="radio" name="hero-rules" checked="@(sourceId is null)" @onchange="() => KeepRules()" />
+                    <span>@UiText.AdminHeroKeepRules(Lang)</span>
+                </label>
+                @foreach (var character in candidates)
+                {
+                    var c = character;
+                    <label class="rf-module-pick @(sourceId == c.Id ? "active" : null)" data-test="admin-hero-source">
+                        <input type="radio" name="hero-rules" checked="@(sourceId == c.Id)" @onchange="() => UseCharacterAsync(c)" />
+                        <span><strong>@c.Name</strong> · @c.ClassLine · @c.SpeciesName · @c.BackgroundName</span>
+                    </label>
+                }
+                @if (candidates.Count == 0)
+                {
+                    <div class="small" style="color: var(--rf-text-muted);">@UiText.AdminHeroNoCharacters(editing.Ruleset, Lang)</div>
+                }
+            }
+            else if (step == 2)
+            {
+                <div class="rf-hero-texts">
+                    @TextsForm(draftIt, "Italiano", "it")
+                    @TextsForm(draftEn, "English", "en")
+                </div>
+            }
+            else
+            {
+                <p class="small" style="color: var(--rf-text-secondary);">
+                    @(sourceId is null ? UiText.AdminHeroSameRules(Lang) : UiText.AdminHeroNewRules(candidates.FirstOrDefault(c => c.Id == sourceId)?.Name ?? string.Empty, Lang))
+                </p>
+                <label class="rf-dice-label" for="hero-confirm">@UiText.AdminHeroConfirm(current.Name, Lang)</label>
+                <input id="hero-confirm" class="rf-form-control" @bind="confirm" @bind:event="oninput" autocomplete="off" data-test="admin-hero-confirm" />
+            }
+
+            @if (error is not null)
+            {
+                <div class="small text-warning mt-2" data-test="admin-hero-error">@error</div>
+            }
+            <div class="d-flex justify-content-between gap-2 mt-4">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="Close">@UiText.BtnCancel(Lang)</button>
+                <div class="d-flex gap-2">
+                    @if (step > 1)
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => { step--; error = null; }">@UiText.VaultBack(Lang)</button>
+                    }
+                    @if (step < 3)
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="Next" data-test="admin-hero-next">@UiText.AdminHeroNext(Lang)</button>
+                    }
+                    else
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || !Matches(confirm))" @onclick="SaveAsync" data-test="admin-hero-save">@UiText.AdminHeroSave(Lang)</button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (resetting is not null)
+{
+    var name = (Lang == LanguageCode.En ? resetting.En : resetting.It).Name;
+    <div class="rf-modal-backdrop">
+        <div class="rf-modal-dialog" style="max-width: 480px;" data-test="admin-hero-reset-dialog">
+            <p>@UiText.AdminHeroResetConfirm(name, Lang)</p>
+            <input class="rf-form-control" @bind="confirm" @bind:event="oninput" autocomplete="off" data-test="admin-hero-reset-confirm" />
+            @if (error is not null)
+            {
+                <div class="small text-warning mt-2">@error</div>
+            }
+            <div class="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="Close">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange rf-btn-danger" disabled="@(busy || !Matches(confirm))" @onclick="ResetAsync" data-test="admin-hero-reset-yes">@UiText.AdminHeroReset(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private List<AdminHeroDto>? heroes;
+    private List<HeroCheckDto> checks = new();
+
+    private AdminHeroDto? editing;
+    private AdminHeroDto? resetting;
+    private int step;
+    private Guid? sourceId;
+    private string? sourceRules;
+    private List<CharacterSummaryDto> candidates = new();
+    private HeroTexts draftIt = new();
+    private HeroTexts draftEn = new();
+    private string confirm = string.Empty;
+    private string? error;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        heroes = await HeroData.AdminListAsync() ?? new();
+        checks = await HeroData.CheckAsync();
+    }
+
+    private RenderFragment TextsForm(HeroTexts t, string title, string lang) => __builder =>
+    {
+        <fieldset class="rf-hero-texts-lang" data-test="@("admin-hero-texts-" + lang)">
+            <legend>@title</legend>
+            <label class="rf-dice-label">@UiText.LabelCharacterName(Lang)</label>
+            <input class="rf-form-control mb-2" maxlength="100" @bind="t.Name" data-test="@("admin-hero-name-" + lang)" />
+            <label class="rf-dice-label">@UiText.AdminHeroConcept(Lang)</label>
+            <input class="rf-form-control mb-2" maxlength="300" @bind="t.Concept" />
+            <label class="rf-dice-label">@UiText.AdminHeroAppearance(Lang)</label>
+            <textarea class="rf-form-control mb-2" rows="2" @bind="t.Appearance"></textarea>
+            <label class="rf-dice-label">@UiText.AdminHeroBackstory(Lang)</label>
+            <textarea class="rf-form-control mb-2" rows="4" @bind="t.Backstory"></textarea>
+            <label class="rf-dice-label">@UiText.AdminHeroPersonality(Lang)</label>
+            <textarea class="rf-form-control mb-2" rows="2" placeholder="@UiText.AdminHeroTraits(Lang)" @bind="t.Traits"></textarea>
+            <textarea class="rf-form-control mb-2" rows="2" placeholder="@UiText.AdminHeroIdeals(Lang)" @bind="t.Ideals"></textarea>
+            <textarea class="rf-form-control mb-2" rows="2" placeholder="@UiText.AdminHeroBonds(Lang)" @bind="t.Bonds"></textarea>
+            <textarea class="rf-form-control" rows="2" placeholder="@UiText.AdminHeroFlaws(Lang)" @bind="t.Flaws"></textarea>
+        </fieldset>
+    };
+
+    private static HeroTexts Copy(HeroTexts t) => new()
+    {
+        Name = t.Name, Concept = t.Concept, Age = t.Age, Height = t.Height, Weight = t.Weight, Appearance = t.Appearance,
+        Traits = t.Traits, Ideals = t.Ideals, Bonds = t.Bonds, Flaws = t.Flaws, Backstory = t.Backstory
+    };
+
+    private async Task StartEditAsync(AdminHeroDto hero)
+    {
+        editing = hero;
+        step = 1;
+        sourceId = null;
+        sourceRules = null;
+        draftIt = Copy(hero.It);
+        draftEn = Copy(hero.En);
+        confirm = string.Empty;
+        error = null;
+        //	Their own level 1 characters of the same edition can lend their rules
+        candidates = (await Characters.GetCharactersAsync(Lang) ?? new()).Where(c => c.Ruleset == hero.Ruleset && c.Level == 1).ToList();
+    }
+
+    private void StartReset(AdminHeroDto hero)
+    {
+        resetting = hero;
+        confirm = string.Empty;
+        error = null;
+    }
+
+    private void KeepRules()
+    {
+        sourceId = null;
+        sourceRules = null;
+        error = null;
+    }
+
+    //	The rules of one of my characters, as a portable hero; its name and story become the texts of my language
+    private async Task UseCharacterAsync(CharacterSummaryDto summary)
+    {
+        error = null;
+        busy = true;
+        sourceId = summary.Id;
+        sourceRules = null;
+        var character = await Characters.GetCharacterAsync(summary.Id);
+        var context = character is null ? null : await Characters.GetContextAsync(character.Ruleset, Lang);
+        busy = false;
+        if (character is null || context is null)
+        {
+            error = UiText.AdminHeroSourceFailed(Lang);
+            return;
+        }
+        var input = new CharacterInput
+        {
+            Ruleset = character.Ruleset,
+            SpeciesId = character.SpeciesId,
+            SubspeciesId = character.SubspeciesId,
+            BackgroundId = character.BackgroundId,
+            Build = character.Build
+        };
+        var rules = HeroTemplates.ToPortable(input, context, out var missing);
+        if (missing.Count > 0)
+        {
+            error = UiText.AdminHeroHomebrew(Lang);
+            return;
+        }
+        sourceRules = rules;
+        var concept = (Lang == LanguageCode.En ? draftEn : draftIt).Concept;
+        var texts = HeroTemplates.TextsOf(character.Name, character.Sheet, concept);
+        if (Lang == LanguageCode.En)
+        {
+            draftEn = texts;
+        }
+        else
+        {
+            draftIt = texts;
+        }
+    }
+
+    private void Next()
+    {
+        error = null;
+        if (step == 1 && sourceId is not null && sourceRules is null)
+        {
+            error = UiText.AdminHeroSourceFailed(Lang);
+            return;
+        }
+        if (step == 2 && (string.IsNullOrWhiteSpace(draftIt.Name) || string.IsNullOrWhiteSpace(draftEn.Name)))
+        {
+            error = UiText.AdminHeroNamesNeeded(Lang);
+            return;
+        }
+        step++;
+    }
+
+    //	The current name of the hero, in either language
+    private bool Matches(string typed)
+    {
+        var hero = editing ?? resetting;
+        var name = typed.Trim();
+        return hero is not null && name.Length > 0
+            && (string.Equals(name, hero.It.Name.Trim(), StringComparison.OrdinalIgnoreCase) || string.Equals(name, hero.En.Name.Trim(), StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task SaveAsync()
+    {
+        if (editing is null)
+        {
+            return;
+        }
+        busy = true;
+        var (saved, failure) = await HeroData.SaveAsync(editing.Id, new SaveHeroDto { Rules = sourceRules, It = draftIt, En = draftEn, Confirm = confirm });
+        busy = false;
+        if (saved is null)
+        {
+            error = failure;
+            return;
+        }
+        Close();
+        await LoadAsync();
+    }
+
+    private async Task ResetAsync()
+    {
+        if (resetting is null)
+        {
+            return;
+        }
+        busy = true;
+        var (saved, failure) = await HeroData.ResetAsync(resetting.Id, confirm);
+        busy = false;
+        if (saved is null)
+        {
+            error = failure;
+            return;
+        }
+        Close();
+        await LoadAsync();
+    }
+
+    private void Close()
+    {
+        editing = null;
+        resetting = null;
+        error = null;
+        confirm = string.Empty;
+    }
+}

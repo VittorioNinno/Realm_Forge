@@ -1,0 +1,351 @@
+﻿using RealmForge.Shared.Characters;
+
+namespace RealmForge.Shared.Campaigns;
+
+public enum EncounterStatus
+{
+	//	Being prepared: only masters and co-masters see it
+	Planned = 1,
+
+	//	Under way: the initiative order runs
+	Running = 2,
+
+	Finished = 3
+}
+
+public enum CombatantKind
+{
+	Monster = 1,
+	Character = 2,
+
+	//	Anything else on the field (an NPC without a statblock, a trap, a lair)
+	Other = 3
+}
+
+///	<summary>
+///	How a monster looks to the players, instead of its hit points.
+///	</summary>
+public enum CombatantHealth
+{
+	Unharmed = 1,
+	Wounded = 2,
+
+	//	Half of its hit points or less
+	Bloodied = 3,
+
+	Down = 4
+}
+
+///	<summary>
+///	One participant of an encounter. Monsters keep a copy of the numbers of their statblock (they stay as they were
+///	when added, even if the statblock is edited later); MonsterId opens the statblock. Characters point to their sheet.
+///	</summary>
+public class EncounterCombatant
+{
+	public Guid Id { get; set; } = Guid.NewGuid();
+	public CombatantKind Kind { get; set; } = CombatantKind.Monster;
+	public Guid? MonsterId { get; set; }
+	public Guid? CharacterId { get; set; }
+	public string Name { get; set; } = string.Empty;
+
+	//	Null until rolled or typed
+	public int? Initiative { get; set; }
+	public int InitiativeBonus { get; set; }
+
+	public int ArmorClass { get; set; }
+	public int MaxHp { get; set; }
+	public int Hp { get; set; }
+	public int TempHp { get; set; }
+
+	//	Experience the monster is worth (0 for characters and others)
+	public int Xp { get; set; }
+	public decimal? ChallengeRating { get; set; }
+
+	//	Keys of EncounterRules.Conditions
+	public List<string> Conditions { get; set; } = new();
+	public string? Note { get; set; }
+
+	//	Not shown to the players (an ambush, a hidden foe)
+	public bool Hidden { get; set; }
+
+	//	Only in the players' view, instead of the hit points
+	public CombatantHealth? Health { get; set; }
+
+	//	Characters: the values of the sheet the encounter was read with. A save changes on the sheet only what differs
+	//	from them (hit points as a difference, so a heal made on the sheet meanwhile is kept)
+	public int? SheetHp { get; set; }
+	public int? SheetTempHp { get; set; }
+	public List<string>? SheetConditions { get; set; }
+
+	//	What it spent of its turn at the table: its action (TableCombat.SpentAttack, SpentOther) and its reaction;
+	//	given back when its turn starts
+	public string? ActionSpent { get; set; }
+	public bool ReactionUsed { get; set; }
+
+	//	The rest of the turn: the bonus action, the attacks of the Attack action, Dash / Disengage / Dodge taken, the free
+	//	object interaction (drawing a weapon), the weapon in hand (melee or ranged), an attack of opportunity offered
+	//	on a token that just left its reach
+	public bool BonusUsed { get; set; }
+	public int AttacksMade { get; set; }
+	public bool Dashed { get; set; }
+	public bool Disengaged { get; set; }
+	public bool Dodging { get; set; }
+	public bool Interacted { get; set; }
+	public string? Wield { get; set; }
+	public Guid? OpportunityOn { get; set; }
+
+	//	Where that token started its move: the attack of opportunity is made there, and a token it drops goes back there
+	public int? OpportunityX { get; set; }
+	public int? OpportunityY { get; set; }
+
+	//	The cells it moved in its turn (its speed left)
+	public int Moved { get; set; }
+
+	//	The spells of its turn: one of level 1+ cast, one cast as a bonus action, one of level 1+ cast with the action
+	public bool SlotSpell { get; set; }
+	public bool BonusSpell { get; set; }
+	public bool ActionSlotSpell { get; set; }
+
+	//	A readied action: what sets it off, what it is (an attack, a spell already cast with its slot, something else),
+	//	and whether the trigger came (the reaction then lets it go). Gone at the start of its next turn
+	public string? ReadyTrigger { get; set; }
+	public string? ReadyWhat { get; set; }
+	public Guid? ReadySpellId { get; set; }
+	public int ReadyLevel { get; set; }
+	public bool ReadyFired { get; set; }
+
+	//	The combatant holding it in a grapple: it moves with it, and is let go when that one is incapacitated or apart
+	public Guid? GrappledBy { get; set; }
+
+	//	The short effects it carries, counted in rounds (see RoundTimers)
+	public List<RoundTimer> Timers { get; set; } = new();
+
+	//	The cell it starts the fight on, on the encounter's map (null: the first free one)
+	public int? X { get; set; }
+	public int? Y { get; set; }
+}
+
+///	<summary>
+///	Who may run the encounters of a campaign, limits and the conditions a combatant can carry.
+///	</summary>
+public static class EncounterRules
+{
+	public const int MaxEncounters = 200;
+	public const int MaxCombatants = 60;
+	public const int MaxNameLength = 100;
+	public const int MaxNotesLength = 8000;
+	public const int MaxNoteLength = 300;
+
+	public static readonly IReadOnlyList<string> Conditions = new[]
+	{
+		"blinded", "charmed", "deafened", "frightened", "grappled", "incapacitated", "invisible", "paralyzed",
+		"petrified", "poisoned", "prone", "restrained", "stunned", "unconscious", "exhaustion", "concentrating"
+	};
+
+	//	Conditions a character carries on its sheet in another form (the exhaustion level, the spell of concentration)
+	public const string Exhaustion = "exhaustion";
+	public const string Concentrating = "concentrating";
+
+	//	Masters and co-masters prepare and run the encounters
+	public static bool CanManage(CampaignRole role) => CampaignRules.RunsTheTable(role);
+
+	//	The players see the encounters under way that a master showed them
+	public static bool CanSee(CampaignRole role, EncounterStatus status, bool shown) =>
+		CanManage(role) || (shown && status == EncounterStatus.Running);
+
+	///	<summary>A turn starts: the action, the bonus action, the reaction, the attacks and the interaction are there again.</summary>
+	public static void StartTurn(EncounterCombatant c)
+	{
+		c.ActionSpent = null;
+		c.ReactionUsed = false;
+		c.BonusUsed = false;
+		c.AttacksMade = 0;
+		c.Dashed = false;
+		c.Disengaged = false;
+		c.Dodging = false;
+		c.Interacted = false;
+		c.Moved = 0;
+		c.SlotSpell = false;
+		c.BonusSpell = false;
+		c.ActionSlotSpell = false;
+		ClearReady(c);
+	}
+
+	//	The conditions that make a creature let go of what it grapples
+	public static readonly IReadOnlySet<string> Incapacitating = new HashSet<string> { "incapacitated", "paralyzed", "petrified", "stunned", "unconscious" };
+
+	public static void ClearReady(EncounterCombatant c)
+	{
+		c.ReadyTrigger = null;
+		c.ReadyWhat = null;
+		c.ReadySpellId = null;
+		c.ReadyLevel = 0;
+		c.ReadyFired = false;
+	}
+
+	///	<summary>
+	///	Whether a spell may be cast now, by the part of the turn it takes and its level: 2024, one spell of level 1+ in a
+	///	turn; 2014, a spell cast as a bonus action leaves only cantrips for the action (and the other way round). Null
+	///	when it may, else why not (a key: "slot", "bonus").
+	///	</summary>
+	public static string? SpellRefused(EncounterCombatant c, string part, int level, bool edition2014)
+	{
+		if (!edition2014)
+		{
+			return level > 0 && c.SlotSpell ? "slot" : null;
+		}
+		if (part == "bonus" && c.ActionSlotSpell)
+		{
+			return "bonus";
+		}
+		if (part == "action" && level > 0 && c.BonusSpell)
+		{
+			return "bonus";
+		}
+		return null;
+	}
+
+	///	<summary>Marks a spell cast in the turn.</summary>
+	public static void SpellCast(EncounterCombatant c, string part, int level)
+	{
+		c.SlotSpell |= level > 0;
+		c.BonusSpell |= part == "bonus";
+		c.ActionSlotSpell |= part == "action" && level > 0;
+	}
+
+	///	<summary>
+	///	The health the players see of a creature whose hit points are hidden: unharmed until it is hit, then only wounded
+	///	(never how badly), down at 0.
+	///	</summary>
+	public static CombatantHealth HiddenHealthOf(int hp, int maxHp) =>
+		hp <= 0 && maxHp > 0 ? CombatantHealth.Down
+		: maxHp <= 0 || hp >= maxHp ? CombatantHealth.Unharmed
+		: CombatantHealth.Wounded;
+
+	public static CombatantHealth HealthOf(int hp, int maxHp) =>
+		hp <= 0 ? CombatantHealth.Down
+		: maxHp <= 0 || hp >= maxHp ? CombatantHealth.Unharmed
+		: hp * 2 <= maxHp ? CombatantHealth.Bloodied
+		: CombatantHealth.Wounded;
+
+	///	<summary>
+	///	Initiative order: highest first, ties to the higher bonus; combatants without initiative go last.
+	///	</summary>
+	public static List<EncounterCombatant> Order(IEnumerable<EncounterCombatant> combatants) =>
+		combatants
+			.OrderByDescending(c => c.Initiative.HasValue)
+			.ThenByDescending(c => c.Initiative ?? 0)
+			.ThenByDescending(c => c.InitiativeBonus)
+			.ThenBy(c => c.Kind == CombatantKind.Character ? 0 : 1)
+			.ThenBy(c => c.Name, StringComparer.CurrentCultureIgnoreCase)
+			.ToList();
+}
+
+///	<summary>
+///	The link between a character on the field and its sheet: the encounter shows the hit points and the conditions
+///	of the sheet, and what a master changes in the encounter goes back to the sheet.
+///	</summary>
+public static class EncounterSheetSync
+{
+	//	The conditions of the sheet as the encounter names them (exhaustion and concentration included)
+	public static List<string> ConditionsOf(CharacterSheetState sheet)
+	{
+		var list = sheet.Conditions.Where(k => EncounterRules.Conditions.Contains(k)).ToList();
+		if (sheet.Exhaustion > 0)
+		{
+			list.Add(EncounterRules.Exhaustion);
+		}
+		if (sheet.Concentration is not null)
+		{
+			list.Add(EncounterRules.Concentrating);
+		}
+		return list.Distinct().ToList();
+	}
+
+	public static int CurrentHp(CharacterSheetState sheet, int maxHp) => Math.Clamp(sheet.CurrentHitPoints ?? maxHp, 0, Math.Max(0, maxHp));
+
+	///	<summary>
+	///	The combatant shows the sheet: hit points, maximum, temporary hit points, armor class and conditions, and
+	///	remembers them as the values it was read with.
+	///	</summary>
+	public static void Show(EncounterCombatant c, CharacterSheetState sheet, int maxHp, int armorClass)
+	{
+		c.MaxHp = maxHp;
+		c.Hp = CurrentHp(sheet, maxHp);
+		c.TempHp = sheet.TemporaryHitPoints;
+		c.ArmorClass = armorClass;
+		c.Conditions = ConditionsOf(sheet);
+		c.SheetHp = c.Hp;
+		c.SheetTempHp = c.TempHp;
+		c.SheetConditions = c.Conditions.ToList();
+	}
+
+	///	<summary>
+	///	Applies to the sheet what the master changed in the encounter (compared with the values it was read with):
+	///	hit points as a difference, temporary hit points as they are, conditions added and removed. True when the
+	///	sheet changed; its stamp goes up so an older copy of the sheet does not undo it.
+	///	</summary>
+	public static bool Apply(CharacterSheetState sheet, int maxHp, EncounterCombatant c)
+	{
+		if (c.SheetHp is not { } baseHp)
+		{
+			return false;
+		}
+		var changed = false;
+		if (c.Hp != baseHp)
+		{
+			var hp = Math.Clamp(CurrentHp(sheet, maxHp) + c.Hp - baseHp, 0, Math.Max(0, maxHp));
+			sheet.CurrentHitPoints = hp >= maxHp ? null : hp;
+			if (hp == 0)
+			{
+				sheet.Concentration = null;
+				Characters.CharacterVitals.Fall(sheet);
+			}
+			else
+			{
+				//	Back above 0: awake, the death saves start over
+				Characters.CharacterVitals.Wake(sheet);
+			}
+			changed = true;
+		}
+		if (c.SheetTempHp is { } baseTemp && c.TempHp != baseTemp)
+		{
+			sheet.TemporaryHitPoints = Math.Clamp(c.TempHp, 0, 9999);
+			changed = true;
+		}
+		var before = c.SheetConditions ?? new List<string>();
+		foreach (var key in c.Conditions.Except(before).ToList())
+		{
+			if (key == EncounterRules.Exhaustion)
+			{
+				sheet.Exhaustion = Math.Max(1, sheet.Exhaustion);
+			}
+			else if (key != EncounterRules.Concentrating && !sheet.Conditions.Contains(key))
+			{
+				sheet.Conditions.Add(key);
+			}
+			changed = true;
+		}
+		foreach (var key in before.Except(c.Conditions).ToList())
+		{
+			if (key == EncounterRules.Exhaustion)
+			{
+				sheet.Exhaustion = 0;
+			}
+			else if (key == EncounterRules.Concentrating)
+			{
+				sheet.Concentration = null;
+			}
+			else
+			{
+				sheet.Conditions.Remove(key);
+			}
+			changed = true;
+		}
+		if (changed)
+		{
+			sheet.VitalsStamp++;
+		}
+		return changed;
+	}
+}

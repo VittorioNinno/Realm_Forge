@@ -1,0 +1,73 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Localization
+@inject FeatDataService FeatService
+@inject GlossaryService Glossary
+@inject LanguageStateService LanguageState
+
+@* Details of a feat over the wizard: category, prerequisite, description and the link to the compendium *@
+@if (FeatId is not null)
+{
+    <div class="rf-modal-backdrop rf-info-backdrop" @onclick="CloseAsync">
+        <aside class="rf-info-modal wide" @onclick:stopPropagation="true" data-test="feat-detail-modal">
+            @if (feat is null)
+            {
+                <div class="small" style="color: var(--rf-text-muted);">@UiText.LoadingArchives(Lang)</div>
+            }
+            else
+            {
+                <header class="rf-info-head">
+                    <div>
+                        <span class="rf-info-kicker">@UiText.FormatFeatCategory(feat.Category, Lang)</span>
+                        <h3 class="rf-info-title">@feat.Name</h3>
+                    </div>
+                    <div class="rf-info-head-right">
+                        <span class="rf-info-badge">@UiText.FormatRuleset(feat.Ruleset, Lang)</span>
+                        <button type="button" class="rf-info-close" @onclick="CloseAsync" aria-label="@UiText.BtnClose(Lang)" data-test="feat-detail-close"><Icon Name="close" /></button>
+                    </div>
+                </header>
+                @if (!string.IsNullOrWhiteSpace(feat.Prerequisite))
+                {
+                    <div class="rf-info-row"><span>@UiText.LabelPrerequisite(Lang).TrimEnd(':')</span><strong>@feat.Prerequisite</strong></div>
+                }
+                <div class="rf-info-body">
+                    <div @key="feat.Description" class="rf-markdown-container">@((MarkupString)MarkdownText.ToHtml(feat.Description, Glossary.Linker(Lang, feat.Ruleset)))</div>
+                </div>
+                <footer class="rf-info-foot">
+                    <span>@UiText.FeatFootNote(Lang)</span>
+                    <a href="@($"feats?id={feat.Id}")" target="_blank" rel="noopener">@UiText.OpenInCompendium(Lang) <Icon Name="external" /></a>
+                </footer>
+            }
+        </aside>
+    </div>
+}
+
+@code {
+    [Parameter] public Guid? FeatId { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private FeatDetailResponseDto? feat;
+    private Guid? loaded;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (FeatId is { } id && loaded != id)
+        {
+            loaded = id;
+            feat = null;
+            await Glossary.EnsureLoadedAsync(Lang);
+            feat = await FeatService.GetFeatDetailAsync(id, Lang);
+        }
+        else if (FeatId is null)
+        {
+            loaded = null;
+            feat = null;
+        }
+    }
+
+    private Task CloseAsync() => OnClose.InvokeAsync();
+}

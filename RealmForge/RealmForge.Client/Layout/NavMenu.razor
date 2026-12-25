@@ -1,0 +1,268 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+@inject PinService Pinned
+
+@* The side menu: the emblem and the name on top (with the button that folds it to its icons), the main pages, the
+   glossary and the compendium group, the account at the bottom. Folded (64 px) only the icons
+   stay, each with its name as a tooltip; on phones it is a bar with the menu button *@
+<aside class="rf-sidebar @(Collapsed ? "is-collapsed" : null)">
+    <header class="sb-header">
+        <a class="sb-brand" href="" title="RealmForge">
+            <span class="sb-logo-box"><img src="img/icon-192.png" alt="" class="rf-brand-icon" width="28" height="28" /></span>
+            <span class="sb-brand-text brand-title">RealmForge</span>
+        </a>
+        <button type="button" class="sb-toggle-btn" title="@ToggleText" aria-label="@ToggleText" aria-expanded="@(Collapsed ? "false" : "true")" @onclick="OnToggle" data-test="sidebar-collapse">
+            <Icon Name="chevron-double-left" />
+        </button>
+        <button type="button" class="sb-mobile-btn" title="Menu" aria-label="Menu" aria-expanded="@(collapseNavMenu ? "false" : "true")" @onclick="ToggleNavMenu">
+            <Icon Name="list" />
+        </button>
+    </header>
+
+    <div class="sb-body @(collapseNavMenu ? "mobile-closed" : null)" @onclick="CloseMobile">
+        <div class="sb-scroll-area">
+            <nav class="sb-nav-group" aria-label="@UiText.NavMain(Lang)">
+                <NavLink class="nav-link sb-item" href="" Match="NavLinkMatch.All" data-tooltip="@UiText.NavDashboard(Lang)">
+                    <span class="sb-icon"><Icon Name="home" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NavDashboard(Lang)</span>
+                </NavLink>
+                @* Global search: every section of the compendium and the glossary *@
+                <NavLink class="nav-link sb-item" href="search" data-tooltip="@UiText.SearchTitle(Lang)" data-test="nav-search">
+                    <span class="sb-icon"><Icon Name="search" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.SearchTitle(Lang)</span>
+                </NavLink>
+                @* The characters of the signed-in user *@
+                <NavLink class="nav-link sb-item" href="characters" data-tooltip="@UiText.NavCharacters(Lang)" data-test="nav-characters">
+                    <span class="sb-icon"><Icon Name="characters" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NavCharacters(Lang)</span>
+                </NavLink>
+                @* The account's Homebrew: by kind, what is left to translate, the JSON files *@
+                <NavLink class="nav-link sb-item" href="homebrew" data-tooltip="@UiText.NavHomebrew(Lang)" data-test="nav-homebrew">
+                    <span class="sb-icon"><Icon Name="collection" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NavHomebrew(Lang)</span>
+                </NavLink>
+                @* The tools of the table, a group like the compendium (open on its own on the dice page): the dice tray, the
+                   session scheduler and Lorebinder (pages of their own, each with its way back to the site: target _top makes
+                   them a full load instead of a route of the app) *@
+                <div data-test="nav-tools">
+                    <button type="button" class="rf-nav-group-toggle sb-section-trigger" aria-expanded="@(toolsOpen ? "true" : "false")"
+                            data-tooltip="@UiText.NavTools(Lang)" @onclick="ToggleTools" @onclick:stopPropagation="true">
+                        <span class="sb-icon"><Icon Name="hammer" Class="rf-nav-icon" /></span>
+                        <span class="sb-sec-text">@UiText.NavTools(Lang)</span>
+                        <span class="sb-sec-chevron rf-nav-chevron @(toolsOpen ? "open" : null)"><Icon Name="chevron" /></span>
+                    </button>
+                    @if (toolsOpen)
+                    {
+                        <div class="sb-sub-items rf-nav-group-items">
+                            <NavLink class="nav-link sb-item" href="dice" data-tooltip="@UiText.DicePageTitle(Lang)" data-test="nav-dice">
+                                <span class="sb-icon"><Icon Name="dice" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@UiText.DicePageTitle(Lang)</span>
+                            </NavLink>
+                            <a class="nav-link sb-item" href="scheduler/index.html" target="_top" data-tooltip="@UiText.NavScheduler(Lang)" data-test="nav-scheduler">
+                                <span class="sb-icon"><Icon Name="calendar-event" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@UiText.NavScheduler(Lang)</span>
+                            </a>
+                            <a class="nav-link sb-item" href="lorebinder/index.html" target="_top" data-tooltip="@UiText.NavLorebinder(Lang)" data-test="nav-lorebinder">
+                                <span class="sb-icon"><Icon Name="journal-text" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@UiText.NavLorebinder(Lang)</span>
+                            </a>
+                        </div>
+                    }
+                </div>
+                @* The campaigns: the table, its characters and the shared content *@
+                <NavLink class="nav-link sb-item" href="campaigns" data-tooltip="@UiText.CampaignsTitle(Lang)" data-test="nav-campaigns">
+                    <span class="sb-icon"><Icon Name="campaigns" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.CampaignsTitle(Lang)</span>
+                </NavLink>
+            </nav>
+
+            @if (Pinned.Pins.Count > 0)
+            {
+                <div class="sb-divider"></div>
+                @* The pages pinned from the top bar: a character, a campaign, a list of the compendium *@
+                <nav class="sb-nav-group" aria-label="@UiText.NavPinned(Lang)" data-test="nav-pins">
+                    <div class="sb-section-title">@UiText.NavPinned(Lang)</div>
+                    @foreach (var p in Pinned.Pins)
+                    {
+                        var pin = p;
+                        <div class="sb-pin" data-test="nav-pin">
+                            <NavLink class="nav-link sb-item" href="@pin.Href" Match="NavLinkMatch.All" data-tooltip="@pin.Label">
+                                <span class="sb-icon"><Icon Name="@pin.Icon" Class="rf-nav-icon" /></span>
+                                <span class="sb-label">@pin.Label</span>
+                            </NavLink>
+                            <button type="button" class="sb-pin-remove" title="@UiText.Unpin(Lang)" aria-label="@($"{UiText.Unpin(Lang)}: {pin.Label}")"
+                                    @onclick="() => Pinned.UnpinAsync(pin.Href)" @onclick:stopPropagation="true" data-test="nav-pin-remove"><Icon Name="close" /></button>
+                        </div>
+                    }
+                </nav>
+            }
+
+            <div class="sb-divider"></div>
+
+            @* Reference: the rules glossary, then the compendium, a group that opens on its own on its pages *@
+            <nav class="sb-nav-group" aria-label="@UiText.NavCompendium(Lang)">
+                <div data-test="nav-rules">
+                <NavLink class="nav-link sb-item" href="rules" data-tooltip="@UiText.NavRules(Lang)">
+                    <span class="sb-icon"><Icon Name="rules" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NavRules(Lang)</span>
+                </NavLink>
+                </div>
+                <div data-test="nav-compendium">
+                    <button type="button" class="rf-nav-group-toggle sb-section-trigger" aria-expanded="@(compendiumOpen ? "true" : "false")"
+                            data-tooltip="@UiText.NavCompendium(Lang)" @onclick="ToggleCompendium" @onclick:stopPropagation="true">
+                        <span class="sb-icon"><Icon Name="compendium" Class="rf-nav-icon" /></span>
+                        <span class="sb-sec-text">@UiText.NavCompendium(Lang)</span>
+                        <span class="sb-sec-chevron rf-nav-chevron @(compendiumOpen ? "open" : null)"><Icon Name="chevron" /></span>
+                    </button>
+                    @if (compendiumOpen)
+                    {
+                        <div class="sb-sub-items rf-nav-group-items">
+                <NavLink class="nav-link sb-item" href="species" data-tooltip="@UiText.NavSpecies(Lang)">
+                    <span class="sb-icon"><Icon Name="species" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NavSpecies(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="backgrounds" data-tooltip="@UiText.BackgroundsTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="backgrounds" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.BackgroundsTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="feats" data-tooltip="@UiText.FeatsTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="feats" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.FeatsTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="spells" data-tooltip="@UiText.SpellsTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="spells" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.SpellsTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="classes" data-tooltip="@UiText.ClassesTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="classes" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.ClassesTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="equipment" data-tooltip="@UiText.EquipmentTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="equipment" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.EquipmentTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="magic-items" data-tooltip="@UiText.MagicItemsTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="magic-items" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.MagicItemsTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="monsters" data-tooltip="@UiText.MonstersTitle(Lang)">
+                    <span class="sb-icon"><Icon Name="monsters" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.MonstersTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="npcs" data-tooltip="@UiText.NpcsTitle(Lang)" data-test="nav-npcs">
+                    <span class="sb-icon"><Icon Name="npcs" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.NpcsTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="modules" data-tooltip="@UiText.ModulesTitle(Lang)" data-test="nav-modules">
+                    <span class="sb-icon"><Icon Name="modules" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.ModulesTitle(Lang)</span>
+                </NavLink>
+                <NavLink class="nav-link sb-item" href="tables" data-tooltip="@UiText.TablesTitle(Lang)" data-test="nav-tables">
+                    <span class="sb-icon"><Icon Name="dice-5" Class="rf-nav-icon" /></span>
+                    <span class="sb-label">@UiText.TablesTitle(Lang)</span>
+                </NavLink>
+                        </div>
+                    }
+                </div>
+            </nav>
+        </div>
+
+        <footer class="sb-footer">
+            @* Account (sign in / signed-in user and sign out); the menu folds from the button on top *@
+            <UserMenu />
+        </footer>
+    </div>
+</aside>
+
+@code {
+    private static readonly string[] CompendiumRoutes = ["species", "subspecies", "backgrounds", "feats", "spells", "classes", "equipment", "magic-items", "monsters", "npcs", "modules", "tables"];
+
+    private bool collapseNavMenu = true;
+    private bool compendiumOpen;
+    private bool toolsOpen;
+    private static readonly string[] ToolRoutes = ["dice"];
+
+    //	Folded to its icons (desktop), and what folds or unfolds it (the layout keeps the choice)
+    [Parameter] public bool Collapsed { get; set; }
+    [Parameter] public EventCallback OnToggle { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    private string ToggleText => Collapsed ? UiText.SidebarExpand(Lang) : UiText.SidebarCollapse(Lang);
+
+    private void ToggleNavMenu() => collapseNavMenu = !collapseNavMenu;
+
+    //	A choice in the menu closes it on phones
+    private void CloseMobile() => collapseNavMenu = true;
+
+    //	Folded, the compendium unfolds the menu first
+    private async Task ToggleCompendium()
+    {
+        if (Collapsed)
+        {
+            compendiumOpen = true;
+            await OnToggle.InvokeAsync();
+            return;
+        }
+        compendiumOpen = !compendiumOpen;
+    }
+
+    //	Folded, the tools unfold the menu first
+    private async Task ToggleTools()
+    {
+        if (Collapsed)
+        {
+            toolsOpen = true;
+            await OnToggle.InvokeAsync();
+            return;
+        }
+        toolsOpen = !toolsOpen;
+    }
+
+    protected override void OnInitialized()
+    {
+        //	Opened automatically when the user lands directly on a compendium page (or on a tool)
+        compendiumOpen = IsCompendiumRoute(Navigation.Uri);
+        toolsOpen = IsRoute(Navigation.Uri, ToolRoutes);
+        LanguageState.OnLanguageChanged += StateHasChanged;
+        Navigation.LocationChanged += HandleLocationChanged;
+        Pinned.Changed += OnPinsChanged;
+    }
+
+    protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? Pinned.LoadAsync() : Task.CompletedTask;
+
+    private void OnPinsChanged() => InvokeAsync(StateHasChanged);
+
+    private void HandleLocationChanged(object? sender, LocationChangedEventArgs e)
+    {
+        if (!compendiumOpen && IsCompendiumRoute(e.Location))
+        {
+            compendiumOpen = true;
+            StateHasChanged();
+        }
+        if (!toolsOpen && IsRoute(e.Location, ToolRoutes))
+        {
+            toolsOpen = true;
+            StateHasChanged();
+        }
+    }
+
+    private bool IsCompendiumRoute(string uri) => IsRoute(uri, CompendiumRoutes);
+
+    private bool IsRoute(string uri, string[] routes)
+    {
+        var path = Navigation.ToBaseRelativePath(uri).Split('?', '#')[0].Split('/')[0];
+        return routes.Contains(path, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public void Dispose()
+    {
+        LanguageState.OnLanguageChanged -= StateHasChanged;
+        Navigation.LocationChanged -= HandleLocationChanged;
+        Pinned.Changed -= OnPinsChanged;
+    }
+}

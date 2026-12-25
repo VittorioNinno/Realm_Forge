@@ -1,0 +1,64 @@
+@* Tools to choose for a tool proficiency ("One kind of Gaming Set of your choice"): pills grouped by kind, each
+   with "i" for its card *@
+@if (Tools is { Count: > 0 } tools)
+{
+    <div class="rf-wizard-block-title">@UiText.LabelToolChoice(tools.Count, Lang)</div>
+    <div class="rf-wizard-counter">@Chosen.Count / @tools.Count</div>
+    @foreach (var category in tools.Categories)
+    {
+        var options = Context.Items.Where(i => i.Category == EquipmentCategory.Tool && i.ToolCategory == category).OrderBy(i => i.Name).ToList();
+        if (options.Count == 0)
+        {
+            continue;
+        }
+        @if (tools.Categories.Count > 1)
+        {
+            <div class="rf-mini-label mt-2 mb-1">@EquipmentTerms.ToolCategoryName(category, Lang)</div>
+        }
+        <div class="rf-wizard-pills mb-2" data-test="@DataTest">
+            @foreach (var item in options)
+            {
+                var tool = item;
+                var selected = Chosen.Contains(tool.Id);
+                var known = selected ? null : KnownFrom(tool.Id);
+                var full = known is null && !selected && Chosen.Count >= tools.Count;
+                @* One chip: the name picks the tool, the "i" inside opens its card (like the weapon masteries) *@
+                <span class="rf-wizard-pill rf-tool-pick @(selected ? "selected" : null) @(known is not null ? "known" : null) @(full ? "full" : null)">
+                    @if (known is not null)
+                    {
+                        <span class="rf-tool-pick-main" title="@UiText.SkillAlreadyKnown(known, Lang)" data-test="@($"{DataTest}-known")"><Icon Name="check" /> @tool.Name <small>· @known</small></span>
+                    }
+                    else
+                    {
+                        <button type="button" class="rf-tool-pick-main" disabled="@full"
+                                aria-pressed="@(selected ? "true" : "false")" @onclick="() => W.Toggle(Chosen, tool.Id, tools.Count)" data-test="@($"{DataTest}-option")">@tool.Name</button>
+                    }
+                    <button type="button" class="rf-info-i" title="@UiText.ToolDetails(Lang)" aria-label="@UiText.ToolDetails(Lang)" @onclick="() => detailId = tool.Id" data-test="tool-info">i</button>
+                </span>
+            }
+        </div>
+    }
+    <ToolDetailModal ToolId="detailId" OnClose="() => detailId = null" />
+}
+
+@code {
+    private Guid? detailId;
+
+    [Parameter, EditorRequired] public ContextTools? Tools { get; set; }
+    [Parameter, EditorRequired] public List<Guid> Chosen { get; set; } = new();
+    [Parameter] public string DataTest { get; set; } = "wizard-tool";
+
+    //	A tool already picked for the other proficiency (background or starting class) cannot be picked twice
+    private string? KnownFrom(Guid id)
+    {
+        if (!ReferenceEquals(Chosen, Build.BackgroundTools) && Build.BackgroundTools.Contains(id))
+        {
+            return W.Background?.Name;
+        }
+        if (W.StartingClassBuild is { } entry && !ReferenceEquals(Chosen, entry.Tools) && entry.Tools.Contains(id))
+        {
+            return W.StartingClass?.Name;
+        }
+        return null;
+    }
+}

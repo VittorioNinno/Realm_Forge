@@ -1,0 +1,68 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Characters
+@inject LanguageStateService LanguageState
+
+@* Names to pick from, by culture and gender: a click fills the name; "Altri nomi" draws again. Used by the character
+   wizard and the NPC editor. *@
+<div class="rf-names" data-test="name-suggestions">
+    <div class="rf-names-filters">
+        <div class="rf-names-filter">
+            <span class="rf-names-label">@UiText.NamesCulture(Lang)</span>
+            <RfSelect TValue="string" Value="culture" ValueChanged="SetCulture"
+                      Options="@(NameGenerator.Cultures.Select(c => new RfSelect<string>.OptionItem(c, UiText.NameCulture(c, Lang))).ToList())" />
+        </div>
+        <div class="rf-names-filter">
+            <span class="rf-names-label">@UiText.NamesGender(Lang)</span>
+            <RfSelect TValue="NameGender" Value="gender" ValueChanged="SetGender"
+                      Options="@(Enum.GetValues<NameGender>().Select(g => new RfSelect<NameGender>.OptionItem(g, UiText.NameGenderLabel(g, Lang))).ToList())" />
+        </div>
+    </div>
+    <div class="rf-names-list">
+        @foreach (var name in names)
+        {
+            var picked = name;
+            <button type="button" class="rf-names-pick" @onclick="() => OnPick.InvokeAsync(picked)" data-test="name-suggestion">@name</button>
+        }
+    </div>
+    <div class="rf-names-actions">
+        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="Draw" data-test="name-suggestions-more"><Icon Name="dice" /> @UiText.NamesMore(Lang)</button>
+        @if (OnClose.HasDelegate)
+        {
+            <button type="button" class="btn btn-link btn-sm" @onclick="() => OnClose.InvokeAsync()">@UiText.NamesClose(Lang)</button>
+        }
+    </div>
+</div>
+
+@code {
+    //	The culture to start from (from the species, when known)
+    [Parameter] public string Culture { get; set; } = "any";
+    [Parameter] public EventCallback<string> OnPick { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private string culture = "any";
+    private NameGender gender = NameGender.Any;
+    private List<string> names = new();
+
+    protected override void OnInitialized()
+    {
+        culture = NameGenerator.Cultures.Contains(Culture) ? Culture : "any";
+        Draw();
+    }
+
+    private void Draw() => names = NameGenerator.Many(culture, gender, Lang);
+
+    private void SetCulture(string value)
+    {
+        culture = value;
+        Draw();
+    }
+
+    private void SetGender(NameGender value)
+    {
+        gender = value;
+        Draw();
+    }
+}

@@ -1,0 +1,99 @@
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject AchievementDataService Achievements
+@inject LanguageStateService LanguageState
+
+@* The frame for the tokens of the person: none, or one of those unlocked by a trophy (the locked ones show what unlocks
+   them and cannot be picked; the server refuses them anyway). Picking one is seen by everyone at the table. *@
+<section class="rf-frame-picker @(Compact ? "compact" : null)" data-test="token-frame-picker" aria-label="@UiText.TokenFrameTitle(Lang)">
+    @if (!Compact)
+    {
+        <h3 class="rf-frame-title">@UiText.TokenFrameTitle(Lang)</h3>
+        <p class="rf-frame-hint">@UiText.TokenFrameHint(Lang)</p>
+    }
+    @if (frames is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else
+    {
+        <div class="rf-frame-list" role="group" aria-label="@UiText.TokenFrameTitle(Lang)">
+            <button type="button" class="rf-frame-option @(frames.Selected is null ? "active" : null)" aria-pressed="@(frames.Selected is null ? "true" : "false")" disabled="@busy"
+                    @onclick="() => PickAsync(null)" data-test="token-frame-option" data-frame="" data-unlocked="true">
+                <span class="rf-frame-preview"><span class="rf-frame-dot"></span></span>
+                <span class="rf-frame-name">@UiText.TokenFrameNone(Lang)</span>
+            </button>
+            @foreach (var o in frames.Options)
+            {
+                var option = o;
+                <button type="button" class="rf-frame-option @(frames.Selected == option.Frame ? "active" : null) @(option.Unlocked ? null : "locked")" aria-pressed="@(frames.Selected == option.Frame ? "true" : "false")"
+                        disabled="@(busy || !option.Unlocked)" title="@(option.Unlocked ? UiText.TokenFrameName(option.Frame, Lang) : UiText.TokenFrameUnlockedBy(option.Frame, Lang))"
+                        @onclick="() => PickAsync(option.Frame)" data-test="token-frame-option" data-frame="@option.Frame" data-unlocked="@(option.Unlocked ? "true" : "false")">
+                    <span class="rf-frame-preview" data-frame="@option.Frame"><span class="rf-frame-dot"></span></span>
+                    <span class="rf-frame-name">@UiText.TokenFrameName(option.Frame, Lang)</span>
+                    @if (!option.Unlocked)
+                    {
+                        <span class="rf-frame-lock"><Icon Name="lock" /> @UiText.TokenFrameLocked(Lang)</span>
+                    }
+                </button>
+            }
+        </div>
+        @if (failed)
+        {
+            <div class="small text-danger" role="alert" data-test="token-frame-error">@UiText.TokenFrameFailed(Lang)</div>
+        }
+    }
+</section>
+
+@code {
+    //	Smaller, without title and hint (the menu of a token at the table)
+    [Parameter] public bool Compact { get; set; }
+
+    //	A frame was picked (the table reads its tokens again)
+    [Parameter] public EventCallback OnPicked { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private TokenFramesDto? frames;
+    private bool busy;
+    private bool failed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += Refresh;
+        AchievementDataService.Earned += Reload;
+        frames = await Achievements.GetFramesAsync();
+    }
+
+    private async Task PickAsync(string? frame)
+    {
+        busy = true;
+        failed = false;
+        if (await Achievements.PickFrameAsync(frame))
+        {
+            frames = await Achievements.GetFramesAsync() ?? frames;
+            await OnPicked.InvokeAsync();
+        }
+        else
+        {
+            failed = true;
+        }
+        busy = false;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    private void Reload() => _ = InvokeAsync(async () =>
+    {
+        frames = await Achievements.GetFramesAsync() ?? frames;
+        StateHasChanged();
+    });
+
+    public void Dispose()
+    {
+        LanguageState.OnLanguageChanged -= Refresh;
+        AchievementDataService.Earned -= Reload;
+    }
+}

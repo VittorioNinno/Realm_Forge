@@ -1,0 +1,93 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject LanguageStateService LanguageState
+
+@* A character as a card: portrait, name (with who plays it, in a campaign), "Level · Species · Class · Background",
+   armor class and hit points; a context bar (the campaigns) and a row of actions. Clicking the card opens the sheet:
+   the name is a link stretched over the body of the card, the links and buttons sit above it. *@
+<div class="rf-pc-card @(Shared ? "shared" : null) @(Inactive ? "inactive" : null)" data-test="@DataTest">
+    <div class="rf-pc-body @(Href is null ? null : "rf-card-linked")">
+        <div class="rf-pc-portrait @(Character.Portrait is null ? "empty" : null)" style="@PortraitStyle" aria-hidden="true">
+            @if (Character.Portrait is null)
+            {
+                @Initial
+            }
+        </div>
+        <div class="rf-pc-info">
+            <div class="rf-pc-titlerow">
+                <div class="rf-pc-titles">
+                    @if (Href is not null)
+                    {
+                        <a class="rf-pc-name rf-card-link" href="@Href" data-test="@($"{DataTest}-open")">@Character.Name</a>
+                    }
+                    else
+                    {
+                        <span class="rf-pc-name">@Character.Name</span>
+                    }
+                    @if (Owner is not null)
+                    {
+                        <span class="rf-pc-owner">@Owner</span>
+                    }
+                </div>
+                <span class="badge @(Character.Ruleset == RulesetVersion.Dnd5e_2024 ? "badge-edition-2024" : "badge-edition-2014")">@UiText.FormatRuleset(Character.Ruleset, Lang)</span>
+            </div>
+            <div class="rf-pc-meta">
+                <span>@UiText.CharacterLevel(Character.Level, Lang)</span>
+                <span class="rf-pc-dot">•</span>
+                <span>@Character.SpeciesName</span>
+                <span class="rf-pc-dot">•</span>
+                <span>@Character.ClassLine</span>
+                @if (ShowBackground && !string.IsNullOrEmpty(Character.BackgroundName))
+                {
+                    <span class="rf-pc-dot">•</span>
+                    <a class="rf-pc-link" href="@($"backgrounds?id={Character.BackgroundId}")">@Character.BackgroundName</a>
+                }
+            </div>
+            <div class="rf-pc-stats">
+                <span class="rf-pc-stat"><span>@UiText.SheetArmorClass(Lang)</span>@Character.ArmorClass</span>
+                <span class="rf-pc-stat"><span>@UiText.SheetHitPoints(Lang)</span>@Character.CurrentHitPoints / @Character.MaxHitPoints</span>
+                @if (Inactive)
+                {
+                    <span class="rf-pc-stat rf-pc-inactive" data-test="@($"{DataTest}-inactive")">@UiText.CampaignCharacterInactive(Lang)</span>
+                }
+            </div>
+        </div>
+    </div>
+    @if (Band is not null)
+    {
+        <div class="rf-pc-band">@Band</div>
+    }
+    @if (Actions is not null)
+    {
+        <div class="rf-pc-actions">@Actions</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public CharacterSummaryDto Character { get; set; } = default!;
+
+    //	The page the card opens (the sheet); null: the card does not open
+    [Parameter] public string? Href { get; set; }
+
+    //	Who plays it, under the name (in a campaign, in the characters shared with me)
+    [Parameter] public string? Owner { get; set; }
+
+    //	The background as the last item of the line, linked to its page (the list of my characters)
+    [Parameter] public bool ShowBackground { get; set; }
+
+    [Parameter] public bool Shared { get; set; }
+    [Parameter] public bool Inactive { get; set; }
+    [Parameter] public RenderFragment? Band { get; set; }
+    [Parameter] public RenderFragment? Actions { get; set; }
+    [Parameter] public string DataTest { get; set; } = "character-card";
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    private string Initial => string.IsNullOrWhiteSpace(Character.Name) ? "?" : Character.Name.Trim()[..1].ToUpperInvariant();
+
+    private string? PortraitStyle => Character.Portrait is { } src
+        ? $"background-image: url('{src}'); background-position: {Character.PortraitX ?? 50}% {Character.PortraitY ?? 50}%;"
+        : null;
+}

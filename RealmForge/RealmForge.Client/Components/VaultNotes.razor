@@ -1,0 +1,533 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using System.IO.Compression
+@implements IDisposable
+@inject VaultDataService Vault
+@inject LanguageStateService LanguageState
+@inject IJSRuntime JS
+
+@* The Obsidian vault of a campaign, for its masters: the notes in folders (or found by their words), a note shown with its
+   properties, [[links]] to follow, embedded notes and pictures, callouts and #tags, and the notes that link to it; back
+   and forward like a browser. The masters upload the vault (a folder or a .zip), replacing the one before. Compact: in the
+   side panel of the table *@
+<section class="rf-vault @(Compact ? "compact" : null)" data-test="vault">
+    @if (index is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else if (index.Files.Count == 0 && !uploading)
+    {
+        <div class="rf-vault-empty" data-test="vault-empty">
+            <Icon Name="journal-text" />
+            <p>@UiText.VaultEmpty(Lang)</p>
+            @UploadButtons
+        </div>
+    }
+    else
+    {
+        <header class="rf-vault-bar">
+            <button type="button" class="rf-vault-icon" disabled="@(back.Count == 0)" title="@UiText.VaultBack(Lang)" aria-label="@UiText.VaultBack(Lang)" @onclick="BackAsync" data-test="vault-back"><Icon Name="left" /></button>
+            <button type="button" class="rf-vault-icon" disabled="@(forward.Count == 0)" title="@UiText.VaultForward(Lang)" aria-label="@UiText.VaultForward(Lang)" @onclick="ForwardAsync" data-test="vault-forward"><Icon Name="right" /></button>
+            @if (Compact)
+            {
+                <button type="button" class="rf-vault-icon @(treeOpen ? "on" : null)" title="@UiText.VaultFiles(Lang)" aria-label="@UiText.VaultFiles(Lang)" @onclick="() => treeOpen = !treeOpen" data-test="vault-tree-toggle"><Icon Name="list" /></button>
+            }
+            <input class="rf-form-control rf-vault-search" type="search" placeholder="@UiText.VaultSearch(Lang)" @bind="query" @bind:event="oninput" @bind:after="SearchAsync" data-test="vault-search" />
+            @if (!Compact)
+            {
+                @UploadButtons
+            }
+        </header>
+        @if (uploading)
+        {
+            <div class="rf-vault-progress" role="status" data-test="vault-uploading">
+                <span>@UiText.VaultUploading(uploaded, uploadTotal, Lang)</span>
+                <div class="rf-ach-track"><span style="width: @(uploadTotal == 0 ? 0 : 100 * uploaded / uploadTotal)%"></span></div>
+            </div>
+        }
+        @if (message is not null)
+        {
+            <div class="small text-warning mb-2" data-test="vault-message">@message</div>
+        }
+        <div class="rf-vault-body">
+            @if (!Compact || treeOpen || current is null)
+            {
+                <nav class="rf-vault-side" aria-label="@UiText.VaultFiles(Lang)" data-test="vault-files">
+                    @if (hits is not null)
+                    {
+                        @if (hits.Count == 0)
+                        {
+                            <div class="small" style="color: var(--rf-text-muted);">@UiText.VaultNoHits(Lang)</div>
+                        }
+                        @foreach (var hit in hits)
+                        {
+                            var h = hit;
+                            <button type="button" class="rf-vault-hit @(current == h.Path ? "active" : null)" @onclick="() => OpenAsync(h.Path)" data-test="vault-hit">
+                                <strong>@NameOf(h.Path)</strong>
+                                @if (h.Snippet is { } snippet)
+                                {
+                                    <span>@snippet</span>
+                                }
+                            </button>
+                        }
+                    }
+                    else
+                    {
+                        @Folder(string.Empty, 0)
+                    }
+                    <div class="rf-vault-stats">@UiText.VaultStats(index.Notes, index.Images, index.Bytes, index.UpdatedAt, Lang)</div>
+                </nav>
+            }
+            <article class="rf-vault-note" @ref="noteElement" data-test="vault-note">
+                @if (current is null)
+                {
+                    <div class="rf-vault-pick">@UiText.VaultPick(Lang)</div>
+                }
+                else if (rendered is null)
+                {
+                    <div class="small" style="color: var(--rf-text-muted);">…</div>
+                }
+                else
+                {
+                    <div class="rf-vault-path">@FolderOf(current)</div>
+                    <h1 class="rf-vault-title" data-test="vault-note-title">@NameOf(current)</h1>
+                    @if (rendered.Properties.Count > 0)
+                    {
+                        <dl class="rf-vault-props">
+                            @foreach (var (key, value) in rendered.Properties)
+                            {
+                                <dt>@key</dt>
+                                <dd>@value</dd>
+                            }
+                        </dl>
+                    }
+                    <div class="rf-vault-content">@((MarkupString)rendered.Html)</div>
+                    @if (backlinks is { Count: > 0 })
+                    {
+                        <section class="rf-vault-backlinks" data-test="vault-backlinks">
+                            <h2>@UiText.VaultBacklinks(backlinks.Count, Lang)</h2>
+                            @foreach (var link in backlinks)
+                            {
+                                var l = link;
+                                <button type="button" class="rf-vault-hit" @onclick="() => OpenAsync(l.Path)">
+                                    <strong>@NameOf(l.Path)</strong>
+                                    @if (l.Snippet is { } snippet)
+                                    {
+                                        <span>@snippet</span>
+                                    }
+                                </button>
+                            }
+                        </section>
+                    }
+                }
+            </article>
+        </div>
+    }
+</section>
+
+@if (replacing)
+{
+    <div class="rf-modal-backdrop" @onclick="() => replacing = false">
+        <div class="rf-modal-dialog" style="max-width: 460px;" @onclick:stopPropagation="true" data-test="vault-clear-confirm">
+            <p class="mb-3">@UiText.VaultClearConfirm(Lang)</p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => replacing = false">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange rf-btn-danger" @onclick="ClearAsync" data-test="vault-clear-yes">@UiText.VaultClear(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    //	In the side panel of the table: the files folded away while a note is open
+    [Parameter] public bool Compact { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private VaultIndexDto? index;
+    private VaultMarkdown.Resolver files = new(Array.Empty<string>());
+    private string? current;
+    private string? heading;
+    private VaultMarkdown.Rendered? rendered;
+    private List<VaultHitDto>? backlinks;
+    private List<VaultHitDto>? hits;
+    private string query = string.Empty;
+    private readonly Stack<string> back = new();
+    private readonly Stack<string> forward = new();
+    private readonly HashSet<string> openFolders = new(StringComparer.OrdinalIgnoreCase);
+    private bool treeOpen;
+    private bool uploading;
+    private int uploaded;
+    private int uploadTotal;
+    private bool replacing;
+    private string? message;
+    private ElementReference noteElement;
+    private DotNetObjectReference<VaultNotes>? self;
+    private bool scroll;
+
+    private RenderFragment UploadButtons => __builder =>
+    {
+        <div class="rf-vault-upload">
+            <button type="button" class="btn btn-sm btn-rf-orange" disabled="@uploading" title="@UiText.VaultUploadHint(Lang)" @onclick="UploadFolderAsync" data-test="vault-upload-folder"><Icon Name="upload" /> @UiText.VaultUploadFolder(Lang)</button>
+            <label class="btn btn-sm btn-rf-outline mb-0 @(uploading ? "disabled" : null)" title="@UiText.VaultUploadHint(Lang)">
+                <Icon Name="upload" /> .zip
+                <InputFile OnChange="UploadZipAsync" accept=".zip" class="d-none" disabled="@uploading" data-test="vault-upload-zip" />
+            </label>
+            @if (index is { Files.Count: > 0 })
+            {
+                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" disabled="@uploading" title="@UiText.VaultClear(Lang)" aria-label="@UiText.VaultClear(Lang)" @onclick="() => replacing = true" data-test="vault-clear"><Icon Name="trash" /></button>
+            }
+        </div>
+    };
+
+    //	A folder of the vault: its folders (folded), then its notes
+    private RenderFragment Folder(string folder, int depth) => __builder =>
+    {
+        var prefix = folder.Length == 0 ? string.Empty : folder + "/";
+        var inside = index!.Files.Where(f => f.IsNote && f.Path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)).Select(f => f.Path[prefix.Length..]).ToList();
+        foreach (var sub in inside.Where(p => p.Contains('/')).Select(p => p[..p.IndexOf('/')]).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            var path = prefix + sub;
+            var open = openFolders.Contains(path);
+            <button type="button" class="rf-vault-folder" style="padding-left: @(8 + depth * 16)px;" aria-expanded="@(open ? "true" : "false")" @onclick="() => ToggleFolder(path)" data-test="vault-folder">
+                <Icon Name="@(open ? "caret-down" : "caret-right")" /> @sub
+            </button>
+            @if (open)
+            {
+                @Folder(path, depth + 1)
+            }
+        }
+        foreach (var note in inside.Where(p => !p.Contains('/')).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            var path = prefix + note;
+            <button type="button" class="rf-vault-file @(current == path ? "active" : null)" style="padding-left: @(8 + depth * 16)px;" @onclick="() => OpenAsync(path)" data-test="vault-file">
+                <Icon Name="file-text" /> @NameOf(path)
+            </button>
+        }
+    };
+
+    private static string NameOf(string path) => Path.GetFileNameWithoutExtension(path);
+
+    private static string FolderOf(string path) => path.Contains('/') ? path[..path.LastIndexOf('/')].Replace("/", " › ") : string.Empty;
+
+    private void ToggleFolder(string path)
+    {
+        if (!openFolders.Remove(path))
+        {
+            openFolders.Add(path);
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += Refresh;
+        await LoadIndexAsync();
+    }
+
+    private async Task LoadIndexAsync()
+    {
+        index = await Vault.IndexAsync(CampaignId) ?? new VaultIndexDto(new(), 0, 0, 0, null);
+        files = new VaultMarkdown.Resolver(index.Files.Select(f => f.Path));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (rendered is not null)
+        {
+            self ??= DotNetObjectReference.Create(this);
+            try
+            {
+                await JS.InvokeVoidAsync("rfVault.wire", noteElement, self);
+                if (scroll)
+                {
+                    scroll = false;
+                    await JS.InvokeVoidAsync("rfVault.scrollTo", noteElement, heading);
+                }
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+
+    //	A link of the note: another note (#vault:path#heading), a heading of this one, a tag (searched), a missing note
+    [JSInvokable]
+    public async Task Follow(string target)
+    {
+        if (target.StartsWith("vault:"))
+        {
+            var rest = target["vault:".Length..];
+            var hash = rest.IndexOf('#');
+            await OpenAsync(hash < 0 ? rest : rest[..hash], hash < 0 ? null : rest[(hash + 1)..]);
+        }
+        else if (target.StartsWith("vault-heading:"))
+        {
+            heading = target["vault-heading:".Length..];
+            scroll = true;
+        }
+        else if (target.StartsWith("tag:"))
+        {
+            query = "#" + target["tag:".Length..];
+            await SearchAsync();
+        }
+        else if (target.StartsWith("vault-missing:"))
+        {
+            message = UiText.VaultMissing(target["vault-missing:".Length..], Lang);
+        }
+        StateHasChanged();
+    }
+
+    private async Task OpenAsync(string path, string? at = null, bool remember = true)
+    {
+        if (remember && current is not null && current != path)
+        {
+            back.Push(current);
+            forward.Clear();
+        }
+        message = null;
+        current = path;
+        heading = at;
+        scroll = true;
+        treeOpen = false;
+        rendered = null;
+        backlinks = null;
+        //	The folders down to the note open in the tree
+        var parts = path.Split('/');
+        for (var i = 1; i < parts.Length; i++)
+        {
+            openFolders.Add(string.Join('/', parts.Take(i)));
+        }
+        StateHasChanged();
+        var text = await Vault.NoteAsync(CampaignId, path);
+        if (current != path)
+        {
+            return;
+        }
+        if (text is null)
+        {
+            message = UiText.VaultMissing(NameOf(path), Lang);
+            return;
+        }
+        await RenderAsync(text);
+        backlinks = await Vault.BacklinksAsync(CampaignId, path);
+    }
+
+    //	The note at once, then again with its pictures and embedded notes once read
+    private async Task RenderAsync(string text)
+    {
+        var path = current;
+        rendered = VaultMarkdown.Render(text, files, p => Vault.CachedPicture(CampaignId, p), p => Vault.CachedNote(CampaignId, p));
+        StateHasChanged();
+        var missingNotes = rendered.Embeds.Where(e => Vault.CachedNote(CampaignId, e) is null).ToList();
+        foreach (var embed in missingNotes)
+        {
+            await Vault.NoteAsync(CampaignId, embed);
+        }
+        if (missingNotes.Count > 0 && current == path)
+        {
+            rendered = VaultMarkdown.Render(text, files, p => Vault.CachedPicture(CampaignId, p), p => Vault.CachedNote(CampaignId, p));
+        }
+        var missingPictures = rendered.Pictures.Where(p => Vault.CachedPicture(CampaignId, p) is null).ToList();
+        foreach (var picture in missingPictures)
+        {
+            await Vault.PictureAsync(CampaignId, picture);
+        }
+        if (missingPictures.Count > 0 && current == path)
+        {
+            rendered = VaultMarkdown.Render(text, files, p => Vault.CachedPicture(CampaignId, p), p => Vault.CachedNote(CampaignId, p));
+        }
+    }
+
+    private async Task BackAsync()
+    {
+        if (back.TryPop(out var path))
+        {
+            if (current is not null)
+            {
+                forward.Push(current);
+            }
+            await OpenAsync(path, remember: false);
+        }
+    }
+
+    private async Task ForwardAsync()
+    {
+        if (forward.TryPop(out var path))
+        {
+            if (current is not null)
+            {
+                back.Push(current);
+            }
+            await OpenAsync(path, remember: false);
+        }
+    }
+
+    private async Task SearchAsync()
+    {
+        var words = query.Trim();
+        if (words.Length < 2)
+        {
+            hits = null;
+            return;
+        }
+        var found = await Vault.SearchAsync(CampaignId, words);
+        if (query.Trim() == words)
+        {
+            hits = found;
+            treeOpen = true;
+        }
+    }
+
+    // ===== Upload: a folder (read by the browser) or a .zip, replacing the vault =====
+
+    private async Task UploadFolderAsync()
+    {
+        message = null;
+        self ??= DotNetObjectReference.Create(this);
+        if (!await StartUploadAsync())
+        {
+            return;
+        }
+        int count;
+        try
+        {
+            count = await JS.InvokeAsync<int>("rfVault.pickFolder", TimeSpan.FromMinutes(30), self);
+        }
+        catch (JSException)
+        {
+            count = -1;
+        }
+        await EndUploadAsync(count);
+    }
+
+    [JSInvokable]
+    public async Task<bool> UploadBatch(List<VaultUploadFileDto> batch, int done, int total)
+    {
+        if (!uploading)
+        {
+            //	The first batch of a folder: the vault before goes
+            uploading = true;
+            await Vault.ClearAsync(CampaignId);
+        }
+        uploadTotal = total;
+        var failed = await Vault.UploadAsync(CampaignId, new VaultUploadDto { Files = batch });
+        uploaded = done;
+        message = failed is null ? null : failed == System.Net.HttpStatusCode.RequestEntityTooLarge ? UiText.VaultFull(Lang) : UiText.VaultUploadFailed(Lang);
+        await InvokeAsync(StateHasChanged);
+        return failed is null;
+    }
+
+    private async Task UploadZipAsync(InputFileChangeEventArgs e)
+    {
+        message = null;
+        uploaded = 0;
+        try
+        {
+            //	The file read first: the page shown while uploading no longer has the input it came from
+            using var memory = new MemoryStream();
+            await using (var stream = e.File.OpenReadStream(200L * 1024 * 1024))
+            {
+                await stream.CopyToAsync(memory);
+            }
+            memory.Position = 0;
+            uploading = true;
+            StateHasChanged();
+            using var zip = new ZipArchive(memory, ZipArchiveMode.Read);
+            var entries = zip.Entries.Where(z => z.Length > 0 && !z.FullName.Split('/').Any(p => p.StartsWith('.'))
+                && ((z.FullName.EndsWith(".md", StringComparison.OrdinalIgnoreCase) && z.Length <= 1024 * 1024)
+                    || (VaultMarkdown.IsPicture(z.FullName) && z.Length <= 4 * 1024 * 1024))).ToList();
+            //	A vault zipped with its folder: that folder is the vault
+            var roots = entries.Select(z => z.FullName.Split('/')[0]).Distinct().ToList();
+            var strip = roots.Count == 1 && entries.All(z => z.FullName.Contains('/')) ? roots[0].Length + 1 : 0;
+            uploadTotal = entries.Count;
+            await Vault.ClearAsync(CampaignId);
+            var batch = new List<VaultUploadFileDto>();
+            long bytes = 0;
+            foreach (var entry in entries)
+            {
+                await using var read = entry.Open();
+                using var copy = new MemoryStream();
+                await read.CopyToAsync(copy);
+                var path = entry.FullName[strip..];
+                var isNote = path.EndsWith(".md", StringComparison.OrdinalIgnoreCase);
+                batch.Add(new VaultUploadFileDto
+                {
+                    Path = path,
+                    Text = isNote ? System.Text.Encoding.UTF8.GetString(copy.ToArray()) : null,
+                    Base64 = isNote ? null : Convert.ToBase64String(copy.ToArray())
+                });
+                bytes += isNote ? copy.Length : copy.Length * 4 / 3;
+                uploaded++;
+                if (bytes > 6_000_000 || batch.Count >= 200)
+                {
+                    if (!await SendAsync(batch))
+                    {
+                        break;
+                    }
+                    batch.Clear();
+                    bytes = 0;
+                }
+            }
+            if (message is null && batch.Count > 0)
+            {
+                await SendAsync(batch);
+            }
+            await EndUploadAsync(message is null ? entries.Count : -1);
+        }
+        catch (Exception)
+        {
+            message = UiText.VaultZipFailed(Lang);
+            await EndUploadAsync(-1);
+        }
+    }
+
+    private async Task<bool> SendAsync(List<VaultUploadFileDto> batch)
+    {
+        var failed = await Vault.UploadAsync(CampaignId, new VaultUploadDto { Files = batch.ToList() });
+        message = failed is null ? null : failed == System.Net.HttpStatusCode.RequestEntityTooLarge ? UiText.VaultFull(Lang) : UiText.VaultUploadFailed(Lang);
+        StateHasChanged();
+        return failed is null;
+    }
+
+    private Task<bool> StartUploadAsync()
+    {
+        uploaded = 0;
+        uploadTotal = 0;
+        return Task.FromResult(true);
+    }
+
+    private async Task EndUploadAsync(int count)
+    {
+        uploading = false;
+        Vault.Forget(CampaignId);
+        current = null;
+        rendered = null;
+        back.Clear();
+        forward.Clear();
+        await LoadIndexAsync();
+        if (count == 0 && message is null && index?.Files.Count == 0)
+        {
+            message = UiText.VaultNothing(Lang);
+        }
+        StateHasChanged();
+    }
+
+    private async Task ClearAsync()
+    {
+        replacing = false;
+        await Vault.ClearAsync(CampaignId);
+        await EndUploadAsync(0);
+        message = null;
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        LanguageState.OnLanguageChanged -= Refresh;
+        self?.Dispose();
+    }
+}

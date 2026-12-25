@@ -1,0 +1,103 @@
+﻿@page "/dice"
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthState
+
+@* The dice, for everyone: free rolls kept in this browser (also without an account), or, signed in, the shared log of one
+   of one's campaigns (?campaign=id) *@
+<PageTitle>RealmForge - @UiText.DicePageTitle(Lang)</PageTitle>
+
+<div class="rf-dice-page" data-test="dice-page">
+    <header class="rf-dice-top">
+        <div class="rf-dice-brand">
+            <div class="rf-dice-brand-title">
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <polygon points="8,1.5 14,5 14,11 8,14.5 2,11 2,5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" />
+                    <path d="M8 1.5v13M2 5l6 3.5L14 5" fill="none" stroke="currentColor" stroke-width="1.2" />
+                </svg>
+                <h1 data-test="dice-title">@UiText.DicePageTitle(Lang)</h1>
+            </div>
+            <p>@(campaign is null ? UiText.DicePageSubtitle(Lang) : UiText.DicePageSubtitleTable(Lang))</p>
+        </div>
+        @if (signedIn && campaigns is { Count: > 0 })
+        {
+            <label class="rf-dice-where" data-test="dice-where">
+                <span class="rf-dice-label">@UiText.DiceWhere(Lang)</span>
+                <RfSelect TValue="Guid" Value="campaignId" ValueChanged="PickAsync" Options="WhereOptions" />
+            </label>
+        }
+    </header>
+
+    @if (loading)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else if (campaign is not null)
+    {
+        <CampaignRolls @key="campaign.Id" CampaignId="campaign.Id" CampaignName="@campaign.Name" Role="campaign.MyRole" Characters="campaign.Characters"
+                       MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" Docked="true" />
+    }
+    else
+    {
+        <CampaignRolls @key="Guid.Empty" CampaignId="Guid.Empty" Docked="true" />
+    }
+</div>
+
+@code {
+    [SupplyParameterFromQuery(Name = "campaign")] public Guid? CampaignQuery { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool signedIn;
+    private bool loading = true;
+    private List<CampaignSummaryDto>? campaigns;
+    private Guid campaignId;
+    private CampaignDetailDto? campaign;
+
+    private List<RfSelect<Guid>.OptionItem> WhereOptions =>
+        new[] { new RfSelect<Guid>.OptionItem(Guid.Empty, UiText.DiceFree(Lang)) }
+            .Concat((campaigns ?? new()).Select(c => new RfSelect<Guid>.OptionItem(c.Id, c.Name))).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += Refresh;
+        signedIn = (await AuthState.GetAuthenticationStateAsync()).User.Identity?.IsAuthenticated == true;
+        if (signedIn)
+        {
+            campaigns = await Campaigns.GetCampaignsAsync() ?? new();
+            if (CampaignQuery is { } wanted && campaigns.Any(c => c.Id == wanted))
+            {
+                await LoadAsync(wanted);
+            }
+        }
+        loading = false;
+    }
+
+    private async Task LoadAsync(Guid id)
+    {
+        campaignId = id;
+        campaign = id == Guid.Empty ? null : await Campaigns.GetCampaignAsync(id, Lang);
+        if (campaign is null)
+        {
+            campaignId = Guid.Empty;
+        }
+    }
+
+    private async Task PickAsync(Guid id)
+    {
+        loading = true;
+        await LoadAsync(id);
+        loading = false;
+        Navigation.NavigateTo(id == Guid.Empty ? "dice" : $"dice?campaign={id}", replace: true);
+    }
+
+    private void Refresh() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= Refresh;
+}

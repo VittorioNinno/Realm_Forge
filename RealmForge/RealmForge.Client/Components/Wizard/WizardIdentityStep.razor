@@ -1,0 +1,268 @@
+﻿@* Edition (only for a new character), the ready-made heroes to start from, name and starting level *@
+@inject HeroDataService HeroData
+@inject CharacterDataService CharacterData
+<div class="rf-wizard-row">
+    <div class="rf-wizard-label">@UiText.LabelEdition(Lang)</div>
+    <div class="rf-wizard-field">
+        @if (W.Mode == WizardMode.Create)
+        {
+            <ForgeSelector TValue="RulesetVersion" Value="Ruleset" ValueChanged="W.ChangeRulesetAsync" Options="EditionOptions" DataTest="wizard-edition" />
+        }
+        else
+        {
+            <div class="rf-forge-selector-display" style="min-height: 48px;">@UiText.FormatRuleset(Ruleset, Lang)</div>
+        }
+    </div>
+</div>
+<div class="rf-wizard-text">@UiText.EditionIntro(Ruleset, Lang)</div>
+
+@if (W.Mode != WizardMode.LevelUp && W.MyCampaigns.Count > 0)
+{
+    <div class="rf-wizard-row">
+        <div class="rf-wizard-label">@UiText.LabelWizardCampaign(Lang)</div>
+        <div class="rf-wizard-field">
+            <ForgeSelector TValue="Guid?" Value="W.CampaignId" ValueChanged="W.SetCampaignAsync" Options="CampaignOptions" DataTest="wizard-campaign" />
+        </div>
+    </div>
+    <div class="rf-wizard-text">@(W.Mode == WizardMode.Edit ? UiText.HintWizardCampaignEdit(Lang) : UiText.HintWizardCampaign(Lang))</div>
+}
+
+@if (W.Mode == WizardMode.Create && heroes is { Count: > 0 })
+{
+    <section class="rf-ready-heroes" data-test="wizard-heroes">
+        <div class="rf-ready-heroes-head">
+            <span class="rf-ready-heroes-kicker"><Icon Name="stars" /> @UiText.HeroesTitle(Lang)</span>
+            <span class="small">@UiText.HeroesHint(Lang)</span>
+        </div>
+        <div class="rf-ready-heroes-grid">
+            @foreach (var hero in heroes)
+            {
+                var h = hero;
+                <button type="button" class="rf-ready-hero @(W.HeroKey == h.Key ? "active" : null)" @onclick="() => Pick(h)" data-test="wizard-hero">
+                    <strong>@h.Texts.Name</strong>
+                    <span class="rf-ready-hero-what">@What(h)</span>
+                    <span class="rf-ready-hero-concept">@h.Texts.Concept</span>
+                </button>
+            }
+        </div>
+        @if (failed)
+        {
+            <div class="small text-warning mt-2">@UiText.HeroUnavailable(Lang)</div>
+        }
+    </section>
+}
+
+@if (W.Mode == WizardMode.Create)
+{
+    @* A character from another site: its PDF read and the wizard filled in *@
+    <section class="rf-ready-heroes rf-import-pdf" data-test="wizard-import">
+        <div class="rf-ready-heroes-head">
+            <span class="rf-ready-heroes-kicker"><Icon Name="upload" /> @UiText.ImportTitle(Lang)</span>
+            <span class="small">@UiText.ImportHint(Lang)</span>
+        </div>
+        <label class="btn btn-sm btn-rf-outline mb-0 @(importing ? "disabled" : null)">
+            <Icon Name="upload" /> @(importing ? UiText.ImportReading(Lang) : UiText.ImportPick(Lang))
+            <InputFile OnChange="ImportAsync" accept=".pdf,application/pdf" class="d-none" disabled="@importing" data-test="wizard-import-file" />
+        </label>
+        @if (importError is not null)
+        {
+            <div class="small text-warning mt-2" data-test="wizard-import-error">@importError</div>
+        }
+    </section>
+}
+
+<div class="rf-wizard-row">
+    <div class="rf-wizard-label">@UiText.LabelCharacterName(Lang)</div>
+    <div class="rf-wizard-field">
+        <div class="rf-names-field">
+            <input class="rf-wizard-input" maxlength="100" placeholder="@UiText.PlaceholderCharacterName(Lang)"
+                   value="@W.Input.Name" @oninput="OnName" data-test="wizard-name" />
+            <button type="button" class="rf-names-toggle @(namesOpen ? "active" : null)" title="@UiText.NamesButton(Lang)" aria-label="@UiText.NamesButton(Lang)"
+                    @onclick="() => namesOpen = !namesOpen" data-test="wizard-name-generate">
+                <Icon Name="dice" />
+            </button>
+        </div>
+        @if (namesOpen)
+        {
+            <NameSuggestions Culture="@NameGenerator.CultureOf(W.Species?.Key, W.Species?.Name)" OnPick="PickName" OnClose="() => namesOpen = false" />
+        }
+    </div>
+</div>
+
+@if (W.Mode == WizardMode.Create)
+{
+    <div class="rf-wizard-row">
+        <div class="rf-wizard-label">@UiText.LabelStartingLevel(Lang)</div>
+        <div class="rf-wizard-field">
+            <div class="rf-wizard-level">
+                <input type="range" class="rf-wizard-range" min="1" max="20" value="@Build.Levels.Count" @oninput="OnLevel"
+                       data-test="wizard-level" aria-label="@UiText.LabelStartingLevel(Lang)" />
+                <span class="rf-wizard-level-value" data-test="wizard-level-value">@Build.Levels.Count</span>
+            </div>
+            <div class="small mt-2" style="color: var(--rf-text-muted);">@UiText.HintStartingLevel(Lang)</div>
+        </div>
+    </div>
+}
+
+<div class="rf-wizard-row">
+    <div class="rf-wizard-label">@UiText.LabelAdvancement(Lang)</div>
+    <div class="rf-wizard-field">
+        <ForgeSelector TValue="AdvancementType" Value="W.Input.Sheet.Advancement" ValueChanged="SetAdvancement" Options="AdvancementOptions" DataTest="wizard-advancement" />
+        <div class="small mt-2" style="color: var(--rf-text-muted);" data-test="wizard-advancement-hint">@UiText.AdvancementHint(W.Input.Sheet.Advancement, Lang)</div>
+    </div>
+</div>
+
+@* Homebrew rule modules (Fortuna…): the ones of the character's campaigns apply on their own *@
+@if (Context.Modules is { Count: > 0 } modules)
+{
+    <div class="rf-wizard-row">
+        <div class="rf-wizard-label">@UiText.ModulesTitle(Lang)</div>
+        <div class="rf-wizard-field" data-test="wizard-modules">
+            <div class="small mb-2" style="color: var(--rf-text-muted);">@UiText.WizardModulesHint(Lang)</div>
+            <div class="d-flex flex-column gap-2">
+                @foreach (var module in modules)
+                {
+                    var current = module;
+                    var fromCampaign = W.Input.CampaignModuleIds.Contains(module.Id);
+                    var active = fromCampaign || Build.ModuleIds.Contains(module.Id);
+                    <label class="rf-module-pick @(active ? "active" : null)" data-test="wizard-module">
+                        <input type="checkbox" class="rf-checkbox" checked="@active" disabled="@fromCampaign" @onchange="() => ToggleModule(current.Id)" />
+                        <span class="flex-grow-1">
+                            <strong>@module.Name</strong>
+                            @if (fromCampaign)
+                            {
+                                <span class="small ms-2" style="color: var(--rf-orange-primary);">@UiText.WizardModuleFromCampaign(Lang)</span>
+                            }
+                            <ul class="small">
+                                @foreach (var effect in module.Effects.Take(6))
+                                {
+                                    <li>@UiText.EffectText(effect, module.Effects, Lang)</li>
+                                }
+                                @if (module.Effects.Count > 6)
+                                {
+                                    <li>…</li>
+                                }
+                            </ul>
+                        </span>
+                    </label>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private List<ForgeSelector<Guid?>.Option> CampaignOptions =>
+        new[] { new ForgeSelector<Guid?>.Option(null, W.Mode == WizardMode.Edit && W.CharacterCampaigns.Count > 0 ? UiText.WizardItsCampaigns(Lang) : UiText.WizardNoCampaign(Lang)) }
+            .Concat(W.MyCampaigns.Select(c => new ForgeSelector<Guid?>.Option(c.Id, c.Ruleset is { } r ? $"{c.Name} · {UiText.FormatRuleset(r, Lang)}" : c.Name)))
+            .ToList();
+
+    private List<HeroDto>? heroes;
+    private bool namesOpen;
+
+    private void PickName(string name)
+    {
+        W.Input.Name = name;
+        namesOpen = false;
+        W.Update();
+    }
+    private (RulesetVersion, LanguageCode)? loadedFor;
+    private readonly Dictionary<string, string> what = new();
+    private bool failed;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (W.Mode != WizardMode.Create || loadedFor == (Ruleset, Lang))
+        {
+            return;
+        }
+        loadedFor = (Ruleset, Lang);
+        what.Clear();
+        heroes = await HeroData.ListAsync(Ruleset, Lang);
+    }
+
+    //	"Guerriero · Umano": the class and the species of a hero, in the reader's language
+    private string What(HeroDto hero)
+    {
+        if (!what.TryGetValue(hero.Key, out var text))
+        {
+            var input = HeroTemplates.FromPortable(hero.Rules, Context, out _);
+            var cls = input?.Build.Classes.FirstOrDefault() is { } c ? Context.Classes.FirstOrDefault(x => x.Id == c.ClassId)?.Name : null;
+            var species = Context.Species.FirstOrDefault(s => s.Id == input?.SpeciesId);
+            var sub = species?.Subspecies.FirstOrDefault(s => s.Id == input?.SubspeciesId);
+            text = string.Join(" · ", new[] { cls, sub?.Name ?? species?.Name }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            what[hero.Key] = text;
+        }
+        return text;
+    }
+
+    private void Pick(HeroDto hero) => failed = !W.StartFromHero(hero);
+
+    private bool importing;
+    private string? importError;
+
+    private async Task ImportAsync(InputFileChangeEventArgs e)
+    {
+        importError = null;
+        if (e.File.Size > 10 * 1024 * 1024)
+        {
+            importError = UiText.ImportTooLarge(Lang);
+            return;
+        }
+        importing = true;
+        StateHasChanged();
+        await using var stream = e.File.OpenReadStream(10 * 1024 * 1024);
+        using var copy = new MemoryStream();
+        await stream.CopyToAsync(copy);
+        copy.Position = 0;
+        var (result, status, _) = await CharacterData.ImportPdfAsync(copy, e.File.Name, Lang);
+        importing = false;
+        if (result is null)
+        {
+            importError = status == System.Net.HttpStatusCode.UnprocessableEntity ? UiText.ImportUnknown(Lang) : UiText.ImportFailed(Lang);
+            return;
+        }
+        if (!await W.StartFromImportAsync(result))
+        {
+            importError = UiText.ImportFailed(Lang);
+        }
+    }
+
+    private void ToggleModule(Guid id)
+    {
+        if (!Build.ModuleIds.Remove(id))
+        {
+            Build.ModuleIds.Add(id);
+        }
+        W.Update();
+    }
+
+    private List<ForgeSelector<AdvancementType>.Option> AdvancementOptions =>
+        new[] { AdvancementType.Experience, AdvancementType.Milestone }.Select(a => new ForgeSelector<AdvancementType>.Option(a, UiText.AdvancementName(a, Lang))).ToList();
+
+    private void SetAdvancement(AdvancementType value)
+    {
+        W.Input.Sheet.Advancement = value;
+        W.Update();
+    }
+
+    private static readonly List<ForgeSelector<RulesetVersion>.Option> EditionOptions = new()
+    {
+        new(RulesetVersion.Dnd5e_2024, "D&D 5.5e (2024)"),
+        new(RulesetVersion.Dnd5e_2014, "D&D 5e (2014)")
+    };
+
+    private void OnName(ChangeEventArgs e)
+    {
+        W.Input.Name = e.Value?.ToString() ?? string.Empty;
+        W.Update();
+    }
+
+    private void OnLevel(ChangeEventArgs e)
+    {
+        if (int.TryParse(e.Value?.ToString(), out var value))
+        {
+            W.SetLevelCount(value);
+        }
+    }
+}

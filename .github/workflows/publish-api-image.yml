@@ -1,0 +1,54 @@
+name: publish-api-image
+
+# Publishes the API container image to GitHub Container Registry after every push to main whose build passes, for the
+# self-hosted server (deploy/steam-machine): ghcr.io/<owner>/realmforge-api:release (followed by podman-auto-update)
+# and :<commit>. The tag keeps the name "release" so the server's configuration does not change.
+# The package must be public (Packages -> realmforge-api -> Package settings -> Change visibility), or the server
+# must log in to ghcr.io with a token that can read packages.
+on:
+  workflow_run:
+    workflows: [ build ]
+    types: [ completed ]
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-api-image
+  cancel-in-progress: true
+
+jobs:
+  image:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      # The commit the build checked, not a newer one pushed in the meantime
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.SHA }}
+
+      - name: Image name (lower case, as the registry requires)
+        run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/realmforge-api" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: RealmForge/RealmForge.Api/Dockerfile
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:release
+            ${{ env.IMAGE }}:${{ env.SHA }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ env.SHA }}

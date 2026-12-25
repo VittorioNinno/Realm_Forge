@@ -1,0 +1,107 @@
+﻿@* Cards to choose cantrips or spells of a list, up to a number and a spell level *@
+@{
+    var available = Available;
+    var target = Math.Min(Max, available.Count(s => !Excluded(s.Id)));
+    var counted = Chosen.Count(id => !Excluded(id));
+    var shown = available.Where(s => string.IsNullOrWhiteSpace(Search) || s.Name.Contains(Search.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+    //	Chosen before but no longer on offer (the level went down, the subclass or the list changed): still counted and
+    //	refused by the rules, so they are shown to be taken away
+    var orphans = Chosen.Where(id => !Excluded(id) && available.All(s => s.Id != id)).ToList();
+}
+@if ((Max > 0 && available.Count > 0) || orphans.Count > 0)
+{
+    <div data-test="spell-picker">
+    <div class="rf-wizard-block-title">@Title</div>
+    <div class="rf-wizard-counter @(counted >= target && orphans.Count == 0 ? "done" : null)" data-test="@($"{DataTest}-count")">@UiText.SpellsSelected(counted, target, Lang)</div>
+    @if (orphans.Count > 0)
+    {
+        <div class="rf-spell-orphans" role="alert" data-test="@($"{DataTest}-orphans")">
+            <span class="rf-spell-orphans-text"><Icon Name="warning" /> @UiText.SpellsNoLongerAvailable(Lang)</span>
+            @foreach (var id in orphans)
+            {
+                var orphan = id;
+                <button type="button" class="rf-chip-btn" @onclick="() => W.Toggle(Chosen, orphan, 0)" data-test="@($"{DataTest}-orphan")">
+                    @(Context.Spells.FirstOrDefault(s => s.Id == orphan)?.Name ?? "?") <Icon Name="close" />
+                </button>
+            }
+        </div>
+    }
+    @foreach (var group in shown.GroupBy(s => s.Level).OrderBy(g => g.Key))
+    {
+        @if (MaxLevel > MinLevel)
+        {
+            <div class="rf-spell-level-head" data-test="@($"{DataTest}-level")">
+                <span>@GameTerms.SpellLevel(group.Key, Lang)</span>
+                <span class="rf-spell-level-count">@group.Count(s => Chosen.Contains(s.Id))</span>
+            </div>
+        }
+        <div class="rf-wizard-spell-grid mb-3">
+            @foreach (var spell in group)
+            {
+                var selected = Chosen.Contains(spell.Id);
+                var takenBy = !selected && TakenBy is not null && TakenBy.TryGetValue(spell.Id, out var source) ? source : null;
+                <div class="rf-spell-card-wrap">
+                    <button type="button" class="rf-wizard-feature mb-0 w-100 h-100 @(selected ? "selected" : null) @(takenBy is not null ? "taken" : null)"
+                            disabled="@((!selected && counted >= Max) || takenBy is not null)"
+                            @onclick="() => W.Toggle(Chosen, spell.Id, Max + Chosen.Count - counted)" data-test="@DataTest">
+                        <div class="rf-wizard-feature-title pe-4">@spell.Name</div>
+                        @if (Recommended?.Contains(spell.Id) == true)
+                        {
+                            <span class="rf-spell-recommended" data-test="spell-recommended"><Icon Name="star-fill" /> @UiText.SpellRecommended(Lang)</span>
+                        }
+                        <div class="rf-wizard-feature-desc">@GameTerms.SpellSubtitle(spell.Level, spell.School, spell.Ritual, Lang, Ruleset)@(spell.Concentration ? $" · {UiText.ConcentrationShort(Lang)}" : null)</div>
+                        @if (takenBy is not null)
+                        {
+                            <div class="rf-wizard-feature-taken" data-test="spell-taken">@UiText.SpellTakenBy(takenBy, Lang)</div>
+                        }
+                    </button>
+                    <button type="button" class="rf-spell-info" title="@UiText.BtnSpellDetails(Lang)" aria-label="@UiText.BtnSpellDetails(Lang)"
+                            @onclick="() => detailId = spell.Id" data-test="spell-info">i</button>
+                </div>
+            }
+        </div>
+    }
+    </div>
+}
+
+<SpellDetailModal SpellId="detailId" OnClose="() => detailId = null" />
+
+@code {
+    private Guid? detailId;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public List<Guid> Chosen { get; set; } = new();
+    [Parameter] public SpellcastingClass? List { get; set; }
+    [Parameter] public int Max { get; set; }
+    [Parameter] public int MinLevel { get; set; }
+    [Parameter] public int MaxLevel { get; set; }
+    [Parameter] public string? Search { get; set; }
+    [Parameter] public string DataTest { get; set; } = "wizard-spell";
+
+    //	Spells that do not count against the number (always prepared by the subclass)
+    [Parameter] public IReadOnlyCollection<Guid>? Exclude { get; set; }
+
+    private bool Excluded(Guid id) => Exclude?.Contains(id) ?? false;
+
+    //	The spells the class recommends: marked, and listed first in their level
+    [Parameter] public IReadOnlyCollection<Guid>? Recommended { get; set; }
+
+    //	Spells chosen by the other sources, with their name: shown but not selectable
+    [Parameter] public IReadOnlyDictionary<Guid, string>? TakenBy { get; set; }
+
+    //	Spells of other lists that count as this one (2014 patrons' expanded list) and lists the bard can take from
+    //	(Magical Secrets; AnyList: every class); Schools: the level 1 spell of Fey Touched / Shadow Touched
+    [Parameter] public IReadOnlyCollection<Guid>? ExtraIds { get; set; }
+    [Parameter] public IReadOnlyList<SpellcastingClass>? OtherLists { get; set; }
+    [Parameter] public bool AnyList { get; set; }
+    [Parameter] public IReadOnlyList<SpellSchool>? Schools { get; set; }
+
+    private bool OnList(ContextSpell s) => List is null || AnyList || s.Classes.Contains(List.Value) || (ExtraIds?.Contains(s.Id) ?? false)
+        || (OtherLists is not null && s.Classes.Any(OtherLists.Contains));
+
+    private List<ContextSpell> Available => Context.Spells
+        .Where(s => s.Level >= MinLevel && s.Level <= MaxLevel && OnList(s) && (Schools is null || Schools.Contains(s.School)))
+        .OrderByDescending(s => Recommended?.Contains(s.Id) == true)
+        .ThenBy(s => s.Name, StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+}

@@ -1,0 +1,322 @@
+﻿@using Microsoft.JSInterop
+@implements IDisposable
+@inject BackstoryChatService StoryModel
+
+@* The backstory assistant: a conversation. The player gives ideas, the assistant enriches them and asks a question,
+   and so on; any answer can go into the story, and the conversation can fill the personality. With WebGPU a language
+   model runs in this browser (downloaded once, no tokens, no limits); without it, the rule-based assistant answers. *@
+<section class="rf-bg-assistant" data-test="background-assistant">
+    <div class="rf-bg-assistant-head">
+        <div>
+            <div class="rf-wizard-block-title mb-0"><Icon Name="lightbulb" /> @UiText.BgAssistant(Lang)</div>
+            <div class="small" style="color: var(--rf-text-muted);">@UiText.BgChatHint(Lang)</div>
+        </div>
+    </div>
+
+    <div class="rf-bg-engine" data-test="background-engine">
+        @switch (engine)
+        {
+            case Engine.Checking:
+                <span class="small">…</span>
+                break;
+            case Engine.Rules:
+                <span class="rf-bg-engine-badge" data-test="background-engine-active"><Icon Name="journal-text" /> @UiText.BgEngineActive(false, Lang)</span>
+                <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineRulesWhy(support?.Reason, Lang)</span>
+                break;
+            case Engine.Available when !confirming:
+                <span class="rf-bg-engine-badge" data-test="background-engine-active"><Icon Name="journal-text" /> @UiText.BgEngineActive(false, Lang)</span>
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => confirming = true" data-test="background-model-download">
+                    <Icon Name="download" /> @UiText.BgEngineDownload(support?.SizeMb ?? 0, Lang)
+                </button>
+                <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineDownloadHint(Lang)</span>
+                break;
+            case Engine.Available:
+                @* Before a download of a gigabyte: what it weighs and whether this device suits it *@
+                <div class="rf-bg-check" data-test="background-model-check">
+                    <div class="rf-bg-check-title">@UiText.BgCheckTitle(Lang)</div>
+                    <ul>
+                        @foreach (var (ok, text) in DeviceChecks)
+                        {
+                            <li class="@(ok ? "ok" : "warn")"><Icon Name="@(ok ? "check" : "warning")" /> <span>@text</span></li>
+                        }
+                    </ul>
+                    <div class="rf-bg-chat-actions">
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => confirming = false" data-test="background-model-later">@UiText.BgCheckLater(Lang)</button>
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@NoRoom" @onclick="DownloadAsync" data-test="background-model-confirm"><Icon Name="download" /> @UiText.BgCheckDownload(Lang)</button>
+                    </div>
+                </div>
+                break;
+            case Engine.Loading:
+                <div class="rf-bg-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@((int)(progress * 100))">
+                    <div style="width: @((int)(progress * 100))%"></div>
+                </div>
+                <span class="small" style="color: var(--rf-text-muted);">@UiText.BgEngineLoading((int)(progress * 100), Lang)</span>
+                break;
+            case Engine.Ready:
+                <span class="rf-bg-engine-badge ready" data-test="background-engine-active"><Icon Name="cpu" /> @UiText.BgEngineActive(true, Lang)</span>
+                <button type="button" class="btn btn-link btn-sm p-0" @onclick="RemoveAsync">@UiText.BgEngineRemove(Lang)</button>
+                break;
+        }
+        @if (failure is not null)
+        {
+            <span class="small text-warning">@UiText.BgEngineFailed(Lang)</span>
+        }
+    </div>
+    <details class="rf-bg-how" data-test="background-how">
+        <summary>@UiText.BgHowTitle(Lang)</summary>
+        <p>@UiText.BgHowSimple(Lang)</p>
+        <p>@UiText.BgHowAdvanced(Lang)</p>
+    </details>
+
+    <div class="rf-bg-chat" data-test="background-chat" aria-live="polite">
+        @if (turns.Count == 0 && streaming is null)
+        {
+            <div class="small rf-bg-chat-empty">@UiText.BgChatEmpty(Lang)</div>
+        }
+        @for (var i = 0; i < turns.Count; i++)
+        {
+            var turn = turns[i];
+            var byModel = i < answeredByModel.Count && answeredByModel[i];
+            <div class="rf-bg-msg @(turn.Role == "user" ? "mine" : "theirs")" data-test="@(turn.Role == "user" ? "background-msg-player" : "background-msg-assistant")">
+                @if (turn.Role == "assistant")
+                {
+                    @* Which assistant wrote it: the advanced one can fall back to the simple one *@
+                    <div class="rf-bg-msg-engine" data-test="background-msg-engine"><Icon Name="@(byModel ? "cpu" : "journal-text")" /> @UiText.BgEngineShort(byModel, Lang)</div>
+                }
+                <div class="rf-bg-msg-text">@turn.Content</div>
+                @if (turn.Role == "assistant")
+                {
+                    <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => AddToStory(turn.Content)" data-test="background-msg-use">
+                        <Icon Name="plus" /> @UiText.BgChatAddToStory(Lang)
+                    </button>
+                }
+            </div>
+        }
+        @if (streaming is not null)
+        {
+            <div class="rf-bg-msg theirs writing"><div class="rf-bg-msg-text">@(streaming.Length == 0 ? "…" : streaming.ToString())</div></div>
+        }
+    </div>
+
+    <div class="rf-bg-chat-input">
+        <textarea class="rf-form-control" rows="2" maxlength="1500" placeholder="@UiText.BgChatPlaceholder(Lang)" @bind="input" @bind:event="oninput"
+                  disabled="@(streaming is not null)" data-test="background-chat-input"></textarea>
+        <div class="rf-bg-chat-actions">
+            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="Inspire" disabled="@(streaming is not null)" title="@UiText.BgChatInspireHint(Lang)" data-test="background-inspire"><Icon Name="dice" /> @UiText.BgChatInspire(Lang)</button>
+            @if (streaming is not null)
+            {
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="StopAsync"><Icon Name="stop" /> @UiText.BgChatStop(Lang)</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-rf-orange" @onclick="SendAsync" disabled="@string.IsNullOrWhiteSpace(input)" data-test="background-chat-send"><Icon Name="send" /> @UiText.BgChatSend(Lang)</button>
+            }
+        </div>
+        @if (turns.Any(x => x.Role == "assistant"))
+        {
+            <div class="rf-bg-chat-actions">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="FillFieldsAsync" disabled="@(streaming is not null)" data-test="background-fill">
+                    <Icon Name="person-lines-fill" /> @UiText.BgChatFill(Lang)
+                </button>
+                <button type="button" class="btn btn-link btn-sm" @onclick="Restart" disabled="@(streaming is not null)">@UiText.BgChatRestart(Lang)</button>
+            </div>
+        }
+        @if (notice is not null)
+        {
+            <div class="small" style="color: var(--rf-text-muted);" role="status" data-test="background-notice">@notice</div>
+        }
+    </div>
+</section>
+
+@code {
+    private enum Engine { Checking, Rules, Available, Loading, Ready }
+
+    private Engine engine = Engine.Checking;
+    private BackstoryChatService.Support? support;
+    private double progress;
+    private string? failure;
+    private string? notice;
+    private bool confirming;
+
+    //	Aligned with turns: whether the model wrote that answer (false for the player's turns and the simple assistant)
+    private readonly List<bool> answeredByModel = new();
+
+    //	The space the browser still grants is too little for the model (unknown counts as enough)
+    private bool NoRoom => support is { FreeMb: >= 0 } s && s.FreeMb < s.SizeMb * 1.2;
+
+    private IEnumerable<(bool Ok, string Text)> DeviceChecks
+    {
+        get
+        {
+            var s = support!;
+            yield return (true, UiText.BgCheckGpu(s.F16, Lang));
+            yield return (true, UiText.BgCheckSize(s.SizeMb, Lang));
+            if (s.FreeMb >= 0)
+            {
+                yield return (!NoRoom, UiText.BgCheckRoom(s.FreeMb, !NoRoom, Lang));
+            }
+            yield return (!s.Metered, UiText.BgCheckConnection(s.Metered, Lang));
+            if (s.MemoryGb > 0)
+            {
+                yield return (s.MemoryGb >= 4, UiText.BgCheckMemory(s.MemoryGb, s.MemoryGb >= 4, Lang));
+            }
+        }
+    }
+
+    private readonly List<BackstoryPrompt.Message> turns = new();
+    private System.Text.StringBuilder? streaming;
+    private string input = string.Empty;
+    private BackstoryCoach coach = new();
+    private DotNetObjectReference<BackgroundAssistant>? self;
+
+    private StorySeed Seed => new(
+        W.Input.Name,
+        Build.Alignment,
+        W.StartingClass?.Key,
+        W.StartingClass?.Name ?? string.Empty,
+        SpeciesLabel.Of(W.Species?.Name, W.Subspecies?.Name),
+        W.Background?.Name ?? string.Empty,
+        Lang);
+
+    private BackstoryPrompt.Sheet SheetNow => new(
+        W.Input.Sheet.Traits ?? string.Empty, W.Input.Sheet.Ideals ?? string.Empty, W.Input.Sheet.Bonds ?? string.Empty,
+        W.Input.Sheet.Flaws ?? string.Empty, W.Input.Sheet.Backstory ?? string.Empty);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+        self = DotNetObjectReference.Create(this);
+        support = await StoryModel.SupportAsync();
+        engine = support is { WebGpu: true, Model: not null } ? Engine.Available : Engine.Rules;
+        StateHasChanged();
+        //	Already downloaded: it starts by itself, from the browser's cache
+        if (support is { WebGpu: true, Cached: true })
+        {
+            await DownloadAsync();
+        }
+    }
+
+    private async Task DownloadAsync()
+    {
+        if (support?.Model is not { } model || self is null)
+        {
+            return;
+        }
+        failure = null;
+        confirming = false;
+        engine = Engine.Loading;
+        progress = 0;
+        StateHasChanged();
+        var ok = await StoryModel.LoadAsync(model, self);
+        engine = ok ? Engine.Ready : Engine.Available;
+        StateHasChanged();
+    }
+
+    private async Task RemoveAsync()
+    {
+        if (support?.Model is { } model)
+        {
+            await StoryModel.RemoveAsync(model);
+            support = support with { Cached = false };
+            engine = Engine.Available;
+        }
+    }
+
+    [JSInvokable]
+    public Task Progress(double value, string text)
+    {
+        progress = Math.Clamp(value, 0, 1);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task Chunk(string piece)
+    {
+        streaming?.Append(piece);
+        return InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public Task Failed(string message)
+    {
+        failure = message;
+        return InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SendAsync()
+    {
+        var idea = input.Trim();
+        if (idea.Length == 0 || streaming is not null)
+        {
+            return;
+        }
+        input = string.Empty;
+        notice = null;
+        turns.Add(new BackstoryPrompt.Message("user", idea));
+        answeredByModel.Add(false);
+        var answer = engine == Engine.Ready && self is not null ? await AskModelAsync(BackstoryPrompt.Build(Seed, SheetNow, turns), 400) : null;
+        turns.Add(new BackstoryPrompt.Message("assistant", answer ?? coach.Reply(Seed, idea)));
+        answeredByModel.Add(answer is not null);
+    }
+
+    //	The model's answer, streamed into the chat; null when it fails (the rules answer instead)
+    private async Task<string?> AskModelAsync(List<BackstoryPrompt.Message> messages, int maxTokens)
+    {
+        streaming = new();
+        StateHasChanged();
+        var ok = await StoryModel.ChatAsync(messages, self!, maxTokens);
+        var text = streaming.ToString().Trim();
+        streaming = null;
+        return ok && text.Length > 0 ? text : null;
+    }
+
+    private Task StopAsync() => StoryModel.StopAsync();
+
+    private void Inspire()
+    {
+        var idea = BackgroundIdeas.Three(Seed)[0];
+        input = idea.Hook;
+    }
+
+    private void AddToStory(string text)
+    {
+        var sheet = W.Input.Sheet;
+        sheet.Backstory = string.IsNullOrWhiteSpace(sheet.Backstory) ? text.Trim() : $"{sheet.Backstory.TrimEnd()}\n\n{text.Trim()}";
+        notice = UiText.BgChatAdded(Lang);
+        W.Update();
+    }
+
+    //	The conversation becomes traits, ideals, bonds and flaws (the model sums it up; the rules suggest from the tables)
+    private async Task FillFieldsAsync()
+    {
+        string? traits = null, ideals = null, bonds = null, flaws = null;
+        if (engine == Engine.Ready && self is not null)
+        {
+            var messages = BackstoryPrompt.Build(Seed, SheetNow, turns.Append(new BackstoryPrompt.Message("user", BackstoryPrompt.FieldsRequest(Lang))).ToList());
+            if (await AskModelAsync(messages, 220) is { } answer)
+            {
+                (traits, ideals, bonds, flaws) = BackstoryPrompt.ReadFields(answer);
+            }
+        }
+        var sheet = W.Input.Sheet;
+        sheet.Traits = traits ?? CharacterStoryGenerator.Suggest(StoryField.Traits, Seed);
+        sheet.Ideals = ideals ?? CharacterStoryGenerator.Suggest(StoryField.Ideals, Seed);
+        sheet.Bonds = bonds ?? CharacterStoryGenerator.Suggest(StoryField.Bonds, Seed);
+        sheet.Flaws = flaws ?? CharacterStoryGenerator.Suggest(StoryField.Flaws, Seed);
+        notice = UiText.BgChatFilled(Lang);
+        W.Update();
+    }
+
+    private void Restart()
+    {
+        turns.Clear();
+        answeredByModel.Clear();
+        coach = new();
+        notice = null;
+    }
+
+    public void Dispose() => self?.Dispose();
+}
