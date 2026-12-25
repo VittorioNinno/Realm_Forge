@@ -17861,8 +17861,7 @@ html:not(.rf-fx-off) .rf-area[data-element] .rf-area-edge {
     .mm-vital .label {
         display: block;
         font-size: 0.7rem;
-        font-variant: small-caps;
-        text-transform: lowercase;
+        font-variant: all-small-caps;
         letter-spacing: 1px;
         color: var(--rf-text-muted);
     }
