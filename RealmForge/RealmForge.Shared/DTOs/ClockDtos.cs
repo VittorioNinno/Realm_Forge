@@ -3,7 +3,7 @@
 	///	<summary>
 	///	The clock of a campaign (game minutes from the start of day 1) and the effects of the characters running on it.
 	///	</summary>
-	public record CampaignClockDto(long Minutes, List<ClockEffectDto> Effects);
+	public record CampaignClockDto(long Minutes, List<ClockEffectDto> Effects, WeatherDto? Weather = null);
 
 	///	<summary>An effect on a character that ends at a game time (Until, in minutes of the clock).</summary>
 	public record ClockEffectDto(Guid CharacterId, string Character, string Name, long Until);

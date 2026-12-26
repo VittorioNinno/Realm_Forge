@@ -51,6 +51,7 @@ Apri i file in `~/realmforge/config/` (per esempio `nano ~/realmforge/config/api
 - il dominio `myrealmforge.com` è già scritto; controlla che `Email__FromAddress` sia il mittente verificato su Brevo;
 - `Email__BrevoApiKey`: la chiave API di Brevo (la stessa impostata su Render);
 - `Auth__AdminEmails__0`: la tua email da amministratore.
+- `Push__PublicKey`, `Push__PrivateKey`, `Push__Subject` (facoltativi): le notifiche push. La coppia di chiavi si genera sul PC con `dotnet run --project RealmForge.Api -- --push-keys` (una coppia solo per il sito, diversa da quella del PC); `Push__Subject` è `mailto:` seguito dalla tua email. Senza queste righe le notifiche restano spente.
 
 **backup.env**
 - `BACKUP_PASSPHRASE`: una frase lunga e casuale. Salvala anche nel password manager: senza di lei i backup non si aprono.

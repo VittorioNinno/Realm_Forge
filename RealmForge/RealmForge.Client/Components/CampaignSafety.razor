@@ -1,0 +1,155 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* The safety tools of the table: the lines (never in the game) and the veils (off screen), which every member adds
+   without a name and the masters can take away; the X-card lives at the virtual tabletop *@
+<section class="rf-safety" data-test="campaign-safety">
+    <div class="rf-cf-head">
+        <span class="rf-cf-kicker">@UiText.CampaignTabSafety(Lang)</span>
+        @if (data is not null)
+        {
+            <span class="rf-cf-count">@data.Entries.Count</span>
+        }
+    </div>
+    <p class="rf-cf-hint">@UiText.SafetyHint(Lang)</p>
+
+    @if (data is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else
+    {
+        @if (error is not null)
+        {
+            <div class="small text-warning" role="alert">@error</div>
+        }
+        <div class="rf-cf-grid rf-safety-grid">
+            @foreach (var k in Kinds)
+            {
+                var kind = k;
+                var entries = data.Entries.Where(e => e.Kind == kind).ToList();
+                var line = kind == SafetyKind.Line;
+                <article class="rf-cf-card rf-safety-card @(line ? "line" : "veil")" data-test="@(line ? "safety-lines" : "safety-veils")">
+                    <header class="rf-cf-card-head">
+                        <span class="rf-cf-icon"><Icon Name="@(line ? "shield-fill" : "eye-slash")" /></span>
+                        <span class="rf-cf-card-text">
+                            <strong>@(line ? UiText.SafetyLines(Lang) : UiText.SafetyVeils(Lang))</strong>
+                            <span>@(line ? UiText.SafetyLinesSub(Lang) : UiText.SafetyVeilsSub(Lang))</span>
+                        </span>
+                    </header>
+                    <div class="rf-cf-form">
+                        <div class="rf-safety-add">
+                            <input class="rf-form-control" maxlength="@SafetyRules.MaxText" placeholder="@(line ? UiText.SafetyLinePlaceholder(Lang) : UiText.SafetyVeilPlaceholder(Lang))"
+                                   value="@DraftOf(kind)" @oninput="e => SetDraft(kind, e.Value?.ToString())" @onkeydown="e => OnKeyAsync(e, kind)" data-test="@(line ? "safety-line-text" : "safety-veil-text")" />
+                            <button type="button" class="rf-cf-btn primary" disabled="@(busy || SafetyRules.Clean(DraftOf(kind)) is null)" @onclick="() => AddAsync(kind)" data-test="@(line ? "safety-line-add" : "safety-veil-add")"><Icon Name="plus" /> @UiText.SafetyAdd(Lang)</button>
+                        </div>
+                        <span class="rf-cf-meta"><Icon Name="person-lock" /> @UiText.SafetyAnonymous(Lang)</span>
+                    </div>
+                    @if (entries.Count == 0)
+                    {
+                        <div class="rf-cf-empty"><Icon Name="@(line ? "shield-fill" : "eye-slash")" /><span>@(line ? UiText.SafetyNoLines(Lang) : UiText.SafetyNoVeils(Lang))</span></div>
+                    }
+                    else
+                    {
+                        <ul class="rf-safety-list">
+                            @foreach (var e in entries)
+                            {
+                                var entry = e;
+                                <li data-test="safety-entry">
+                                    <span>@entry.Text</span>
+                                    @if (Runs)
+                                    {
+                                        <button type="button" class="rf-cf-mini del" title="@UiText.Delete(Lang)" aria-label="@UiText.Delete(Lang)" disabled="@busy" @onclick="() => RemoveAsync(entry)" data-test="safety-entry-delete"><Icon Name="trash" /></button>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter] public CampaignRole Role { get; set; }
+
+    private static readonly SafetyKind[] Kinds = { SafetyKind.Line, SafetyKind.Veil };
+
+    private CampaignSafetyDto? data;
+    private bool busy;
+    private string? error;
+    private string lineDraft = string.Empty;
+    private string veilDraft = string.Empty;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool Runs => CampaignRules.RunsTheTable(Role);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (data is null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync() => data = await Campaigns.GetSafetyAsync(CampaignId) ?? new CampaignSafetyDto(new(), null);
+
+    private string DraftOf(SafetyKind kind) => kind == SafetyKind.Line ? lineDraft : veilDraft;
+
+    private void SetDraft(SafetyKind kind, string? text)
+    {
+        if (kind == SafetyKind.Line)
+        {
+            lineDraft = text ?? string.Empty;
+        }
+        else
+        {
+            veilDraft = text ?? string.Empty;
+        }
+    }
+
+    private async Task OnKeyAsync(KeyboardEventArgs e, SafetyKind kind)
+    {
+        if (e.Key == "Enter" && !busy && SafetyRules.Clean(DraftOf(kind)) is not null)
+        {
+            await AddAsync(kind);
+        }
+    }
+
+    private async Task AddAsync(SafetyKind kind)
+    {
+        busy = true;
+        error = null;
+        var added = await Campaigns.AddSafetyEntryAsync(CampaignId, new AddSafetyEntryDto { Kind = kind, Text = DraftOf(kind).Trim() });
+        busy = false;
+        if (added.Value is { } fresh)
+        {
+            data = fresh;
+            SetDraft(kind, string.Empty);
+        }
+        else
+        {
+            error = added.Error ?? UiText.SafetyFailed(Lang);
+        }
+    }
+
+    private async Task RemoveAsync(SafetyEntryDto entry)
+    {
+        busy = true;
+        error = null;
+        var ok = (await Campaigns.RemoveSafetyEntryAsync(CampaignId, entry.Id)).Ok;
+        busy = false;
+        if (!ok)
+        {
+            error = UiText.SafetyFailed(Lang);
+        }
+        await LoadAsync();
+    }
+}

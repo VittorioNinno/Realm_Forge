@@ -1,0 +1,210 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* The hall of the fallen heroes: a memorial card for each hero that died in the story (portrait, who they were, the day
+   and how they fell, the epitaph); the masters bring a character of the party in, or a hero written by hand *@
+<section class="rf-card2 rf-fallen" data-test="campaign-fallen">
+    <div class="rf-card2-head">
+        <span><Icon Name="fire" /> @UiText.FallenTitle(Lang)</span>
+        @if (Runs && draft is null)
+        {
+            <button type="button" class="rf-tool-btn" @onclick="New" data-test="fallen-new"><Icon Name="plus" /> @UiText.FallenAdd(Lang)</button>
+        }
+    </div>
+    <div class="small mb-2" style="color: var(--rf-text-muted);">@UiText.FallenHint(Lang)</div>
+
+    @if (error is not null)
+    {
+        <div class="small text-warning mb-2" role="alert">@error</div>
+    }
+
+    @if (draft is not null)
+    {
+        <div class="rf-fallen-form" data-test="fallen-form">
+            @if (editingId is null)
+            {
+                <select class="rf-form-control" value="@(pickId?.ToString() ?? string.Empty)" @onchange="e => Pick(e.Value?.ToString())" aria-label="@UiText.FallenPick(Lang)" data-test="fallen-pick">
+                    <option value="">@UiText.FallenByHand(Lang)</option>
+                    @foreach (var entry in Characters)
+                    {
+                        <option value="@entry.Character.Id">@entry.Character.Name</option>
+                    }
+                </select>
+            }
+            <div class="rf-fallen-form-row">
+                <input class="rf-form-control" maxlength="@FallenHeroes.MaxName" placeholder="@UiText.FallenName(Lang)" @bind="draft.Name" @bind:event="oninput" data-test="fallen-name" />
+                <input class="rf-form-control" maxlength="@FallenHeroes.MaxSummary" placeholder="@UiText.FallenSummary(Lang)" @bind="draft.Summary" />
+            </div>
+            <input class="rf-form-control" maxlength="@FallenHeroes.MaxCause" placeholder="@UiText.FallenCause(Lang)" @bind="draft.Cause" data-test="fallen-cause" />
+            <textarea class="rf-form-control" rows="2" maxlength="@FallenHeroes.MaxEpitaph" placeholder="@UiText.FallenEpitaph(Lang)" @bind="draft.Epitaph" data-test="fallen-epitaph"></textarea>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                @if (editingId is null && pickId is not null)
+                {
+                    <label class="rf-cf-chip me-auto">
+                        <input type="checkbox" @bind="draft.Bench" />
+                        <span>@UiText.FallenBench(Lang)</span>
+                    </label>
+                }
+                else
+                {
+                    <span class="me-auto"></span>
+                }
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => draft = null">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || string.IsNullOrWhiteSpace(draft.Name))" @onclick="SaveAsync" data-test="fallen-save">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    }
+
+    @if (heroes is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else if (heroes.Count == 0)
+    {
+        <div class="rf-cf-empty" data-test="fallen-empty"><Icon Name="fire" /><span>@UiText.FallenEmpty(Lang)</span></div>
+    }
+    else
+    {
+        <ul class="rf-fallen-list">
+            @foreach (var h in heroes)
+            {
+                var hero = h;
+                <li class="rf-fallen-hero" data-test="fallen-hero">
+                    <span class="rf-fallen-portrait" style="@(hero.Portrait is { } src ? $"background-image: url('{src}')" : null)" aria-hidden="true">
+                        @if (hero.Portrait is null)
+                        {
+                            @(hero.Name.Trim()[..1].ToUpperInvariant())
+                        }
+                    </span>
+                    <span class="rf-fallen-text">
+                        <strong>@hero.Name</strong>
+                        @if (hero.Summary.Length > 0)
+                        {
+                            <span>@hero.Summary</span>
+                        }
+                        <span class="rf-fallen-when">@(hero.GameMinutes is { } minutes ? UiText.FallenOn(minutes, Lang) : null)@(hero.Cause.Length > 0 ? (hero.GameMinutes is null ? hero.Cause : $" · {hero.Cause}") : null)</span>
+                        @if (hero.Epitaph.Length > 0)
+                        {
+                            <em class="rf-fallen-epitaph">«@hero.Epitaph»</em>
+                        }
+                    </span>
+                    @if (Runs)
+                    {
+                        <span class="rf-cf-controls">
+                            <button type="button" class="rf-cf-mini" title="@UiText.Edit(Lang)" aria-label="@UiText.Edit(Lang)" disabled="@busy" @onclick="() => Edit(hero)" data-test="fallen-edit"><Icon Name="edit" /></button>
+                            <button type="button" class="rf-cf-mini del" title="@UiText.Delete(Lang)" aria-label="@UiText.Delete(Lang)" disabled="@busy" @onclick="() => RemoveAsync(hero)" data-test="fallen-delete"><Icon Name="trash" /></button>
+                        </span>
+                    }
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter] public CampaignRole Role { get; set; }
+
+    //	The characters of the party, to bring one into the hall
+    [Parameter] public List<CampaignCharacterDto> Characters { get; set; } = new();
+
+    //	A character left the table: the campaign is read again
+    [Parameter] public EventCallback OnBenched { get; set; }
+
+    private List<FallenHeroDto>? heroes;
+    private SaveFallenHeroDto? draft;
+    private Guid? editingId;
+    private Guid? pickId;
+    private bool busy;
+    private string? error;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool Runs => CampaignRules.RunsTheTable(Role);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (heroes is null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync() => heroes = await Campaigns.GetFallenAsync(CampaignId) ?? new();
+
+    private void New()
+    {
+        editingId = null;
+        pickId = null;
+        draft = new SaveFallenHeroDto();
+        error = null;
+    }
+
+    private void Edit(FallenHeroDto hero)
+    {
+        editingId = hero.Id;
+        pickId = hero.CharacterId;
+        draft = new SaveFallenHeroDto { CharacterId = hero.CharacterId, Name = hero.Name, Summary = hero.Summary, Cause = hero.Cause, Epitaph = hero.Epitaph, Bench = false };
+        error = null;
+    }
+
+    //	A character of the party fills the name, who they were and the portrait
+    private void Pick(string? value)
+    {
+        if (draft is null)
+        {
+            return;
+        }
+        pickId = Guid.TryParse(value, out var id) ? id : null;
+        draft.CharacterId = pickId;
+        if (Characters.FirstOrDefault(c => c.Character.Id == pickId)?.Character is { } character)
+        {
+            draft.Name = character.Name;
+            draft.Summary = $"{character.SpeciesName} {character.ClassLine}".Trim();
+            draft.Portrait = character.Portrait;
+        }
+        else
+        {
+            draft.Portrait = null;
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        if (draft is null)
+        {
+            return;
+        }
+        busy = true;
+        error = null;
+        var benched = editingId is null && draft.CharacterId is not null && draft.Bench;
+        var ok = editingId is { } id
+            ? (await Campaigns.UpdateFallenAsync(CampaignId, id, draft)).Ok
+            : (await Campaigns.AddFallenAsync(CampaignId, draft)).Value is not null;
+        busy = false;
+        if (!ok)
+        {
+            error = UiText.FallenFailed(Lang);
+            return;
+        }
+        draft = null;
+        await LoadAsync();
+        if (benched)
+        {
+            await OnBenched.InvokeAsync();
+        }
+    }
+
+    private async Task RemoveAsync(FallenHeroDto hero)
+    {
+        busy = true;
+        var ok = (await Campaigns.RemoveFallenAsync(CampaignId, hero.Id)).Ok;
+        busy = false;
+        error = ok ? null : UiText.FallenFailed(Lang);
+        await LoadAsync();
+    }
+}

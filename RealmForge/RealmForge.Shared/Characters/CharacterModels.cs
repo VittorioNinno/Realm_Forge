@@ -383,6 +383,12 @@ public sealed class CharacterSheetState
 	//	Weapons in hand: the ranged ones (true) or the melee ones and the shield; the others are carried ready, swapped with
 	//	a bonus action (EquipmentRules)
 	public bool RangedReady { get; set; }
+
+	//	The roll buttons the player made (RollMacros)
+	public List<RollMacro> Macros { get; set; } = new();
+
+	//	What the character does between adventures (DowntimeRules)
+	public List<DowntimeProject> Downtime { get; set; } = new();
 }
 
 ///	<summary>

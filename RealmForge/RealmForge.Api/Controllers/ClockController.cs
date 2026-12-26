@@ -39,7 +39,8 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			var minutes = await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.GameMinutes).FirstAsync();
+			var now = await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => new { c.GameMinutes, c.Weather }).FirstAsync();
+			var minutes = now.GameMinutes;
 			var effects = new List<ClockEffectDto>();
 			foreach (var character in await CharactersAsync(campaignId, tracking: false))
 			{
@@ -47,7 +48,7 @@ namespace RealmForge.Api.Controllers
 					.Where(e => e.CampaignId == campaignId && e.Until > minutes)
 					.Select(e => new ClockEffectDto(character.Id, character.Name, e.Name, e.Until)));
 			}
-			return Ok(new CampaignClockDto(minutes, effects.OrderBy(e => e.Until).ToList()));
+			return Ok(new CampaignClockDto(minutes, effects.OrderBy(e => e.Until).ToList(), WeatherRules.Read(now.Weather)));
 		}
 
 		//	POST: api/campaigns/{campaignId}/clock — a master moves the time on (or sets it: Set); with Rations, each day that
@@ -122,14 +123,60 @@ namespace RealmForge.Api.Controllers
 				progress.Filled = Math.Min(progress.Segments, progress.Filled + FactionRules.Ticks(from, to, progress.TickHours!.Value));
 			}
 
-			//	The table of the map shown wakes up: the clock on the players' screens follows
-			var now = DateTimeOffset.UtcNow;
-			foreach (var map in await _context.CampaignMaps.Where(m => m.CampaignId == campaignId && m.Shown).ToListAsync())
+			//	A weather rolled day by day changes when a new day begins
+			if (GameClock.DaysCrossed(from, to) > 0 && WeatherRules.Read(campaign.Weather) is { Auto: true } weather)
 			{
-				map.UpdatedAt = now;
+				campaign.Weather = WeatherRules.Write(WeatherRules.Roll(weather.Climate, weather.Season, true, Random.Shared));
 			}
+
+			//	The table of the map shown wakes up: the clock on the players' screens follows
+			await SoundsController.WakeShownMapsAsync(_context, campaignId);
 			await _context.SaveChangesAsync();
 			return Ok(new ClockMovedDto(to, days, expired, hungry));
+		}
+
+		///	<summary>
+		///	Sets the weather of the day (a master): rolled on the table of the climate and the season, or as chosen.
+		///	</summary>
+		[HttpPut("weather")]
+		public async Task<ActionResult<WeatherDto>> SetWeather(Guid campaignId, [FromBody] SetWeatherDto dto)
+		{
+			if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } role)
+			{
+				return NotFound();
+			}
+			if (!CampaignRules.RunsTheTable(role))
+			{
+				return Forbid();
+			}
+			if (!Enum.IsDefined(dto.Climate) || !Enum.IsDefined(dto.Season) || (!dto.Roll && (!Enum.IsDefined(dto.Kind) || dto.Celsius is < -60 or > 60)))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "A climate, a season and a weather with a temperature from -60 to 60.");
+			}
+			var weather = dto.Roll ? WeatherRules.Roll(dto.Climate, dto.Season, dto.Auto, Random.Shared) : WeatherRules.Make(dto.Climate, dto.Season, dto.Kind, dto.Celsius, dto.Auto);
+			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+			campaign.Weather = WeatherRules.Write(weather);
+			await SoundsController.WakeShownMapsAsync(_context, campaignId);
+			await _context.SaveChangesAsync();
+			return Ok(weather);
+		}
+
+		///	<summary>Takes the weather away (a master).</summary>
+		[HttpDelete("weather")]
+		public async Task<IActionResult> ClearWeather(Guid campaignId)
+		{
+			if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } role)
+			{
+				return NotFound();
+			}
+			if (!CampaignRules.RunsTheTable(role))
+			{
+				return Forbid();
+			}
+			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+			campaign.Weather = null;
+			await _context.SaveChangesAsync();
+			return NoContent();
 		}
 
 		private HashSet<Guid> inactive = new();

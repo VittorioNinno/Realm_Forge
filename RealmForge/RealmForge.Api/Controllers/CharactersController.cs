@@ -809,6 +809,8 @@ namespace RealmForge.Api.Controllers
 				}
 				return i;
 			}).Where(i => i.EquipmentId is not null || !string.IsNullOrWhiteSpace(i.Name)).ToList();
+			sheet.Macros = RollMacros.Clean(sheet.Macros);
+			sheet.Downtime = DowntimeRules.Clean(sheet.Downtime);
 			sheet.Coins ??= new CoinPurse();
 			sheet.Coins.Cp = Clamp(sheet.Coins.Cp, 0, 9_999_999);
 			sheet.Coins.Sp = Clamp(sheet.Coins.Sp, 0, 9_999_999);

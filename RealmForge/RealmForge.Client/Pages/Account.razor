@@ -84,7 +84,7 @@
                 <button type="button" role="tab" aria-selected="@(activeTab == "device" ? "true" : "false")"
                         class="rf-sheet-tab @(activeTab == "device" ? "active" : null)"
                         @onclick='() => activeTab = "device"' data-test="account-tab-device">
-                    @UiText.FxTitle(LanguageState.CurrentLanguage)
+                    @UiText.AccountTabDevice(LanguageState.CurrentLanguage)
                 </button>
             </div>
 
@@ -290,6 +290,8 @@
                     case "device":
                         <div class="rf-account-stack">
                             <FxSettings />
+                            <PushSettings />
+                            <NarratorSettings />
                             <Dice3dSettings />
                         </div>
                         break;

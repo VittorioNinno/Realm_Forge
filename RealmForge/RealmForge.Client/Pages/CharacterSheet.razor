@@ -502,6 +502,8 @@
 
 <SpellDetailModal SpellId="spellDetailId" OnClose="CloseSpell" Actions="CastPanel()" />
 
+@MacroEditor()
+
 @if (attackDraft is { } draft)
 {
     @* Before rolling: which of the features that can join this attack apply now *@
@@ -822,6 +824,8 @@
                     <div class="rf-cast-warning soft mt-2" role="status" data-test="sheet-ammo-note">@ammoNote</div>
                 }
             </section>
+            @MacrosCard(c)
+            @DowntimeCard()
             <section class="rf-card2">
                 <div class="rf-card2-head"><span>@UiText.SheetProficiencies(Lang)</span></div>
                 @foreach (var info in c.Classes.Where(i => i.Starting))
@@ -1538,6 +1542,218 @@
 
     // ===== What the character can do in a turn =====
     // ===== Attacks: one row per weapon, every button says what it rolls =====
+    //	The roll macros of the player: one button each, the pencil to edit it (not on a read-only copy)
+    private RenderFragment MacrosCard(ComputedCharacter c) => @<section class="rf-card2" data-test="sheet-macros">
+        <div class="rf-card2-head">
+            <span>@UiText.MacrosTitle(Lang)</span>
+            @if (!ReadOnly)
+            {
+                <button type="button" class="rf-tool-btn" @onclick="NewMacro" data-test="sheet-macro-new"><Icon Name="plus" /> @UiText.BtnNewMacro(Lang)</button>
+            }
+        </div>
+        @if (Macros.Count == 0)
+        {
+            <div class="small" style="color: var(--rf-text-muted);">@UiText.MacrosEmpty(Lang)</div>
+        }
+        else
+        {
+            <div class="rf-macros">
+                @foreach (var macro in Macros)
+                {
+                    var m = macro;
+                    <div class="rf-macro" data-test="sheet-macro">
+                        <button type="button" class="rf-macro-run" disabled="@(macroRunning is not null)" @onclick="() => RunMacroAsync(m)" data-test="sheet-macro-run">
+                            <Icon Name="dice" /> <span>@m.Name</span>
+                        </button>
+                        @if (!ReadOnly)
+                        {
+                            <button type="button" class="rf-macro-edit" title="@UiText.MacroEditTooltip(m.Name, Lang)" aria-label="@UiText.MacroEditTooltip(m.Name, Lang)" @onclick="() => EditMacro(m)" data-test="sheet-macro-edit"><Icon Name="edit" /></button>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    </section>;
+
+    //	The downtime activities: each with its days and cost, the buttons that spend a day or five, and the form of one
+    private RenderFragment DowntimeCard() => @<section class="rf-card2" data-test="sheet-downtime">
+        <div class="rf-card2-head">
+            <span>@UiText.DowntimeTitle(Lang)</span>
+            @if (!ReadOnly && downtimeDraft is null)
+            {
+                <button type="button" class="rf-tool-btn" @onclick="NewDowntime" data-test="sheet-downtime-new"><Icon Name="plus" /> @UiText.BtnNewDowntime(Lang)</button>
+            }
+        </div>
+        @if (downtimeDraft is { } draft)
+        {
+            <div class="rf-downtime-form" data-test="sheet-downtime-form">
+                <div class="rf-downtime-form-row">
+                    <select class="rf-form-control" value="@draft.Kind" @onchange="e => SetDowntimeKind(Enum.TryParse<DowntimeKind>(e.Value?.ToString(), out var k) ? k : DowntimeKind.Other)" aria-label="@UiText.DowntimeTitle(Lang)" data-test="sheet-downtime-kind">
+                        @foreach (var kind in Enum.GetValues<DowntimeKind>())
+                        {
+                            <option value="@kind">@UiText.DowntimeKindName(kind, Lang)</option>
+                        }
+                    </select>
+                    <input class="rf-form-control" maxlength="@DowntimeRules.MaxName" placeholder="@UiText.DowntimeName(Lang)" @bind="draft.Name" @bind:event="oninput" data-test="sheet-downtime-name" />
+                </div>
+                <div class="rf-downtime-form-row three">
+                    <label><span class="rf-mini-label">@UiText.DowntimeNeeded(Lang)</span><input type="number" class="rf-form-control" min="0" max="@DowntimeRules.MaxDays" @bind="draft.DaysNeeded" data-test="sheet-downtime-needed" /></label>
+                    <label><span class="rf-mini-label">@UiText.DowntimeDoneDays(Lang)</span><input type="number" class="rf-form-control" min="0" @bind="draft.DaysDone" /></label>
+                    <label><span class="rf-mini-label">@UiText.DowntimeGold(Lang)</span><input type="number" class="rf-form-control" min="0" step="0.01" @bind="downtimeGold" data-test="sheet-downtime-gold" /></label>
+                </div>
+                <input class="rf-form-control" maxlength="@DowntimeRules.MaxNotes" placeholder="@UiText.DowntimeNotes(Lang)" @bind="draft.Notes" />
+                <div class="small" style="color: var(--rf-text-muted);">@UiText.DowntimeFormHint(Lang)</div>
+                <div class="d-flex justify-content-end gap-2">
+                    @if (Downtime.Any(p => p.Id == draft.Id))
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-outline me-auto" @onclick="() => DeleteDowntime(draft)" data-test="sheet-downtime-delete"><Icon Name="trash" /> @UiText.Delete(Lang)</button>
+                    }
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => downtimeDraft = null">@UiText.BtnCancel(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@string.IsNullOrWhiteSpace(draft.Name)" @onclick="SaveDowntime" data-test="sheet-downtime-save">@UiText.BtnConfirm(Lang)</button>
+                </div>
+            </div>
+        }
+        @if (Downtime.Count == 0 && downtimeDraft is null)
+        {
+            <div class="small" style="color: var(--rf-text-muted);">@UiText.DowntimeEmpty(Lang)</div>
+        }
+        @if (downtimeNote is not null)
+        {
+            <div class="rf-cast-warning soft" role="status" data-test="sheet-downtime-note">@downtimeNote</div>
+        }
+        @if (Downtime.Count > 0)
+        {
+            <ul class="rf-downtime-list">
+                @foreach (var project in Downtime)
+                {
+                    var p = project;
+                    var done = DowntimeRules.Done(p);
+                    <li class="rf-downtime @(done ? "done" : null)" data-test="sheet-downtime-item">
+                        <div class="rf-downtime-top">
+                            <span class="rf-downtime-text">
+                                <strong>@p.Name</strong>
+                                <span>@UiText.DowntimeKindName(p.Kind, Lang) · @UiText.DowntimePerDay(p.CopperPerDay, Lang)</span>
+                            </span>
+                            @if (done)
+                            {
+                                <span class="rf-downtime-done"><Icon Name="check" /> @UiText.DowntimeDone(Lang)</span>
+                            }
+                            @if (!ReadOnly)
+                            {
+                                <button type="button" class="rf-macro-edit" title="@UiText.Edit(Lang)" aria-label="@UiText.Edit(Lang)" @onclick="() => EditDowntime(p)" data-test="sheet-downtime-edit"><Icon Name="edit" /></button>
+                            }
+                        </div>
+                        @if (p.DaysNeeded > 0)
+                        {
+                            <div class="rf-downtime-bar" role="meter" aria-valuemin="0" aria-valuemax="@p.DaysNeeded" aria-valuenow="@Math.Min(p.DaysDone, p.DaysNeeded)" aria-label="@p.Name">
+                                <span style="width: @(Math.Min(100, p.DaysDone * 100 / p.DaysNeeded))%"></span>
+                            </div>
+                        }
+                        <div class="rf-downtime-foot">
+                            <span class="rf-downtime-days" data-test="sheet-downtime-days">@UiText.DowntimeDays(p, Lang)</span>
+                            @if (!ReadOnly && !done)
+                            {
+                                <span class="d-flex gap-2">
+                                    <button type="button" class="rf-tool-btn" @onclick="() => SpendDowntime(p, 1)" data-test="sheet-downtime-day">@UiText.DowntimePlusDay(Lang)</button>
+                                    <button type="button" class="rf-tool-btn" @onclick="() => SpendDowntime(p, 5)" data-test="sheet-downtime-week">@UiText.DowntimePlusWeek(Lang)</button>
+                                </span>
+                            }
+                        </div>
+                        @if (p.Notes.Length > 0)
+                        {
+                            <div class="small" style="color: var(--rf-text-muted);">@p.Notes</div>
+                        }
+                    </li>
+                }
+            </ul>
+        }
+    </section>;
+
+    //	The editor of a macro: its name and its rolls, each with what it rolls, how and the label on the roll
+    private RenderFragment MacroEditor() => @<text>
+        @if (macroDraft is { } draft && computed is { } c)
+        {
+            <div class="rf-modal-backdrop" @onclick="() => macroDraft = null">
+                <div class="rf-modal-dialog rf-macro-dialog" @onclick:stopPropagation="true" role="dialog" aria-modal="true" data-test="macro-editor">
+                    <h2 class="h5 mb-3" style="color: var(--rf-orange-primary); font-family: var(--rf-font-display);">@UiText.MacroEditorTitle(macroEditing, Lang)</h2>
+                    <label class="rf-form-label">@UiText.MacroName(Lang)</label>
+                    <input class="rf-form-control mb-3" maxlength="@RollMacros.MaxName" placeholder="@UiText.MacroNamePlaceholder(Lang)" @bind="draft.Name" @bind:event="oninput" data-test="macro-name" />
+                    <div class="rf-mini-label">@UiText.MacroSteps(Lang)</div>
+                    <div class="rf-macro-steps">
+                        @for (var i = 0; i < draft.Steps.Count; i++)
+                        {
+                            var step = draft.Steps[i];
+                            var number = i + 1;
+                            <div class="rf-macro-step" data-test="macro-step">
+                                <div class="rf-macro-step-head">
+                                    <span class="rf-macro-step-number">@number</span>
+                                    <ForgeSelector TValue="MacroStepKind" Value="step.Kind" ValueChanged="k => SetStepKind(step, k)" Options="MacroKindOptions" DataTest="macro-step-kind" />
+                                    @if (draft.Steps.Count > 1)
+                                    {
+                                        <button type="button" class="rf-macro-edit" title="@UiText.MacroStepRemove(Lang)" aria-label="@UiText.MacroStepRemove(Lang)" @onclick="() => draft.Steps.Remove(step)" data-test="macro-step-remove"><Icon Name="close" /></button>
+                                    }
+                                </div>
+                                @if (step.Kind == MacroStepKind.Dice)
+                                {
+                                    <input class="rf-form-control @(string.IsNullOrWhiteSpace(step.Dice) || RollMacros.ValidDice(step.Dice) ? null : "is-invalid")" maxlength="@RollMacros.MaxDice"
+                                           placeholder="@UiText.MacroDicePlaceholder(Lang)" @bind="step.Dice" @bind:event="oninput" data-test="macro-step-dice" />
+                                }
+                                else if (step.Kind != MacroStepKind.Initiative)
+                                {
+                                    <ForgeSelector TValue="string" Value="@(step.Key ?? string.Empty)" ValueChanged="v => step.Key = string.IsNullOrEmpty(v) ? null : v" Options="MacroKeyOptions(step, c)" Placeholder="@UiText.MacroChoose(Lang)" DataTest="macro-step-key" />
+                                }
+                                @if (step.Kind != MacroStepKind.Dice)
+                                {
+                                    <ForgeSelector TValue="int" Value="step.Mode" ValueChanged="v => step.Mode = v" Options="MacroModeOptions" DataTest="macro-step-mode" />
+                                }
+                                @if (step.Kind == MacroStepKind.Attack)
+                                {
+                                    <label class="rf-checkbox-wrapper mb-0 small">
+                                        <input type="checkbox" class="rf-checkbox" checked="@step.WithDamage" @onchange="() => step.WithDamage = !step.WithDamage" data-test="macro-step-damage" />
+                                        <span>@UiText.MacroWithDamage(Lang)</span>
+                                    </label>
+                                }
+                                <input class="rf-form-control" maxlength="@RollMacros.MaxName" placeholder="@UiText.MacroLabelPlaceholder(Lang)" @bind="step.Label" data-test="macro-step-label" />
+                            </div>
+                        }
+                    </div>
+                    @if (draft.Steps.Count < RollMacros.MaxSteps)
+                    {
+                        <button type="button" class="rf-tool-btn mt-2" @onclick="AddMacroStep" data-test="macro-step-add"><Icon Name="plus" /> @UiText.BtnAddMacroStep(Lang)</button>
+                    }
+                    @if (draft.Steps.Any(s => s.Kind == MacroStepKind.Dice))
+                    {
+                        <p class="small mt-3 mb-0" style="color: var(--rf-text-muted);">@UiText.MacroDiceHint(Lang)</p>
+                    }
+                    @if (macroError is not null)
+                    {
+                        <div class="small mt-3 text-warning" role="alert" data-test="macro-error">@macroError</div>
+                    }
+                    @if (macroDeleting is not null)
+                    {
+                        <div class="rf-macro-confirm mt-3" data-test="macro-delete-confirm">
+                            <span class="small">@UiText.MacroDeleteConfirm(macroDeleting.Name, Lang)</span>
+                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => macroDeleting = null">@UiText.BtnCancel(Lang)</button>
+                            <button type="button" class="btn btn-sm rf-btn-danger-solid" @onclick="DeleteMacro" data-test="macro-delete-yes">@UiText.Delete(Lang)</button>
+                        </div>
+                    }
+                    <div class="d-flex flex-wrap justify-content-between gap-2 mt-3">
+                        <div>
+                            @if (macroEditing && macroDeleting is null)
+                            {
+                                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" @onclick="() => macroDeleting = Macros.FirstOrDefault(m => m.Id == draft.Id)" data-test="macro-delete"><Icon Name="trash" /> @UiText.Delete(Lang)</button>
+                            }
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => macroDraft = null">@UiText.BtnCancel(Lang)</button>
+                            <button type="button" class="btn btn-sm btn-rf-orange" @onclick="SaveMacro" data-test="macro-save">@UiText.BtnSaveMacro(Lang)</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        }
+    </text>;
+
     private RenderFragment AttackRow(AttackInfo at) => @<div class="rf-attack">
         <div class="rf-attack-name">
             <span>@at.Item.Name</span>

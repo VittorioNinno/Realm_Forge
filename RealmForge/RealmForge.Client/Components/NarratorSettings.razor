@@ -1,0 +1,273 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@inject LanguageStateService LanguageState
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* The narrator of this device: a voice of the browser, or ElevenLabs with the player's own key (kept in this browser
+   only, never sent to the RealmForge server); every voice can be heard before choosing it, the ElevenLabs ones by their
+   free sample *@
+<div class="rf-account-card mb-3 rf-narrator" data-test="account-narrator">
+    <div class="rf-account-card-title">@UiText.NarratorTitle(Lang)</div>
+    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.NarratorHint(Lang)</p>
+    @if (loaded)
+    {
+        <div class="rf-narrator-engines" role="radiogroup" aria-label="@UiText.NarratorTitle(Lang)">
+            <button type="button" role="radio" aria-checked="@(engine == "browser" ? "true" : "false")" class="rf-narrator-engine @(engine == "browser" ? "on" : null)" @onclick='() => SetEngineAsync("browser")' data-test="narrator-browser">
+                <Icon Name="volume-up" />
+                <span><strong>@UiText.NarratorBrowser(Lang)</strong><small>@UiText.NarratorBrowserSub(Lang)</small></span>
+            </button>
+            <button type="button" role="radio" aria-checked="@(engine == "eleven" ? "true" : "false")" class="rf-narrator-engine @(engine == "eleven" ? "on" : null)" @onclick='() => SetEngineAsync("eleven")' data-test="narrator-eleven">
+                <Icon Name="stars" />
+                <span><strong>ElevenLabs</strong><small>@UiText.NarratorElevenSub(Lang)</small></span>
+            </button>
+        </div>
+
+        @if (engine == "eleven" && !hasKey)
+        {
+            <div class="rf-narrator-key">
+                <label class="rf-mini-label" for="narrator-key">@UiText.NarratorKey(Lang)</label>
+                <div class="d-flex gap-2">
+                    <input id="narrator-key" type="password" autocomplete="off" class="rf-form-control" @bind="keyDraft" @bind:event="oninput" data-test="narrator-key" />
+                    <button type="button" class="btn btn-sm btn-rf-orange text-nowrap" disabled="@(busy || string.IsNullOrWhiteSpace(keyDraft))" @onclick="KeepKeyAsync" data-test="narrator-key-save">@UiText.NarratorKeySave(Lang)</button>
+                </div>
+                <div class="small mt-2" style="color: var(--rf-text-muted);">@UiText.NarratorKeyHint(Lang)</div>
+            </div>
+        }
+        else
+        {
+            <div class="rf-narrator-head">
+                <span class="rf-mini-label">@UiText.NarratorVoice(Lang)</span>
+                @if (engine == "eleven")
+                {
+                    <span class="rf-narrator-kept" data-test="narrator-key-kept"><Icon Name="check" /> @UiText.NarratorKeyKept(Lang)</span>
+                    <button type="button" class="rf-narrator-link" @onclick="ForgetKeyAsync" data-test="narrator-key-forget">@UiText.NarratorKeyForget(Lang)</button>
+                }
+            </div>
+            @if (Shown.Count == 0)
+            {
+                <div class="small mb-3" style="color: var(--rf-text-muted);">@(engine == "eleven" ? UiText.NarratorNoElevenVoices(Lang) : UiText.NarratorNoVoices(Lang))</div>
+            }
+            else
+            {
+                <div class="rf-narrator-voices" role="radiogroup" aria-label="@UiText.NarratorVoice(Lang)" data-test="narrator-voices">
+                    @foreach (var v in Shown)
+                    {
+                        var item = v;
+                        var chosen = engine == "eleven" ? elVoice == item.Id : voice == item.Id || (voice.Length == 0 && item == Shown[0]);
+                        <div class="rf-narrator-voice @(chosen ? "on" : null)" data-test="narrator-voice">
+                            <button type="button" role="radio" aria-checked="@(chosen ? "true" : "false")" class="rf-narrator-voice-pick" @onclick="() => ChooseAsync(item)">
+                                <span class="rf-narrator-voice-name">@item.Name</span>
+                                @if (!string.IsNullOrEmpty(item.Note))
+                                {
+                                    <span class="rf-narrator-voice-note">@item.Note</span>
+                                }
+                                @if (item.Natural && engine == "browser" || item.Tags is { Count: > 0 })
+                                {
+                                    <span class="rf-narrator-tags">
+                                        @if (item.Natural && engine == "browser")
+                                        {
+                                            <span class="rf-narrator-natural" data-test="narrator-natural">@UiText.NarratorNatural(Lang)</span>
+                                        }
+                                        @foreach (var tag in item.Tags ?? [])
+                                        {
+                                            <span>@tag</span>
+                                        }
+                                    </span>
+                                }
+                            </button>
+                            <button type="button" class="rf-narrator-play @(playing == item.Id ? "on" : null)" title="@(playing == item.Id ? UiText.NarratorStop(Lang) : UiText.NarratorListen(Lang))" aria-label="@UiText.NarratorListen(Lang): @item.Name"
+                                    disabled="@(engine == "eleven" && string.IsNullOrEmpty(item.Preview))" @onclick="() => ListenAsync(item)" data-test="narrator-listen">
+                                <Icon Name="@(playing == item.Id ? "stop-fill" : "play-fill")" />
+                            </button>
+                        </div>
+                    }
+                </div>
+                @if (engine == "browser" && !browserVoices.Any(x => x.Natural))
+                {
+                    <div class="small mt-2" style="color: var(--rf-text-muted);" data-test="narrator-voices-hint">@UiText.NarratorBetterVoices(Lang)</div>
+                }
+            }
+        }
+
+        <div class="rf-narrator-rate">
+            <label class="rf-mini-label" for="narrator-rate">@UiText.NarratorRate(Lang)</label>
+            <input id="narrator-rate" type="range" min="0.5" max="2" step="0.1" value="@rate.ToString(System.Globalization.CultureInfo.InvariantCulture)"
+                   @oninput="e => rate = Parse(e.Value)" @onchange="e => SaveAsync(rateValue: Parse(e.Value))" data-test="narrator-rate" />
+            <span class="rf-narrator-rate-value">@rate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)×</span>
+        </div>
+
+        <div class="rf-narrator-foot">
+            <NarrateButton Text="@UiText.NarratorSample(Lang)" />
+            @if (note is not null)
+            {
+                <span class="small text-warning" role="status" data-test="narrator-note">@note</span>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private bool loaded;
+    private bool busy;
+    private string engine = "browser";
+    private string voice = string.Empty;
+    private string elVoice = string.Empty;
+    private double rate = 1;
+    private bool hasKey;
+    private string keyDraft = string.Empty;
+    private string? note;
+    private string? playing;
+    private List<Voice> browserVoices = new();
+    private List<Voice> elevenVoices = new();
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private List<Voice> Shown => engine == "eleven" ? elevenVoices : browserVoices;
+
+    ///	<summary>A voice as the script lists it: id, name, whether it sounds natural, its sample and its labels.</summary>
+    private sealed record Voice(string Id, string Name, bool Natural = false, string? Preview = null, List<string>? Tags = null, string? Note = null);
+
+    ///	<summary>The settings as the script keeps them.</summary>
+    private sealed record Settings(string? Engine, string? Voice, double Rate, string? ElVoice);
+
+    ///	<summary>The voices of the ElevenLabs account, or why the key was refused.</summary>
+    private sealed record ElevenAnswer(List<Voice>? Voices, string? Error);
+
+    private static double Parse(object? value) =>
+        double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? Math.Clamp(r, 0.5, 2) : 1;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+        try
+        {
+            var settings = await JS.InvokeAsync<Settings>("rfNarrator.settings");
+            engine = settings.Engine == "eleven" ? "eleven" : "browser";
+            voice = settings.Voice ?? string.Empty;
+            elVoice = settings.ElVoice ?? string.Empty;
+            rate = settings.Rate is >= 0.5 and <= 2 ? settings.Rate : 1;
+            hasKey = await JS.InvokeAsync<bool>("rfNarrator.hasKey");
+            browserVoices = await JS.InvokeAsync<List<Voice>>("rfNarrator.voices", Lang == LanguageCode.It ? "it" : "en");
+            if (hasKey)
+            {
+                await LoadElevenVoicesAsync();
+            }
+        }
+        catch (JSException)
+        {
+        }
+        loaded = true;
+        StateHasChanged();
+    }
+
+    private async Task LoadElevenVoicesAsync()
+    {
+        var answer = await JS.InvokeAsync<ElevenAnswer>("rfNarrator.elevenVoices");
+        elevenVoices = answer.Voices ?? new();
+        note = answer.Voices is null ? UiText.NarratorKeyError(answer.Error, Lang) : null;
+    }
+
+    private async Task SetEngineAsync(string value)
+    {
+        await StopListeningAsync();
+        engine = value;
+        await JS.InvokeVoidAsync("rfNarrator.save", new { engine });
+    }
+
+    private Task ChooseAsync(Voice item) => engine == "eleven" ? SaveAsync(elVoice: item.Id) : SaveAsync(voice: item.Id);
+
+    private async Task ListenAsync(Voice item)
+    {
+        if (playing == item.Id)
+        {
+            await StopListeningAsync();
+            return;
+        }
+        playing = item.Id;
+        StateHasChanged();
+        if (engine == "eleven")
+        {
+            await JS.InvokeAsync<string>("rfNarrator.preview", TimeSpan.FromMinutes(2), item.Preview);
+        }
+        else
+        {
+            await JS.InvokeAsync<string>("rfNarrator.previewBrowser", TimeSpan.FromMinutes(2), item.Id, UiText.NarratorSample(Lang), Lang == LanguageCode.It ? "it" : "en");
+        }
+        if (playing == item.Id)
+        {
+            playing = null;
+        }
+    }
+
+    private async Task StopListeningAsync()
+    {
+        playing = null;
+        await JS.InvokeVoidAsync("rfNarrator.stop");
+    }
+
+    private async Task SaveAsync(string? voice = null, string? elVoice = null, double? rateValue = null)
+    {
+        if (voice is not null)
+        {
+            this.voice = voice;
+        }
+        if (elVoice is not null)
+        {
+            this.elVoice = elVoice;
+        }
+        if (rateValue is { } r)
+        {
+            rate = Math.Clamp(r, 0.5, 2);
+        }
+        await JS.InvokeVoidAsync("rfNarrator.save", new { voice = this.voice, elVoice = this.elVoice, rate });
+    }
+
+    private async Task KeepKeyAsync()
+    {
+        busy = true;
+        await JS.InvokeVoidAsync("rfNarrator.setKey", keyDraft);
+        keyDraft = string.Empty;
+        hasKey = true;
+        await LoadElevenVoicesAsync();
+        if (note is not null)
+        {
+            await JS.InvokeVoidAsync("rfNarrator.setKey", string.Empty);
+            hasKey = false;
+        }
+        else if (elVoice.Length == 0 && elevenVoices.Count > 0)
+        {
+            await SaveAsync(elVoice: elevenVoices[0].Id);
+        }
+        busy = false;
+    }
+
+    private async Task ForgetKeyAsync()
+    {
+        await StopListeningAsync();
+        await JS.InvokeVoidAsync("rfNarrator.setKey", string.Empty);
+        hasKey = false;
+        elevenVoices = new();
+        note = null;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (playing is not null)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("rfNarrator.stop");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+}

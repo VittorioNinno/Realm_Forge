@@ -179,6 +179,7 @@
         await LoadPicturesAsync();
         if (Manage)
         {
+            await LoadLegendaryAsync();
             await LoadMapsAsync();
             if (GenerateOnOpen)
             {
@@ -252,6 +253,10 @@
             SheetHp = c.SheetHp,
             SheetTempHp = c.SheetTempHp,
             SheetConditions = c.SheetConditions?.ToList(),
+            LegendaryMax = c.LegendaryMax,
+            LegendarySpent = c.LegendarySpent,
+            InLair = c.InLair,
+            LairRound = c.LairRound,
             X = c.X,
             Y = c.Y
         }).ToList()
@@ -442,6 +447,7 @@
         {
             same[0].Name = $"{m.Name} 1";
         }
+        var legendary = await LegendaryOfAsync(m.Id);
         for (var i = 1; i <= count; i++)
         {
             var hp = rollHp ? Roll(m.HitDice) ?? m.HitPoints : m.HitPoints;
@@ -455,7 +461,8 @@
                 MaxHp = Math.Max(1, hp),
                 Hp = Math.Max(1, hp),
                 Xp = m.Xp,
-                ChallengeRating = m.ChallengeRating
+                ChallengeRating = m.ChallengeRating,
+                LegendaryMax = legendary.PerRound
             });
         }
         addCounts.Remove(m.Id);
@@ -584,6 +591,11 @@
         {
             draft.CurrentId = order[index + 1].Id;
         }
+        //	Its turn starts: the legendary actions it spent come back
+        if (draft.Combatants.FirstOrDefault(c => c.Id == draft.CurrentId) is { } next)
+        {
+            next.LegendarySpent = 0;
+        }
         await SaveAsync();
     }
 
@@ -698,6 +710,70 @@
     private async Task ToggleHiddenAsync(EncounterCombatant c)
     {
         c.Hidden = !c.Hidden;
+        await SaveAsync();
+    }
+
+    //	The legendary actions of each statblock in the fight: how many per round and the options with their cost
+    private readonly Dictionary<Guid, (int PerRound, List<LegendaryActions.Option> Options)> legendaryOf = new();
+
+    private async Task<(int PerRound, List<LegendaryActions.Option> Options)> LegendaryOfAsync(Guid monsterId)
+    {
+        if (!legendaryOf.TryGetValue(monsterId, out var known))
+        {
+            var text = (await MonsterService.GetMonsterAsync(monsterId, Lang))?.Text.LegendaryActions;
+            known = (LegendaryActions.PerRound(text), LegendaryActions.Options(text));
+            legendaryOf[monsterId] = known;
+        }
+        return known;
+    }
+
+    //	Reads the options of the monsters with legendary actions, once per statblock
+    private async Task LoadLegendaryAsync()
+    {
+        foreach (var id in draft.Combatants.Where(c => c.LegendaryMax > 0 && c.MonsterId is not null).Select(c => c.MonsterId!.Value).Distinct().ToList())
+        {
+            await LegendaryOfAsync(id);
+        }
+    }
+
+    private List<LegendaryActions.Option> LegendaryOptions(EncounterCombatant c) =>
+        c.MonsterId is { } id && legendaryOf.TryGetValue(id, out var known) ? known.Options : new();
+
+    //	A filled pip spends one action, an empty one gives one back
+    private async Task TogglePipAsync(EncounterCombatant c, int index)
+    {
+        c.LegendarySpent = index < LegendaryActions.Left(c) ? c.LegendarySpent + 1 : Math.Max(0, c.LegendarySpent - 1);
+        await SaveAsync();
+    }
+
+    private async Task SpendLegendaryAsync(EncounterCombatant c, LegendaryActions.Option option)
+    {
+        if (LegendaryActions.Spend(c, option.Cost))
+        {
+            await SaveAsync();
+        }
+    }
+
+    private async Task SetLegendaryMaxAsync(EncounterCombatant c, int delta)
+    {
+        c.LegendaryMax = Math.Clamp(c.LegendaryMax + delta, 0, LegendaryActions.MaxPerRound);
+        c.LegendarySpent = Math.Min(c.LegendarySpent, c.LegendaryMax);
+        if (c.MonsterId is { } id)
+        {
+            await LegendaryOfAsync(id);
+        }
+        await SaveAsync();
+    }
+
+    private async Task ToggleLairAsync(EncounterCombatant c)
+    {
+        c.InLair = !c.InLair;
+        await SaveAsync();
+    }
+
+    private async Task LairActedAsync(EncounterCombatant lair)
+    {
+        LegendaryActions.LairActed(lair, draft.Round);
         await SaveAsync();
     }
 
@@ -857,6 +933,15 @@
             {
                 <div class="small" style="color: var(--rf-text-muted);" data-test="encounter-combatants-empty">@UiText.EncounterNoCombatants(Lang)</div>
             }
+            @if (Manage && draft.Status == EncounterStatus.Running && LegendaryActions.LairOf(draft.Combatants) is { } lair
+                 && LegendaryActions.LairDue(lair, draft.Round, draft.Combatants.FirstOrDefault(x => x.Id == draft.CurrentId)))
+            {
+                <div class="enc-lair" role="status" data-test="encounter-lair-due">
+                    <Icon Name="fire" />
+                    <span><strong>@UiText.LairActionDue(Lang)</strong> @UiText.LairActionOf(lair.Name, Lang)</span>
+                    <button type="button" class="enc-btn" @onclick="() => LairActedAsync(lair)" data-test="encounter-lair-done"><Icon Name="check" /> @UiText.LairActionDone(Lang)</button>
+                </div>
+            }
             <div class="enc-rows">
                 @foreach (var combatant in EncounterRules.Order(draft.Combatants))
                 {
@@ -913,11 +998,42 @@
                                     {
                                         <button type="button" class="enc-chip" @onclick="() => OpenStatblockAsync(monsterId)" data-test="combatant-statblock"><Icon Name="file-text" /> @UiText.EncounterStatblock(Lang)</button>
                                     }
+                                    @if (Manage && c.Kind == CombatantKind.Monster)
+                                    {
+                                        <button type="button" class="enc-chip @(c.InLair ? "on" : null)" aria-pressed="@(c.InLair ? "true" : "false")" title="@UiText.LairHint(Lang)" @onclick="() => ToggleLairAsync(c)" data-test="combatant-lair"><Icon Name="fire" /> @UiText.LairChip(Lang)</button>
+                                        @if (c.LegendaryMax == 0)
+                                        {
+                                            <button type="button" class="enc-chip" title="@UiText.LegendaryAddHint(Lang)" @onclick="() => SetLegendaryMaxAsync(c, LegendaryActions.DefaultPerRound)" data-test="combatant-legendary-add"><Icon Name="star" /> @UiText.LegendaryTitle(Lang)</button>
+                                        }
+                                    }
                                     @if (c.Kind == CombatantKind.Character && c.CharacterId is { } characterId && Manage)
                                     {
                                         <a class="enc-chip" href="@($"characters/{characterId}")" title="@UiText.EncounterSheetSynced(Lang)" data-test="combatant-sheet"><Icon Name="file-text" /> @UiText.EncounterOpenSheet(Lang)</a>
                                     }
                                 </div>
+                                @if (Manage && c.LegendaryMax > 0)
+                                {
+                                    var left = LegendaryActions.Left(c);
+                                    <div class="enc-legendary" data-test="combatant-legendary" data-left="@left">
+                                        <span class="enc-legendary-label"><Icon Name="star-fill" /> @UiText.LegendaryTitle(Lang)</span>
+                                        <span class="enc-pips" role="group" aria-label="@UiText.LegendaryLeft(left, c.LegendaryMax, Lang)">
+                                            @for (var i = 0; i < c.LegendaryMax; i++)
+                                            {
+                                                var pip = i;
+                                                <button type="button" class="enc-pip @(pip < left ? "on" : null)" title="@(pip < left ? UiText.LegendarySpendOne(Lang) : UiText.LegendaryRestoreOne(Lang))" @onclick="() => TogglePipAsync(c, pip)" data-test="combatant-legendary-pip"></button>
+                                            }
+                                        </span>
+                                        @foreach (var option in LegendaryOptions(c))
+                                        {
+                                            var o = option;
+                                            <button type="button" class="enc-chip" disabled="@(o.Cost > left)" title="@UiText.LegendaryCost(o.Cost, Lang)" @onclick="() => SpendLegendaryAsync(c, o)" data-test="combatant-legendary-option">@o.Name@(o.Cost > 1 ? $" ·{o.Cost}" : null)</button>
+                                        }
+                                        <span class="enc-legendary-max">
+                                            <button type="button" title="@UiText.LegendaryFewer(Lang)" @onclick="() => SetLegendaryMaxAsync(c, -1)" data-test="combatant-legendary-fewer">−</button>
+                                            <button type="button" title="@UiText.LegendaryMore(Lang)" disabled="@(c.LegendaryMax >= LegendaryActions.MaxPerRound)" @onclick="() => SetLegendaryMaxAsync(c, 1)" data-test="combatant-legendary-more">+</button>
+                                        </span>
+                                    </div>
+                                }
                                 <div class="rf-combatant-conditions">
                                     @foreach (var timer in RoundTimers.Live(c))
                                     {

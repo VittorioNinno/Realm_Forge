@@ -92,6 +92,18 @@ namespace RealmForge.Domain.Entities
 		//	The investigation board: bumped at every change of its cards and strings, what the long poll of the board waits on
 		public long BoardRevision { get; set; }
 
+		//	The lines and veils of the table (JSON, see SafetyRules), added without a name
+		public string? SafetyTools { get; set; }
+
+		//	When someone last touched the X-card at the table, without a name
+		public DateTimeOffset? XCardAt { get; set; }
+
+		//	The weather of the day (JSON, see WeatherRules); null when the masters have not set one
+		public string? Weather { get; set; }
+
+		//	The hall of the fallen heroes (JSON, see FallenHeroes)
+		public string? FallenHeroes { get; set; }
+
 		//	Its members (navigation)
 		public ICollection<CampaignMember> Members { get; set; } = new List<CampaignMember>();
 
@@ -411,6 +423,49 @@ namespace RealmForge.Domain.Entities
 
 		//	When it was created
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+	}
+
+	///	<summary>
+	///	A quest of the campaign: what the party was asked, by whom, for what reward, its objectives (JSON, see QuestRules) and
+	///	where it stands; the players see it when Shown, never the masters' note.
+	///	</summary>
+	public class CampaignQuest
+	{
+		//	The primary key
+		public Guid Id { get; set; } = Guid.NewGuid();
+
+		//	The campaign it belongs to
+		public Guid CampaignId { get; set; }
+
+		//	The title
+		public string Title { get; set; } = string.Empty;
+
+		//	The summary (Markdown)
+		public string Summary { get; set; } = string.Empty;
+
+		//	Who gave the quest
+		public string Giver { get; set; } = string.Empty;
+
+		//	The promised reward
+		public string Reward { get; set; } = string.Empty;
+
+		//	Where it stands
+		public QuestStatus Status { get; set; } = QuestStatus.Active;
+
+		//	Whether the players see it
+		public bool Shown { get; set; } = true;
+
+		//	The objectives (JSON)
+		public string Objectives { get; set; } = "[]";
+
+		//	The note only the masters read
+		public string? Secret { get; set; }
+
+		//	When it was created
+		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
+
+		//	When it last changed
+		public DateTimeOffset UpdatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
 
 	///	<summary>

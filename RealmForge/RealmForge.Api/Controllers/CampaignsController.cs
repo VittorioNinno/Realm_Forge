@@ -177,6 +177,13 @@ namespace RealmForge.Api.Controllers
 			campaign.TableOpenedById = UserId;
 			await _context.SaveChangesAsync();
 			var names = await NamesAsync(new[] { UserId });
+			//	The other members are told on the devices that asked for it (never for the tutorial campaign)
+			if (!campaign.IsTutorial)
+			{
+				var others = await _context.CampaignMembers.AsNoTracking().Where(m => m.CampaignId == id && m.UserId != UserId).Select(m => m.UserId).ToListAsync();
+				HttpContext.RequestServices.GetRequiredService<RealmForge.Api.Push.PushNotifier>().Notify(others, RealmForge.Shared.Push.PushEvents.TableOpened,
+					(campaign.Name, campaign.Name), ("Il tavolo è aperto: si gioca!", "The table is open: time to play!"), $"campaigns/{id}/vtt", $"table-{id}");
+			}
 			return Ok(new CampaignLiveTableDto(campaign.Id, campaign.Name, campaign.TableOpenedAt.Value, names.GetValueOrDefault(UserId, string.Empty), true));
 		}
 

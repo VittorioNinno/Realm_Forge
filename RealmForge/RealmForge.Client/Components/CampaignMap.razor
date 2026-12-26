@@ -205,6 +205,10 @@
             <div class="rf-vtt-viewport">
                 @InitiativeBar
                 @Board
+                @if (Table)
+                {
+                    <div class="rf-weather-layer" @ref="weatherLayer" data-test="vtt-weather-layer" data-weather="@(WeatherDrawn && weatherFx ? weatherNow.ToString() : null)"></div>
+                }
                 @if (Table && sceneHandout is not null)
                 {
                     @SceneView
@@ -220,6 +224,21 @@
                             }
                         </div>
                     </div>
+                }
+                @if (xcardShown is { } xc)
+                {
+                    <div class="rf-xcard" role="alert" data-test="vtt-xcard" @key="xc">
+                        <span class="rf-xcard-x" aria-hidden="true">X</span>
+                        <span class="rf-xcard-text">
+                            <strong>@UiText.XCardTitle(Lang)</strong>
+                            <span>@UiText.XCardBody(Lang)</span>
+                        </span>
+                        <button type="button" class="rf-cf-btn" @onclick="DismissXCard" data-test="vtt-xcard-dismiss">@UiText.XCardDismiss(Lang)</button>
+                    </div>
+                }
+                @if (xcardNote is not null)
+                {
+                    <div class="rf-xcard-note" role="status" data-test="vtt-xcard-note">@xcardNote</div>
                 }
                 @if (map is not null && lightBar && RunsTheTable)
                 {
@@ -5051,6 +5070,11 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        //	The weather arrived before its layer was on the page
+        if (Table && weatherFxRead && weatherSent is null && weatherLayer.Context is not null)
+        {
+            await SyncWeatherAsync();
+        }
         if (firstRender && Table)
         {
             await LoadLayoutAsync();
@@ -6354,6 +6378,14 @@ else
                     <span class="rf-vtt-dock-unread">@unreadRolls</span>
                 }
             </button>
+            @if (Table && WeatherDrawn)
+            {
+                <button type="button" class="rf-vtt-mnav-item @(weatherFx ? "on" : null)" aria-label="@UiText.WeatherFxToggle(weatherFx, Lang)" aria-pressed="@(weatherFx ? "true" : "false")" @onclick="ToggleWeatherFxAsync" data-test="vtt-mnav-weather"><Icon Name="cloud-rain" /><span>@UiText.WeatherTitle(Lang)</span></button>
+            }
+            @if (Table)
+            {
+                <button type="button" class="rf-vtt-mnav-item rf-xcard-btn" aria-label="@UiText.XCardButton(Lang)" disabled="@xcardBusy" @onclick="TouchXCardAsync" data-test="vtt-mnav-xcard"><span class="rf-xcard-x" aria-hidden="true">X</span><span>@UiText.XCardTitle(Lang)</span></button>
+            }
         </nav>
     };
 
@@ -6416,6 +6448,14 @@ else
                         <span class="rf-vtt-dock-unread" data-test="vtt-dock-unread">@unreadRolls</span>
                     }
                 </button>
+                @if (Table && WeatherDrawn)
+                {
+                    <button type="button" class="rf-vtt-dock-btn @(weatherFx ? "on" : null)" title="@UiText.WeatherFxToggle(weatherFx, Lang)" aria-label="@UiText.WeatherFxToggle(weatherFx, Lang)" aria-pressed="@(weatherFx ? "true" : "false")" @onclick="ToggleWeatherFxAsync" data-test="vtt-dock-weather"><Icon Name="cloud-rain" /></button>
+                }
+                @if (Table)
+                {
+                    <button type="button" class="rf-vtt-dock-btn rf-xcard-btn" title="@UiText.XCardButton(Lang)" aria-label="@UiText.XCardButton(Lang)" disabled="@xcardBusy" @onclick="TouchXCardAsync" data-test="vtt-dock-xcard"><span class="rf-xcard-x" aria-hidden="true">X</span></button>
+                }
                 @if (diceOpen || logOpen)
                 {
                     var shrink = (diceOpen && !diceMin) || (logOpen && !logMin);
@@ -7191,6 +7231,8 @@ else
         ApplyInspiration(table.Inspiration, first);
         ApplyEmotes(table.Emotes, first);
         ApplyCurtain(table.Curtain);
+        ApplyXCard(table.XCard);
+        ApplyWeather(table.Weather);
         ApplyTrap(table.Trap, first);
         if (table.Strike is { } hit && hit.At != strikeSeen)
         {
@@ -8096,6 +8138,7 @@ else
         Live.Changed -= OnLiveChanged;
         await UnwatchNetworkAsync();
         await UnwatchPhoneAsync();
+        await StopWeatherAsync();
         try
         {
             if (!string.IsNullOrEmpty(stageElement.Id))

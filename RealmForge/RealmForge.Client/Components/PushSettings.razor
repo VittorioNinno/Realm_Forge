@@ -1,0 +1,190 @@
+﻿@using System.Net.Http.Json
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Push
+@inject LanguageStateService LanguageState
+@inject IJSRuntime JS
+@inject HttpClient Http
+
+@* The push notifications of this device: on or off (the browser asks its permission), what they are about (the table
+   opened, the player's turn) and a test message. Off when the server has no keys or the browser cannot receive them. *@
+<div class="rf-account-card mb-3" data-test="account-push">
+    <div class="rf-account-card-title">@UiText.PushTitle(Lang)</div>
+    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.PushHint(Lang)</p>
+    @if (state is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else if (publicKey is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);" data-test="push-off">@UiText.PushNotSetUp(Lang)</div>
+    }
+    else if (state == "unsupported")
+    {
+        <div class="small" style="color: var(--rf-text-muted);" data-test="push-unsupported">@UiText.PushUnsupported(Lang)</div>
+    }
+    else if (state == "denied")
+    {
+        <div class="small text-warning" data-test="push-denied">@UiText.PushDenied(Lang)</div>
+    }
+    else
+    {
+        <div class="rf-push-events">
+            <label class="rf-cf-chip">
+                <input type="checkbox" checked="@events.HasFlag(PushEvents.TableOpened)" @onchange="e => SetEvent(PushEvents.TableOpened, e.Value is true)" data-test="push-table" />
+                <span>@UiText.PushTableOpened(Lang)</span>
+            </label>
+            <label class="rf-cf-chip">
+                <input type="checkbox" checked="@events.HasFlag(PushEvents.YourTurn)" @onchange="e => SetEvent(PushEvents.YourTurn, e.Value is true)" data-test="push-turn" />
+                <span>@UiText.PushYourTurn(Lang)</span>
+            </label>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            @if (subscribed)
+            {
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="OffAsync" data-test="push-disable">@UiText.PushDisable(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="TestAsync" data-test="push-test">@UiText.PushTest(Lang)</button>
+            }
+            else
+            {
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || events == PushEvents.None)" @onclick="OnAsync" data-test="push-enable">@UiText.PushEnable(Lang)</button>
+            }
+        </div>
+        @if (note is not null)
+        {
+            <div class="small mt-2" style="color: var(--rf-text-secondary);" role="status" data-test="push-note">@note</div>
+        }
+    }
+</div>
+
+@code {
+    //	What the browser allows (unsupported, default, granted, denied) and the key of the site
+    private string? state;
+    private string? publicKey;
+
+    //	Whether this device is subscribed, and to what
+    private bool subscribed;
+    private PushEvents events = PushEvents.TableOpened | PushEvents.YourTurn;
+    private string? endpoint;
+
+    private bool busy;
+    private string? note;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    ///	<summary>The subscription of this browser as the script gives it.</summary>
+    private sealed record Device(string Endpoint, string P256dh, string Auth);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+        try
+        {
+            publicKey = (await Http.GetFromJsonAsync<PushConfigDto>("api/push/config"))?.PublicKey;
+            state = await JS.InvokeAsync<string>("rfPush.state");
+            if (publicKey is not null && state == "granted" && await JS.InvokeAsync<Device?>("rfPush.current") is { } device)
+            {
+                endpoint = device.Endpoint;
+                var status = await Http.GetFromJsonAsync<PushStatusDto>($"api/push/subscriptions?endpoint={Uri.EscapeDataString(device.Endpoint)}");
+                if (status?.Events is { } saved)
+                {
+                    subscribed = true;
+                    events = saved;
+                }
+            }
+        }
+        catch (Exception)
+        {
+            state ??= "unsupported";
+        }
+        StateHasChanged();
+    }
+
+    private async Task OnAsync()
+    {
+        busy = true;
+        note = null;
+        try
+        {
+            var device = await JS.InvokeAsync<Device?>("rfPush.subscribe", publicKey);
+            state = await JS.InvokeAsync<string>("rfPush.state");
+            if (device is null)
+            {
+                note = state == "denied" ? null : UiText.PushFailed(Lang);
+                return;
+            }
+            endpoint = device.Endpoint;
+            subscribed = await SaveAsync(device);
+            note = subscribed ? UiText.PushOn(Lang) : UiText.PushFailed(Lang);
+        }
+        catch (Exception)
+        {
+            note = UiText.PushFailed(Lang);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task OffAsync()
+    {
+        busy = true;
+        note = null;
+        try
+        {
+            var gone = await JS.InvokeAsync<string?>("rfPush.unsubscribe") ?? endpoint;
+            if (gone is not null)
+            {
+                await Http.DeleteAsync($"api/push/subscriptions?endpoint={Uri.EscapeDataString(gone)}");
+            }
+            subscribed = false;
+            note = UiText.PushOff(Lang);
+        }
+        catch (Exception)
+        {
+            note = UiText.PushFailed(Lang);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SetEvent(PushEvents ev, bool on)
+    {
+        events = on ? events | ev : events & ~ev;
+        if (subscribed && await JS.InvokeAsync<Device?>("rfPush.current") is { } device)
+        {
+            if (events == PushEvents.None)
+            {
+                await OffAsync();
+            }
+            else
+            {
+                await SaveAsync(device);
+            }
+        }
+    }
+
+    private async Task<bool> SaveAsync(Device device)
+    {
+        var response = await Http.PostAsJsonAsync("api/push/subscriptions", new SavePushSubscriptionDto
+        {
+            Endpoint = device.Endpoint, P256dh = device.P256dh, Auth = device.Auth, Language = (int)Lang, Events = events
+        });
+        return response.IsSuccessStatusCode;
+    }
+
+    private async Task TestAsync()
+    {
+        busy = true;
+        var response = await Http.PostAsync("api/push/test", null);
+        busy = false;
+        note = response.IsSuccessStatusCode ? UiText.PushTestSent(Lang) : UiText.PushFailed(Lang);
+    }
+}

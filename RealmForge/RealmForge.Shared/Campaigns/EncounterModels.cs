@@ -178,6 +178,18 @@ public class EncounterCombatant
 	//	The short effects it carries, counted in rounds (see RoundTimers)
 	public List<RoundTimer> Timers { get; set; } = new();
 
+	//	The legendary actions it can take in a round (0: none; see LegendaryActions)
+	public int LegendaryMax { get; set; }
+
+	//	The legendary actions spent since its turn started
+	public int LegendarySpent { get; set; }
+
+	//	Whether it is fought in its lair: its lair actions come at initiative 20
+	public bool InLair { get; set; }
+
+	//	The round its lair last acted
+	public int LairRound { get; set; }
+
 	//	The cell it starts the fight on, on the encounter's map (null: the first free one)
 	public int? X { get; set; }
 
@@ -225,7 +237,10 @@ public static class EncounterRules
 	public static bool CanSee(CampaignRole role, EncounterStatus status, bool shown) =>
 		CanManage(role) || (shown && status == EncounterStatus.Running);
 
-	///	<summary>A turn starts: the action, the bonus action, the reaction, the attacks and the interaction are there again.</summary>
+	///	<summary>
+	///	A turn starts: the action, the bonus action, the reaction, the attacks, the interaction and the legendary actions
+	///	are there again.
+	///	</summary>
 	public static void StartTurn(EncounterCombatant c)
 	{
 		c.ActionSpent = null;
@@ -240,6 +255,7 @@ public static class EncounterRules
 		c.SlotSpell = false;
 		c.BonusSpell = false;
 		c.ActionSlotSpell = false;
+		c.LegendarySpent = 0;
 		ClearReady(c);
 	}
 

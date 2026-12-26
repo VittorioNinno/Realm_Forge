@@ -120,6 +120,42 @@
             </div>
         </div>
 
+        @if (!Model.IsNpc)
+        {
+            var estimate = Estimate;
+            <details class="rf-cr-calc mb-3" data-test="monster-cr-calc">
+                <summary><Icon Name="bullseye" /> @UiText.CrCalcTitle(Lang)</summary>
+                <p class="rf-cr-calc-hint">@UiText.CrCalcHint(Lang)</p>
+                <div class="rf-cr-calc-grid">
+                    <label>
+                        <span class="rf-form-label">@UiText.CrCalcDamage(Lang)</span>
+                        <input type="number" class="rf-form-control" min="0" max="1000" @bind="calcDamage" data-test="cr-calc-damage" />
+                    </label>
+                    <label>
+                        <span class="rf-form-label">@UiText.CrCalcOffense(Lang)</span>
+                        <select class="rf-form-control" @bind="calcSaves" data-test="cr-calc-kind">
+                            <option value="false">@UiText.CrCalcAttack(Lang)</option>
+                            <option value="true">@UiText.CrCalcSave(Lang)</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span class="rf-form-label">@(calcSaves ? UiText.CrCalcDc(Lang) : UiText.CrCalcBonus(Lang))</span>
+                        <input type="number" class="rf-form-control" min="0" max="40" @bind="calcToHit" data-test="cr-calc-tohit" />
+                    </label>
+                    <label class="rf-cr-calc-check">
+                        <input type="checkbox" @bind="calcResistant" data-test="cr-calc-resistant" />
+                        <span>@UiText.CrCalcResistant(Lang)</span>
+                    </label>
+                </div>
+                <div class="rf-cr-calc-result">
+                    <span>@UiText.CrCalcDefensive(Lang) <strong data-test="cr-calc-defensive">@MonsterMath.FormatChallenge(estimate.Defensive)</strong></span>
+                    <span>@UiText.CrCalcOffensive(Lang) <strong data-test="cr-calc-offensive">@MonsterMath.FormatChallenge(estimate.Offensive)</strong></span>
+                    <span class="rf-cr-calc-final">@UiText.CrCalcSuggested(Lang) <strong data-test="cr-calc-suggested">@MonsterMath.FormatChallenge(estimate.Suggested)</strong></span>
+                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(estimate.Suggested == Model.ChallengeRating)" @onclick="() => SetChallenge(estimate.Suggested)" data-test="cr-calc-apply">@UiText.CrCalcApply(MonsterMath.FormatChallenge(estimate.Suggested), Lang)</button>
+                </div>
+            </details>
+        }
+
         <div class="rf-monster-form-abilities mb-3">
             @for (var i = 0; i < 6; i++)
             {
@@ -328,6 +364,14 @@
 
     private List<RfSelect<decimal>.OptionItem> ChallengeOptions =>
         MonsterMath.Challenges.Select(c => new RfSelect<decimal>.OptionItem(c.Rating, MonsterMath.ChallengeLine(c.Rating, c.Xp, Lang))).ToList();
+
+    //	The numbers of the challenge calculator: the damage per round, the attack bonus or the save DC, the resistances
+    private int calcDamage = 10;
+    private bool calcSaves;
+    private int calcToHit = 4;
+    private bool calcResistant;
+
+    private ChallengeEstimate Estimate => ChallengeCalculator.Estimate(Model.HitPoints, Model.ArmorClass, calcDamage, calcToHit, calcSaves, calcResistant);
 
     //	Experience and proficiency follow the challenge (they can still be changed by hand)
     private void SetChallenge(decimal rating)

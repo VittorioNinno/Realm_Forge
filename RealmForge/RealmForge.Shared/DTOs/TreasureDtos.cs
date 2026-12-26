@@ -2,6 +2,25 @@
 
 namespace RealmForge.Shared.DTOs
 {
+	///	<summary>A gem or a work of art of a treasure rolled: its name, its value and whether it is a gem.</summary>
+	public record HoardValuableDto(string Name, int ValueInCopper, bool Gem);
+
+	///	<summary>A magic item of a treasure rolled, picked from the compendium for its rarity.</summary>
+	public record HoardMagicDto(Guid MagicItemId, string Name, ItemRarity Rarity);
+
+	///	<summary>A treasure rolled for the masters to look at before it goes into the chest.</summary>
+	public record TreasureHoardDto(CoinPurse Coins, List<HoardValuableDto> Valuables, List<HoardMagicDto> MagicItems);
+
+	///	<summary>What treasure to roll: the challenge band of the creatures and whether it is a whole hoard.</summary>
+	public class RollTreasureDto
+	{
+		//	The challenge band of the creatures that guard it
+		public TreasureBand Band { get; set; } = TreasureBand.Low;
+
+		//	A whole hoard (true) or the pocket money of a creature
+		public bool Hoard { get; set; } = true;
+	}
+
 	///	<summary>
 	///	The party's chest: the coins not shared out, the items (unidentified ones as the players see them) and the
 	///	characters at the table who can receive them (CanTake: the reader can give to them).

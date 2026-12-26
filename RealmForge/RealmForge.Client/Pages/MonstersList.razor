@@ -25,7 +25,10 @@
         </div>
         <div>
             <ForgeAction>
-                <button class="btn btn-rf-orange" @onclick="OpenCreate" data-test="monster-new">@UiText.BtnNewMonster(Lang)</button>
+                <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-rf-outline" @onclick="() => importing = true" data-test="monster-import-open"><Icon Name="download" Class="rf-icon rf-icon-flip" /> @UiText.BtnImportMonsters(Lang)</button>
+                    <button class="btn btn-rf-orange" @onclick="OpenCreate" data-test="monster-new">@UiText.BtnNewMonster(Lang)</button>
+                </div>
             </ForgeAction>
         </div>
     </div>
@@ -192,6 +195,11 @@
 @if (editor is not null)
 {
     <MonsterEditor Model="editor" EditingId="editingId" Title="@editorTitle" VariantOfName="@editorVariantOf" OnSaved="SavedAsync" OnCancel="() => editor = null" />
+}
+
+@if (importing)
+{
+    <MonsterImporter OnClose="ImportClosedAsync" />
 }
 
 @if (deleting is { } victim)
@@ -497,6 +505,18 @@
         editorTitle = UiText.NpcFromMonster(Lang);
         Selected = null;
         editor = model;
+    }
+
+    //	The import dialog is open
+    private bool importing;
+
+    private async Task ImportClosedAsync(bool imported)
+    {
+        importing = false;
+        if (imported)
+        {
+            await LoadAsync();
+        }
     }
 
     private async Task SavedAsync(Guid id)

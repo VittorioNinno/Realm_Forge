@@ -131,6 +131,106 @@ namespace RealmForge.Api.Controllers
 			return Ok(new TreasureSplitDto(each, left, characters.Select(c => c.Name).ToList()));
 		}
 
+		///	<summary>
+		///	Rolls a treasure for a challenge band: the coins, the gems and works of art, and a magic item from the compendium
+		///	for each rarity rolled (of the campaign's edition, among those the master may see). Nothing goes into the chest yet.
+		///	</summary>
+		[HttpPost("roll")]
+		public async Task<ActionResult<TreasureHoardDto>> Roll(Guid campaignId, [FromBody] RollTreasureDto dto, [FromQuery] LanguageCode lang = LanguageCode.It)
+		{
+			if (await MasterAsync(campaignId) is { } denied)
+			{
+				return denied;
+			}
+			if (!Enum.IsDefined(dto.Band))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "An unknown challenge band.");
+			}
+			var roll = TreasureHoards.Roll(dto.Band, dto.Hoard, Random.Shared);
+			var italian = lang == LanguageCode.It;
+			var magic = new List<HoardMagicDto>();
+			if (roll.MagicItems.Count > 0)
+			{
+				var ruleset = await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.Ruleset).FirstAsync();
+				var rarities = roll.MagicItems.Distinct().ToList();
+				var shared = await _shares.SharedWithAsync(User);
+				var pool = await ContentAccess.ListedFor(_context.MagicItems.AsNoTracking().Include(m => m.Translations), User, shared)
+					.Where(m => m.Rarity != null && rarities.Contains(m.Rarity.Value))
+					.ToListAsync();
+				foreach (var rarity in roll.MagicItems)
+				{
+					//	The items of the campaign's edition first; any edition when it has none of that rarity
+					var all = pool.Where(m => m.Rarity == rarity).ToList();
+					var same = all.Where(m => ruleset == null || m.Ruleset == ruleset).ToList();
+					var choices = same.Count > 0 ? same : all;
+					if (choices.Count > 0)
+					{
+						var picked = choices[Random.Shared.Next(choices.Count)];
+						magic.Add(new HoardMagicDto(picked.Id, Pick(picked.Translations, lang)?.Name ?? string.Empty, rarity));
+					}
+				}
+			}
+			return Ok(new TreasureHoardDto(roll.Coins,
+				roll.Valuables.Select(v => new HoardValuableDto(TreasureHoards.NameOf(v, italian), v.ValueInCopper, v.Gem)).ToList(), magic));
+		}
+
+		///	<summary>
+		///	Puts a treasure rolled into the chest: its coins with the others, each gem or work of art as an item with its value,
+		///	and the magic items unidentified, so that the party finds out what they are.
+		///	</summary>
+		[HttpPost("hoard")]
+		public async Task<IActionResult> AddHoard(Guid campaignId, [FromBody] TreasureHoardDto dto)
+		{
+			if (await MasterAsync(campaignId) is { } denied)
+			{
+				return denied;
+			}
+			var coins = dto.Coins ?? new CoinPurse();
+			var valuables = dto.Valuables ?? new();
+			var magicIds = (dto.MagicItems ?? new()).Select(m => m.MagicItemId).ToList();
+			if (new[] { coins.Cp, coins.Sp, coins.Ep, coins.Gp, coins.Pp }.Any(v => v is < 0 or > MaxCoins)
+				|| valuables.Any(v => string.IsNullOrWhiteSpace(v.Name) || v.Name.Trim().Length > 120 || v.ValueInCopper is < 0 or > ShopsController.MaxPrice))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Coins, gems and works of art out of range.");
+			}
+			if (await _context.CampaignLoot.CountAsync(l => l.CampaignId == campaignId) + valuables.Count + magicIds.Count > MaxItems)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {MaxItems} items in the chest.");
+			}
+			var shared = await _shares.SharedWithAsync(User);
+			var wanted = magicIds.Distinct().ToList();
+			var known = await ContentAccess.ListedFor(_context.MagicItems.AsNoTracking(), User, shared)
+				.Where(m => wanted.Contains(m.Id)).Select(m => new { m.Id, m.Rarity }).ToDictionaryAsync(m => m.Id, m => m.Rarity);
+			if (wanted.Any(id => !known.ContainsKey(id)))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown magic item.");
+			}
+			var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+			var chest = ReadCoins(campaign.TreasureCoins);
+			TreasureRules.Add(chest, coins);
+			chest.Cp = Math.Min(chest.Cp, MaxCoins);
+			chest.Sp = Math.Min(chest.Sp, MaxCoins);
+			chest.Ep = Math.Min(chest.Ep, MaxCoins);
+			chest.Gp = Math.Min(chest.Gp, MaxCoins);
+			chest.Pp = Math.Min(chest.Pp, MaxCoins);
+			campaign.TreasureCoins = JsonSerializer.Serialize(chest, Json);
+			foreach (var valuable in valuables)
+			{
+				_context.CampaignLoot.Add(new CampaignLoot { CampaignId = campaignId, Name = valuable.Name.Trim(), ValueInCopper = valuable.ValueInCopper, Identified = true });
+			}
+			foreach (var id in magicIds)
+			{
+				_context.CampaignLoot.Add(new CampaignLoot
+				{
+					CampaignId = campaignId, MagicItemId = id, Identified = false,
+					ValueInCopper = ShopsController.RarityPrice(known[id]) * 100
+				});
+			}
+			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
+			return NoContent();
+		}
+
 		//	POST: api/campaigns/{campaignId}/treasure/items — an item put in the chest
 		[HttpPost("items")]
 		public async Task<ActionResult<TreasureItemDto>> AddItem(Guid campaignId, [FromBody] SaveTreasureItemDto dto, [FromQuery] LanguageCode lang = LanguageCode.It)

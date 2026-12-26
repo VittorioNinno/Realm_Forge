@@ -7,6 +7,7 @@ using RealmForge.Infrastructure.Persistence;
 using RealmForge.Shared.Campaigns;
 using RealmForge.Shared.DTOs;
 using RealmForge.Shared.Enums;
+using RealmForge.Shared.Monsters;
 
 namespace RealmForge.Api.Controllers
 {
@@ -1323,7 +1324,15 @@ namespace RealmForge.Api.Controllers
 		{
 			var monster = token.MonsterId is { } monsterId
 				? await _context.Monsters.AsNoTracking().Where(m => m.Id == monsterId)
-					.Select(m => new { m.ArmorClass, m.HitPoints, m.Dexterity, m.Xp, m.ChallengeRating }).FirstOrDefaultAsync()
+					.Select(m => new
+					{
+						m.ArmorClass,
+						m.HitPoints,
+						m.Dexterity,
+						m.Xp,
+						m.ChallengeRating,
+						Legendary = m.Translations.Where(t => t.LegendaryActions != "").Select(t => t.LegendaryActions).FirstOrDefault()
+					}).FirstOrDefaultAsync()
 				: null;
 			var combatant = new EncounterCombatant
 			{
@@ -1342,6 +1351,7 @@ namespace RealmForge.Api.Controllers
 				combatant.InitiativeBonus = (int)Math.Floor((monster.Dexterity - 10) / 2.0);
 				combatant.Xp = monster.Xp;
 				combatant.ChallengeRating = monster.ChallengeRating;
+				combatant.LegendaryMax = LegendaryActions.PerRound(monster.Legendary);
 			}
 			else if (token.CharacterId is null)
 			{
@@ -1459,7 +1469,24 @@ namespace RealmForge.Api.Controllers
 			map.UpdatedAt = DateTimeOffset.UtcNow;
 			Save(fight, fight.Combatants);
 			await _context.SaveChangesAsync();
+			await NotifyTurnAsync(map, order[next]);
 			return NoContent();
+		}
+
+		//	The player of the character whose turn starts is told on the devices that asked for it
+		private async Task NotifyTurnAsync(CampaignMap map, EncounterCombatant combatant)
+		{
+			if (combatant.CharacterId is not { } characterId)
+			{
+				return;
+			}
+			var owner = await _context.Characters.AsNoTracking().Where(c => c.Id == characterId).Select(c => c.OwnerId).FirstOrDefaultAsync();
+			if (owner is null || owner == UserId)
+			{
+				return;
+			}
+			HttpContext.RequestServices.GetRequiredService<RealmForge.Api.Push.PushNotifier>().Notify(new[] { owner }, RealmForge.Shared.Push.PushEvents.YourTurn,
+				("Tocca a te!", "Your turn!"), ($"È il turno di {combatant.Name}.", $"It is {combatant.Name}'s turn."), $"campaigns/{map.CampaignId}/vtt", $"turn-{map.CampaignId}");
 		}
 
 		//	POST: api/campaigns/{campaignId}/maps/{mapId}/combat/previous — the turn goes back one (to the previous round
@@ -1677,8 +1704,10 @@ namespace RealmForge.Api.Controllers
 			var runs = CampaignRules.RunsTheTable(role);
 			undoLeft = runs ? await _context.CampaignMapEdits.CountAsync(e => e.MapId == map.Id && e.UserId == UserId) : 0;
 			var campaignNow = await _context.Campaigns.AsNoTracking().Where(c => c.Id == map.CampaignId)
-				.Select(c => new { c.SceneHandoutId, c.GameMinutes, c.CurtainAt, c.CurtainMapId, c.CurtainHandoutId }).FirstAsync();
+				.Select(c => new { c.SceneHandoutId, c.GameMinutes, c.CurtainAt, c.CurtainMapId, c.CurtainHandoutId, c.XCardAt, c.Weather }).FirstAsync();
 			scene = campaignNow.SceneHandoutId;
+			xcard = SafetyRules.Fresh(campaignNow.XCardAt, DateTimeOffset.UtcNow) ? campaignNow.XCardAt : null;
+			weatherNow = WeatherRules.Read(campaignNow.Weather)?.Kind;
 			gameMinutes = campaignNow.GameMinutes;
 			//	The curtain of a new location, on every screen of the table while it is fresh: the map shown to the players
 			//	(still shown) or the scene started (still on)
@@ -1962,7 +1991,9 @@ namespace RealmForge.Api.Controllers
 				: null,
 			EmotesOf(map, CampaignRules.RunsTheTable(role)),
 			curtain,
-			TrapOf(map, CampaignRules.RunsTheTable(role)));
+			TrapOf(map, CampaignRules.RunsTheTable(role)),
+			xcard,
+			weatherNow);
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them

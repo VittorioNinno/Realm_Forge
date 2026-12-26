@@ -37,6 +37,12 @@ namespace RealmForge.Api.Controllers
 		//	The curtain over a new location, while it is to be raised
 		private MapCurtainDto? curtain;
 
+		//	When the X-card was touched, while it is to be shown
+		private DateTimeOffset? xcard;
+
+		//	The weather of the day
+		private WeatherKind? weatherNow;
+
 		///	<summary>
 		///	One element of the map as it was before an edit: its id and its saved values (null when the edit created it).
 		///	</summary>

@@ -282,6 +282,14 @@ namespace RealmForge.Client.Services
 		public Task<(ClockMovedDto? Value, string? Error)> MoveClockAsync(Guid id, MoveClockDto dto) =>
 			TableAsync<ClockMovedDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/clock", dto), "move clock");
 
+		///	<summary>Sets the weather of the day (PUT api/campaigns/{id}/clock/weather).</summary>
+		public Task<(WeatherDto? Value, string? Error)> SetWeatherAsync(Guid id, SetWeatherDto dto) =>
+			TableAsync<WeatherDto>(() => _http.PutAsJsonAsync($"api/campaigns/{id}/clock/weather", dto), "set weather");
+
+		///	<summary>Takes the weather away (DELETE api/campaigns/{id}/clock/weather).</summary>
+		public Task<CampaignResult> ClearWeatherAsync(Guid id) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/clock/weather"), "clear weather");
+
 		// ----- Progress clocks and factions -----
 
 		///	<summary>Reads the progress (GET api/campaigns/{id}/progress).</summary>
@@ -323,6 +331,63 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> DeleteFactionAsync(Guid id, Guid factionId) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/progress/factions/{factionId}"), "delete faction");
 
+		// ----- Safety tools -----
+
+		///	<summary>Reads the lines and veils (GET api/campaigns/{id}/safety).</summary>
+		public Task<CampaignSafetyDto?> GetSafetyAsync(Guid id) => GetAsync<CampaignSafetyDto>($"api/campaigns/{id}/safety");
+
+		///	<summary>Adds a line or a veil without a name (POST api/campaigns/{id}/safety/entries).</summary>
+		public Task<(CampaignSafetyDto? Value, string? Error)> AddSafetyEntryAsync(Guid id, AddSafetyEntryDto dto) =>
+			TableAsync<CampaignSafetyDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/safety/entries", dto), "add safety entry");
+
+		///	<summary>Takes away a line or a veil (DELETE api/campaigns/{id}/safety/entries/{entryId}).</summary>
+		public Task<CampaignResult> RemoveSafetyEntryAsync(Guid id, Guid entryId) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/safety/entries/{entryId}"), "remove safety entry");
+
+		///	<summary>Touches the X-card, without a name (POST api/campaigns/{id}/safety/xcard).</summary>
+		public Task<CampaignResult> TouchXCardAsync(Guid id) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/safety/xcard", null), "x-card");
+
+		// ----- The hall of the fallen heroes -----
+
+		///	<summary>Reads the hall of the fallen heroes (GET api/campaigns/{id}/fallen).</summary>
+		public Task<List<FallenHeroDto>?> GetFallenAsync(Guid id) => GetAsync<List<FallenHeroDto>>($"api/campaigns/{id}/fallen");
+
+		///	<summary>Brings a hero into the hall (POST api/campaigns/{id}/fallen).</summary>
+		public Task<(FallenHeroDto? Value, string? Error)> AddFallenAsync(Guid id, SaveFallenHeroDto dto) =>
+			TableAsync<FallenHeroDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/fallen", dto), "add fallen hero");
+
+		///	<summary>Writes a hero of the hall again (PUT api/campaigns/{id}/fallen/{heroId}).</summary>
+		public Task<CampaignResult> UpdateFallenAsync(Guid id, Guid heroId, SaveFallenHeroDto dto) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/fallen/{heroId}", dto), "update fallen hero");
+
+		///	<summary>Takes a hero out of the hall (DELETE api/campaigns/{id}/fallen/{heroId}).</summary>
+		public Task<CampaignResult> RemoveFallenAsync(Guid id, Guid heroId) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/fallen/{heroId}"), "remove fallen hero");
+
+		// ----- Quests -----
+
+		///	<summary>Reads the quest log (GET api/campaigns/{id}/quests).</summary>
+		public Task<List<QuestDto>?> GetQuestsAsync(Guid id) => GetAsync<List<QuestDto>>($"api/campaigns/{id}/quests");
+
+		///	<summary>Adds the quest (POST api/campaigns/{id}/quests).</summary>
+		public Task<(QuestDto? Value, string? Error)> AddQuestAsync(Guid id, SaveQuestDto dto) =>
+			TableAsync<QuestDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/quests", dto), "add quest");
+
+		///	<summary>Changes the quest (PUT api/campaigns/{id}/quests/{questId}).</summary>
+		public Task<(QuestDto? Value, string? Error)> UpdateQuestAsync(Guid id, Guid questId, SaveQuestDto dto) =>
+			TableAsync<QuestDto>(() => _http.PutAsJsonAsync($"api/campaigns/{id}/quests/{questId}", dto), "update quest");
+
+		///	<summary>
+		///	Ticks or clears an objective of the quest (POST api/campaigns/{id}/quests/{questId}/objectives/{index}).
+		///	</summary>
+		public Task<(QuestDto? Value, string? Error)> ToggleQuestObjectiveAsync(Guid id, Guid questId, int index) =>
+			TableAsync<QuestDto>(() => _http.PostAsync($"api/campaigns/{id}/quests/{questId}/objectives/{index}", null), "toggle objective");
+
+		///	<summary>Deletes the quest (DELETE api/campaigns/{id}/quests/{questId}).</summary>
+		public Task<CampaignResult> DeleteQuestAsync(Guid id, Guid questId) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/quests/{questId}"), "delete quest");
+
 		///	<summary>Reads the treasure (GET api/campaigns/{id}/treasure).</summary>
 		public Task<CampaignTreasureDto?> GetTreasureAsync(Guid id, LanguageCode lang) =>
 			GetAsync<CampaignTreasureDto>($"api/campaigns/{id}/treasure?lang={(int)lang}");
@@ -362,6 +427,14 @@ namespace RealmForge.Client.Services
 		///	<summary>Shares out the treasure (POST api/campaigns/{id}/treasure/split).</summary>
 		public Task<(TreasureSplitDto? Value, string? Error)> SplitTreasureAsync(Guid id, SplitTreasureDto dto) =>
 			TableAsync<TreasureSplitDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/split", dto), "split treasure");
+
+		///	<summary>Rolls a treasure for a challenge band (POST api/campaigns/{id}/treasure/roll).</summary>
+		public Task<(TreasureHoardDto? Value, string? Error)> RollTreasureAsync(Guid id, RollTreasureDto dto, LanguageCode lang) =>
+			TableAsync<TreasureHoardDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/roll?lang={(int)lang}", dto), "roll treasure");
+
+		///	<summary>Puts a treasure rolled into the chest (POST api/campaigns/{id}/treasure/hoard).</summary>
+		public Task<CampaignResult> AddHoardAsync(Guid id, TreasureHoardDto dto) =>
+			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/hoard", dto), "add hoard");
 
 		///	<summary>Adds the treasure item (POST api/campaigns/{id}/treasure/items).</summary>
 		public Task<(TreasureItemDto? Value, string? Error)> AddTreasureItemAsync(Guid id, SaveTreasureItemDto dto, LanguageCode lang) =>

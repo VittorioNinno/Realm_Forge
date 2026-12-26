@@ -8,6 +8,7 @@ using RealmForge.Infrastructure.Persistence;
 using RealmForge.Shared.Campaigns;
 using RealmForge.Shared.DTOs;
 using RealmForge.Shared.Enums;
+using RealmForge.Shared.Monsters;
 
 namespace RealmForge.Api.Controllers
 {
@@ -249,6 +250,10 @@ namespace RealmForge.Api.Controllers
 					Conditions = (c.Conditions ?? new List<string>()).Where(k => EncounterRules.Conditions.Contains(k)).Distinct().ToList(),
 					Note = string.IsNullOrWhiteSpace(c.Note) ? null : c.Note.Trim(),
 					Hidden = c.Hidden,
+					LegendaryMax = c.Kind == CombatantKind.Monster ? Math.Clamp(c.LegendaryMax, 0, LegendaryActions.MaxPerRound) : 0,
+					LegendarySpent = c.Kind == CombatantKind.Monster ? Math.Clamp(c.LegendarySpent, 0, LegendaryActions.MaxPerRound) : 0,
+					InLair = c.Kind == CombatantKind.Monster && c.InLair,
+					LairRound = Math.Clamp(c.LairRound, 0, 10000),
 					X = c.X is { } x && c.Y is not null ? Math.Clamp(x, 0, 500) : null,
 					Y = c.Y is { } y && c.X is not null ? Math.Clamp(y, 0, 500) : null,
 					Timers = c.Timers

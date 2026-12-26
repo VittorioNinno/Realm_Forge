@@ -669,7 +669,13 @@ namespace RealmForge.Shared.DTOs
 		MapCurtainDto? Curtain = null,
 
 		//	The last trap sprung (see MapTrapSprungDto), while it is news
-		MapTrapSprungDto? Trap = null);
+		MapTrapSprungDto? Trap = null,
+
+		//	When the X-card was touched (see SafetyRules), while it is to be shown
+		DateTimeOffset? XCard = null,
+
+		//	The weather of the day, drawn over the table on the screens that keep it on
+		WeatherKind? Weather = null);
 
 	//	An emote over a token: an alarm, a doubt, sleep or a few words (Text), sent at At
 	///	<summary>

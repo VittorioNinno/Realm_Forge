@@ -18,6 +18,7 @@
         <h2 class="rf-handout-title" data-test="handout-title">@Handout.Title</h2>
         @if (!string.IsNullOrWhiteSpace(Handout.Body))
         {
+            <div class="rf-handout-narrate"><NarrateButton Text="@($"{Handout.Title}.\n\n{Handout.Body}")" /></div>
             <div class="rf-markdown-container rf-handout-body" data-test="handout-body">@((MarkupString)MentionText.ToHtml(Handout.Body))</div>
         }
         @if (Handout.Puzzle && CampaignId is { } campaignForPuzzle)

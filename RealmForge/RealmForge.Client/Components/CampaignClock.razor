@@ -29,6 +29,152 @@
     </div>
     <p class="rf-ov-desc">@(Runs ? UiText.ClockHintMaster(Lang) : UiText.ClockHintPlayer(Lang))</p>
 
+    @if (clock is not null && (clock.Weather is not null || Runs))
+    {
+        <div class="rf-weather" data-test="clock-weather">
+            <div class="rf-weather-line">
+                <span class="rf-weather-icon"><Icon Name="@WeatherIcon(clock.Weather?.Kind)" /></span>
+                <span class="rf-weather-text">
+                    @if (clock.Weather is { } now)
+                    {
+                        <strong data-test="weather-kind">@UiText.WeatherName(now.Kind, Lang)</strong>
+                        <span>@UiText.WeatherTemperature(now.Celsius, Lang) · @UiText.ClimateName(now.Climate, Lang), @UiText.SeasonName(now.Season, Lang)</span>
+                    }
+                    else
+                    {
+                        <span>@UiText.WeatherNone(Lang)</span>
+                    }
+                </span>
+                @if (Runs)
+                {
+                    <span class="rf-weather-actions">
+                        <button type="button" class="rf-ov-ghost @(weatherOpen ? "on" : null)" aria-expanded="@(weatherOpen ? "true" : "false")" @onclick="() => weatherOpen = !weatherOpen" data-test="weather-open"><Icon Name="cloud-sun" /> @UiText.WeatherTitle(Lang)</button>
+                        <button type="button" class="rf-ov-ghost @(travelOpen ? "on" : null)" aria-expanded="@(travelOpen ? "true" : "false")" @onclick="() => travelOpen = !travelOpen" data-test="travel-open"><Icon Name="signpost-split" /> @UiText.TravelTitle(Lang)</button>
+                    </span>
+                }
+            </div>
+            @if (clock.Weather is { Effects.Count: > 0 } effects)
+            {
+                <ul class="rf-weather-effects" data-test="weather-effects">
+                    @foreach (var effect in effects.Effects)
+                    {
+                        <li class="@(effect is WeatherEffect.ExtremeCold or WeatherEffect.ExtremeHeat ? "danger" : null)">@UiText.WeatherEffectText(effect, Lang)</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+
+    @if (Runs && clock is not null && weatherOpen)
+    {
+        <div class="rf-clock-box rf-weather-box" data-test="weather-box">
+            <div class="rf-weather-grid">
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.WeatherClimate(Lang)</span>
+                    <select class="rf-form-control" @bind="climate" data-test="weather-climate">
+                        @foreach (var c in Enum.GetValues<Climate>())
+                        {
+                            <option value="@c">@UiText.ClimateName(c, Lang)</option>
+                        }
+                    </select>
+                </label>
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.WeatherSeason(Lang)</span>
+                    <select class="rf-form-control" @bind="season" data-test="weather-season">
+                        @foreach (var s in Enum.GetValues<Season>())
+                        {
+                            <option value="@s">@UiText.SeasonName(s, Lang)</option>
+                        }
+                    </select>
+                </label>
+                <button type="button" class="btn btn-rf-orange" disabled="@busy" @onclick="RollWeatherAsync" data-test="weather-roll"><Icon Name="dice" /> @UiText.WeatherRoll(Lang)</button>
+            </div>
+            <div class="rf-weather-grid">
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.WeatherTitle(Lang)</span>
+                    <select class="rf-form-control" @bind="weatherKind" data-test="weather-kind-select">
+                        @foreach (var k in Enum.GetValues<WeatherKind>())
+                        {
+                            <option value="@k">@UiText.WeatherName(k, Lang)</option>
+                        }
+                    </select>
+                </label>
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.WeatherCelsius(Lang)</span>
+                    <input type="number" class="rf-form-control text-center" min="-60" max="60" @bind="weatherCelsius" data-test="weather-celsius" />
+                </label>
+                <button type="button" class="btn btn-rf-outline" disabled="@busy" @onclick="SetWeatherAsync" data-test="weather-set">@UiText.WeatherSet(Lang)</button>
+            </div>
+            <div class="rf-weather-foot">
+                <label class="rf-ov-check">
+                    <input type="checkbox" @bind="weatherAuto" data-test="weather-auto" />
+                    <span>@UiText.WeatherAuto(Lang)</span>
+                </label>
+                @if (clock.Weather is not null)
+                {
+                    <button type="button" class="rf-ov-ghost" disabled="@busy" @onclick="ClearWeatherAsync" data-test="weather-clear"><Icon Name="trash" /> @UiText.WeatherClear(Lang)</button>
+                }
+            </div>
+        </div>
+    }
+
+    @if (Runs && clock is not null && travelOpen)
+    {
+        var plan = Plan;
+        <div class="rf-clock-box rf-travel-box" data-test="travel-box">
+            <div class="rf-travel-grid">
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.TravelDistance(Lang)</span>
+                    <input type="number" class="rf-form-control text-center" min="0" max="@MaxDistance" step="any" @bind="distance" data-test="travel-distance" />
+                </label>
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.TravelPaceLabel(Lang)</span>
+                    <select class="rf-form-control" @bind="pace" data-test="travel-pace">
+                        @foreach (var option in Paces)
+                        {
+                            <option value="@option">@UiText.TravelPaceOption(option, Lang)</option>
+                        }
+                    </select>
+                </label>
+                <label class="rf-ov-field">
+                    <span class="rf-ov-micro">@UiText.TravelHoursPerDay(Lang)</span>
+                    <input type="number" class="rf-form-control text-center" min="1" max="@TravelRules.MaxMarchHours" @bind="hoursPerDay" data-test="travel-hours" />
+                </label>
+            </div>
+            <label class="rf-ov-check">
+                <input type="checkbox" @bind="difficult" data-test="travel-difficult" />
+                <span>@UiText.TravelDifficult(Lang)</span>
+            </label>
+            @if (plan.Hours > 0)
+            {
+                <ul class="rf-travel-plan" data-test="travel-plan">
+                    <li><strong data-test="travel-length">@UiText.TravelLength(plan, Lang)</strong></li>
+                    <li>@UiText.TravelArrival(clock.Minutes + plan.Minutes, Lang)</li>
+                    <li>@UiText.TravelPaceText(pace, Lang)</li>
+                    @if (WeatherSlows)
+                    {
+                        <li>@UiText.WeatherEffectText(WeatherEffect.SlowTravel, Lang)</li>
+                    }
+                    @if (plan.ForcedHours > 0)
+                    {
+                        <li class="danger" data-test="travel-forced">@UiText.TravelForced(plan.ForcedHours, Lang)</li>
+                    }
+                    @if (TooLong(plan))
+                    {
+                        <li class="danger">@UiText.TravelTooLong(Lang)</li>
+                    }
+                </ul>
+            }
+            <div class="rf-weather-foot">
+                <label class="rf-ov-check">
+                    <input type="checkbox" @bind="rations" />
+                    <span>@UiText.ClockRations(Lang)</span>
+                </label>
+                <button type="button" class="btn btn-rf-orange" disabled="@(busy || plan.Minutes <= 0 || TooLong(plan))" @onclick="() => MoveAsync(plan.Minutes)" data-test="travel-go"><Icon Name="signpost-split" /> @UiText.TravelGo(Lang)</button>
+            </div>
+        </div>
+    }
+
     @if (Runs && clock is not null)
     {
         @if (setOpen)
@@ -134,6 +280,67 @@
     private LanguageCode Lang => LanguageState.CurrentLanguage;
     private bool Runs => CampaignRules.RunsTheTable(Role);
 
+    //	The weather panel of the masters: the climate and the season to roll for, or a weather chosen by hand
+    private bool weatherOpen;
+    private Climate climate = Climate.Temperate;
+    private Season season = Season.Spring;
+    private bool weatherAuto = true;
+    private WeatherKind weatherKind = WeatherKind.Clear;
+    private int weatherCelsius = 15;
+
+    //	The journey of the masters: the distance (kilometres in Italian, miles in English), the pace and the hours of march
+    private bool travelOpen;
+    private double distance = 30;
+    private TravelPace pace = TravelPace.Normal;
+    private int hoursPerDay = TravelRules.MarchHours;
+    private bool difficult;
+
+    private static readonly TravelPace[] Paces = { TravelPace.Slow, TravelPace.Normal, TravelPace.Fast };
+
+    private double MaxDistance => Lang == LanguageCode.It ? TravelRules.MaxMiles * TravelRules.KilometresPerMile : TravelRules.MaxMiles;
+    private double Miles => Lang == LanguageCode.It ? distance / TravelRules.KilometresPerMile : distance;
+    private bool WeatherSlows => clock?.Weather?.Effects.Contains(WeatherEffect.SlowTravel) == true;
+    private TravelPlan Plan => TravelRules.Plan(Miles, pace, difficult || WeatherSlows, hoursPerDay);
+
+    //	A journey longer than the clock moves in one step
+    private static bool TooLong(TravelPlan plan) => (plan.Days - 1) * (long)GameClock.MinutesPerDay + (long)Math.Round(plan.LastDayHours * 60) > GameClock.MaxStep;
+
+    private static string WeatherIcon(WeatherKind? kind) => kind switch
+    {
+        WeatherKind.Clear => "sun",
+        WeatherKind.Cloudy => "cloud-sun",
+        WeatherKind.Fog => "cloud-fog2",
+        WeatherKind.Rain => "cloud-rain",
+        WeatherKind.HeavyRain => "cloud-rain-heavy",
+        WeatherKind.Storm => "cloud-lightning-rain",
+        WeatherKind.Snow or WeatherKind.Blizzard => "cloud-snow",
+        WeatherKind.Wind or WeatherKind.Sandstorm => "wind",
+        WeatherKind.Heatwave => "thermometer-sun",
+        _ => "cloud"
+    };
+
+    private Task RollWeatherAsync() => WeatherAsync(new SetWeatherDto { Climate = climate, Season = season, Roll = true, Auto = weatherAuto });
+
+    private Task SetWeatherAsync() => WeatherAsync(new SetWeatherDto { Climate = climate, Season = season, Roll = false, Kind = weatherKind, Celsius = Math.Clamp(weatherCelsius, -60, 60), Auto = weatherAuto });
+
+    private async Task WeatherAsync(SetWeatherDto dto)
+    {
+        busy = true;
+        var (set, error) = await Campaigns.SetWeatherAsync(CampaignId, dto);
+        busy = false;
+        report = set is null ? new() { error ?? UiText.WeatherFailed(Lang) } : new();
+        await LoadAsync();
+    }
+
+    private async Task ClearWeatherAsync()
+    {
+        busy = true;
+        var ok = (await Campaigns.ClearWeatherAsync(CampaignId)).Ok;
+        busy = false;
+        report = ok ? new() : new() { UiText.WeatherFailed(Lang) };
+        await LoadAsync();
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         if (clock is null)
@@ -145,6 +352,14 @@
     private async Task LoadAsync()
     {
         clock = await Campaigns.GetClockAsync(CampaignId);
+        if (clock?.Weather is { } weather)
+        {
+            climate = weather.Climate;
+            season = weather.Season;
+            weatherAuto = weather.Auto;
+            weatherKind = weather.Kind;
+            weatherCelsius = weather.Celsius;
+        }
         if (clock is not null)
         {
             setDay = GameClock.Day(clock.Minutes);

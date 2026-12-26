@@ -43,6 +43,7 @@ namespace RealmForge.Api.Security
 			_context.CampaignTrophyStats.RemoveRange(await _context.CampaignTrophyStats.Where(s => s.UserId == userId).ToListAsync());
 			_context.UserCampaignTrophies.RemoveRange(await _context.UserCampaignTrophies.Where(t => t.UserId == userId).ToListAsync());
 			_context.UserTokenFrames.RemoveRange(await _context.UserTokenFrames.Where(f => f.UserId == userId).ToListAsync());
+			_context.PushSubscriptions.RemoveRange(await _context.PushSubscriptions.Where(s => s.UserId == userId).ToListAsync());
 
 			// ----- Homebrew -----
 			var shared = (await _context.ContentShares.Where(s => s.UserId != userId).Select(s => s.EntityId).ToListAsync()).ToHashSet();

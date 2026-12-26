@@ -25,6 +25,17 @@ namespace RealmForge.Api
 		///	<summary>Builds and runs the API: services, database, authentication, middleware and endpoints.</summary>
 		public static async Task Main(string[] args)
 		{
+			//	dotnet run -- --push-keys: a new pair of keys for the push notifications, to put in user-secrets (Push:PublicKey,
+			//	Push:PrivateKey) with the contact of the site (Push:Subject); nothing else runs
+			if (args.Contains("--push-keys"))
+			{
+				var (publicKey, privateKey) = RealmForge.Api.Push.WebPushSender.NewKeys();
+				Console.WriteLine($"dotnet user-secrets set \"Push:PublicKey\" \"{publicKey}\"");
+				Console.WriteLine($"dotnet user-secrets set \"Push:PrivateKey\" \"{privateKey}\"");
+				Console.WriteLine("dotnet user-secrets set \"Push:Subject\" \"mailto:<your address>\"");
+				return;
+			}
+
 			var builder = WebApplication.CreateBuilder(args);
 
 			//	Configure connection string and register DbContext (PostgreSQL)
@@ -115,6 +126,11 @@ namespace RealmForge.Api
 			builder.Services.AddScoped<RealmForge.Api.Achievements.CampaignTrophyService>();
 			builder.Services.AddScoped<RealmForge.Api.Achievements.TokenFrameService>();
 			builder.Services.AddHostedService<RealmForge.Api.Trash.TrashPurgeService>();
+
+			//	Push notifications (keys in the "Push" section / user-secrets; off without them)
+			builder.Services.Configure<RealmForge.Api.Push.PushOptions>(builder.Configuration.GetSection("Push"));
+			builder.Services.AddHttpClient<RealmForge.Api.Push.WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+			builder.Services.AddSingleton<RealmForge.Api.Push.PushNotifier>();
 
 			//	E-mails for account confirmation and password reset (SMTP settings in the "Email" section / user-secrets)
 			builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));

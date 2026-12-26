@@ -200,6 +200,56 @@ namespace RealmForge.Api.Controllers
 			return CreatedAtAction(nameof(GetMonster), new { id = monster.Id }, ToDetail(monster, lang, null, null, null, false));
 		}
 
+		///	<summary>
+		///	Brings the monsters of a file of 5etools or Foundry VTT into the Homebrew of the account (English texts); with
+		///	Preview it only tells what would come in. The entries that cannot be read, or would not pass as a statblock, are
+		///	listed with the reason.
+		///	</summary>
+		[HttpPost("import")]
+		[RequireConfirmedEmail]
+		[Authorize]
+		[RequestSizeLimit(8_000_000)]
+		public async Task<ActionResult<MonsterImportReportDto>> ImportMonsters([FromBody] ImportMonstersDto dto)
+		{
+			if (!Enum.IsDefined(dto.Ruleset) || !Enum.IsDefined(dto.Visibility))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Unknown ruleset or visibility.");
+			}
+			var read = MonsterImport.Read(dto.Json ?? string.Empty, dto.Ruleset);
+			var userId = ContentAccess.GetUserId(User);
+			var room = MaxHomebrewPerUser - await _context.Monsters.CountAsync(m => m.AuthorId == userId);
+			var names = new List<string>();
+			var skipped = read.Skipped.ToList();
+			foreach (var monster in read.Monsters)
+			{
+				var name = monster.Translations[0].Name;
+				monster.Visibility = dto.Visibility;
+				if (Validate(monster) is { } error)
+				{
+					skipped.Add($"{name}: {error}");
+					continue;
+				}
+				if (names.Count >= room)
+				{
+					skipped.Add($"{name}: at most {MaxHomebrewPerUser} Homebrew monsters per account.");
+					continue;
+				}
+				names.Add(name);
+				if (!dto.Preview)
+				{
+					var entity = new Monster { IsOfficialSRD = false, AuthorId = userId };
+					Apply(entity, monster);
+					entity.Translations = monster.Translations.Select(t => Translation(new MonsterTranslation(), t)).ToList();
+					_context.Monsters.Add(entity);
+				}
+			}
+			if (!dto.Preview && names.Count > 0)
+			{
+				await _context.SaveChangesAsync();
+			}
+			return Ok(new MonsterImportReportDto(read.Format, names, skipped));
+		}
+
 		//	PUT: api/monsters/{id}
 		[HttpPut("{id:guid}")]
 		[RequireConfirmedEmail]

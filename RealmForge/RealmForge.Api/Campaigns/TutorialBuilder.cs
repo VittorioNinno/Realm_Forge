@@ -4,6 +4,7 @@ using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Persistence;
 using RealmForge.Infrastructure.Persistence.Seeding;
 using RealmForge.Shared.Campaigns;
+using RealmForge.Shared.DTOs;
 using RealmForge.Shared.Enums;
 
 namespace RealmForge.Api.Campaigns
@@ -37,7 +38,14 @@ namespace RealmForge.Api.Campaigns
 				Ruleset = RulesetVersion.Dnd5e_2024,
 				CreatedById = userId,
 				InviteCode = null,
-				IsTutorial = true
+				IsTutorial = true,
+				//	A foggy autumn night over Valdombra, and the lines and veils of the table, to show the safety tools
+				Weather = WeatherRules.Write(WeatherRules.Make(Climate.Temperate, Season.Autumn, WeatherKind.Fog, 9, false)),
+				SafetyTools = SafetyRules.Write(new[]
+				{
+					new SafetyEntryDto(Guid.NewGuid(), SafetyKind.Line, T("Violenza sui bambini", "Harm to children")),
+					new SafetyEntryDto(Guid.NewGuid(), SafetyKind.Veil, T("Torture", "Torture"))
+				})
 			};
 			campaign.Members.Add(new CampaignMember { UserId = userId, Role = CampaignRole.Master, Color = PlayerColors.Pick(Array.Empty<string>()) });
 
@@ -159,6 +167,24 @@ namespace RealmForge.Api.Campaigns
 			context.CampaignProgressClocks.Add(new CampaignProgressClock
 			{
 				CampaignId = campaign.Id, Name = T("Il rituale del negromante", "The necromancer's ritual"), Segments = 6, Filled = 2, Shown = true, Color = "#8e44ad"
+			});
+			context.CampaignQuests.Add(new CampaignQuest
+			{
+				CampaignId = campaign.Id,
+				Title = T("Fermare il rituale", "Stop the ritual"),
+				Giver = T("Il capitano della Guardia", "The captain of the Watch"),
+				Reward = T("50 mo e la gratitudine di Valdombra", "50 gp and the gratitude of Valdombra"),
+				Summary = T("Qualcuno risveglia i morti nella cripta sotto il tempio: trovatelo prima che l'orologio del rituale si riempia.",
+					"Someone is waking the dead in the crypt under the temple: find them before the ritual's clock fills up."),
+				Status = QuestStatus.Active,
+				Shown = true,
+				Objectives = QuestRules.Write(new[]
+				{
+					new QuestObjectiveDto(T("Leggere la lettera strappata", "Read the torn letter"), true),
+					new QuestObjectiveDto(T("Aprire la porta della cripta", "Open the crypt door"), false),
+					new QuestObjectiveDto(T("Interrompere il rituale", "Interrupt the ritual"), false)
+				}),
+				Secret = T("Il negromante è il sagrestano del tempio.", "The necromancer is the sexton of the temple.")
 			});
 			context.CampaignFactions.Add(new CampaignFaction
 			{

@@ -1,0 +1,64 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@inject LanguageStateService LanguageState
+@inject IJSRuntime JS
+@implements IAsyncDisposable
+
+@* Reads a text aloud on this device (the narrator of the settings of the device); a second tap stops it *@
+<button type="button" class="btn btn-sm btn-rf-outline rf-narrate @(speaking ? "on" : null)" aria-pressed="@(speaking ? "true" : "false")"
+        title="@(speaking ? UiText.NarratorStop(Lang) : UiText.NarratorRead(Lang))" @onclick="ToggleAsync" disabled="@(Plain.Length == 0)" data-test="narrate">
+    <Icon Name="@(speaking ? "stop-fill" : "volume-up")" /> @(speaking ? UiText.NarratorStop(Lang) : UiText.NarratorRead(Lang))
+</button>
+@if (note is not null)
+{
+    <span class="small text-warning ms-2" role="status" data-test="narrate-note">@note</span>
+}
+
+@code {
+    //	The text to read (Markdown)
+    [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
+
+    private bool speaking;
+    private string? note;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private string Plain => NarrationText.Of(Text);
+
+    private async Task ToggleAsync()
+    {
+        if (speaking)
+        {
+            speaking = false;
+            await JS.InvokeVoidAsync("rfNarrator.stop");
+            return;
+        }
+        speaking = true;
+        note = null;
+        var result = await JS.InvokeAsync<string>("rfNarrator.speak", TimeSpan.FromMinutes(30), Plain, Lang == LanguageCode.It ? "it" : "en");
+        speaking = false;
+        note = result switch
+        {
+            "key" => UiText.NarratorKeyRefused(Lang),
+            "failed" => UiText.NarratorFailed(Lang),
+            _ => null
+        };
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (speaking)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("rfNarrator.stop");
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (JSException)
+            {
+            }
+        }
+    }
+}

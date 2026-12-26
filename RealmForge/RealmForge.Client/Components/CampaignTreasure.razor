@@ -37,6 +37,10 @@
         }
 
         <div class="rf-tr-grid">
+        @if (Runs)
+        {
+            <TreasureGenerator CampaignId="CampaignId" />
+        }
         <article class="rf-tr-card" data-test="treasure-coins">
             <header class="rf-tr-card-head">
                 <span class="rf-tr-icon"><Icon Name="safe2" /></span>

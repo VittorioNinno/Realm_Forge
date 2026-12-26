@@ -1,0 +1,164 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Monsters
+@inject MonsterDataService MonsterService
+@inject LanguageStateService LanguageState
+
+@* Monsters from a file of 5etools or Foundry VTT: the file is read first (what comes in, what is left out and why),
+   then brought into the Homebrew with the edition and the visibility chosen *@
+<div class="rf-modal-backdrop" @onclick="Close">
+    <div class="rf-modal-dialog" style="max-width: 640px;" @onclick:stopPropagation="true" data-test="monster-import">
+        <h2 class="h4 mb-2 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);">@UiText.MonsterImportTitle(Lang)</h2>
+        <p class="small mb-3" style="color: var(--rf-text-muted);">@UiText.MonsterImportHint(Lang)</p>
+
+        <div class="row g-2 mb-3">
+            <div class="col-12 col-sm-6">
+                <label class="rf-form-label">@UiText.LabelRuleset(Lang)</label>
+                <RfSelect TValue="RulesetVersion" Value="dto.Ruleset" ValueChanged="SetRulesetAsync" Options="RulesetOptions" />
+            </div>
+            <div class="col-12 col-sm-6 d-flex align-items-end">
+                <label class="btn btn-rf-outline w-100 mb-0 @(busy ? "disabled" : null)" data-test="monster-import-pick">
+                    <Icon Name="download" Class="rf-icon rf-icon-flip" /> @(fileName ?? UiText.MonsterImportPick(Lang))
+                    <InputFile OnChange="PickAsync" accept=".json,application/json" class="d-none" data-test="monster-import-file" />
+                </label>
+            </div>
+        </div>
+        <div class="mb-3">
+            <VisibilityPicker @bind-Value="dto.Visibility" />
+        </div>
+
+        @if (error is not null)
+        {
+            <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3" role="alert" data-test="monster-import-error">@error</div>
+        }
+
+        @if (report is not null)
+        {
+            <div class="rf-import-report" data-test="monster-import-report">
+                <div class="small mb-2" style="color: var(--rf-text-secondary);">@UiText.MonsterImportFound(report.Format, report.Names.Count, Lang)</div>
+                @if (report.Names.Count > 0)
+                {
+                    <ul class="rf-import-names">
+                        @foreach (var name in report.Names.Take(30))
+                        {
+                            <li>@name</li>
+                        }
+                        @if (report.Names.Count > 30)
+                        {
+                            <li>… @UiText.MonsterImportMore(report.Names.Count - 30, Lang)</li>
+                        }
+                    </ul>
+                }
+                @if (report.Skipped.Count > 0)
+                {
+                    <details class="mt-2">
+                        <summary class="small text-warning">@UiText.MonsterImportSkipped(report.Skipped.Count, Lang)</summary>
+                        <ul class="rf-import-names small mt-2">
+                            @foreach (var line in report.Skipped.Take(50))
+                            {
+                                <li>@line</li>
+                            }
+                        </ul>
+                    </details>
+                }
+            </div>
+        }
+
+        @if (done is { } count)
+        {
+            <div class="small mt-3" style="color: #6fd3a1;" role="status" data-test="monster-import-done"><Icon Name="check" /> @UiText.MonsterImportDone(count, Lang)</div>
+        }
+
+        <div class="d-flex justify-content-end gap-2 mt-4">
+            <button type="button" class="btn btn-rf-outline" @onclick="Close">@(done is null ? UiText.BtnCancel(Lang) : UiText.BtnClose(Lang))</button>
+            @if (done is null)
+            {
+                <button type="button" class="btn btn-rf-orange" disabled="@(busy || report is not { Names.Count: > 0 })" @onclick="ImportAsync" data-test="monster-import-go">
+                    @UiText.MonsterImportGo(report?.Names.Count ?? 0, Lang)
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    //	The dialog was closed; true when monsters came in (the list is read again)
+    [Parameter] public EventCallback<bool> OnClose { get; set; }
+
+    private readonly ImportMonstersDto dto = new();
+    private string? fileName;
+    private MonsterImportReportDto? report;
+    private int? done;
+    private bool busy;
+    private string? error;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    private List<RfSelect<RulesetVersion>.OptionItem> RulesetOptions =>
+        Enum.GetValues<RulesetVersion>().Select(r => new RfSelect<RulesetVersion>.OptionItem(r, UiText.FormatRuleset(r, Lang))).ToList();
+
+    private async Task PickAsync(InputFileChangeEventArgs e)
+    {
+        error = null;
+        report = null;
+        done = null;
+        if (e.File.Size > MonsterImport.MaxLength)
+        {
+            error = UiText.MonsterImportTooLarge(Lang);
+            return;
+        }
+        busy = true;
+        try
+        {
+            using var reader = new StreamReader(e.File.OpenReadStream(MonsterImport.MaxLength));
+            dto.Json = await reader.ReadToEndAsync();
+            fileName = e.File.Name;
+            await PreviewAsync();
+        }
+        catch (IOException)
+        {
+            error = UiText.MonsterImportFailed(Lang);
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+
+    private async Task SetRulesetAsync(RulesetVersion ruleset)
+    {
+        dto.Ruleset = ruleset;
+        if (dto.Json.Length > 0 && done is null)
+        {
+            await PreviewAsync();
+        }
+    }
+
+    private async Task PreviewAsync()
+    {
+        dto.Preview = true;
+        var (read, _) = await MonsterService.ImportAsync(dto);
+        report = read;
+        error = read is null ? UiText.MonsterImportFailed(Lang) : null;
+    }
+
+    private async Task ImportAsync()
+    {
+        busy = true;
+        error = null;
+        dto.Preview = false;
+        var (read, _) = await MonsterService.ImportAsync(dto);
+        busy = false;
+        if (read is null)
+        {
+            error = UiText.MonsterImportFailed(Lang);
+            return;
+        }
+        report = read;
+        done = read.Names.Count;
+    }
+
+    private Task Close() => OnClose.InvokeAsync(done is > 0);
+}

@@ -1,0 +1,294 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* The quest log: the open quests (under way, then the rumours) and the closed ones, each with who gave it, the reward and
+   the objectives; the masters write them, tick the objectives and keep a note the players never read *@
+<section class="rf-quests" data-test="campaign-quests">
+    <div class="rf-cf-head">
+        <span class="rf-cf-kicker">@UiText.CampaignTabQuests(Lang)</span>
+        @if (quests is not null)
+        {
+            <span class="rf-cf-count">@quests.Count</span>
+        }
+    </div>
+    <p class="rf-cf-hint">@(Runs ? UiText.QuestsHintMaster(Lang) : UiText.QuestsHintPlayer(Lang))</p>
+
+    @if (quests is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else
+    {
+        @if (error is not null)
+        {
+            <div class="small text-warning" role="alert">@error</div>
+        }
+
+        <div class="rf-quests-bar">
+            <div class="rf-cf-switch" role="tablist">
+                <button type="button" role="tab" aria-selected="@(!showClosed)" class="@(!showClosed ? "on" : null)" @onclick="() => showClosed = false" data-test="quests-open"><Icon Name="bullseye" /> @UiText.QuestsOpen(Lang) (@Open.Count())</button>
+                <button type="button" role="tab" aria-selected="@showClosed" class="@(showClosed ? "on" : null)" @onclick="() => showClosed = true" data-test="quests-closed"><Icon Name="trophy" /> @UiText.QuestsClosed(Lang) (@Closed.Count())</button>
+            </div>
+            @if (Runs && draft is null)
+            {
+                <button type="button" class="rf-cf-btn primary" disabled="@busy" @onclick="NewQuest" data-test="quest-new"><Icon Name="plus" /> @UiText.QuestNew(Lang)</button>
+            }
+        </div>
+
+        @if (draft is not null)
+        {
+            <div class="rf-cf-form rf-quest-form" data-test="quest-form">
+                <input class="rf-form-control" maxlength="@QuestRules.MaxTitle" placeholder="@UiText.QuestTitle(Lang)" @bind="draft.Title" @bind:event="oninput" data-test="quest-title" />
+                <div class="rf-quest-form-row">
+                    <input class="rf-form-control" maxlength="@QuestRules.MaxGiver" placeholder="@UiText.QuestGiver(Lang)" @bind="draft.Giver" data-test="quest-giver" />
+                    <input class="rf-form-control" maxlength="@QuestRules.MaxReward" placeholder="@UiText.QuestReward(Lang)" @bind="draft.Reward" data-test="quest-reward" />
+                    <select class="rf-form-control" @bind="draft.Status" aria-label="@UiText.QuestsOpen(Lang)" data-test="quest-status">
+                        @foreach (var s in Statuses)
+                        {
+                            <option value="@s">@UiText.QuestStatusName(s, Lang)</option>
+                        }
+                    </select>
+                </div>
+                <textarea class="rf-form-control" rows="3" maxlength="@QuestRules.MaxSummary" placeholder="@UiText.QuestSummary(Lang)" @bind="draft.Summary" data-test="quest-summary"></textarea>
+                <span class="rf-mini-label"><Icon Name="bullseye" /> @UiText.QuestObjectives(Lang)</span>
+                @for (var i = 0; i < objectives.Count; i++)
+                {
+                    var index = i;
+                    <div class="rf-quest-objective-edit">
+                        <input class="rf-form-control" maxlength="@QuestRules.MaxObjective" placeholder="@UiText.QuestObjective(Lang)" value="@objectives[index].Text" @onchange="e => SetObjective(index, e.Value?.ToString())" data-test="quest-objective" />
+                        <button type="button" class="rf-cf-mini del" title="@UiText.QuestRemoveObjective(Lang)" aria-label="@UiText.QuestRemoveObjective(Lang)" @onclick="() => objectives.RemoveAt(index)"><Icon Name="trash" /></button>
+                    </div>
+                }
+                @if (objectives.Count < QuestRules.MaxObjectives)
+                {
+                    <button type="button" class="rf-cf-btn rf-quest-add-objective" @onclick="() => objectives.Add(new QuestObjectiveDto(string.Empty, false))" data-test="quest-objective-add"><Icon Name="plus" /> @UiText.QuestAddObjective(Lang)</button>
+                }
+                <span class="rf-mini-label"><Icon Name="eye-slash" /> @UiText.QuestSecret(Lang)</span>
+                <textarea class="rf-form-control" rows="2" maxlength="@QuestRules.MaxSecret" placeholder="@UiText.QuestSecretHint(Lang)" @bind="draft.Secret" data-test="quest-secret"></textarea>
+                <div class="rf-cf-form-foot">
+                    <label class="rf-cf-chip">
+                        <input type="checkbox" @bind="draft.Shown" data-test="quest-shown" />
+                        <span>@UiText.ProgressShown(Lang)</span>
+                    </label>
+                    <span class="rf-cf-controls">
+                        <button type="button" class="rf-cf-btn" @onclick="() => draft = null">@UiText.BtnCancel(Lang)</button>
+                        <button type="button" class="rf-cf-btn primary" disabled="@(busy || string.IsNullOrWhiteSpace(draft.Title))" @onclick="SaveAsync" data-test="quest-save">@UiText.BtnConfirm(Lang)</button>
+                    </span>
+                </div>
+            </div>
+        }
+
+        var list = (showClosed ? Closed : Open).ToList();
+        @if (list.Count == 0)
+        {
+            <div class="rf-cf-empty" data-test="quests-empty"><Icon Name="@(showClosed ? "trophy" : "bullseye")" /><span>@(showClosed ? UiText.QuestNoClosed(Lang) : UiText.QuestNoOpen(Lang))</span></div>
+        }
+        else
+        {
+            <div class="rf-quests-list">
+                @foreach (var q in list)
+                {
+                    var quest = q;
+                    var done = quest.Objectives.Count(o => o.Done);
+                    <article class="rf-quest @StatusCss(quest.Status)" data-test="quest" data-status="@quest.Status.ToString().ToLowerInvariant()">
+                        <header class="rf-quest-head">
+                            <span class="rf-quest-title">
+                                <span class="rf-cf-pill rf-quest-status @StatusCss(quest.Status)" data-test="quest-status-pill">@UiText.QuestStatusName(quest.Status, Lang)</span>
+                                <strong>@quest.Title</strong>
+                            </span>
+                            @if (Runs)
+                            {
+                                <span class="rf-cf-controls">
+                                    @if (quest.Status == QuestStatus.Rumor)
+                                    {
+                                        <button type="button" class="rf-cf-mini primary" title="@UiText.QuestAccept(Lang)" aria-label="@UiText.QuestAccept(Lang)" disabled="@busy" @onclick="() => SetStatusAsync(quest, QuestStatus.Active)" data-test="quest-accept"><Icon Name="play" /></button>
+                                    }
+                                    else if (quest.Status == QuestStatus.Active)
+                                    {
+                                        <button type="button" class="rf-cf-mini primary" title="@UiText.QuestComplete(Lang)" aria-label="@UiText.QuestComplete(Lang)" disabled="@busy" @onclick="() => SetStatusAsync(quest, QuestStatus.Completed)" data-test="quest-complete"><Icon Name="trophy" /></button>
+                                        <button type="button" class="rf-cf-mini del" title="@UiText.QuestFail(Lang)" aria-label="@UiText.QuestFail(Lang)" disabled="@busy" @onclick="() => SetStatusAsync(quest, QuestStatus.Failed)" data-test="quest-fail"><Icon Name="close" /></button>
+                                    }
+                                    else
+                                    {
+                                        <button type="button" class="rf-cf-mini" title="@UiText.QuestReopen(Lang)" aria-label="@UiText.QuestReopen(Lang)" disabled="@busy" @onclick="() => SetStatusAsync(quest, QuestStatus.Active)" data-test="quest-reopen"><Icon Name="arrow-counterclockwise" /></button>
+                                    }
+                                    <button type="button" class="rf-cf-mini @(quest.Shown ? "vis" : null)" title="@(quest.Shown ? UiText.ProgressHide(Lang) : UiText.ProgressShow(Lang))" aria-label="@(quest.Shown ? UiText.ProgressHide(Lang) : UiText.ProgressShow(Lang))" aria-pressed="@quest.Shown" disabled="@busy" @onclick="() => ToggleShownAsync(quest)" data-test="quest-toggle"><Icon Name="@(quest.Shown ? "eye" : "eye-slash")" /></button>
+                                    <button type="button" class="rf-cf-mini" title="@UiText.Edit(Lang)" aria-label="@UiText.Edit(Lang)" disabled="@busy" @onclick="() => EditQuest(quest)" data-test="quest-edit"><Icon Name="edit" /></button>
+                                    <button type="button" class="rf-cf-mini del" title="@UiText.Delete(Lang)" aria-label="@UiText.Delete(Lang)" disabled="@busy" @onclick="() => DeleteAsync(quest)" data-test="quest-delete"><Icon Name="trash" /></button>
+                                </span>
+                            }
+                        </header>
+                        @if (quest.Giver.Length > 0 || quest.Reward.Length > 0)
+                        {
+                            <div class="rf-cf-meta rf-quest-meta">
+                                @if (quest.Giver.Length > 0)
+                                {
+                                    <span><Icon Name="person" /> @UiText.QuestGivenBy(quest.Giver, Lang)</span>
+                                }
+                                @if (quest.Reward.Length > 0)
+                                {
+                                    <span class="rf-quest-reward"><Icon Name="gem" /> @quest.Reward</span>
+                                }
+                            </div>
+                        }
+                        @if (quest.Summary.Length > 0)
+                        {
+                            <div class="rf-markdown-container rf-quest-summary">@((MarkupString)MentionText.ToHtml(quest.Summary))</div>
+                        }
+                        @if (quest.Objectives.Count > 0)
+                        {
+                            <div class="rf-quest-progress" role="meter" aria-valuemin="0" aria-valuemax="@quest.Objectives.Count" aria-valuenow="@done" aria-label="@UiText.QuestDoneCount(done, quest.Objectives.Count, Lang)">
+                                <span class="rf-quest-progress-fill" style="width: @(done * 100 / quest.Objectives.Count)%"></span>
+                            </div>
+                            <ul class="rf-quest-objectives">
+                                @for (var i = 0; i < quest.Objectives.Count; i++)
+                                {
+                                    var index = i;
+                                    var objective = quest.Objectives[index];
+                                    <li class="@(objective.Done ? "done" : null)">
+                                        <button type="button" class="rf-quest-check" disabled="@(!Runs || busy)" aria-pressed="@objective.Done" @onclick="() => ToggleObjectiveAsync(quest, index)" data-test="quest-objective-toggle">
+                                            <Icon Name="@(objective.Done ? "check" : "circle")" />
+                                            <span>@objective.Text</span>
+                                        </button>
+                                    </li>
+                                }
+                            </ul>
+                            <span class="rf-cf-meta" data-test="quest-done">@UiText.QuestDoneCount(done, quest.Objectives.Count, Lang)</span>
+                        }
+                        @if (Runs && !string.IsNullOrEmpty(quest.Secret))
+                        {
+                            <div class="rf-quest-secret">
+                                <span class="rf-mini-label"><Icon Name="eye-slash" /> @UiText.QuestSecret(Lang)</span>
+                                <div class="rf-markdown-container">@((MarkupString)MentionText.ToHtml(quest.Secret))</div>
+                            </div>
+                        }
+                    </article>
+                }
+            </div>
+        }
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter] public CampaignRole Role { get; set; }
+
+    private static readonly QuestStatus[] Statuses = { QuestStatus.Rumor, QuestStatus.Active, QuestStatus.Completed, QuestStatus.Failed };
+
+    private List<QuestDto>? quests;
+    private bool showClosed;
+    private bool busy;
+    private string? error;
+
+    //	The quest being written (null when the form is closed) and its objectives
+    private SaveQuestDto? draft;
+    private Guid? editingId;
+    private List<QuestObjectiveDto> objectives = new();
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool Runs => CampaignRules.RunsTheTable(Role);
+
+    private IEnumerable<QuestDto> Open => quests?.Where(q => !QuestRules.IsClosed(q.Status)) ?? Enumerable.Empty<QuestDto>();
+    private IEnumerable<QuestDto> Closed => quests?.Where(q => QuestRules.IsClosed(q.Status)) ?? Enumerable.Empty<QuestDto>();
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (quests is null)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private async Task LoadAsync() => quests = await Campaigns.GetQuestsAsync(CampaignId) ?? new();
+
+    private static string StatusCss(QuestStatus status) => status switch
+    {
+        QuestStatus.Rumor => "rumor",
+        QuestStatus.Completed => "completed",
+        QuestStatus.Failed => "failed",
+        _ => "active"
+    };
+
+    private void NewQuest()
+    {
+        editingId = null;
+        draft = new SaveQuestDto();
+        objectives = new() { new QuestObjectiveDto(string.Empty, false) };
+    }
+
+    private void EditQuest(QuestDto quest)
+    {
+        editingId = quest.Id;
+        draft = ToSave(quest);
+        objectives = quest.Objectives.ToList();
+    }
+
+    private void SetObjective(int index, string? text)
+    {
+        if (index >= 0 && index < objectives.Count)
+        {
+            objectives[index] = objectives[index] with { Text = text ?? string.Empty };
+        }
+    }
+
+    private static SaveQuestDto ToSave(QuestDto quest) => new()
+    {
+        Title = quest.Title, Summary = quest.Summary, Giver = quest.Giver, Reward = quest.Reward, Status = quest.Status,
+        Shown = quest.Shown, Objectives = quest.Objectives.ToList(), Secret = quest.Secret
+    };
+
+    private async Task RunAsync(Func<Task<bool>> action)
+    {
+        busy = true;
+        error = null;
+        var ok = await action();
+        busy = false;
+        if (!ok)
+        {
+            error = UiText.QuestFailedAction(Lang);
+        }
+        await LoadAsync();
+    }
+
+    private Task SaveAsync() => RunAsync(async () =>
+    {
+        if (draft is null)
+        {
+            return true;
+        }
+        draft.Objectives = QuestRules.Clean(objectives);
+        var saved = editingId is { } id ? await Campaigns.UpdateQuestAsync(CampaignId, id, draft) : await Campaigns.AddQuestAsync(CampaignId, draft);
+        if (saved.Value is null)
+        {
+            return false;
+        }
+        showClosed = QuestRules.IsClosed(saved.Value.Status);
+        draft = null;
+        editingId = null;
+        return true;
+    });
+
+    private Task SetStatusAsync(QuestDto quest, QuestStatus status) => RunAsync(async () =>
+    {
+        var save = ToSave(quest);
+        save.Status = status;
+        return (await Campaigns.UpdateQuestAsync(CampaignId, quest.Id, save)).Value is not null;
+    });
+
+    private Task ToggleShownAsync(QuestDto quest) => RunAsync(async () =>
+    {
+        var save = ToSave(quest);
+        save.Shown = !quest.Shown;
+        return (await Campaigns.UpdateQuestAsync(CampaignId, quest.Id, save)).Value is not null;
+    });
+
+    private Task ToggleObjectiveAsync(QuestDto quest, int index) =>
+        RunAsync(async () => (await Campaigns.ToggleQuestObjectiveAsync(CampaignId, quest.Id, index)).Value is not null);
+
+    private Task DeleteAsync(QuestDto quest) => RunAsync(async () => (await Campaigns.DeleteQuestAsync(CampaignId, quest.Id)).Ok);
+}

@@ -98,6 +98,31 @@ namespace RealmForge.Client.Services
 			}
 		}
 
+		///	<summary>
+		///	Brings a file of 5etools or Foundry VTT into the Homebrew (POST api/monsters/import), or only reads it with Preview.
+		///	</summary>
+		public async Task<(MonsterImportReportDto? Report, HttpStatusCode? Status)> ImportAsync(ImportMonstersDto dto)
+		{
+			try
+			{
+				var response = await _http.PostAsJsonAsync("api/monsters/import", dto);
+				if (!response.IsSuccessStatusCode)
+				{
+					return (null, response.StatusCode);
+				}
+				if (!dto.Preview)
+				{
+					_lists.Clear();
+				}
+				return (await response.Content.ReadFromJsonAsync<MonsterImportReportDto>(), null);
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "Importing monsters failed");
+				return (null, null);
+			}
+		}
+
 		///	<summary>Deletes the monster (DELETE api/monsters/{id}).</summary>
 		public async Task<bool> DeleteAsync(Guid id)
 		{

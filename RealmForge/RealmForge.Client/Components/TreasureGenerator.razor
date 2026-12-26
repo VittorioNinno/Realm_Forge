@@ -1,0 +1,118 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@using RealmForge.Shared.Localization
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* The treasure of the masters by challenge band: rolled, looked at, rolled again if need be, then put in the chest
+   (the chest itself follows with its long poll) *@
+<article class="rf-tr-card rf-hoard" data-test="treasure-hoard">
+    <header class="rf-tr-card-head">
+        <span class="rf-tr-icon"><Icon Name="trophy" /></span>
+        <span class="rf-tr-card-text">
+            <strong>@UiText.HoardTitle(Lang)</strong>
+            <span>@UiText.HoardSub(Lang)</span>
+        </span>
+    </header>
+    <div class="rf-hoard-form">
+        <select class="rf-form-control" @bind="band" aria-label="@UiText.HoardTitle(Lang)" data-test="hoard-band">
+            @foreach (var b in Enum.GetValues<TreasureBand>())
+            {
+                <option value="@b">@UiText.HoardBand(b, Lang)</option>
+            }
+        </select>
+        <select class="rf-form-control" @bind="kind" aria-label="@UiText.HoardTitle(Lang)" data-test="hoard-kind">
+            <option value="hoard">@UiText.HoardKindHoard(Lang)</option>
+            <option value="individual">@UiText.HoardKindIndividual(Lang)</option>
+        </select>
+        <button type="button" class="rf-tr-btn" disabled="@busy" @onclick="RollAsync" data-test="hoard-roll"><Icon Name="dice" /> @(rolled is null ? UiText.HoardRoll(Lang) : UiText.HoardReroll(Lang))</button>
+    </div>
+    @if (error is not null)
+    {
+        <div class="small text-warning" role="alert">@error</div>
+    }
+    @if (rolled is not null)
+    {
+        <div class="rf-hoard-result" data-test="hoard-result">
+            <div class="rf-hoard-line"><Icon Name="coin" /> <strong data-test="hoard-coins">@(InventoryRules.Total(rolled.Coins) > 0 ? UiText.PurseText(rolled.Coins, Lang) : UiText.TreasurePurseEmpty(Lang))</strong></div>
+            @if (rolled.Valuables.Count > 0)
+            {
+                <span class="rf-tr-label">@UiText.HoardValuables(Lang)</span>
+                <ul class="rf-hoard-list">
+                    @foreach (var group in rolled.Valuables.GroupBy(v => (v.Name, v.ValueInCopper)))
+                    {
+                        <li><Icon Name="gem" /> @(group.Count() > 1 ? $"{group.Count()} × " : null)@group.Key.Name <span class="rf-hoard-value">@EquipmentTerms.FormatCost(group.Key.ValueInCopper, Lang)</span></li>
+                    }
+                </ul>
+            }
+            @if (rolled.MagicItems.Count > 0)
+            {
+                <span class="rf-tr-label">@UiText.HoardMagic(Lang)</span>
+                <ul class="rf-hoard-list">
+                    @foreach (var magic in rolled.MagicItems)
+                    {
+                        <li data-test="hoard-magic"><Icon Name="magic" /> @magic.Name <span class="rf-hoard-value">@UiText.RarityName(magic.Rarity, Lang)</span></li>
+                    }
+                </ul>
+            }
+            <div class="rf-hoard-foot">
+                <span class="rf-hoard-total" data-test="hoard-total">@UiText.HoardTotal(EquipmentTerms.FormatCost((int)Math.Min(int.MaxValue, Total), Lang), Lang)</span>
+                <button type="button" class="rf-tr-btn primary" disabled="@busy" @onclick="AddAsync" data-test="hoard-add"><Icon Name="safe2" /> @UiText.HoardAdd(Lang)</button>
+            </div>
+        </div>
+    }
+    @if (added)
+    {
+        <div class="rf-shop-notice" role="status" data-test="hoard-added"><Icon Name="check" /> @UiText.HoardAdded(Lang)</div>
+    }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    private TreasureBand band = TreasureBand.Low;
+    private string kind = "hoard";
+    private TreasureHoardDto? rolled;
+    private bool busy;
+    private bool added;
+    private string? error;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    private long Total => rolled is null ? 0 : InventoryRules.Total(rolled.Coins) + rolled.Valuables.Sum(v => (long)v.ValueInCopper);
+
+    private async Task RollAsync()
+    {
+        busy = true;
+        error = null;
+        added = false;
+        var (value, failed) = await Campaigns.RollTreasureAsync(CampaignId, new RollTreasureDto { Band = band, Hoard = kind == "hoard" }, Lang);
+        busy = false;
+        rolled = value;
+        error = value is null ? failed ?? UiText.HoardFailed(Lang) : null;
+    }
+
+    private async Task AddAsync()
+    {
+        if (rolled is null)
+        {
+            return;
+        }
+        busy = true;
+        error = null;
+        var ok = (await Campaigns.AddHoardAsync(CampaignId, rolled)).Ok;
+        busy = false;
+        if (ok)
+        {
+            rolled = null;
+            added = true;
+        }
+        else
+        {
+            error = UiText.HoardFailed(Lang);
+        }
+    }
+}

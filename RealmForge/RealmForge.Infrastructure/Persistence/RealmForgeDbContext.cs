@@ -141,6 +141,9 @@ namespace RealmForge.Infrastructure.Persistence
 		//	The user token frames table
 		public DbSet<UserTokenFrame> UserTokenFrames => Set<UserTokenFrame>();
 
+		//	The devices that receive push notifications
+		public DbSet<PushSubscription> PushSubscriptions => Set<PushSubscription>();
+
 		//	The user year stats table
 		public DbSet<UserYearStats> UserYearStats => Set<UserYearStats>();
 
@@ -155,6 +158,9 @@ namespace RealmForge.Infrastructure.Persistence
 
 		//	The campaign progress clocks table
 		public DbSet<CampaignProgressClock> CampaignProgressClocks => Set<CampaignProgressClock>();
+
+		//	The campaign quests table
+		public DbSet<CampaignQuest> CampaignQuests => Set<CampaignQuest>();
 
 		//	The campaign factions table
 		public DbSet<CampaignFaction> CampaignFactions => Set<CampaignFaction>();
@@ -803,6 +809,19 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasOne<Campaign>().WithMany().HasForeignKey(c => c.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
+			modelBuilder.Entity<CampaignQuest>(entity =>
+			{
+				entity.HasKey(q => q.Id);
+				entity.Property(q => q.Title).IsRequired().HasMaxLength(100);
+				entity.Property(q => q.Summary).IsRequired().HasMaxLength(2000);
+				entity.Property(q => q.Giver).IsRequired().HasMaxLength(80);
+				entity.Property(q => q.Reward).IsRequired().HasMaxLength(300);
+				entity.Property(q => q.Objectives).IsRequired();
+				entity.Property(q => q.Secret).HasMaxLength(2000);
+				entity.HasIndex(q => q.CampaignId);
+				entity.HasOne<Campaign>().WithMany().HasForeignKey(q => q.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
 			modelBuilder.Entity<CampaignFaction>(entity =>
 			{
 				entity.HasKey(f => f.Id);
@@ -946,6 +965,17 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasKey(f => f.UserId);
 				entity.Property(f => f.UserId).HasMaxLength(450);
 				entity.Property(f => f.Frame).IsRequired().HasMaxLength(30);
+			});
+
+			modelBuilder.Entity<PushSubscription>(entity =>
+			{
+				entity.HasKey(s => s.Id);
+				entity.Property(s => s.UserId).IsRequired().HasMaxLength(450);
+				entity.Property(s => s.Endpoint).IsRequired().HasMaxLength(1000);
+				entity.Property(s => s.P256dh).IsRequired().HasMaxLength(200);
+				entity.Property(s => s.Auth).IsRequired().HasMaxLength(100);
+				entity.HasIndex(s => s.Endpoint).IsUnique();
+				entity.HasIndex(s => s.UserId);
 			});
 
 			modelBuilder.Entity<CampaignSoundScene>(entity =>
