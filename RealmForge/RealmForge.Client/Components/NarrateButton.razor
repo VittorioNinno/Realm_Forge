@@ -19,6 +19,9 @@
     //	The text to read (Markdown)
     [Parameter, EditorRequired] public string Text { get; set; } = string.Empty;
 
+    //	Called with the result of each reading ("ok", "stopped" or an error code)
+    [Parameter] public EventCallback<string> Done { get; set; }
+
     private bool speaking;
     private string? note;
 
@@ -37,12 +40,8 @@
         note = null;
         var result = await JS.InvokeAsync<string>("rfNarrator.speak", TimeSpan.FromMinutes(30), Plain, Lang == LanguageCode.It ? "it" : "en");
         speaking = false;
-        note = result switch
-        {
-            "key" => UiText.NarratorKeyRefused(Lang),
-            "failed" => UiText.NarratorFailed(Lang),
-            _ => null
-        };
+        note = result is "ok" or "stopped" ? null : UiText.NarratorReadError(result, Lang);
+        await Done.InvokeAsync(result);
     }
 
     public async ValueTask DisposeAsync()

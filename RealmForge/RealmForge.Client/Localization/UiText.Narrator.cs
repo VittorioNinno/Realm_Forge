@@ -56,8 +56,8 @@ namespace RealmForge.Client.Localization
 		///	<summary>The text "Your ElevenLabs API key", in the reader's language.</summary>
 		public static string NarratorKey(LanguageCode lang) => T(lang, "La tua chiave API di ElevenLabs", "Your ElevenLabs API key");
 
-		///	<summary>The text "Keep on this device", in the reader's language.</summary>
-		public static string NarratorKeySave(LanguageCode lang) => T(lang, "Tienila su questo dispositivo", "Keep on this device");
+		///	<summary>The text "Save the key", in the reader's language.</summary>
+		public static string NarratorKeySave(LanguageCode lang) => T(lang, "Salva la chiave", "Save the key");
 
 		///	<summary>
 		///	The text "You find it in ElevenLabs under My Account → API Keys. It is kept in this browser only…", in the reader's
@@ -97,6 +97,92 @@ namespace RealmForge.Client.Localization
 
 		///	<summary>The text "Stop", in the reader's language.</summary>
 		public static string NarratorStop(LanguageCode lang) => T(lang, "Ferma", "Stop");
+
+		///	<summary>The label of an ElevenLabs voice the account could not use, in the reader's language.</summary>
+		public static string NarratorPaidVoice(LanguageCode lang) => T(lang, "Serve un piano a pagamento", "Needs a paid plan");
+
+		///	<summary>Why a reading did not work (the code the script gives back), in the reader's language.</summary>
+		public static string NarratorReadError(string? code, LanguageCode lang) => code switch
+		{
+			"key" => NarratorKeyRefused(lang),
+			"paid" => T(lang,
+				"ElevenLabs non permette questa voce col piano gratuito: le voci aggiunte dalla Voice Library servono un piano a pagamento. Scegli una voce predefinita o una creata da te.",
+				"ElevenLabs does not allow this voice on the free plan: voices added from the Voice Library need a paid plan. Choose a default voice or one you made."),
+			"quota" => T(lang, "Hai finito i crediti ElevenLabs di questo mese.", "You have used up this month's ElevenLabs credits."),
+			"permissions" => T(lang,
+				"La chiave non ha il permesso «Text to Speech»: attivalo su ElevenLabs, nella chiave.",
+				"The key lacks the \"Text to Speech\" permission: turn it on in ElevenLabs, on the key."),
+			"voice" => T(lang, "Questa voce non è più nel tuo account ElevenLabs.", "This voice is no longer in your ElevenLabs account."),
+			"busy" => T(lang, "ElevenLabs è occupato: riprova tra poco.", "ElevenLabs is busy: try again in a moment."),
+			"unusual" => T(lang,
+				"ElevenLabs ha sospeso il piano gratuito per attività insolita (per esempio una VPN): controlla il tuo account su ElevenLabs.",
+				"ElevenLabs paused the free plan for unusual activity (a VPN, for example): check your ElevenLabs account."),
+			null or "" or "failed" => NarratorFailed(lang),
+			_ => T(lang, $"La lettura non è riuscita (ElevenLabs: {code}).", $"The reading did not work (ElevenLabs: {code}).")
+		};
+
+		///	<summary>How many voices of the account the plan does not allow, hidden from the list, in the reader's language.</summary>
+		public static string NarratorHiddenVoices(int count, LanguageCode lang) => T(lang,
+			count == 1
+				? "1 voce della Voice Library è nascosta: col piano gratuito ElevenLabs non la permette fuori dal suo sito."
+				: $"{count} voci della Voice Library sono nascoste: col piano gratuito ElevenLabs non le permette fuori dal suo sito.",
+			count == 1
+				? "1 Voice Library voice is hidden: on the free plan ElevenLabs does not allow it outside its site."
+				: $"{count} Voice Library voices are hidden: on the free plan ElevenLabs does not allow them outside its site.");
+
+		///	<summary>The hint shown when the key may not read the plan of the account, in the reader's language.</summary>
+		public static string NarratorPlanUnknown(LanguageCode lang) => T(lang,
+			"La chiave non può leggere il tuo piano, quindi mostro tutte le voci. Per nascondere quelle che il piano non permette, attiva nella chiave il permesso «User» (lettura).",
+			"The key may not read your plan, so all voices are shown. To hide the ones your plan does not allow, turn on the \"User\" (read) permission on the key.");
+
+		///	<summary>The placeholder of the search among the voices, in the reader's language.</summary>
+		public static string NarratorSearch(LanguageCode lang) => T(lang, "Cerca per nome o descrizione", "Search by name or description");
+
+		///	<summary>The "any" choice of a filter of the voices (kind, gender, age, accent, use), in the reader's language.</summary>
+		public static string NarratorFilterAny(string filter, LanguageCode lang) => filter switch
+		{
+			"kind" => T(lang, "Tipo", "Kind"),
+			"gender" => T(lang, "Genere", "Gender"),
+			"age" => T(lang, "Età", "Age"),
+			"accent" => T(lang, "Accento", "Accent"),
+			_ => T(lang, "Uso", "Use")
+		};
+
+		///	<summary>The text "Clear filters", in the reader's language.</summary>
+		public static string NarratorFilterClear(LanguageCode lang) => T(lang, "Azzera filtri", "Clear filters");
+
+		///	<summary>How many voices the filters show out of all, in the reader's language.</summary>
+		public static string NarratorShownCount(int shown, int all, LanguageCode lang) =>
+			shown == all ? T(lang, $"{all} voci", $"{all} voices") : T(lang, $"{shown} voci su {all}", $"{shown} of {all} voices");
+
+		///	<summary>The text "No voice matches the filters.", in the reader's language.</summary>
+		public static string NarratorNoMatch(LanguageCode lang) => T(lang, "Nessuna voce corrisponde ai filtri.", "No voice matches the filters.");
+
+		///	<summary>Where an ElevenLabs voice comes from (default, made by you, Voice Library), in the reader's language.</summary>
+		public static string NarratorKind(string kind, LanguageCode lang) => kind switch
+		{
+			"premade" => T(lang, "Predefinite", "Default"),
+			"library" => T(lang, "Voice Library", "Voice Library"),
+			_ => T(lang, "Create da te", "Made by you")
+		};
+
+		///	<summary>The gender label of an ElevenLabs voice, in the reader's language.</summary>
+		public static string NarratorGender(string gender, LanguageCode lang) => gender switch
+		{
+			"male" => T(lang, "Maschile", "Male"),
+			"female" => T(lang, "Femminile", "Female"),
+			"neutral" or "non-binary" or "non binary" => T(lang, "Neutra", "Neutral"),
+			_ => char.ToUpperInvariant(gender[0]) + gender[1..]
+		};
+
+		///	<summary>The age label of an ElevenLabs voice, in the reader's language.</summary>
+		public static string NarratorAge(string age, LanguageCode lang) => age switch
+		{
+			"young" => T(lang, "Giovane", "Young"),
+			"middle aged" or "middle-aged" => T(lang, "Adulta", "Middle-aged"),
+			"old" => T(lang, "Anziana", "Old"),
+			_ => char.ToUpperInvariant(age[0]) + age[1..]
+		};
 
 		///	<summary>The text "The reading did not work.", in the reader's language.</summary>
 		public static string NarratorFailed(LanguageCode lang) => T(lang, "La lettura non è riuscita.", "The reading did not work.");

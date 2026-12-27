@@ -28,9 +28,9 @@
         {
             <div class="rf-narrator-key">
                 <label class="rf-mini-label" for="narrator-key">@UiText.NarratorKey(Lang)</label>
-                <div class="d-flex gap-2">
+                <div class="rf-narrator-key-row">
                     <input id="narrator-key" type="password" autocomplete="off" class="rf-form-control" @bind="keyDraft" @bind:event="oninput" data-test="narrator-key" />
-                    <button type="button" class="btn btn-sm btn-rf-orange text-nowrap" disabled="@(busy || string.IsNullOrWhiteSpace(keyDraft))" @onclick="KeepKeyAsync" data-test="narrator-key-save">@UiText.NarratorKeySave(Lang)</button>
+                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || string.IsNullOrWhiteSpace(keyDraft))" @onclick="KeepKeyAsync" data-test="narrator-key-save">@UiText.NarratorKeySave(Lang)</button>
                 </div>
                 <div class="small mt-2" style="color: var(--rf-text-muted);">@UiText.NarratorKeyHint(Lang)</div>
             </div>
@@ -45,14 +45,52 @@
                     <button type="button" class="rf-narrator-link" @onclick="ForgetKeyAsync" data-test="narrator-key-forget">@UiText.NarratorKeyForget(Lang)</button>
                 }
             </div>
+            @if (engine == "eleven" && Shown.Count > 6)
+            {
+                <div class="rf-narrator-filters" data-test="narrator-filters">
+                    <input type="search" class="rf-form-control rf-narrator-search" placeholder="@UiText.NarratorSearch(Lang)" aria-label="@UiText.NarratorSearch(Lang)"
+                           @bind="search" @bind:event="oninput" data-test="narrator-search" />
+                    @if (HasChoices(v => v.Kind))
+                    {
+                        <RfSelect TValue="string" @bind-Value="kindFilter" Options="@(FilterOptions("kind", v => v.Kind, k => UiText.NarratorKind(k, Lang)))" />
+                    }
+                    @if (HasChoices(v => v.Gender))
+                    {
+                        <RfSelect TValue="string" @bind-Value="genderFilter" Options="@(FilterOptions("gender", v => v.Gender, g => UiText.NarratorGender(g, Lang)))" />
+                    }
+                    @if (HasChoices(v => v.Age))
+                    {
+                        <RfSelect TValue="string" @bind-Value="ageFilter" Options="@(FilterOptions("age", v => v.Age, a => UiText.NarratorAge(a, Lang)))" />
+                    }
+                    @if (HasChoices(v => v.Accent))
+                    {
+                        <RfSelect TValue="string" @bind-Value="accentFilter" Options="@(FilterOptions("accent", v => v.Accent))" />
+                    }
+                    @if (HasChoices(v => v.UseCase))
+                    {
+                        <RfSelect TValue="string" @bind-Value="useFilter" Options="@(FilterOptions("use", v => v.UseCase))" />
+                    }
+                </div>
+                <div class="rf-narrator-filter-info">
+                    <span>@UiText.NarratorShownCount(Listed.Count, Shown.Count, Lang)</span>
+                    @if (Filtering)
+                    {
+                        <button type="button" class="rf-narrator-link" @onclick="ClearFilters" data-test="narrator-filters-clear">@UiText.NarratorFilterClear(Lang)</button>
+                    }
+                </div>
+            }
             @if (Shown.Count == 0)
             {
                 <div class="small mb-3" style="color: var(--rf-text-muted);">@(engine == "eleven" ? UiText.NarratorNoElevenVoices(Lang) : UiText.NarratorNoVoices(Lang))</div>
             }
+            else if (Listed.Count == 0)
+            {
+                <div class="small mb-3" style="color: var(--rf-text-muted);" data-test="narrator-no-match">@UiText.NarratorNoMatch(Lang)</div>
+            }
             else
             {
                 <div class="rf-narrator-voices" role="radiogroup" aria-label="@UiText.NarratorVoice(Lang)" data-test="narrator-voices">
-                    @foreach (var v in Shown)
+                    @foreach (var v in Listed)
                     {
                         var item = v;
                         var chosen = engine == "eleven" ? elVoice == item.Id : voice == item.Id || (voice.Length == 0 && item == Shown[0]);
@@ -63,9 +101,13 @@
                                 {
                                     <span class="rf-narrator-voice-note">@item.Note</span>
                                 }
-                                @if (item.Natural && engine == "browser" || item.Tags is { Count: > 0 })
+                                @if (item.Natural && engine == "browser" || item.Locked || item.Refused || item.Tags is { Count: > 0 })
                                 {
                                     <span class="rf-narrator-tags">
+                                        @if ((item.Locked || item.Refused) && engine == "eleven")
+                                        {
+                                            <span class="rf-narrator-locked" data-test="narrator-locked">@UiText.NarratorPaidVoice(Lang)</span>
+                                        }
                                         @if (item.Natural && engine == "browser")
                                         {
                                             <span class="rf-narrator-natural" data-test="narrator-natural">@UiText.NarratorNatural(Lang)</span>
@@ -84,6 +126,14 @@
                         </div>
                     }
                 </div>
+                @if (engine == "eleven" && HiddenCount > 0)
+                {
+                    <div class="small mt-2" style="color: var(--rf-text-muted);" data-test="narrator-hidden">@UiText.NarratorHiddenVoices(HiddenCount, Lang)</div>
+                }
+                else if (engine == "eleven" && tier is null)
+                {
+                    <div class="small mt-2" style="color: var(--rf-text-muted);" data-test="narrator-plan-unknown">@UiText.NarratorPlanUnknown(Lang)</div>
+                }
                 @if (engine == "browser" && !browserVoices.Any(x => x.Natural))
                 {
                     <div class="small mt-2" style="color: var(--rf-text-muted);" data-test="narrator-voices-hint">@UiText.NarratorBetterVoices(Lang)</div>
@@ -99,7 +149,7 @@
         </div>
 
         <div class="rf-narrator-foot">
-            <NarrateButton Text="@UiText.NarratorSample(Lang)" />
+            <NarrateButton Text="@UiText.NarratorSample(Lang)" Done="ReadDoneAsync" />
             @if (note is not null)
             {
                 <span class="small text-warning" role="status" data-test="narrator-note">@note</span>
@@ -123,16 +173,57 @@
     private List<Voice> elevenVoices = new();
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
-    private List<Voice> Shown => engine == "eleven" ? elevenVoices : browserVoices;
+    private string? tier;
+    private List<Voice> Shown => engine == "eleven" ? elevenVoices.Where(v => !v.Locked || v.Id == elVoice).ToList() : browserVoices;
+    private int HiddenCount => elevenVoices.Count(v => v.Locked && v.Id != elVoice);
 
     ///	<summary>A voice as the script lists it: id, name, whether it sounds natural, its sample and its labels.</summary>
-    private sealed record Voice(string Id, string Name, bool Natural = false, string? Preview = null, List<string>? Tags = null, string? Note = null);
+    private sealed record Voice(string Id, string Name, bool Natural = false, string? Preview = null, List<string>? Tags = null, string? Note = null, bool Locked = false, bool Refused = false,
+        string? Gender = null, string? Age = null, string? Accent = null, string? UseCase = null, string? Kind = null);
+
+    //	The filters of the ElevenLabs voices (empty: any)
+    private string search = string.Empty;
+    private string kindFilter = string.Empty;
+    private string genderFilter = string.Empty;
+    private string ageFilter = string.Empty;
+    private string accentFilter = string.Empty;
+    private string useFilter = string.Empty;
+
+    private bool Filtering => search.Length > 0 || kindFilter.Length > 0 || genderFilter.Length > 0 || ageFilter.Length > 0 || accentFilter.Length > 0 || useFilter.Length > 0;
+
+    //	The voices the list shows: for ElevenLabs, the ones the plan allows that match the filters (the chosen one too)
+    private List<Voice> Listed => engine != "eleven" ? Shown : Shown.Where(Matches).ToList();
+
+    private bool Matches(Voice v) =>
+        (search.Length == 0 || v.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || (v.Note ?? string.Empty).Contains(search, StringComparison.OrdinalIgnoreCase)
+            || (v.Tags ?? []).Any(t => t.Contains(search, StringComparison.OrdinalIgnoreCase)))
+        && (kindFilter.Length == 0 || v.Kind == kindFilter)
+        && (genderFilter.Length == 0 || v.Gender == genderFilter)
+        && (ageFilter.Length == 0 || v.Age == ageFilter)
+        && (accentFilter.Length == 0 || v.Accent == accentFilter)
+        && (useFilter.Length == 0 || v.UseCase == useFilter);
+
+    //	The choices of one filter: "any", then the values the voices have (with how many), readable
+    private List<RfSelect<string>.OptionItem> FilterOptions(string filter, Func<Voice, string?> of, Func<string, string>? name = null) =>
+        new List<RfSelect<string>.OptionItem> { new(string.Empty, UiText.NarratorFilterAny(filter, Lang)) }
+            .Concat(Shown.Select(of).Where(x => !string.IsNullOrEmpty(x)).GroupBy(x => x!).OrderBy(g => g.Key)
+                .Select(g => new RfSelect<string>.OptionItem(g.Key, $"{(name ?? Capital)(g.Key)} ({g.Count()})")))
+            .ToList();
+
+    private static string Capital(string x) => x.Length == 0 ? x : char.ToUpperInvariant(x[0]) + x[1..];
+
+    private bool HasChoices(Func<Voice, string?> of) => Shown.Select(of).Where(x => !string.IsNullOrEmpty(x)).Distinct().Count() > 1;
+
+    private void ClearFilters()
+    {
+        search = kindFilter = genderFilter = ageFilter = accentFilter = useFilter = string.Empty;
+    }
 
     ///	<summary>The settings as the script keeps them.</summary>
     private sealed record Settings(string? Engine, string? Voice, double Rate, string? ElVoice);
 
     ///	<summary>The voices of the ElevenLabs account, or why the key was refused.</summary>
-    private sealed record ElevenAnswer(List<Voice>? Voices, string? Error);
+    private sealed record ElevenAnswer(List<Voice>? Voices, string? Error, string? Tier);
 
     private static double Parse(object? value) =>
         double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var r) ? Math.Clamp(r, 0.5, 2) : 1;
@@ -168,7 +259,25 @@
     {
         var answer = await JS.InvokeAsync<ElevenAnswer>("rfNarrator.elevenVoices");
         elevenVoices = answer.Voices ?? new();
+        tier = answer.Tier;
         note = answer.Voices is null ? UiText.NarratorKeyError(answer.Error, Lang) : null;
+    }
+
+    //	After a reading, marks again the ElevenLabs voices the account could not use
+    private async Task ReadDoneAsync(string result)
+    {
+        if (engine != "eleven" || result is "stopped")
+        {
+            return;
+        }
+        try
+        {
+            var shut = await JS.InvokeAsync<List<string>>("rfNarrator.locked");
+            elevenVoices = elevenVoices.Select(v => v with { Refused = shut.Contains(v.Id) }).ToList();
+        }
+        catch (JSException)
+        {
+        }
     }
 
     private async Task SetEngineAsync(string value)
@@ -238,9 +347,9 @@
             await JS.InvokeVoidAsync("rfNarrator.setKey", string.Empty);
             hasKey = false;
         }
-        else if (elVoice.Length == 0 && elevenVoices.Count > 0)
+        else if (elVoice.Length == 0 && Shown.Count > 0)
         {
-            await SaveAsync(elVoice: elevenVoices[0].Id);
+            await SaveAsync(elVoice: Shown[0].Id);
         }
         busy = false;
     }

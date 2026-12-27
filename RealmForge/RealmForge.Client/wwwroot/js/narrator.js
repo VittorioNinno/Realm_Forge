@@ -4,6 +4,7 @@
 window.rfNarrator = (() => {
     const settingsKey = 'rf-narrator';
     const secretKey = 'rf-narrator-key';
+    const lockedKey = 'rf-narrator-locked';
     const api = 'https://api.elevenlabs.io/v1';
     let audio = null;
     let token = 0;
@@ -15,6 +16,39 @@ window.rfNarrator = (() => {
 
     function key() {
         try { return localStorage.getItem(secretKey) || ''; } catch { return ''; }
+    }
+
+    // The ElevenLabs voices this account could not use (a voice of the library on the free plan)
+    function locked() {
+        try { return JSON.parse(localStorage.getItem(lockedKey) || '[]'); } catch { return []; }
+    }
+
+    function lock(id, on) {
+        try {
+            const list = locked().filter(x => x !== id);
+            if (on) list.push(id);
+            localStorage.setItem(lockedKey, JSON.stringify(list));
+        } catch { }
+    }
+
+    // Why ElevenLabs refused to read: a short code from the status of the answer and its detail
+    async function reason(response) {
+        let status = '';
+        let message = '';
+        try {
+            const body = await response.json();
+            status = String(body?.detail?.status || body?.detail?.code || '');
+            message = String(body?.detail?.message || body?.detail || '');
+        } catch { }
+        const all = `${status} ${message}`.toLowerCase();
+        if (all.includes('quota')) return 'quota';
+        if (response.status === 402 || all.includes('paid_plan') || all.includes('payment_required') || all.includes('library voice') || all.includes('upgrade')) return 'paid';
+        if (all.includes('unusual_activity')) return 'unusual';
+        if (all.includes('missing_permissions')) return 'permissions';
+        if (response.status === 404 || all.includes('voice_not_found')) return 'voice';
+        if (response.status === 429 || all.includes('too_many')) return 'busy';
+        if (response.status === 401) return 'key';
+        return `http_${response.status}`;
     }
 
     // The voices of the browser (they may arrive a moment after the page)
@@ -87,7 +121,12 @@ window.rfNarrator = (() => {
                 headers: { 'xi-api-key': k, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
                 body: JSON.stringify({ text: piece, model_id: s.elModel || 'eleven_multilingual_v2' })
             });
-            if (!response.ok) throw new Error(`elevenlabs ${response.status}`);
+            if (!response.ok) {
+                const code = await reason(response);
+                if (code === 'paid') lock(s.elVoice, true);
+                throw { narrator: code };
+            }
+            lock(s.elVoice, false);
             const url = URL.createObjectURL(await response.blob());
             if (mine !== token) { URL.revokeObjectURL(url); return; }
             await new Promise(resolve => {
@@ -116,6 +155,9 @@ window.rfNarrator = (() => {
         // Whether a key of ElevenLabs is kept in this browser (the key itself never leaves this script)
         hasKey() { return key().length > 0; },
 
+        // The ElevenLabs voices this account could not use
+        locked() { return locked(); },
+
         setKey(value) {
             try { if (value) localStorage.setItem(secretKey, value.trim()); else localStorage.removeItem(secretKey); } catch { }
         },
@@ -128,13 +170,24 @@ window.rfNarrator = (() => {
                 .map(v => ({ id: v.voiceURI, name: `${v.name} (${v.lang})`, natural: quality(v) >= 2 }));
         },
 
-        // The voices of the ElevenLabs account of the key ({ voices: [name, id] }), or why it was refused ({ error }):
-        // "invalid_api_key", "missing_permissions", "network" or the code ElevenLabs gives
+        // The voices of the ElevenLabs account of the key ({ voices, tier }), or why it was refused ({ error }):
+        // "invalid_api_key", "missing_permissions", "network" or the code ElevenLabs gives. tier is the plan of the
+        // account ("free", "starter"...), or null when the key may not read it; a voice is "locked" when that plan
+        // does not allow it (the voices of the Voice Library on the free plan), "refused" when ElevenLabs refused it
         async elevenVoices() {
             const k = key();
             if (!k) return { error: 'invalid_api_key' };
             try {
-                const response = await fetch(`${api}/voices`, { headers: { 'xi-api-key': k } });
+                const [response, plan] = await Promise.all([
+                    fetch(`${api}/voices`, { headers: { 'xi-api-key': k } }),
+                    fetch(`${api}/user/subscription`, { headers: { 'xi-api-key': k } })
+                        .then(r => r.ok ? r.json() : null)
+                        .catch(() => null)
+                ]);
+                const tier = plan && typeof plan.tier === 'string' ? plan.tier.toLowerCase() : null;
+                const free = tier === 'free';
+                // A voice saved from the Voice Library: shared by someone else, neither a default voice nor one of the account
+                const library = v => v.category !== 'premade' && v.is_owner !== true && !!(v.sharing && (v.sharing.public_owner_id || v.sharing.original_voice_id));
                 if (!response.ok) {
                     let reason = `http_${response.status}`;
                     try {
@@ -146,7 +199,13 @@ window.rfNarrator = (() => {
                     return { error: reason };
                 }
                 const data = await response.json();
+                const shut = locked();
                 // The labels of a voice, readable: no language codes, words instead of underscores
+                // One label of a voice for the filters (gender, age, accent, use case), readable, or ''
+                const word = (v, name) => {
+                    const x = v.labels && v.labels[name];
+                    return typeof x === 'string' ? x.replace(/_/g, ' ').trim().toLowerCase() : '';
+                };
                 const labels = v => Object.entries(v.labels || {})
                     .filter(([k, x]) => k !== 'language' && typeof x === 'string' && x.length > 2 && x.length < 30)
                     .map(([, x]) => x.replace(/_/g, ' '))
@@ -154,8 +213,15 @@ window.rfNarrator = (() => {
                 return {
                     voices: (data.voices || []).map(v => {
                         const [title, ...rest] = (v.name || '').split(' - ');
-                        return { id: v.voice_id, name: title.trim(), note: rest.join(' - ').trim(), preview: v.preview_url || '', tags: labels(v) };
-                    })
+                        return {
+                            id: v.voice_id, name: title.trim(), note: rest.join(' - ').trim(), preview: v.preview_url || '', tags: labels(v),
+                            gender: word(v, 'gender'), age: word(v, 'age'), accent: word(v, 'accent'), useCase: word(v, 'use_case'),
+                            kind: v.category === 'premade' ? 'premade' : library(v) ? 'library' : 'mine',
+                            locked: free && (library(v) || !!(v.sharing && v.sharing.free_users_allowed === false)),
+                            refused: shut.includes(v.voice_id)
+                        };
+                    }),
+                    tier
                 };
             } catch { return { error: 'network' }; }
         },
@@ -170,7 +236,7 @@ window.rfNarrator = (() => {
                 else await speakBrowser(text, lang, mine);
                 return mine === token ? 'ok' : 'stopped';
             } catch (e) {
-                return String(e && e.message || e).startsWith('elevenlabs 401') ? 'key' : 'failed';
+                return e && e.narrator ? e.narrator : 'failed';
             }
         },
 
