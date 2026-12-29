@@ -26,12 +26,58 @@ namespace RealmForge.Client.Localization
 		public static string BtnNewSession(LanguageCode lang) => T(lang, "Nuova sessione", "New session");
 
 		///	<summary>The text "Find a date", in the reader's language.</summary>
-		public static string SessionsCalendar(LanguageCode lang) => T(lang, "Trova una data", "Find a date");
+		public static string SessionsCalendar(LanguageCode lang) => T(lang, "Scheduler libero", "Free scheduler");
 
 		///	<summary>
 		///	The hint "Open the D&amp;D Session Scheduler to agree on a date", in the reader's language.
 		///	</summary>
-		public static string SessionsCalendarHint(LanguageCode lang) => T(lang, "Apri il D&D Session Scheduler per accordarvi sulla data", "Open the D&D Session Scheduler to agree on a date");
+		public static string SessionsCalendarHint(LanguageCode lang) => T(lang, "Il D&D Session Scheduler senza campagna: codici e link da scambiarsi a mano", "The D&D Session Scheduler without a campaign: codes and links to exchange by hand");
+
+		///	<summary>The text "Add to calendar" (a file any calendar opens), in the reader's language.</summary>
+		public static string SessionToCalendar(LanguageCode lang) => T(lang, "Aggiungi al calendario", "Add to calendar");
+
+		///	<summary>The hint of the calendar file, in the reader's language.</summary>
+		public static string SessionToCalendarHint(LanguageCode lang) => T(lang,
+			"Scarica un file che si apre con il calendario del telefono, Outlook o Apple Calendar",
+			"Downloads a file that opens with the phone's calendar, Outlook or Apple Calendar");
+
+		///	<summary>What the event of a session says in the calendar, in the reader's language.</summary>
+		public static string SessionEventText(string campaign, string link, LanguageCode lang) => T(lang,
+			$"Sessione della campagna {campaign}.\n{link}", $"Session of the campaign {campaign}.\n{link}");
+
+		///	<summary>The text "Tell on Discord", in the reader's language.</summary>
+		public static string DiscordTitle(LanguageCode lang) => T(lang, "Avvisi su Discord", "Notices on Discord");
+
+		///	<summary>The state of the Discord channel, in the reader's language.</summary>
+		public static string DiscordState(bool on, LanguageCode lang) => on ? T(lang, "Collegato", "Connected") : T(lang, "Non collegato", "Not connected");
+
+		///	<summary>What the Discord notices are and how to get the webhook, in the reader's language.</summary>
+		public static string DiscordHint(LanguageCode lang) => T(lang,
+			"Quando fissi, sposti o annulli una sessione arriva un messaggio nel canale, e un promemoria il giorno prima. Su Discord apri le impostazioni del canale, poi Integrazioni, Webhook, Nuovo webhook, e copia qui il suo URL. Chi ha l'URL può scrivere nel canale: qui non viene più mostrato.",
+			"When you set, move or call off a session a message goes to the channel, and a reminder the day before. On Discord open the settings of the channel, then Integrations, Webhooks, New Webhook, and copy its URL here. Whoever has the URL can write in the channel: it is never shown again here.");
+
+		///	<summary>The label "Webhook URL", in the reader's language.</summary>
+		public static string DiscordUrl(LanguageCode lang) => T(lang, "URL del webhook", "Webhook URL");
+
+		///	<summary>The label "Language of the messages", in the reader's language.</summary>
+		public static string DiscordLanguage(LanguageCode lang) => T(lang, "Lingua dei messaggi", "Language of the messages");
+
+		///	<summary>The text "Connect", in the reader's language.</summary>
+		public static string DiscordConnect(LanguageCode lang) => T(lang, "Collega e invia una prova", "Connect and send a test");
+
+		///	<summary>The text "Disconnect", in the reader's language.</summary>
+		public static string DiscordDisconnect(LanguageCode lang) => T(lang, "Scollega", "Disconnect");
+
+		///	<summary>Why the channel was not connected, in the reader's language.</summary>
+		public static string DiscordFailed(int? status, LanguageCode lang) => status switch
+		{
+			400 => T(lang, "Non sembra l'URL di un webhook di Discord: inizia con https://discord.com/api/webhooks/", "It does not look like the URL of a Discord webhook: it starts with https://discord.com/api/webhooks/"),
+			422 => T(lang, "Discord ha rifiutato il messaggio di prova: controlla che il webhook esista ancora.", "Discord refused the test message: check that the webhook still exists."),
+			_ => T(lang, "Operazione non riuscita: riprova.", "That did not work: try again.")
+		};
+
+		///	<summary>The text "Connected: the test message is in the channel.", in the reader's language.</summary>
+		public static string DiscordDone(LanguageCode lang) => T(lang, "Collegato: il messaggio di prova è nel canale.", "Connected: the test message is in the channel.");
 
 		///	<summary>The text of an empty list "No sessions yet.", in the reader's language.</summary>
 		public static string SessionsEmpty(LanguageCode lang) => T(lang, "Ancora nessuna sessione.", "No sessions yet.");

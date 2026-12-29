@@ -64,6 +64,17 @@
                     <button type="button" class="btn btn-sm btn-rf-outline" @onclick="HideTutorialAsync" data-test="tutorial-hide"><Icon Name="eye-slash" /> @UiText.TutorialHide(Lang)</button>
                 </div>
             </div>
+            <AuthorizeView Context="visitor">
+                @if (visitor.User.IsGuest())
+                {
+                    <div class="rf-tutorial-banner done mb-3" data-test="guest-banner">
+                        <p class="mb-0">@UiText.GuestKept(GuestRules.Kept.Days, Lang)</p>
+                        <div class="rf-tutorial-banner-actions">
+                            <a href="account" class="btn btn-sm btn-rf-orange" data-test="guest-banner-account">@UiText.GuestCreateAccount(Lang)</a>
+                        </div>
+                    </div>
+                }
+            </AuthorizeView>
             <GuidedTour CampaignId="campaign.Id" Steps="TourSteps" @bind-Open="touring" Page="@GuidedTour.Pages.Campaign" OnTab="TourTab" OnPage="TourPage" OnFinished="() => finishedTour = true" />
             @if (finishedTour)
             {
@@ -496,6 +507,10 @@
                 <CampaignProgress CampaignId="campaign.Id" Role="role" />
                 break;
 
+            case Tab.Scenes when CampaignRules.RunsTheTable(role):
+                <CampaignScenesPanel CampaignId="campaign.Id" />
+                break;
+
             case Tab.Quests:
                 <CampaignQuests CampaignId="campaign.Id" Role="role" />
                 break;
@@ -532,7 +547,7 @@
                 break;
 
             case Tab.Sessions:
-                <CampaignSessions CampaignId="campaign.Id" CampaignName="@campaign.Name" Role="role" OnChanged="s => sessions = s" />
+                <CampaignSessions CampaignId="campaign.Id" CampaignName="@campaign.Name" Role="role" NewAt="@WhenQuery" OnChanged="s => sessions = s" />
                 break;
 
             case Tab.Map when CampaignRules.RunsTheTable(role):
@@ -603,6 +618,9 @@
         Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("view", board ? "board" : null), replace: true);
 
     //	?tour=1: the tutorial campaign just made (or the guide coming back from the table), the guide opens at once;
+    //	In the sessions, ?when=2027-01-09T20:00 opens a new session on a date chosen on the scheduler
+    [SupplyParameterFromQuery(Name = "when")] public string? WhenQuery { get; set; }
+
     //	?tour=done: the guide finished at the table, the page offers to hide the campaign
     [SupplyParameterFromQuery(Name = "tour")] public string? TourQuery { get; set; }
 
@@ -664,7 +682,7 @@
     private List<GuidedTour.Step> TourSteps => UiText.TutorialSteps(Lang)
         .Select(s => new GuidedTour.Step(s.Tab, s.Selector, s.Title, s.Text, s.Try, s.Page, s.Action)).ToList();
 
-    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Lore, Vault, Handouts, Shops, Treasure, Progress, Bonds, Quests, Safety }
+    private enum Tab { Overview, Sessions, Members, Characters, Encounters, Map, Audio, Content, Notes, Lore, Vault, Handouts, Shops, Treasure, Progress, Bonds, Quests, Safety, Scenes }
     private enum Confirm { None, Leave, Delete }
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
@@ -707,6 +725,7 @@
         Tab.Treasure => UiText.CampaignTabTreasure(Lang),
         Tab.Progress => UiText.CampaignTabProgress(Lang),
         Tab.Quests => UiText.CampaignTabQuests(Lang),
+        Tab.Scenes => UiText.CampaignTabScenes(Lang),
         Tab.Safety => UiText.CampaignTabSafety(Lang),
         Tab.Bonds => UiText.CampaignTabBonds(Lang),
         Tab.Vault => UiText.CampaignTabVault(Lang),
@@ -735,8 +754,8 @@
     }
 
     private static IEnumerable<Tab> VisibleTabs(CampaignRole role) =>
-        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Audio, Tab.Handouts, Tab.Quests, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Bonds, Tab.Safety, Tab.Content, Tab.Notes, Tab.Lore, Tab.Vault }
-            .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Audio && t != Tab.Vault));
+        new[] { Tab.Overview, Tab.Sessions, Tab.Members, Tab.Characters, Tab.Encounters, Tab.Map, Tab.Scenes, Tab.Audio, Tab.Handouts, Tab.Quests, Tab.Shops, Tab.Treasure, Tab.Progress, Tab.Bonds, Tab.Safety, Tab.Content, Tab.Notes, Tab.Lore, Tab.Vault }
+            .Where(t => CampaignRules.RunsTheTable(role) || (t != Tab.Encounters && t != Tab.Map && t != Tab.Scenes && t != Tab.Audio && t != Tab.Vault));
 
     //	The account's characters not yet at the table, of the campaign's edition
     private List<CharacterSummaryDto> Bringable => campaign is null ? new() : myCharacters

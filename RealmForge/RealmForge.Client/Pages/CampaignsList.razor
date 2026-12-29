@@ -25,20 +25,28 @@
         </div>
         <AuthorizeView>
             <Authorized>
-                <button type="button" class="btn btn-rf-orange" @onclick="OpenCreate" data-test="campaign-new">@UiText.BtnNewCampaign(Lang)</button>
+                @if (context.User.IsGuest())
+                {
+                    <a href="account" class="btn btn-rf-orange" data-test="campaigns-guest-account">@UiText.GuestCreateAccount(Lang)</a>
+                }
+                else
+                {
+                    <button type="button" class="btn btn-rf-orange" @onclick="OpenCreate" data-test="campaign-new">@UiText.BtnNewCampaign(Lang)</button>
+                }
             </Authorized>
         </AuthorizeView>
     </div>
 
     <AuthorizeView>
         <NotAuthorized>
+            <GuestOffer />
             <div class="rf-account-card text-center">
                 <p class="mb-3" style="color: var(--rf-text-secondary);">@UiText.CampaignsSignIn(Lang)</p>
                 <a href="account" class="btn btn-rf-orange">@UiText.NavAccount(Lang)</a>
             </div>
         </NotAuthorized>
         <Authorized>
-            @if (noNickname)
+            @if (noNickname && !context.User.IsGuest())
             {
                 @* Without a nickname the others see only the first letters of the e-mail: suggest choosing one *@
                 <div class="rf-master-banner" data-test="campaign-nickname-hint">
@@ -87,7 +95,7 @@
             {
                 <div class="small" style="color: var(--rf-text-muted);">@UiText.LoadingCampaigns(Lang)</div>
             }
-            else if (campaigns.Count == 0)
+            else if (campaigns.Count == 0 && !context.User.IsGuest())
             {
                 <div class="rf-account-card text-center mb-4" data-test="campaigns-empty">
                     <p class="mb-3" style="color: var(--rf-text-secondary);">@UiText.CampaignsEmpty(Lang)</p>
@@ -129,6 +137,11 @@
             }
 
             @* Joining with the link (or the code) the game master sent *@
+            @if (context.User.IsGuest())
+            {
+                <p class="small" style="color: var(--rf-text-muted);" data-test="campaigns-guest-note">@UiText.GuestKept(GuestRules.Kept.Days, Lang)</p>
+                return;
+            }
             <div class="rf-campaign-join">
                 <label class="rf-form-label small text-uppercase" for="campaign-join-code">@UiText.BtnJoinWithLink(Lang)</label>
                 <div class="d-flex gap-2">

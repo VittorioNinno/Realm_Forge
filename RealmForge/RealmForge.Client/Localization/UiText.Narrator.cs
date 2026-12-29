@@ -117,7 +117,7 @@ namespace RealmForge.Client.Localization
 			"unusual" => T(lang,
 				"ElevenLabs ha sospeso il piano gratuito per attività insolita (per esempio una VPN): controlla il tuo account su ElevenLabs.",
 				"ElevenLabs paused the free plan for unusual activity (a VPN, for example): check your ElevenLabs account."),
-			null or "" or "failed" => NarratorFailed(lang),
+			null or "" or "failed" or "blocked" => NarratorFailed(lang),
 			_ => T(lang, $"La lettura non è riuscita (ElevenLabs: {code}).", $"The reading did not work (ElevenLabs: {code}).")
 		};
 
@@ -191,5 +191,40 @@ namespace RealmForge.Client.Localization
 		public static string NarratorSample(LanguageCode lang) => T(lang,
 			"La pioggia batte sulle pietre della cripta. Dal buio, qualcosa vi osserva.",
 			"Rain drums on the stones of the crypt. From the dark, something is watching you.");
+
+		///	<summary>The button that reads a text to the whole table, or that it is being prepared, in the reader's language.</summary>
+		public static string ReadingStart(bool busy, LanguageCode lang) => busy
+			? T(lang, "Preparo la voce…", "Preparing the voice…") : T(lang, "Leggi a tutto il tavolo", "Read to the whole table");
+
+		///	<summary>What reading to the whole table does, in the reader's language.</summary>
+		public static string ReadingStartHint(LanguageCode lang) => T(lang,
+			"La sentono tutti gli schermi collegati al tavolo. Con ElevenLabs l'audio si crea una volta sola, con la tua chiave, e gli altri ricevono solo quello.",
+			"Every screen connected to the table hears it. With ElevenLabs the audio is made only once, with your key, and the others receive just that.");
+
+		///	<summary>The text "Being read to the table", in the reader's language.</summary>
+		public static string ReadingNow(LanguageCode lang) => T(lang, "Lettura al tavolo", "Being read to the table");
+
+		///	<summary>The browser waits for a tap before it plays, in the reader's language.</summary>
+		public static string ReadingBlocked(LanguageCode lang) => T(lang, "Premi Ascolta per sentire la lettura", "Press Listen to hear the reading");
+
+		///	<summary>The button "Listen", in the reader's language.</summary>
+		public static string ReadingListen(LanguageCode lang) => T(lang, "Ascolta", "Listen");
+
+		///	<summary>The button that silences the reading on this screen, in the reader's language.</summary>
+		public static string ReadingSilence(LanguageCode lang) => T(lang, "Silenzia qui", "Silence here");
+
+		///	<summary>The button that stops the reading for everyone, in the reader's language.</summary>
+		public static string ReadingStopAll(LanguageCode lang) => T(lang, "Ferma per tutti", "Stop for everyone");
+
+		///	<summary>A text too long to be read to the table, in the reader's language.</summary>
+		public static string ReadingTooLong(LanguageCode lang) => T(lang, "Il testo è troppo lungo per leggerlo al tavolo.", "The text is too long to read to the table.");
+
+		///	<summary>The players are shown no map, in the reader's language.</summary>
+		public static string ReadingNoMap(LanguageCode lang) => T(lang,
+			"Mostra prima una mappa ai giocatori: la lettura arriva agli schermi che la seguono.",
+			"Show a map to the players first: the reading reaches the screens that follow it.");
+
+		///	<summary>The reading could not be started, in the reader's language.</summary>
+		public static string ReadingFailed(LanguageCode lang) => T(lang, "La lettura al tavolo non è partita: riprova.", "The reading to the table did not start: try again.");
 	}
 }

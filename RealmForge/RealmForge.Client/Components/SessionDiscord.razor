@@ -1,0 +1,114 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* The Discord channel told about the sessions of a campaign, for its masters: the webhook is written once and never shown
+   again; connecting sends a first message, so a wrong address is found out at once *@
+@if (channel is not null)
+{
+    <details class="rf-discord mb-3" data-test="session-discord">
+        <summary>
+            <Icon Name="discord" /> <span>@UiText.DiscordTitle(Lang)</span>
+            <span class="rf-discord-state @(channel.Connected ? "on" : null)" data-test="session-discord-state">@UiText.DiscordState(channel.Connected, Lang)</span>
+        </summary>
+        <p class="rf-ses-hint">@UiText.DiscordHint(Lang)</p>
+        <div class="rf-discord-form">
+            <label class="rf-ses-field">
+                <span class="rf-ses-label">@UiText.DiscordUrl(Lang)</span>
+                <input class="rf-form-control" type="password" autocomplete="off" maxlength="300" placeholder="@(channel.Connected ? "••••••••" : "https://discord.com/api/webhooks/…")" @bind="url" @bind:event="oninput" data-test="session-discord-url" />
+            </label>
+            <div class="rf-ses-field">
+                <span class="rf-ses-label">@UiText.DiscordLanguage(Lang)</span>
+                <RfSelect TValue="LanguageCode" Value="language" ValueChanged="SetLanguageAsync" Options="Languages" />
+            </div>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button" class="btn btn-sm btn-rf-orange" disabled="@(busy || string.IsNullOrWhiteSpace(url))" @onclick="ConnectAsync" data-test="session-discord-save">@UiText.DiscordConnect(Lang)</button>
+            @if (channel.Connected)
+            {
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="DisconnectAsync" data-test="session-discord-remove">@UiText.DiscordDisconnect(Lang)</button>
+            }
+        </div>
+        @if (note is not null)
+        {
+            <div class="small mt-2 @(ok ? null : "text-warning")" role="status" data-test="session-discord-note">@note</div>
+        }
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    private static readonly List<RfSelect<LanguageCode>.OptionItem> Languages = [new(LanguageCode.It, "Italiano"), new(LanguageCode.En, "English")];
+
+    private DiscordChannelDto? channel;
+    private string url = string.Empty;
+    private LanguageCode language = LanguageCode.It;
+    private bool busy;
+    private bool ok;
+    private string? note;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        channel = await Campaigns.GetDiscordAsync(CampaignId);
+        language = channel is { Connected: true } ? channel.Language : Lang;
+    }
+
+    private async Task ConnectAsync()
+    {
+        if (await SaveAsync(url.Trim()))
+        {
+            url = string.Empty;
+            note = UiText.DiscordDone(Lang);
+        }
+    }
+
+    //	The language of a connected channel changes at once; before that it goes with the address
+    private async Task SetLanguageAsync(LanguageCode value)
+    {
+        language = value;
+        note = null;
+        if (channel is { Connected: true })
+        {
+            await SaveAsync(null);
+        }
+    }
+
+    private async Task<bool> SaveAsync(string? address)
+    {
+        busy = true;
+        note = null;
+        var result = await Campaigns.SaveDiscordAsync(CampaignId, new SaveDiscordChannelDto { Url = address, Language = language });
+        busy = false;
+        ok = result.Ok;
+        if (!ok)
+        {
+            note = UiText.DiscordFailed((int?)result.Status, Lang);
+            return false;
+        }
+        channel = new DiscordChannelDto(true, language);
+        return true;
+    }
+
+    private async Task DisconnectAsync()
+    {
+        busy = true;
+        note = null;
+        var result = await Campaigns.RemoveDiscordAsync(CampaignId);
+        busy = false;
+        ok = result.Ok;
+        if (ok)
+        {
+            channel = new DiscordChannelDto(false, language);
+        }
+        else
+        {
+            note = UiText.DiscordFailed((int?)result.Status, Lang);
+        }
+    }
+}

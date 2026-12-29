@@ -40,14 +40,14 @@ namespace RealmForge.Client.Localization
 				"RealmForge è una piattaforma web per chi gioca di ruolo da tavolo: un luogo in cui consultare le regole, preparare le sessioni e dare forma ai propri mondi. Nasce dal desiderio di avere tutto ciò che serve al tavolo, ai giocatori come al Dungeon Master, raccolto in un'unica forgia ordinata e sempre a portata di mano, dal computer come dal telefono.",
 				"Si ispira alle regole moderne di D&D, sia alla quinta edizione del 2014 sia alla sua revisione del 2024. Le due versioni convivono fianco a fianco: ogni voce dichiara a quale appartiene e puoi consultarle insieme o una alla volta. Il bilinguismo è nativo: italiano e inglese ovunque, con i nomi ufficiali dei manuali italiani, e si passa da una lingua all'altra in un istante.",
 				"I contenuti Base provengono dai System Reference Document pubblicati con licenza aperta, verificati sui manuali, e da testi scritti appositamente per RealmForge. Accanto a questi c'è la tua forgia personale: con un account crei i tuoi contenuti Homebrew, li tieni per te o li condividi con il tuo gruppo, e dai vita ai tuoi personaggi.",
-				"RealmForge è un progetto in crescita: dopo il compendio e la creazione dei personaggi arriveranno le campagne e le sessioni di gioco."
+				"RealmForge è un progetto in crescita: compendio, personaggi, campagne e tavolo virtuale ci sono già, e si arricchiscono di continuo."
 			}
 			: new[]
 			{
 				"RealmForge is a web platform for tabletop roleplayers: a place to look up the rules, prepare your sessions and shape your own worlds. It comes from the wish to have everything the table needs, for players and Dungeon Masters alike, gathered in one tidy forge that is always at hand, on a computer or on a phone.",
 				"It is inspired by the modern D&D rules, both the fifth edition of 2014 and its 2024 revision. The two versions live side by side: every entry states which one it belongs to, and you can browse them together or one at a time. It is bilingual by design: Italian and English everywhere, with the official names of the Italian books, and switching language takes an instant.",
 				"Base content comes from the System Reference Documents released under an open license, checked against the books, and from texts written for RealmForge. Next to it is your own forge: with an account you create your Homebrew content, keep it to yourself or share it with your group, and bring your characters to life.",
-				"RealmForge keeps growing: after the compendium and character creation come campaigns and game sessions."
+				"RealmForge keeps growing: the compendium, characters, campaigns and the virtual tabletop are already here, and more is always on the way."
 			};
 
 		///	<summary>
@@ -802,6 +802,8 @@ namespace RealmForge.Client.Localization
 			(RealmForge.Client.Services.ApiErrorKind.NotAvailable, false) => ContentNotAvailable(lang),
 			(RealmForge.Client.Services.ApiErrorKind.EmailNotConfirmed, true) => "Conferma il tuo indirizzo email per creare o modificare contenuti (trovi il pulsante per reinviare l'email nella pagina account).",
 			(RealmForge.Client.Services.ApiErrorKind.EmailNotConfirmed, false) => "Confirm your e-mail address to create or edit content (the button to resend the e-mail is on the account page).",
+			(RealmForge.Client.Services.ApiErrorKind.AccountNeeded, true) => "Per questo serve un account gratuito: crealo e tieni anche la campagna di prova.",
+			(RealmForge.Client.Services.ApiErrorKind.AccountNeeded, false) => "This needs a free account: create one and keep the trial campaign too.",
 			(RealmForge.Client.Services.ApiErrorKind.Unauthorized, true) => "Accesso richiesto: effettua il login per creare o modificare contenuti.",
 			(RealmForge.Client.Services.ApiErrorKind.Unauthorized, false) => "Sign-in required: log in to create or edit content.",
 			(RealmForge.Client.Services.ApiErrorKind.Validation, true) => "Dati non validi: controlla i campi del modulo.",

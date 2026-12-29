@@ -809,6 +809,7 @@ namespace RealmForge.Api.Controllers
 				}
 				return i;
 			}).Where(i => i.EquipmentId is not null || !string.IsNullOrWhiteSpace(i.Name)).ToList();
+			sheet.WildShape = WildShapeRules.Clean(sheet.WildShape);
 			sheet.Macros = RollMacros.Clean(sheet.Macros);
 			sheet.Downtime = DowntimeRules.Clean(sheet.Downtime);
 			sheet.Coins ??= new CoinPurse();

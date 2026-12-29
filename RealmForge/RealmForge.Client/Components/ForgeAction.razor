@@ -10,6 +10,10 @@
 {
     <a href="account" class="btn btn-rf-outline">@UiText.BtnLoginToForge(LanguageState.CurrentLanguage)</a>
 }
+else if (isGuest)
+{
+    <a href="account" class="btn btn-rf-outline" data-test="account-to-forge">@UiText.GuestCreateAccount(LanguageState.CurrentLanguage)</a>
+}
 else if (emailConfirmed == false)
 {
     <a href="account" class="btn btn-rf-outline" data-test="verify-to-forge" title="@UiText.HintVerifyToForge(LanguageState.CurrentLanguage)">
@@ -26,6 +30,7 @@ else if (emailConfirmed == true)
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private bool isAuthenticated;
+    private bool isGuest;
     private bool? emailConfirmed;
 
     protected override void OnInitialized()
@@ -58,7 +63,8 @@ else if (emailConfirmed == true)
     {
         var user = AuthState != null ? (await AuthState).User : null;
         isAuthenticated = user?.Identity?.IsAuthenticated == true;
-        emailConfirmed = isAuthenticated
+        isGuest = user.IsGuest();
+        emailConfirmed = isAuthenticated && !isGuest
             ? user!.FindFirst(TokenAuthenticationStateProvider.EmailConfirmedClaim)?.Value == "true"
             : null;
 

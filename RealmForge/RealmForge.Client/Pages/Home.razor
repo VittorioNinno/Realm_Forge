@@ -16,7 +16,14 @@
     @* Welcome and a short introduction to the app *@
     <h1 class="rf-page-title mb-2">@UiText.HomeTitle(Lang)</h1>
     <div class="rf-home-intro mb-4" data-test="home-intro">
-        @foreach (var paragraph in UiText.HomeIntro(Lang))
+        <p>@UiText.HomeIntro(Lang).First()</p>
+    </div>
+
+    @* For whoever has no account: the tutorial campaign, right away *@
+    <GuestOffer />
+
+    <div class="rf-home-intro rest mb-4">
+        @foreach (var paragraph in UiText.HomeIntro(Lang).Skip(1))
         {
             <p>@paragraph</p>
         }

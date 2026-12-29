@@ -1,4 +1,5 @@
-﻿using RealmForge.Shared.Campaigns;
+﻿using RealmForge.Shared.Enums;
+using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Shared.DTOs
 {
@@ -18,6 +19,19 @@ namespace RealmForge.Shared.DTOs
 		string UpdatedBy,
 		DateTimeOffset UpdatedAt,
 		bool CanEdit);
+
+	///	<summary>The Discord channel told about the sessions, as the masters see it: the address itself is never sent back.</summary>
+	public record DiscordChannelDto(bool Connected, LanguageCode Language);
+
+	///	<summary>The webhook of the Discord channel to tell about the sessions (null keeps the one saved) and the language of its messages.</summary>
+	public class SaveDiscordChannelDto
+	{
+		//	The address of the webhook
+		public string? Url { get; set; }
+
+		//	The language of the messages
+		public LanguageCode Language { get; set; } = LanguageCode.It;
+	}
 
 	///	<summary>A session as it is created or changed: title, date, status, plan and recap.</summary>
 	public class SaveCampaignSessionDto

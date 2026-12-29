@@ -18,6 +18,11 @@
 
 <AuthorizeView>
     <Authorized>
+        @if (context.User.IsGuest())
+        {
+            <GuestAccount ReturnTo="@ReturnTo" />
+            return;
+        }
         <div class="rf-account-shell" data-test="account-summary">
 
             @* The profile header, shown above every tab: initial, e-mail as the heading of the page, role and the account actions *@
@@ -410,6 +415,10 @@
     [SupplyParameterFromQuery(Name = "preview")]
     public bool PreviewWrapped { get; set; }
 
+    //	?return=campaigns/join/…: where to go once signed in (from a QR code at the table)
+    [SupplyParameterFromQuery(Name = "return")]
+    public string? ReturnTo { get; set; }
+
     [SupplyParameterFromQuery(Name = "tab")]
     public string? InitialTab { get; set; }
 
@@ -545,7 +554,13 @@
             }
         }
 
-        var authenticated = AuthState != null && (await AuthState).User.Identity?.IsAuthenticated == true;
+        var user = AuthState != null ? (await AuthState).User : null;
+        if (user.IsGuest())
+        {
+            //	A trial has its own page (GuestAccount), with nothing to load
+            return;
+        }
+        var authenticated = user?.Identity?.IsAuthenticated == true;
 
         if (authenticated != wasAuthenticated)
         {
@@ -604,7 +619,7 @@
         if (result is null) return;
         if (result.Success)
         {
-            Navigation.NavigateTo("");
+            Navigation.NavigateTo(SignInReturn.Safe(ReturnTo) ?? "", SignInReturn.IsOutsideApp(SignInReturn.Safe(ReturnTo)));
             return;
         }
         errors = result.Errors.ToList();
@@ -619,7 +634,7 @@
         isBusy = false;
         if (result.Success)
         {
-            Navigation.NavigateTo("");
+            Navigation.NavigateTo(SignInReturn.Safe(ReturnTo) ?? "", SignInReturn.IsOutsideApp(SignInReturn.Safe(ReturnTo)));
         }
         else
         {
@@ -734,7 +749,7 @@
         if (result.Success)
         {
             password = "";
-            Navigation.NavigateTo("");
+            Navigation.NavigateTo(SignInReturn.Safe(ReturnTo) ?? "", SignInReturn.IsOutsideApp(SignInReturn.Safe(ReturnTo)));
         }
         else
         {

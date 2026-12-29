@@ -1,0 +1,302 @@
+﻿@using System.Globalization
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* The search for the date of the next session: the masters ask about a week or a month with a deadline and share one link;
+   everyone sees who answered. The times are marked and compared on the session scheduler *@
+@if (loaded && Shown)
+{
+    <section class="rf-avail" data-test="availability">
+        <header class="rf-avail-head">
+            <Icon Name="calendar-event" />
+            <strong>@(search is { ChosenAt: not null } ? UiText.AvailNext(Lang) : UiText.AvailTitle(Lang))</strong>
+            @if (Asking is { } head)
+            {
+                <span class="rf-avail-period" data-test="availability-period">@AvailabilityRules.PeriodName(head.StartsOn, head.Monthly, Lang)</span>
+            }
+            @if (Manage && !editing)
+            {
+                <button type="button" class="btn btn-sm btn-rf-outline rf-avail-edit" @onclick="Edit" data-test="availability-edit">@(Asking is null ? UiText.AvailStart(Lang) : UiText.AvailEdit(Lang))</button>
+            }
+        </header>
+
+        @if (Asking is { } s)
+        {
+            <p class="rf-avail-line" data-test="availability-state">
+                <span>@UiText.AvailCount(s.People.Count(p => p.Answered), s.People.Count, Lang)</span>
+                <span class="@(s.Closed ? "over" : null)">@(s.Closed ? Manage ? UiText.AvailOver(Lang) : UiText.AvailOverPlayer(Lang) : s.DueAt is { } due ? UiText.AvailBy(due, Lang) : UiText.AvailNoDue(Lang))</span>
+            </p>
+            <ul class="rf-avail-people">
+                @foreach (var person in s.People)
+                {
+                    var p = person;
+                    <li class="@(p.Answered ? "on" : null)" title="@($"{p.Name}: {(p.Answered ? UiText.AvailHasAnswered(Lang) : UiText.AvailNotAnswered(Lang))}")" data-test="availability-person" data-answered="@(p.Answered ? "true" : "false")">
+                        <Icon Name="@(p.Answered ? "check" : "hourglass-split")" /> <span>@p.Name</span>
+                        @if (Manage && p.Id is { } guest)
+                        {
+                            <button type="button" title="@UiText.AvailRemoveGuest(p.Name, Lang)" aria-label="@UiText.AvailRemoveGuest(p.Name, Lang)" disabled="@busy" @onclick="() => RunAsync(() => Campaigns.RemoveGuestAsync(CampaignId, guest))" data-test="availability-guest-remove"><Icon Name="close" /></button>
+                        }
+                    </li>
+                }
+            </ul>
+            <div class="rf-avail-actions">
+                @if (!s.Closed)
+                {
+                    <a class="btn btn-sm @(s.Answered ? "btn-rf-outline" : "btn-rf-orange")" href="@Path(s)" target="_blank" data-test="availability-mine"><Icon Name="pencil" /> @(s.Answered ? UiText.AvailMineChange(Lang) : UiText.AvailMine(Lang))</a>
+                }
+                @if (Manage)
+                {
+                    <a class="btn btn-sm @(s.Closed || s.Answered ? "btn-rf-orange" : "btn-rf-outline")" href="@($"{Path(s)}&view=answers")" target="_blank" data-test="availability-results"><Icon Name="people" /> @UiText.AvailResults(Lang)</a>
+                    @if (!s.Closed)
+                    {
+                        <a class="btn btn-sm btn-rf-outline" href="@WhatsApp(UiText.AvailMessage(CampaignName, s, Link(s), Lang))" target="_blank" rel="noopener noreferrer" data-test="availability-whatsapp"><Icon Name="whatsapp" /> @UiText.AvailShare(Lang)</a>
+                        @if (s.People.Any(p => p.Answered) && s.People.Any(p => !p.Answered))
+                        {
+                            <a class="btn btn-sm btn-rf-outline" href="@WhatsApp(UiText.AvailNudgeMessage(CampaignName, s, Link(s), Lang))" target="_blank" rel="noopener noreferrer" data-test="availability-whatsapp-nudge"><Icon Name="whatsapp" /> @UiText.AvailNudgeWhatsApp(Lang)</a>
+                        }
+                        @if (s.People.Any(p => !p.Answered))
+                        {
+                            <button type="button" class="btn btn-sm btn-rf-outline" title="@UiText.AvailNudgeHint(Lang)" disabled="@busy" @onclick="RemindAsync" data-test="availability-remind"><Icon Name="bell" /> @UiText.AvailNudge(Lang)</button>
+                        }
+                    }
+                    <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => CopyAsync(s)" data-test="availability-copy"><Icon Name="copy" /> @UiText.AvailCopy(Lang)</button>
+                }
+            </div>
+        }
+
+        @if (editing)
+        {
+            <p class="rf-ses-hint">@UiText.AvailHint(Lang)</p>
+            <div class="rf-avail-form" data-test="availability-form">
+                <div class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.AvailKind(Lang)</span>
+                    <RfSelect TValue="string" Value="@(monthly ? "month" : "week")" ValueChanged="SetKind" Options="Kinds" />
+                </div>
+                <div class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.AvailPeriod(Lang)</span>
+                    <RfSelect TValue="string" Value="@Key(startsOn)" ValueChanged="SetPeriod" Options="Periods" />
+                </div>
+                <label class="rf-ses-field">
+                    <span class="rf-ses-label">@UiText.AvailDue(Lang)</span>
+                    <input class="rf-form-control" type="datetime-local" value="@due?.ToString(WhenFormat, CultureInfo.InvariantCulture)" @onchange="SetDue" data-test="availability-due" />
+                </label>
+            </div>
+            <p class="rf-ses-hint">@UiText.AvailDueHint(Lang)</p>
+            @if (Asking is { } now && (now.Monthly != monthly || now.StartsOn != startsOn))
+            {
+                <p class="small text-warning" data-test="availability-restart">@UiText.AvailNewPeriod(Lang)</p>
+            }
+            <div class="rf-avail-actions">
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="SaveAsync" data-test="availability-save">@(Asking is null ? UiText.AvailStart(Lang) : UiText.AvailUpdate(Lang))</button>
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => editing = false">@UiText.BtnCancel(Lang)</button>
+                @if (search is not null)
+                {
+                    <button type="button" class="btn btn-sm btn-rf-outline rf-avail-delete" disabled="@busy" @onclick="() => deleting = true" data-test="availability-delete"><Icon Name="trash" /> @UiText.BtnRemove(Lang)</button>
+                }
+            </div>
+        }
+        @if (note is not null)
+        {
+            <p class="small mb-0 @(ok ? null : "text-warning")" role="status" data-test="availability-note">@note</p>
+        }
+    </section>
+}
+
+@if (deleting)
+{
+    <div class="rf-modal-backdrop" @onclick="() => deleting = false">
+        <div class="rf-modal-dialog" style="max-width: 440px;" @onclick:stopPropagation="true">
+            <p class="mb-3">@UiText.AvailDeleteConfirm(Lang)</p>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => deleting = false">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange" @onclick="DeleteAsync" data-test="availability-delete-yes">@UiText.BtnRemove(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+    [Parameter] public string CampaignName { get; set; } = string.Empty;
+    [Parameter] public bool Manage { get; set; }
+
+    private const string WhenFormat = "yyyy-MM-dd'T'HH':'mm";
+
+    private CampaignAvailabilityDto? search;
+    private bool loaded;
+    private bool editing;
+    private bool deleting;
+    private bool busy;
+    private bool ok;
+    private string? note;
+
+    //	The form: week or month, its first day, the deadline in the local time
+    private bool monthly;
+    private DateOnly startsOn;
+    private DateTime? due;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    //	The search going on: once the date is chosen it is over, and only the masters see where to start the next
+    private CampaignAvailabilityDto? Asking => search is { ChosenAt: null } ? search : null;
+
+    private bool Shown => Asking is not null || Manage;
+
+    private static string Path(CampaignAvailabilityDto s) => $"scheduler/index.html?table={s.Token}";
+
+    private string Link(CampaignAvailabilityDto s) => Navigation.ToAbsoluteUri(Path(s)).ToString();
+
+    private static string WhatsApp(string text) => $"https://wa.me/?text={Uri.EscapeDataString(text)}";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+        loaded = true;
+    }
+
+    ///	<summary>Reads the search again (a session was created from it).</summary>
+    public async Task ReloadAsync()
+    {
+        search = await Campaigns.GetAvailabilityAsync(CampaignId);
+        StateHasChanged();
+    }
+
+    private static DateOnly Today => DateOnly.FromDateTime(DateTime.Now);
+
+    private static string Key(DateOnly day) => day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private List<RfSelect<string>.OptionItem> Kinds => [new("week", UiText.AvailWeek(Lang)), new("month", UiText.AvailMonth(Lang))];
+
+    //	From the current one on; the one asked about now is there even when it is over
+    private List<RfSelect<string>.OptionItem> Periods
+    {
+        get
+        {
+            var first = AvailabilityRules.StartOf(Today, monthly);
+            var days = Enumerable.Range(0, monthly ? 6 : 10).Select(i => monthly ? first.AddMonths(i) : first.AddDays(7 * i));
+            return days.Append(startsOn).Distinct().Order().Select(d => new RfSelect<string>.OptionItem(Key(d), AvailabilityRules.PeriodName(d, monthly, Lang))).ToList();
+        }
+    }
+
+    private void Edit()
+    {
+        note = null;
+        editing = true;
+        if (Asking is { } s)
+        {
+            (monthly, startsOn, due) = (s.Monthly, s.StartsOn, s.DueAt?.ToLocalTime().DateTime);
+            return;
+        }
+        monthly = search?.Monthly ?? false;
+        startsOn = NextPeriod();
+        due = DefaultDue();
+    }
+
+    private DateOnly NextPeriod()
+    {
+        var current = AvailabilityRules.StartOf(Today, monthly);
+        return monthly ? current.AddMonths(1) : current.AddDays(7);
+    }
+
+    private void SetKind(string? kind)
+    {
+        monthly = kind == "month";
+        startsOn = NextPeriod();
+        due = DefaultDue();
+    }
+
+    private void SetPeriod(string? key)
+    {
+        if (DateOnly.TryParseExact(key, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day))
+        {
+            startsOn = day;
+            due = DefaultDue();
+        }
+    }
+
+    //	Three days from now at eight in the evening, but at the latest the evening before the period starts
+    private DateTime? DefaultDue()
+    {
+        var usual = DateTime.Now.Date.AddDays(3).AddHours(20);
+        var eve = startsOn.AddDays(-1).ToDateTime(new TimeOnly(20, 0));
+        var chosen = eve < usual ? eve : usual;
+        return chosen > DateTime.Now.AddHours(1) ? chosen : DateTime.Now.Date.AddDays(1).AddHours(20);
+    }
+
+    private void SetDue(ChangeEventArgs e) => due = e.Value?.ToString() is { Length: >= 16 } text
+        && DateTime.TryParseExact(text[..16], WhenFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at) ? at : null;
+
+    private async Task SaveAsync()
+    {
+        var dto = new StartAvailabilityDto
+        {
+            Monthly = monthly,
+            StartsOn = startsOn,
+            DueAt = due is { } local ? new DateTimeOffset(DateTime.SpecifyKind(local, DateTimeKind.Unspecified), TimeZoneInfo.Local.GetUtcOffset(local)) : null
+        };
+        if (await RunAsync(() => Campaigns.StartAvailabilityAsync(CampaignId, dto)))
+        {
+            editing = false;
+        }
+    }
+
+    private async Task RemindAsync()
+    {
+        if (search?.NudgedAt is { } last && DateTimeOffset.UtcNow - last < AvailabilityRules.NudgeEvery)
+        {
+            (ok, note) = (false, UiText.AvailNudgeWait(Lang));
+            return;
+        }
+        if (await RunAsync(() => Campaigns.RemindAvailabilityAsync(CampaignId)))
+        {
+            note = UiText.AvailNudged(Lang);
+        }
+    }
+
+    private async Task<bool> RunAsync(Func<Task<(CampaignAvailabilityDto? Value, string? Error)>> send)
+    {
+        busy = true;
+        note = null;
+        var (value, _) = await send();
+        busy = false;
+        ok = value is not null;
+        if (value is null)
+        {
+            note = UiText.AvailFailed(Lang);
+            return false;
+        }
+        search = value;
+        return true;
+    }
+
+    private async Task DeleteAsync()
+    {
+        deleting = false;
+        if ((await Campaigns.DeleteAvailabilityAsync(CampaignId)).Ok)
+        {
+            search = null;
+            editing = false;
+        }
+    }
+
+    private async Task CopyAsync(CampaignAvailabilityDto s)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", Link(s));
+            (ok, note) = (true, UiText.AvailCopied(Lang));
+        }
+        catch (JSException)
+        {
+            //	The browser refused: the address is shown, to copy by hand
+            (ok, note) = (true, Link(s));
+        }
+    }
+}

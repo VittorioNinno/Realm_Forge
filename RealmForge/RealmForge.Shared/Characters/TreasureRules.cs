@@ -44,6 +44,22 @@ public static class TreasureRules
 		purse.Cp += more.Cp;
 	}
 
+	///	<summary>Takes coins out of a purse, each type on its own; false (and nothing taken) when there are not enough, or none are asked.</summary>
+	public static bool Take(CoinPurse purse, CoinPurse coins)
+	{
+		if (new[] { coins.Pp, coins.Gp, coins.Ep, coins.Sp, coins.Cp }.Any(v => v < 0) || new[] { coins.Pp, coins.Gp, coins.Ep, coins.Sp, coins.Cp }.All(v => v == 0)
+			|| coins.Pp > purse.Pp || coins.Gp > purse.Gp || coins.Ep > purse.Ep || coins.Sp > purse.Sp || coins.Cp > purse.Cp)
+		{
+			return false;
+		}
+		purse.Pp -= coins.Pp;
+		purse.Gp -= coins.Gp;
+		purse.Ep -= coins.Ep;
+		purse.Sp -= coins.Sp;
+		purse.Cp -= coins.Cp;
+		return true;
+	}
+
 	///	<summary>A copy of a purse.</summary>
 	public static CoinPurse Copy(CoinPurse p) => new() { Pp = p.Pp, Gp = p.Gp, Ep = p.Ep, Sp = p.Sp, Cp = p.Cp };
 }

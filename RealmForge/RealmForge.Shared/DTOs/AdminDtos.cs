@@ -6,7 +6,7 @@ namespace RealmForge.Shared.DTOs
 	///	<summary>
 	///	Figures of the whole site for the administrators.
 	///	</summary>
-	public record AdminStatsDto(int Users, int ConfirmedUsers, int LockedUsers, int Characters, int Campaigns, int Homebrew, int PublicHomebrew);
+	public record AdminStatsDto(int Users, int ConfirmedUsers, int LockedUsers, int Characters, int Campaigns, int Homebrew, int PublicHomebrew, int Guests = 0);
 
 	///	<summary>
 	///	An account as the administrators see it: e-mail, nickname, state and what it owns. LockedUntil is set while the

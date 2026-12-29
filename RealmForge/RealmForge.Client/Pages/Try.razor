@@ -1,0 +1,25 @@
+﻿@page "/try"
+@using RealmForge.Client.Components
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@implements IDisposable
+@inject LanguageStateService LanguageState
+
+@* The page to send to whoever does not know the site: what it is, in short, and the tutorial campaign without an
+   account. The campaign is made by the button, never by opening the page. *@
+
+<PageTitle>RealmForge - @UiText.GuestStart(LanguageState.CurrentLanguage)</PageTitle>
+
+<div class="py-4 rf-home" data-test="try-page">
+    <h1 class="rf-page-title mb-2">@UiText.TryTitle(LanguageState.CurrentLanguage)</h1>
+    <div class="rf-home-intro mb-4">
+        <p>@UiText.HomeIntro(LanguageState.CurrentLanguage).First()</p>
+    </div>
+    <GuestOffer Always="true" />
+</div>
+
+@code {
+    protected override void OnInitialized() => LanguageState.OnLanguageChanged += StateHasChanged;
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
+}

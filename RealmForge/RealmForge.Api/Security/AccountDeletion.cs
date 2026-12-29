@@ -44,6 +44,8 @@ namespace RealmForge.Api.Security
 			_context.UserCampaignTrophies.RemoveRange(await _context.UserCampaignTrophies.Where(t => t.UserId == userId).ToListAsync());
 			_context.UserTokenFrames.RemoveRange(await _context.UserTokenFrames.Where(f => f.UserId == userId).ToListAsync());
 			_context.PushSubscriptions.RemoveRange(await _context.PushSubscriptions.Where(s => s.UserId == userId).ToListAsync());
+			_context.CampaignAvailabilityAnswers.RemoveRange(await _context.CampaignAvailabilityAnswers.Where(a => a.UserId == userId).ToListAsync());
+			_context.ContentVotes.RemoveRange(await _context.ContentVotes.Where(v => v.UserId == userId).ToListAsync());
 
 			// ----- Homebrew -----
 			var shared = (await _context.ContentShares.Where(s => s.UserId != userId).Select(s => s.EntityId).ToListAsync()).ToHashSet();

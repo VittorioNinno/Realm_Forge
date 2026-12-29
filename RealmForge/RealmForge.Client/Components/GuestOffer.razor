@@ -1,0 +1,93 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject AuthService Auth
+@inject TutorialDataService Tutorial
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+
+@* The tutorial campaign for whoever has no account: one button makes it and opens it with its guide. A guest who has
+   already started finds the way back to it; an account sees nothing, unless the page asks for it. *@
+
+<AuthorizeView>
+    <Authorized>
+        @if (context.User.IsGuest() || Always)
+        {
+            <section class="rf-tutorial-offer mb-4" data-test="guest-offer">
+                <div>
+                    <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.TutorialBadge(Lang)</span>
+                    <h2>@(context.User.IsGuest() ? UiText.GuestResumeTitle(Lang) : UiText.TutorialOfferTitle(Lang))</h2>
+                    <p>@(context.User.IsGuest() ? UiText.GuestKept(GuestRules.Kept.Days, Lang) : UiText.TutorialOfferText(Lang))</p>
+                    @ErrorLine
+                </div>
+                <span class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-rf-orange" disabled="@busy" @onclick="OpenAsync" data-test="guest-resume"><Icon Name="play" /> @(busy ? UiText.GuestStarting(Lang) : context.User.IsGuest() ? UiText.GuestResume(Lang) : UiText.TutorialStart(Lang))</button>
+                    @if (context.User.IsGuest())
+                    {
+                        <a href="account" class="btn btn-rf-outline">@UiText.GuestCreateAccount(Lang)</a>
+                    }
+                </span>
+            </section>
+        }
+    </Authorized>
+    <NotAuthorized>
+        <section class="rf-tutorial-offer mb-4" data-test="guest-offer">
+            <div>
+                <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.GuestOfferKicker(Lang)</span>
+                <h2>@UiText.GuestOfferTitle(Lang)</h2>
+                <p>@UiText.GuestOfferText(Lang)</p>
+                @ErrorLine
+            </div>
+            <button type="button" class="btn btn-rf-orange" disabled="@busy" @onclick="StartAsync" data-test="guest-start"><Icon Name="play" /> @(busy ? UiText.GuestStarting(Lang) : UiText.GuestStart(Lang))</button>
+        </section>
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    //	Shown to the accounts too: the page made to be shared
+    [Parameter] public bool Always { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool busy;
+    private string? error;
+
+    private RenderFragment ErrorLine => @<text>@if (error is not null)
+    {
+        <div class="small mt-2 text-warning" role="alert" data-test="guest-error">@UiText.GuestStartError(error, Lang)</div>
+    }</text>;
+
+    protected override void OnInitialized() => LanguageState.OnLanguageChanged += StateHasChanged;
+
+    private async Task StartAsync()
+    {
+        if (busy) return;
+        (busy, error) = (true, null);
+        var started = await Auth.StartGuestAsync(Lang);
+        if (!started.Success)
+        {
+            (busy, error) = (false, started.Errors.FirstOrDefault() ?? "Unknown");
+            return;
+        }
+        busy = false;
+        await OpenAsync(true);
+    }
+
+    private Task OpenAsync() => OpenAsync(false);
+
+    //	Made the first time, given back afterwards
+    private async Task OpenAsync(bool withGuide)
+    {
+        (busy, error) = (true, null);
+        var id = await Tutorial.StartAsync(Lang);
+        busy = false;
+        if (id is { } campaignId)
+        {
+            Navigation.NavigateTo($"campaigns/{campaignId}{(withGuide ? "?tour=1" : null)}");
+            return;
+        }
+        error = "Unknown";
+    }
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
+}

@@ -47,6 +47,23 @@ namespace RealmForge.Client.Services
 		public Task<TransferResult<HomebrewImportedDto>> ForkAsync(string kind, Guid id, LanguageCode lang) =>
 			SendAsync<HomebrewImportedDto>(() => _http.PostAsync($"api/content/{kind}/{id}/fork?lang={(int)lang}", null), "fork");
 
+		// ----- The catalogue of the public Homebrew -----
+
+		///	<summary>A page of the catalogue (GET api/showcase).</summary>
+		public Task<TransferResult<ShowcasePageDto>> ShowcaseAsync(ShowcaseSort sort, string? kind, RulesetVersion? ruleset, string? text, int page, LanguageCode lang) =>
+			SendAsync<ShowcasePageDto>(() => _http.GetAsync($"api/showcase?sort={(int)sort}&page={page}&lang={(int)lang}"
+				+ (string.IsNullOrEmpty(kind) ? null : $"&kind={Uri.EscapeDataString(kind)}")
+				+ (ruleset is { } edition ? $"&ruleset={(int)edition}" : null)
+				+ (string.IsNullOrWhiteSpace(text) ? null : $"&q={Uri.EscapeDataString(text.Trim())}")), "showcase");
+
+		///	<summary>The votes of an entry; no value when it is not public Homebrew (GET api/showcase/{id}).</summary>
+		public Task<TransferResult<ShowcaseVoteDto>> VotesAsync(Guid id) =>
+			SendAsync<ShowcaseVoteDto>(() => _http.GetAsync($"api/showcase/{id}"), "votes");
+
+		///	<summary>Votes for an entry, or takes the vote back (PUT or DELETE api/showcase/{id}/vote).</summary>
+		public Task<TransferResult<ShowcaseVoteDto>> VoteAsync(Guid id, bool on) =>
+			SendAsync<ShowcaseVoteDto>(() => on ? _http.PutAsync($"api/showcase/{id}/vote", null) : _http.DeleteAsync($"api/showcase/{id}/vote"), "vote");
+
 		// ----- Collections of Homebrew -----
 
 		///	<summary>The account's collections (GET api/collections).</summary>

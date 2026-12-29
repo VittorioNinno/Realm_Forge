@@ -24,6 +24,22 @@
    The browser moves a dragged token and the view; the app picks the cell where the token lands *@
 @if (Table)
 {
+    @if (Table && readingNow is { } readingCard)
+    {
+        @* A text read aloud to the whole table: silenced here, or stopped for everyone by the masters *@
+        <div class="rf-reading" role="status" aria-label="@UiText.ReadingNow(Lang)" data-test="vtt-reading" data-plays="@(readingPlays ? "true" : "false")">
+            <span class="rf-reading-icon"><Icon Name="@(readingPlays ? "volume-up" : "volume-mute")" /></span>
+            <span class="rf-reading-text">
+                <span>@(readingBlocked ? UiText.ReadingBlocked(Lang) : UiText.ReadingNow(Lang))</span>
+                <strong>@readingCard.Title</strong>
+            </span>
+            <button type="button" class="rf-cf-btn @(readingBlocked ? "primary" : null)" @onclick="ToggleReadingAsync" data-test="vtt-reading-toggle">@(readingPlays ? UiText.ReadingSilence(Lang) : UiText.ReadingListen(Lang))</button>
+            @if (RunsTheTable)
+            {
+                <button type="button" class="rf-cf-btn" @onclick="StopReadingForAllAsync" data-test="vtt-reading-stop">@UiText.ReadingStopAll(Lang)</button>
+            }
+        </div>
+    }
     @if (popupHandout is not null)
     {
         <HandoutView Handout="popupHandout" CampaignId="CampaignId" OnClose="() => popupHandout = null" />
@@ -54,6 +70,37 @@
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-sm btn-rf-outline" disabled="@snapBusy" @onclick="() => snapOpen = false">@UiText.BtnCancel(Lang)</button>
                         <button type="button" class="btn btn-sm btn-rf-orange" disabled="@snapBusy" @onclick="TakeSnapshotAsync" data-test="vtt-snapshot-take">@(snapBusy ? UiText.SnapBusy(Lang) : UiText.SnapTake(Lang))</button>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (scenesOpen)
+        {
+            @* The scenes the masters prepared: started from here without leaving the table *@
+            <div class="rf-modal-backdrop" @onclick="() => scenesOpen = false">
+                <div class="rf-modal-dialog" style="max-width: 720px;" @onclick:stopPropagation="true" role="dialog" aria-label="@UiText.CampaignTabScenes(Lang)" data-test="vtt-scenes-dialog">
+                    <CampaignScenesPanel CampaignId="CampaignId" AtTable="true" OnStarted="SceneStartedAsync" />
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => scenesOpen = false" data-test="vtt-scenes-close">@UiText.AchievementNoticeClose(Lang)</button>
+                    </div>
+                </div>
+            </div>
+        }
+        @if (phoneQr is not null)
+        {
+            @* The players point their phone at it: the code opens their board on this table *@
+            <div class="rf-modal-backdrop" @onclick="() => phoneQr = null">
+                <div class="rf-modal-dialog rf-phone-qr" style="max-width: 480px;" @onclick:stopPropagation="true" role="dialog" aria-label="@UiText.PhoneQrTitle(Lang)" data-test="vtt-phone-dialog">
+                    <h2 class="h5 mb-2 pb-2" style="border-bottom: 1px solid var(--rf-border-light); font-family: var(--rf-font-display);"><Icon Name="qr-code" /> @UiText.PhoneQrTitle(Lang)</h2>
+                    <p class="small mb-3" style="color: var(--rf-text-secondary);">@UiText.PhoneQrIntro(Lang)</p>
+                    @if (phoneQr.Length > 0)
+                    {
+                        <div class="rf-screen-qr rf-phone-qr-code" aria-label="QR" data-test="vtt-phone-qr">@((MarkupString)phoneQr)</div>
+                    }
+                    <input class="rf-form-control mt-3" readonly value="@PhoneLink" aria-label="@UiText.PhoneQrTitle(Lang)" data-test="vtt-phone-url" />
+                    <p class="small mt-2 mb-0" style="color: var(--rf-text-muted);">@UiText.PhoneQrWho(PhoneInvites, Lang)</p>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => phoneQr = null" data-test="vtt-phone-close">@UiText.AchievementNoticeClose(Lang)</button>
                     </div>
                 </div>
             </div>
@@ -667,10 +714,25 @@ else
                 <span class="rf-vtt-label">@UiText.MapGridType(Lang)</span>
                 <RfSelect TValue="GridType" Value="newMap.GridType" ValueChanged="v => newMap.GridType = v" Options="GridOptions" />
             </div>
-            <label class="btn btn-sm btn-rf-outline mb-2" data-test="map-new-image">
-                <InputFile OnChange="PickImageAsync" accept="image/*" class="d-none" />
-                <Icon Name="map" /> @UiText.MapPickImage(Lang)
-            </label>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <label class="btn btn-sm btn-rf-outline" data-test="map-new-image">
+                    <InputFile OnChange="PickImageAsync" accept="image/*" class="d-none" />
+                    <Icon Name="map" /> @UiText.MapPickImage(Lang)
+                </label>
+                @* A file of a map maker: the picture with its walls, doors and lights, already on the grid *@
+                <label class="btn btn-sm btn-rf-outline @(importing ? "disabled" : null)" title="@UiText.MapImportHint(Lang)" data-test="map-new-import">
+                    <input type="file" class="d-none" accept=".dd2vtt,.uvtt,.df2vtt,.json" @ref="importInput" @onchange="PickMapFileAsync" data-test="map-new-import-file" />
+                    <Icon Name="upload" /> @(importing ? UiText.MapImporting(Lang) : UiText.MapImport(Lang))
+                </label>
+            </div>
+            @if (newMap.Import is { } found)
+            {
+                <div class="small mb-2" data-test="map-import-summary">@UiText.MapImportFound(found.Terrain.Count / 3, found.Doors.Count, found.Lights.Count, Lang)</div>
+                @if (importLights.Count > 0)
+                {
+                    <label class="rf-scene-check mb-2"><input type="checkbox" checked="@(found.Lights.Count > 0)" @onchange="e => found.Lights = e.Value is true ? importLights : new()" data-test="map-import-lights" /> <span>@UiText.MapImportLights(Lang)</span></label>
+                }
+            }
             @if (newMap.Image is { Length: > 0 } preview)
             {
                 <img src="@preview" alt="" class="rf-vtt-preview mb-2" />
@@ -962,6 +1024,40 @@ else
     }
 
     private string? ActingName => Screen && TableScreen.ActAs is { } id ? Members.FirstOrDefault(m => m.UserId == id)?.Name : null;
+
+    // ===== The scenes the masters prepared =====
+
+    private bool scenesOpen;
+
+    //	The map of the scene on the master's own table too
+    private async Task SceneStartedAsync(CampaignSceneDto scene)
+    {
+        if (scene.MapId is { } id)
+        {
+            await LoadMapsAsync(id);
+        }
+    }
+
+    // ===== The players' phones: the QR code that opens their board =====
+
+    //	The page the code opens, and whether it lets in who is not in the campaign yet (the invite link)
+    [Parameter] public string? PhonePath { get; set; }
+    [Parameter] public bool PhoneInvites { get; set; }
+
+    private string? phoneQr;
+    private string PhoneLink => Navigation.ToAbsoluteUri(PhonePath ?? $"campaigns/{CampaignId}/vtt?mode=controller").ToString();
+
+    private async Task OpenPhoneQrAsync()
+    {
+        try
+        {
+            phoneQr = await JS.InvokeAsync<string>("rfQr.svg", PhoneLink);
+        }
+        catch (JSException)
+        {
+            phoneQr = string.Empty;
+        }
+    }
 
     // The devices linked as table screens (a TV, a tablet): links made, shown once with their QR code, revoked
     private List<TableScreenLinkDto>? screenLinks;
@@ -5014,6 +5110,7 @@ else
         self = DotNetObjectReference.Create(this);
         sawLive = LiveTable is not null || Live.Of(CampaignId) is not null;
         Live.Changed += OnLiveChanged;
+        TableReading.Started += OnReadingStarted;
         if (RunsTheTable || Table)
         {
             //	The players too: which NPCs are friendly (their sheets are read only)
@@ -6302,11 +6399,14 @@ else
                     }
                     <button type="button" class="rf-vtt-clock @(touchMode ? "on" : null)" aria-pressed="@(touchMode ? "true" : "false")" title="@UiText.TableScreenTouchHint(Lang)" @onclick="ToggleTouchAsync" data-test="vtt-screen-touch"><Icon Name="hand-index" /> <span>@UiText.TableScreenTouch(Lang)</span></button>
                     <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenFullscreen(Lang)" aria-label="@UiText.TableScreenFullscreen(Lang)" @onclick="FullscreenAsync" data-test="vtt-screen-fullscreen"><Icon Name="fullscreen" /></button>
+                    <button type="button" class="rf-vtt-clock" title="@UiText.PhoneQrHint(Lang)" aria-label="@UiText.PhoneQrTitle(Lang)" @onclick="OpenPhoneQrAsync" data-test="vtt-phone-open"><Icon Name="qr-code" /></button>
                 }
                 else if (RunsTheTable && Table)
                 {
+                    <button type="button" class="rf-vtt-clock" title="@UiText.CampaignTabScenes(Lang)" aria-label="@UiText.CampaignTabScenes(Lang)" @onclick="() => scenesOpen = true" data-test="vtt-scenes-open"><Icon Name="film" /></button>
                     <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenOpenHint(Lang)" aria-label="@UiText.TableScreenOpen(Lang)" @onclick="OpenScreenAsync" data-test="vtt-screen-open"><Icon Name="window" /> <span class="rf-vtt-top-label">@UiText.TableScreenOpen(Lang)</span></button>
                     <button type="button" class="rf-vtt-clock" title="@UiText.TableScreenLinksHint(Lang)" aria-label="@UiText.TableScreenLinks(Lang)" @onclick="OpenLinksAsync" data-test="vtt-screen-links"><Icon Name="link" /></button>
+                    <button type="button" class="rf-vtt-clock" title="@UiText.PhoneQrHint(Lang)" aria-label="@UiText.PhoneQrTitle(Lang)" @onclick="OpenPhoneQrAsync" data-test="vtt-phone-open"><Icon Name="qr-code" /></button>
                 }
                 @if (SoundWaiting)
                 {
@@ -6401,6 +6501,8 @@ else
                     <strong>@ToolName(n)</strong>
                 </button>
             }
+            <button type="button" class="rf-vtt-mhub-tile" @onclick="() => scenesOpen = true" data-test="vtt-mhub-scenes"><Icon Name="film" /><strong>@UiText.CampaignTabScenes(Lang)</strong></button>
+            <button type="button" class="rf-vtt-mhub-tile" @onclick="OpenPhoneQrAsync" data-test="vtt-mhub-phone"><Icon Name="qr-code" /><strong>@UiText.PhoneQrTitle(Lang)</strong></button>
         </div>
     };
 
@@ -6800,8 +6902,21 @@ else
             attacks.Add(new SheetLine(attack.Item.Name, $"{Bonus(attack.AttackBonus)} · {attack.Damage}", hit, hurt, attack.AttackBonus, hurt is null ? null : damage,
                 attack.DamageType is { } type ? EquipmentTerms.DamageTypeName(type, Lang).ToLowerInvariant() : null, reach, attack.InventoryId));
         }
+        //	A druid in Wild Shape: the attacks of the beast in place of the character's
+        foreach (var strike in computed.Form?.Attacks ?? new())
+        {
+            var hit = new TokenRoll(UiText.RollAttack(strike.Name, Lang), Bonus(strike.Bonus), D20(strike.Bonus), false);
+            var hurt = System.Text.RegularExpressions.Regex.IsMatch(strike.Damage, @"^\d*d\d+([+-]\d+)?$") ? new TokenRoll(UiText.RollDamage(strike.Name, Lang), strike.Damage, strike.Damage, false) : null;
+            rolls.Add(hit);
+            if (hurt is not null)
+            {
+                rolls.Add(hurt);
+            }
+            attacks.Add(new SheetLine(strike.Name, $"{Bonus(strike.Bonus)} · {strike.Damage}", hit, hurt, strike.Bonus, hurt is null ? null : strike.Damage,
+                strike.DamageType?.ToLowerInvariant(), new AttackReach(strike.Reach, strike.Range, strike.LongRange)));
+        }
         //	The Unarmed Strike, always there (a fixed damage is not a roll), and those of the natural weapons
-        foreach (var (name, unarmedBonus, unarmedDamage, unarmedType) in TurnActions.UnarmedStrikes(computed, Lang))
+        foreach (var (name, unarmedBonus, unarmedDamage, unarmedType) in computed.Form is not null ? [] : TurnActions.UnarmedStrikes(computed, Lang))
         {
             var hit = new TokenRoll(UiText.RollAttack(name, Lang), Bonus(unarmedBonus), D20(unarmedBonus), false);
             var hurt = System.Text.RegularExpressions.Regex.IsMatch(unarmedDamage, @"^\d*d\d+([+-]\d+)?$") ? new TokenRoll(UiText.RollDamage(name, Lang), unarmedDamage, unarmedDamage, false) : null;
@@ -7232,6 +7347,7 @@ else
         ApplyEmotes(table.Emotes, first);
         ApplyCurtain(table.Curtain);
         ApplyXCard(table.XCard);
+        ApplyReading(table.Reading, first);
         ApplyWeather(table.Weather);
         ApplyTrap(table.Trap, first);
         if (table.Strike is { } hit && hit.At != strikeSeen)
@@ -7781,6 +7897,7 @@ else
                 return;
             }
             newMap.Image = resized.Url;
+            newMap.Import = null;
             newMap.Width = resized.Width;
             newMap.Height = resized.Height;
             if (string.IsNullOrWhiteSpace(newMap.Name) || newMap.Name.StartsWith(UiText.MapDefaultName(0, Lang)[..4], StringComparison.Ordinal))
@@ -7795,6 +7912,66 @@ else
     }
 
     private sealed record ResizedImage(string Url, int Width, int Height);
+
+    // A map file of a map maker (Universal VTT): read by the browser, its walls, doors and lights worked out here
+    private ElementReference importInput;
+    private bool importing;
+    private List<ImportedLight> importLights = new();
+
+    private sealed record MapFile(string? Error, string? Name, string? Image, int Width, int Height, int Grid, string? Json);
+
+    private async Task PickMapFileAsync()
+    {
+        if (newMap is null)
+        {
+            return;
+        }
+        (importing, imageError) = (true, null);
+        StateHasChanged();
+        try
+        {
+            //	A picture too heavy is made smaller, not refused
+            foreach (var side in new[] { 3072, 2048, 1400 })
+            {
+                var file = await JS.InvokeAsync<MapFile>("rfUvtt.read", TimeSpan.FromMinutes(2), importInput, side, MapRules.MinGrid, MapRules.MaxGrid);
+                if (file.Error is not null || file.Image is null || file.Json is null)
+                {
+                    imageError = UiText.MapImportFailed(file.Error, Lang);
+                    return;
+                }
+                if (file.Image.Length > MapRules.MaxImageLength)
+                {
+                    imageError = UiText.MapImportFailed("size", Lang);
+                    continue;
+                }
+                if (UniversalVtt.Read(file.Json) is not { } read)
+                {
+                    imageError = UiText.MapImportFailed("format", Lang);
+                    return;
+                }
+                imageError = null;
+                importLights = read.Lights;
+                newMap = new SaveMapDto
+                {
+                    Name = string.IsNullOrWhiteSpace(file.Name) ? newMap.Name : file.Name.Length > 120 ? file.Name[..120] : file.Name,
+                    Image = file.Image, Width = file.Width, Height = file.Height, GridType = GridType.Square, GridSize = file.Grid,
+                    Import = new ImportedMapDto
+                    {
+                        Terrain = read.Terrain, Doors = read.Doors, Lights = read.Lights, DoorName = UiText.MapImportDoor(Lang), LightName = UiText.MapImportLight(Lang)
+                    }
+                };
+                return;
+            }
+        }
+        catch (Exception ex) when (ex is JSException or OperationCanceledException)
+        {
+            imageError = UiText.MapImportFailed("format", Lang);
+        }
+        finally
+        {
+            importing = false;
+        }
+    }
 
     //	A new picture for the map: the grid and the tokens stay, the size follows the picture
     private bool replacingImage;
@@ -8134,6 +8311,8 @@ else
     public async ValueTask DisposeAsync()
     {
         stop?.Cancel();
+        TableReading.Started -= OnReadingStarted;
+        await SilenceReadingAsync();
         await StopSoundAsync();
         Live.Changed -= OnLiveChanged;
         await UnwatchNetworkAsync();

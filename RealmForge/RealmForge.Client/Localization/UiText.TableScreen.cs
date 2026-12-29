@@ -5,6 +5,23 @@ namespace RealmForge.Client.Localization
 	///	<summary>Texts of the table screen (the second window of a master's table, for the players round it).</summary>
 	public static partial class UiText
 	{
+		///	<summary>The text "Play from your phone", in the reader's language.</summary>
+		public static string PhoneQrTitle(LanguageCode lang) => T(lang, "Gioca dal telefono", "Play from your phone");
+
+		///	<summary>The hint of the button that shows the QR code for the players' phones, in the reader's language.</summary>
+		public static string PhoneQrHint(LanguageCode lang) => T(lang,
+			"Mostra il QR con cui i giocatori aprono la loro plancia sul telefono", "Shows the QR code the players open their board on the phone with");
+
+		///	<summary>What the QR code does, in the reader's language.</summary>
+		public static string PhoneQrIntro(LanguageCode lang) => T(lang,
+			"Inquadra il codice con la fotocamera: sul telefono si apre la plancia del tuo personaggio, con azioni, dadi, punti ferita e handout.",
+			"Point your camera at the code: your character's board opens on the phone, with actions, dice, hit points and handouts.");
+
+		///	<summary>Whom the QR code lets in, in the reader's language.</summary>
+		public static string PhoneQrWho(bool invites, LanguageCode lang) => invites
+			? T(lang, "Vale anche per chi non è ancora nella campagna: entra come giocatore dopo l'accesso.", "It also works for who is not in the campaign yet: they join as a player after signing in.")
+			: T(lang, "Vale per chi è già nella campagna. Serve l'accesso con il proprio account.", "It works for who is already in the campaign, signed in with their account.");
+
 		///	<summary>The text "Table screen", in the reader's language.</summary>
 		public static string TableScreenName(LanguageCode lang) => T(lang, "Schermo del tavolo", "Table screen");
 

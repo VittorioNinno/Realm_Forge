@@ -19,11 +19,18 @@
         <NotAuthorized>
             <div class="rf-account-card text-center">
                 <p class="mb-3" style="color: var(--rf-text-secondary);">@UiText.CampaignsSignIn(Lang)</p>
-                <a href="account" class="btn btn-rf-orange">@UiText.NavAccount(Lang)</a>
+                <a href="@($"account?return={Uri.EscapeDataString($"campaigns/join/{Code}{(AtTable ? "?table=1" : null)}")}")" class="btn btn-rf-orange" data-test="campaign-join-signin">@UiText.NavAccount(Lang)</a>
             </div>
         </NotAuthorized>
         <Authorized>
-            @if (loading)
+            @if (context.User.IsGuest())
+            {
+                <div class="rf-account-card text-center">
+                    <p class="mb-3" style="color: var(--rf-text-secondary);">@UiText.GuestJoinHint(Lang)</p>
+                    <a href="@($"account?return={Uri.EscapeDataString($"campaigns/join/{Code}{(AtTable ? "?table=1" : null)}")}")" class="btn btn-rf-orange" data-test="campaign-join-signin">@UiText.NavAccount(Lang)</a>
+                </div>
+            }
+            else if (loading)
             {
                 <div class="small" style="color: var(--rf-text-muted);">@UiText.LoadingCampaigns(Lang)</div>
             }
@@ -63,6 +70,13 @@
 
 @code {
     [Parameter] public string Code { get; set; } = string.Empty;
+
+    //	?table=1: from the QR code at the table, straight to the player's board
+    [SupplyParameterFromQuery(Name = "table")] public string? TableQuery { get; set; }
+
+    private bool AtTable => TableQuery == "1";
+
+    private static string BoardOf(Guid campaignId) => $"campaigns/{campaignId}/vtt?mode=controller";
     [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
 
     private LanguageCode Lang => LanguageState.CurrentLanguage;
@@ -77,6 +91,11 @@
         if (AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true)
         {
             preview = await Campaigns.GetJoinPreviewAsync(Code);
+            if (AtTable && preview is { AlreadyMember: true } member)
+            {
+                Navigation.NavigateTo(BoardOf(member.Id), replace: true);
+                return;
+            }
         }
         loading = false;
     }
@@ -89,7 +108,7 @@
         if (id is { } campaignId)
         {
             Characters.InvalidateContexts();
-            Navigation.NavigateTo($"campaigns/{campaignId}");
+            Navigation.NavigateTo(AtTable ? BoardOf(campaignId) : $"campaigns/{campaignId}");
             return;
         }
         failed = true;

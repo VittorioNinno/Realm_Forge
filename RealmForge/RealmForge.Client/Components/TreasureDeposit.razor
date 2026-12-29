@@ -1,0 +1,180 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject LanguageStateService LanguageState
+
+@* What a character puts in the party's chest: an item of its inventory or coins of its purse. The players for their own
+   characters, the masters for anyone at the table. *@
+<article class="rf-tr-card" data-test="treasure-deposit">
+    <header class="rf-tr-card-head">
+        <span class="rf-tr-icon"><Icon Name="backpack2" /></span>
+        <span class="rf-tr-card-text">
+            <strong>@UiText.TreasureDeposit(Lang)</strong>
+            <span>@UiText.TreasureDepositHint(Lang)</span>
+        </span>
+    </header>
+    <div class="rf-tr-deposit">
+        @if (Givers.Count > 1)
+        {
+            <RfSelect TValue="Guid" Value="characterId" ValueChanged="PickCharacterAsync" Options="Givers.Select(c => new RfSelect<Guid>.OptionItem(c.Id, c.Name)).ToList()" />
+        }
+        else
+        {
+            <strong class="small">@Givers[0].Name</strong>
+        }
+        @if (bag is not null)
+        {
+            @if (bag.Items.Count == 0 && InventoryRules.Total(bag.Coins) == 0)
+            {
+                <span class="small" style="color: var(--rf-text-muted);" data-test="treasure-deposit-empty">@UiText.TreasureDepositEmpty(Lang)</span>
+            }
+            @if (bag.Items.Count > 0)
+            {
+                <div class="rf-tr-deposit-row">
+                    <select class="rf-form-control" aria-label="@UiText.TreasureDepositPick(Lang)" @bind="itemId" @bind:after="() => quantity = 1" data-test="treasure-deposit-item">
+                        <option value="">@UiText.TreasureDepositPick(Lang)</option>
+                        @foreach (var i in bag.Items)
+                        {
+                            <option value="@i.Id">@UiText.TreasureDepositItem(i.Name, i.Quantity, i.Equipped, Lang)</option>
+                        }
+                    </select>
+                    @if (Item is { Quantity: > 1 } many)
+                    {
+                        <input type="number" class="rf-form-control rf-tr-deposit-count" min="1" max="@many.Quantity" inputmode="numeric" aria-label="@UiText.TreasureDepositPick(Lang)" @bind="quantity" data-test="treasure-deposit-quantity" />
+                    }
+                    <button type="button" class="rf-tr-btn primary" disabled="@(busy || Item is null)" @onclick="PutItemAsync" data-test="treasure-deposit-put">@UiText.TreasureDepositItemButton(Lang)</button>
+                </div>
+            }
+            @if (InventoryRules.Total(bag.Coins) > 0)
+            {
+                <span class="small" style="color: var(--rf-text-muted);">@UiText.TreasureDepositPurse(UiText.PurseText(bag.Coins, Lang), Lang)</span>
+                <div class="rf-tr-coins">
+                    @foreach (var type in Enum.GetValues<CoinType>().Where(t => Amount(bag.Coins, t) > 0).OrderByDescending(t => t))
+                    {
+                        var coin = type;
+                        <label class="rf-tr-coin @coin.ToString().ToLowerInvariant()">
+                            <span><i class="rf-tr-dot"></i>@UiText.CoinName(coin, Lang)</span>
+                            <input type="number" min="0" max="@Amount(bag.Coins, coin)" inputmode="numeric" value="@Amount(coins, coin)" @onchange="e => SetCoin(coin, e.Value?.ToString())" aria-label="@UiText.CoinName(coin, Lang)" data-test="treasure-deposit-coin" />
+                        </label>
+                    }
+                </div>
+                <button type="button" class="rf-tr-btn" disabled="@(busy || InventoryRules.Total(coins) == 0)" @onclick="PutCoinsAsync" data-test="treasure-deposit-coins"><Icon Name="coin" /> @UiText.TreasureDepositCoinsButton(Lang)</button>
+            }
+        }
+        @if (note is not null)
+        {
+            <div class="small @(failed ? "text-warning" : null)" role="status" data-test="treasure-deposit-note">@note</div>
+        }
+    </div>
+</article>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    //	The characters the reader can give for, one at least
+    [Parameter, EditorRequired] public IReadOnlyList<TreasureCharacterDto> Givers { get; set; } = Array.Empty<TreasureCharacterDto>();
+
+    //	Moves on when the chest changes: what a character carries may have changed with it
+    [Parameter] public long Revision { get; set; }
+
+    //	Something went in: the chest is read again
+    [Parameter] public EventCallback OnDeposited { get; set; }
+
+    private Guid characterId;
+    private TreasureBagDto? bag;
+    private Guid? itemId;
+    private int quantity = 1;
+    private CoinPurse coins = new();
+    private bool busy;
+    private bool failed;
+    private string? note;
+    private (Guid, long, LanguageCode) read;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private TreasureBagItemDto? Item => bag?.Items.FirstOrDefault(i => i.Id == itemId);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Givers.All(c => c.Id != characterId))
+        {
+            characterId = (Givers.FirstOrDefault(c => c.Active) ?? Givers[0]).Id;
+        }
+        if (read != (characterId, Revision, Lang))
+        {
+            await ReadAsync();
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        read = (characterId, Revision, Lang);
+        bag = await Campaigns.GetTreasureBagAsync(CampaignId, characterId, Lang);
+        if (Item is null)
+        {
+            (itemId, quantity) = (null, 1);
+        }
+    }
+
+    private async Task PickCharacterAsync(Guid id)
+    {
+        (characterId, itemId, quantity, coins, note) = (id, null, 1, new CoinPurse(), null);
+        await ReadAsync();
+    }
+
+    private async Task PutItemAsync()
+    {
+        if (Item is { } item)
+        {
+            quantity = Math.Clamp(quantity, 1, item.Quantity);
+            await PutAsync(new DepositTreasureDto { CharacterId = characterId, ItemId = item.Id, Quantity = quantity }, UiText.TreasureDepositItem(item.Name, quantity, false, Lang));
+        }
+    }
+
+    private async Task PutCoinsAsync()
+    {
+        if (await PutAsync(new DepositTreasureDto { CharacterId = characterId, Coins = coins }, UiText.PurseText(coins, Lang)))
+        {
+            coins = new CoinPurse();
+        }
+    }
+
+    private async Task<bool> PutAsync(DepositTreasureDto dto, string what)
+    {
+        busy = true;
+        var result = await Campaigns.DepositTreasureAsync(CampaignId, dto, Lang);
+        failed = !result.Ok;
+        note = failed ? UiText.TreasureFailed(Lang) : UiText.TreasureDeposited(what, Lang);
+        await ReadAsync();
+        busy = false;
+        if (!failed)
+        {
+            await OnDeposited.InvokeAsync();
+        }
+        return !failed;
+    }
+
+    private static int Amount(CoinPurse purse, CoinType type) => type switch
+    {
+        CoinType.Pp => purse.Pp,
+        CoinType.Gp => purse.Gp,
+        CoinType.Ep => purse.Ep,
+        CoinType.Sp => purse.Sp,
+        _ => purse.Cp
+    };
+
+    private void SetCoin(CoinType type, string? text)
+    {
+        var value = Math.Clamp(int.TryParse(text, out var v) ? v : 0, 0, bag is null ? 0 : Amount(bag.Coins, type));
+        switch (type)
+        {
+            case CoinType.Pp: coins.Pp = value; break;
+            case CoinType.Gp: coins.Gp = value; break;
+            case CoinType.Ep: coins.Ep = value; break;
+            case CoinType.Sp: coins.Sp = value; break;
+            default: coins.Cp = value; break;
+        }
+    }
+}

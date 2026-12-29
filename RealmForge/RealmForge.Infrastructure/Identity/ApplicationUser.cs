@@ -17,5 +17,9 @@ namespace RealmForge.Infrastructure.Identity
 
 		//	The nickname in upper case, for the unique index
 		public string? NormalizedNickname { get; set; }
+
+		//	Until when a guest is kept: someone who tries the tutorial campaign without registering. Each day they come
+		//	back moves it forward; null for an account
+		public DateTimeOffset? GuestUntil { get; set; }
 	}
 }

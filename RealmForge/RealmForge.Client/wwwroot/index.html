@@ -337,8 +337,16 @@
                 requestAnimationFrame(step);
             };
             try { const v = parseFloat(localStorage.getItem('rf-sound-volume')); if (!isNaN(v)) volume = Math.min(1, Math.max(0, v)); } catch { }
-            const level = (v) => Math.min(1, Math.max(0, (v / 100) * volume));
+            // Lower while a text is read aloud to the table
+            let ducked = false;
+            const level = (v) => Math.min(1, Math.max(0, (v / 100) * volume * (ducked ? 0.3 : 1)));
             return {
+                duck(on) {
+                    if (ducked === !!on) return;
+                    ducked = !!on;
+                    if (track) fade(track, level(track._rfVolume), 600);
+                    loops.forEach(a => fade(a, level(a._rfVolume), 600));
+                },
                 unlocked: () => unlocked,
                 unlock() {
                     unlocked = true;
@@ -1546,6 +1554,7 @@
     <script src="js/weather.js"></script>
     <script src="js/push.js"></script>
     <script src="js/narrator.js"></script>
+    <script src="js/uvtt.js"></script>
     <script src="js/snapshot.js"></script>
     <script src="js/backstory.js"></script>
     <script src="js/wrapped.js"></script>

@@ -11,7 +11,8 @@
 		Validation = 3,
 		Server = 4,
 		EmailNotConfirmed = 6,
-		NotAvailable = 7
+		NotAvailable = 7,
+		AccountNeeded = 8
 	}
 
 	///	<summary>

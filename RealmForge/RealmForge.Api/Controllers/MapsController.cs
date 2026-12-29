@@ -129,6 +129,10 @@ namespace RealmForge.Api.Controllers
 			}
 			var map = new CampaignMap { CampaignId = campaignId, CreatedById = UserId };
 			Apply(map, dto);
+			if (dto.Import is { } import && ApplyImport(map, import) is { } invalid)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: invalid);
+			}
 			_context.CampaignMaps.Add(map);
 			await _context.SaveChangesAsync();
 			return Ok(new CampaignMapSummaryDto(map.Id, map.Name, map.Shown, map.Width, map.Height, map.UpdatedAt));
@@ -1709,6 +1713,7 @@ namespace RealmForge.Api.Controllers
 			xcard = SafetyRules.Fresh(campaignNow.XCardAt, DateTimeOffset.UtcNow) ? campaignNow.XCardAt : null;
 			weatherNow = WeatherRules.Read(campaignNow.Weather)?.Kind;
 			gameMinutes = campaignNow.GameMinutes;
+			reading = ReadingOf(map.CampaignId);
 			//	The curtain of a new location, on every screen of the table while it is fresh: the map shown to the players
 			//	(still shown) or the scene started (still on)
 			curtain = null;
@@ -1993,7 +1998,8 @@ namespace RealmForge.Api.Controllers
 			curtain,
 			TrapOf(map, CampaignRules.RunsTheTable(role)),
 			xcard,
-			weatherNow);
+			weatherNow,
+			reading);
 
 		//	The saving throws waiting: all of them for the masters; for the players those of a caster they see, without the
 		//	targets hidden from them
@@ -2054,6 +2060,40 @@ namespace RealmForge.Api.Controllers
 				|| dto.GridOffsetX >= dto.GridSize || dto.GridOffsetY >= dto.GridSize)
 			{
 				return "Grid out of range.";
+			}
+			return null;
+		}
+
+		//	The walls, doors and lights of a map file on the new map; the problem when they do not fit it
+		private static string? ApplyImport(CampaignMap map, ImportedMapDto import)
+		{
+			if (!MapTerrain.Valid(import.Terrain) || import.Doors is null || import.Lights is null
+				|| import.Doors.Count > UniversalVtt.MaxDoors || import.Lights.Count > UniversalVtt.MaxLights
+				|| import.Doors.Any(d => !OnMap(map, d.Col, d.Row, 1)) || import.Lights.Any(l => !OnMap(map, l.Col, l.Row, 1)
+					|| l.Bright is < 0 or > TokenLight.MaxFeet || l.Dim is < 0 or > TokenLight.MaxFeet))
+			{
+				return "The walls, doors or lights do not fit the map.";
+			}
+			string Name(string? name, string fallback) => string.IsNullOrWhiteSpace(name) ? fallback : name.Trim() is { Length: > 100 } text ? text[..100] : name.Trim();
+			map.Terrain = import.Terrain.ToList();
+			foreach (var door in import.Doors)
+			{
+				map.Tokens.Add(new CampaignToken
+				{
+					Label = Name(import.DoorName, "Door"), Kind = TokenKind.Prop, PropType = PropType.Door, PropState = door.Open ? PropState.Open : PropState.Closed,
+					X = door.Col, Y = door.Row, Color = "#8d6e63", PlayersInteract = true
+				});
+			}
+			foreach (var light in import.Lights)
+			{
+				var token = new CampaignToken { Label = Name(import.LightName, "Light"), Kind = TokenKind.Marker, X = light.Col, Y = light.Row, Hidden = true, Color = "#f2c14e" };
+				WriteGear(token, new TokenGear { Light = new TokenLight { Name = token.Label.Length > 60 ? token.Label[..60] : token.Label, Bright = light.Bright, Dim = light.Dim } });
+				map.Tokens.Add(token);
+			}
+			if (import.Lights.Count > 0)
+			{
+				map.Lighting = MapLighting.Dark;
+				map.DynamicVision = true;
 			}
 			return null;
 		}

@@ -342,6 +342,13 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(8000)
                         .HasColumnType("character varying(8000)");
 
+                    b.Property<int>("DiscordLanguage")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("DiscordWebhook")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
                     b.Property<string>("FallenHeroes")
                         .HasColumnType("text");
 
@@ -370,6 +377,9 @@ namespace RealmForge.Infrastructure.Migrations
 
                     b.Property<Guid?>("SceneHandoutId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Scenes")
+                        .HasColumnType("text");
 
                     b.Property<string>("SoundBeforeFight")
                         .HasMaxLength(400)
@@ -423,6 +433,90 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("Campaigns");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignAvailability", b =>
+                {
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset?>("DueAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("Monthly")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTimeOffset?>("NudgedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Reminded")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateOnly>("StartsOn")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("CampaignId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("CampaignAvailabilities");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignAvailabilityAnswer", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Answered")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("CampaignId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Days")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<int>("Offset")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.HasIndex("CampaignId", "UserId")
+                        .IsUnique();
+
+                    b.ToTable("CampaignAvailabilityAnswers");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBoardCard", b =>
@@ -883,6 +977,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(4000)
                         .HasColumnType("character varying(4000)");
+
+                    b.Property<string>("Entry")
+                        .HasColumnType("text");
 
                     b.Property<Guid?>("EquipmentId")
                         .HasColumnType("uuid");
@@ -1519,6 +1616,9 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasMaxLength(8000)
                         .HasColumnType("character varying(8000)");
 
+                    b.Property<int>("Reminded")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset?>("ScheduledAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -1539,6 +1639,8 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("character varying(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("ScheduledAt");
 
                     b.HasIndex("CampaignId", "Number");
 
@@ -2424,6 +2526,25 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("ContentShares");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.ContentVote", b =>
+                {
+                    b.Property<Guid>("EntityId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("UserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("character varying(450)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("EntityId", "UserId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("ContentVotes");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.Equipment", b =>
@@ -4135,6 +4256,9 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTimeOffset?>("GuestUntil")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -4181,6 +4305,8 @@ namespace RealmForge.Infrastructure.Migrations
                         .HasColumnType("character varying(256)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("GuestUntil");
 
                     b.HasIndex("NormalizedEmail")
                         .HasDatabaseName("EmailIndex");
@@ -4316,6 +4442,26 @@ namespace RealmForge.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Background");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignAvailability", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.Campaign", "Campaign")
+                        .WithOne()
+                        .HasForeignKey("RealmForge.Domain.Entities.CampaignAvailability", "CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Campaign");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignAvailabilityAnswer", b =>
+                {
+                    b.HasOne("RealmForge.Domain.Entities.CampaignAvailability", null)
+                        .WithMany("Answers")
+                        .HasForeignKey("CampaignId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignBoardCard", b =>
@@ -4969,6 +5115,11 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Navigation("Rolls");
 
                     b.Navigation("Sessions");
+                });
+
+            modelBuilder.Entity("RealmForge.Domain.Entities.CampaignAvailability", b =>
+                {
+                    b.Navigation("Answers");
                 });
 
             modelBuilder.Entity("RealmForge.Domain.Entities.CampaignMap", b =>

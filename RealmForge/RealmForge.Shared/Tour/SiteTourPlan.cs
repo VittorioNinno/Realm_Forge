@@ -42,7 +42,7 @@ namespace RealmForge.Shared.Tour
 			//	Stage of the route: the 3D dice
 			new("dice-nav", "dice", "[data-test=nav-tools]", MenuTools, SiteTourAudience.Everyone),
 			new("dice-roll", "dice", "[data-test=roll-form]", null, SiteTourAudience.Everyone),
-			new("dice-sets", "account", "[data-test=account-dice3d]", "tab-device", SiteTourAudience.SignedIn),
+			new("dice-sets", "account", "[data-test=account-dice3d] || [data-test=guest-account]", "tab-device", SiteTourAudience.SignedIn),
 
 			//	Stage of the route: the compendium
 			new("compendium", "species", "[data-test=nav-compendium]", MenuCompendium, SiteTourAudience.Everyone),
@@ -70,9 +70,9 @@ namespace RealmForge.Shared.Tour
 			new("characters-visitor", "", "[data-test=nav-characters]", Menu, SiteTourAudience.Visitor),
 
 			//	Stage of the route: account, trophies and Wrapped
-			new("trophies", "account", "[data-test=account-achievements]", "tab-achievements", SiteTourAudience.SignedIn),
-			new("offline", "account", "[data-test=account-summary] .rf-account-card", "tab-profile", SiteTourAudience.SignedIn),
-			new("wrapped", "account", "[data-test=wrapped-archive]", "tab-profile", SiteTourAudience.SignedIn, NeedsWrapped: true),
+			new("trophies", "account", "[data-test=account-achievements] || [data-test=guest-account]", "tab-achievements", SiteTourAudience.SignedIn),
+			new("offline", "account", "[data-test=account-summary] .rf-account-card || [data-test=guest-account]", "tab-profile", SiteTourAudience.SignedIn),
+			new("wrapped", "account", "[data-test=wrapped-archive] || [data-test=guest-account]", "tab-profile", SiteTourAudience.SignedIn, NeedsWrapped: true),
 			new("account-visitor", "account", "[data-test=auth-email] || input[type=email]", null, SiteTourAudience.Visitor),
 
 			//	Stage of the route: campaigns and the virtual tabletop (the tutorial campaign has its own guide)

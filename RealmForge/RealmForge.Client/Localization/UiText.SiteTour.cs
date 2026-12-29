@@ -25,9 +25,6 @@ namespace RealmForge.Client.Localization
 		///	<summary>The text "Start the Campaign Tutorial", in the reader's language.</summary>
 		public static string SiteTourStartCampaignTutorial(LanguageCode lang) => T(lang, "Avvia il Tutorial Campagna", "Start the Campaign Tutorial");
 
-		///	<summary>The text "Sign in to forge", in the reader's language.</summary>
-		public static string SiteTourSignIn(LanguageCode lang) => T(lang, "Accedi per forgiare", "Sign in to forge");
-
 		///	<summary>
 		///	The steps keyed as in SiteTourPlan; Try is the hint "try it", when there is one
 		///	</summary>
@@ -42,8 +39,8 @@ namespace RealmForge.Client.Localization
 					"This is the Home: an introduction to what you will find and to the house rules. This guide crosses the main pages of the site, in order, opening each one by itself; the virtual tabletop and the campaigns have a guide of their own, in the Campaign Tutorial, waiting at the end. You can close with the **X** and take it up again whenever you like from the button at the bottom of the Home.")),
 			"menu" => new(
 				T(lang, "Il menu laterale", "The side menu"),
-				T(lang, "Sul lato sinistro dello schermo (oppure dal pulsante in alto se navighi da telefono) trovi il menu di navigazione con tutte le aree principali: **Dashboard**, **Cerca**, **Personaggi**, **Il mio Homebrew**, **Strumenti** e **Campagne**. Più in basso sono raccolti il **Glossario** e le sezioni del **Compendio**, sempre a portata di clic durante la lettura o la sessione. Se preferisci avere più spazio orizzontale per la pagina aperta, puoi usare il pulsante in alto per comprimere il menu alle sole icone.",
-					"On the left (on a phone, from the button at the top) are the main pages: **Dashboard**, **Search**, **Characters**, **My Homebrew**, **Tools** and **Campaigns**; below, the **Glossary** and the **Compendium**. The button at the top folds it to icons only.")),
+				T(lang, "Sul lato sinistro dello schermo (oppure dal pulsante in alto se navighi da telefono) trovi il menu di navigazione con tutte le aree principali: **Dashboard**, **Cerca**, **Personaggi**, **Il mio Homebrew**, **Catalogo Homebrew**, **Strumenti** e **Campagne**. Più in basso sono raccolti il **Glossario** e le sezioni del **Compendio**, sempre a portata di clic durante la lettura o la sessione. Se preferisci avere più spazio orizzontale per la pagina aperta, puoi usare il pulsante in alto per comprimere il menu alle sole icone.",
+					"On the left (on a phone, from the button at the top) are the main pages: **Dashboard**, **Search**, **Characters**, **My Homebrew**, **Homebrew catalogue**, **Tools** and **Campaigns**; below, the **Glossary** and the **Compendium**. The button at the top folds it to icons only.")),
 			"pins" => new(
 				T(lang, "Pagine fissate", "Pinned pages"),
 				T(lang, "Il pulsante **Fissa** aggiunge la pagina che stai consultando direttamente nel menu laterale, sotto la voce **Fissati**: è comodissimo per tenere sempre a portata di mano un elenco del compendio, la scheda di un personaggio o la tua campagna attiva. Puoi salvare fino a dodici pagine, memorizzate localmente in questo browser senza appesantire l'account; quando non ti serve più un collegamento rapido, ti basta premere la **X** accanto alla voce nel menu per rimuoverlo.",
@@ -108,8 +105,8 @@ namespace RealmForge.Client.Localization
 					"Tables to roll with the dice and, with an account, your own: results can contain dice, like “[[1d4]] rats”, which roll by themselves.")),
 			"homebrew" => new(
 				T(lang, "Il mio Homebrew", "My Homebrew"),
-				T(lang, "Questo è il tuo laboratorio personale per tutti i contenuti creati da te: incantesimi, mostri, oggetti, classi e molto altro, incluse le varianti di voci esistenti del compendio create tramite **Clona e personalizza**. I pulsanti **Importa** ed **Esporta tutto** ti permettono di salvare o caricare l'intera libreria in formato JSON, ideale per fare copie di backup o scambiare materiale con altri giocatori. La pagina organizza automaticamente tutto per tipo e per lingua.",
-					"The content you made: spells, monsters, items, classes and more, including variants of compendium entries (**Clone and customise**). **Import** and **Export everything** move it all in JSON files, to back up or share. The page groups it by kind and by language.")),
+				T(lang, "Questo è il tuo laboratorio personale per tutti i contenuti creati da te: incantesimi, mostri, oggetti, classi e molto altro, incluse le varianti di voci esistenti del compendio create tramite **Clona e personalizza**. I pulsanti **Importa** ed **Esporta tutto** ti permettono di salvare o caricare l'intera libreria in formato JSON, ideale per fare copie di backup o scambiare materiale con altri giocatori. La pagina organizza automaticamente tutto per tipo e per lingua. Quello che rendi pubblico entra nel **Catalogo Homebrew**, dove la comunità può votarlo e usarlo.",
+					"The content you made: spells, monsters, items, classes and more, including variants of compendium entries (**Clone and customise**). **Import** and **Export everything** move it all in JSON files, to back up or share. The page groups it by kind and by language. What you make public joins the **Homebrew catalogue**, where the community can vote for it and use it.")),
 			"collections" => new(
 				T(lang, "Raccolte", "Collections"),
 				T(lang, "Selezionando più voci del tuo Homebrew puoi raggrupparle in una **raccolta**, che genera un link univoco pronto da condividere. Chi incolla quel link nella propria campagna attiva tutti i contenuti della raccolta con un solo clic — e può disattivarli insieme altrettanto facilmente — rendendolo lo strumento ideale per distribuire un'intera ambientazione o un pacchetto di regole della casa. La sezione compare automaticamente non appena crei almeno un contenuto Homebrew.",
@@ -176,8 +173,8 @@ namespace RealmForge.Client.Localization
 					"Here you run your **Campaigns**: sessions, players and shared content. The complete **virtual tabletop** (map, dynamic vision, initiative, combat and the master's tools) has an interactive guide of its own, inside the **tutorial campaign**: a ready-made campaign, yours alone. The button below creates it and starts it right away.")),
 			"campaigns-visitor" => new(
 				T(lang, "Campagne e tavolo virtuale", "Campaigns and the virtual tabletop"),
-				T(lang, "**Campagne** è il centro di comando dove organizzi sessioni, giocatori e il **tavolo virtuale** completo (mappa, visione dinamica, iniziativa, combattimento e strumenti del master). Per provare il tavolo senza impegno esiste una guida interattiva nella **campagna tutorial**, inclusa in ogni account gratuito: accedi e riparti da qui per provarla.",
-					"**Campaigns** is where you run sessions, players and the **virtual tabletop** (map, dynamic vision, initiative, combat and the master's tools). The tabletop has an interactive guide in the **tutorial campaign**, made with a free account: sign in and start again from here.")),
+				T(lang, "**Campagne** è il centro di comando dove organizzi sessioni, giocatori e il **tavolo virtuale** completo (mappa, visione dinamica, iniziativa, combattimento e strumenti del master). Per provare il tavolo senza impegno esiste una guida interattiva nella **campagna tutorial**, che puoi avviare subito, anche senza account: ti porta il pulsante qui sotto.",
+					"**Campaigns** is where you run sessions, players and the **virtual tabletop** (map, dynamic vision, initiative, combat and the master's tools). The tabletop has an interactive guide in the **tutorial campaign**, which you can start right now, even without an account: the button below takes you there.")),
 			_ => new(key, key)
 		};
 	}

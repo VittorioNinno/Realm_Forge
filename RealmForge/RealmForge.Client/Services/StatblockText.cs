@@ -50,6 +50,34 @@ namespace RealmForge.Client.Services
 			return $"{m.Groups[1].Value} ({m.Groups[2].Value}) {type}".Trim();
 		}
 
+		///	<summary>
+		///	An action of a statblock as an attack of a Wild Shape form; null when it is not one ("Multiattack"). The damage in
+		///	dice, or the plain number of the smallest beasts ("1 danno perforante").
+		///	</summary>
+		public static RealmForge.Shared.Characters.WildShapeAttack? FormAttack(Entry entry)
+		{
+			if (entry.Name.Length == 0 || Hit(entry.Body) is not { } hit || !int.TryParse(hit.Replace('−', '-'), System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture, out var bonus))
+			{
+				return null;
+			}
+			var m = Regex.Match(entry.Body, @"\((\d+d\d+(?:\s*[+\-−]\s*\d+)?)\)\s*(?:danni\s+(?:da\s+)?(\w+)|(\w+)\s+damage)", RegexOptions.IgnoreCase);
+			if (!m.Success)
+			{
+				m = Regex.Match(entry.Body, @"(?:Colpito|Hit):\**\s*(\d+)\s+(?:dann[oi]\s+(?:da\s+)?(\w+)|(\w+)\s+damage)", RegexOptions.IgnoreCase);
+			}
+			var reach = RealmForge.Shared.Campaigns.TableCombat.OfStatblock(entry.Body);
+			return new RealmForge.Shared.Characters.WildShapeAttack
+			{
+				Name = entry.Name,
+				Bonus = bonus,
+				Damage = m.Success ? m.Groups[1].Value.Replace(" ", string.Empty).Replace('−', '-') : string.Empty,
+				DamageType = !m.Success ? null : m.Groups[2].Success ? m.Groups[2].Value : m.Groups[3].Value,
+				Reach = reach.Reach,
+				Range = reach.Range,
+				LongRange = reach.LongRange
+			};
+		}
+
 		private static readonly (string Word, string Short)[] Abilities =
 		{
 			("Forza", "FOR"), ("Destrezza", "DES"), ("Costituzione", "COS"), ("Intelligenza", "INT"), ("Saggezza", "SAG"), ("Carisma", "CAR"),

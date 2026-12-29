@@ -23,6 +23,36 @@ namespace RealmForge.Client.Localization
 			"Il forziere del gruppo: prendi gli oggetti per il tuo personaggio; identificali con un incantesimo o un riposo breve.",
 			"The party's chest: take items for your character; identify them with a spell or a short rest.");
 
+		///	<summary>The title of what a character puts in the chest, in the reader's language.</summary>
+		public static string TreasureDeposit(LanguageCode lang) => T(lang, "Metti nel forziere", "Put in the chest");
+
+		///	<summary>What putting something in the chest does, in the reader's language.</summary>
+		public static string TreasureDepositHint(LanguageCode lang) => T(lang,
+			"Oggetti e monete passano dall'inventario del personaggio alla borsa comune: chiunque al tavolo può prendere gli oggetti.",
+			"Items and coins go from the character's inventory to the common bag: anyone at the table can take the items.");
+
+		///	<summary>The character carries nothing to put in the chest, in the reader's language.</summary>
+		public static string TreasureDepositEmpty(LanguageCode lang) => T(lang, "Non ha né oggetti né monete con sé.", "They carry no items and no coins.");
+
+		///	<summary>The placeholder of the item to put in the chest, in the reader's language.</summary>
+		public static string TreasureDepositPick(LanguageCode lang) => T(lang, "Scegli un oggetto", "Pick an item");
+
+		///	<summary>An item worn or held, in the list of what to put in the chest, in the reader's language.</summary>
+		public static string TreasureDepositItem(string name, int quantity, bool equipped, LanguageCode lang) =>
+			$"{name}{(quantity > 1 ? $" ×{quantity}" : null)}{(equipped ? T(lang, " (in uso)", " (in use)") : null)}";
+
+		///	<summary>The purse of the character, in the reader's language.</summary>
+		public static string TreasureDepositPurse(string purse, LanguageCode lang) => T(lang, $"In tasca: {purse}", $"In the purse: {purse}");
+
+		///	<summary>The text "Put the item", in the reader's language.</summary>
+		public static string TreasureDepositItemButton(LanguageCode lang) => T(lang, "Metti l'oggetto", "Put the item");
+
+		///	<summary>The text "Put the coins", in the reader's language.</summary>
+		public static string TreasureDepositCoinsButton(LanguageCode lang) => T(lang, "Metti le monete", "Put the coins");
+
+		///	<summary>What went in the chest, in the reader's language.</summary>
+		public static string TreasureDeposited(string what, LanguageCode lang) => T(lang, $"Nel forziere: {what}.", $"In the chest: {what}.");
+
 		///	<summary>The text "Coins in the chest", in the reader's language.</summary>
 		public static string TreasureCoins(LanguageCode lang) => T(lang, "Monete nel forziere", "Coins in the chest");
 

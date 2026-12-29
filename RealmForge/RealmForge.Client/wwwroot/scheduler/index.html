@@ -539,6 +539,31 @@
         .converter-result { display: flex; flex-direction: column; gap: 8px; }
         .converter-result p { margin: 0; color: var(--success); font-size: 12px; font-weight: 700; }
 
+        /* ---------- RealmForge: the search for a date of a campaign (?table=) ---------- */
+        body.is-table .table-off { display: none !important; }
+        body:not(.is-table) .table-only { display: none !important; }
+        body.is-table .sc-player-input[readonly] { opacity: .75; cursor: default; }
+        body.is-table.is-closed #playerTab .sc-card, body.is-table.is-closed .sc-quick-presets .qp-btn { opacity: .55; pointer-events: none; }
+        .tb-card { border-left: 3px solid var(--accent); }
+        .tb-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; }
+        .tb-head h1 { margin: 0; font-size: 18px; font-weight: 800; overflow-wrap: anywhere; }
+        .tb-head span { font-size: 13px; color: var(--accent-soft); font-weight: 700; }
+        .tb-line { margin: 0; font-size: 13px; line-height: 1.5; color: #d4d4d8; }
+        .tb-line.warn { color: #facc15; }
+        .tb-people { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tb-person {
+            display: inline-flex; align-items: center; gap: 6px; min-height: 28px; max-width: 100%; padding: 0 10px; border-radius: 14px;
+            border: 1px dashed #3f3f46; color: var(--muted); font-size: 12px; font-weight: 700; overflow-wrap: anywhere;
+        }
+        .tb-person.on { border: 1px solid var(--success); color: var(--text); }
+        .tb-person.on svg { color: var(--success); }
+        .tb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        .tb-actions .btn-ghost, .tb-actions .btn-submit, .dd-create, .btn-ghost.as-link { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+        .tb-save { font-size: 12px; font-weight: 700; color: var(--muted); }
+        .tb-save.ok { color: var(--success); }
+        .tb-save.warn { color: #facc15; }
+        .dd-create-list { display: flex; flex-direction: column; gap: 8px; }
+
         @media (min-width: 1280px) and (min-height: 820px) {
             .wg-hour-lbl, .wg-cell { height: 36px; }
             .wg-hour-lbl { font-size: 11.5px; }
@@ -571,6 +596,7 @@
             .btn-add-slot { grid-column: 1 / -1; width: 100%; }
             .tc-opt { height: 36px; }
             .sc-footer-btns, .sc-footer-btns > * { width: 100%; }
+            .tb-actions > * { flex: 1 1 100%; }
         }
     </style>
 </head>
@@ -596,13 +622,13 @@
             <span class="master-badge master-only" data-i18n="masterBadge">Schermo del Master</span>
         </div>
 
-        <div class="sc-center-switch player-only" role="tablist">
+        <div class="sc-center-switch player-only table-off" role="tablist">
             <button type="button" class="sc-tab" id="modeWeekBtn" onclick="setMode('week')" data-i18n="modeWeek">Settimanale</button>
             <button type="button" class="sc-tab" id="modeMonthBtn" onclick="setMode('month')" data-i18n="modeMonth">Mensile</button>
         </div>
 
         <div class="sc-top-right">
-            <button type="button" class="qp-btn master-only" onclick="toggleMasterView()" data-i18n="backToPlayer">← Vista giocatore</button>
+            <button type="button" class="qp-btn master-only table-off" onclick="toggleMasterView()" data-i18n="backToPlayer">← Vista giocatore</button>
             <div class="sc-lang-switch" role="group" aria-label="Language">
                 <button type="button" class="sl-btn" id="langItBtn" onclick="setLanguage('it')">IT</button>
                 <button type="button" class="sl-btn" id="langEnBtn" onclick="setLanguage('en')">EN</button>
@@ -610,17 +636,20 @@
         </div>
     </header>
 
+    <!-- RealmForge: the campaign that asks, the deadline and who answered (filled by renderTable) -->
+    <section class="sc-card tb-card table-only" id="tableCard" data-test="table-card"></section>
+
     <!-- ================= PLAYER VIEW ================= -->
     <main id="playerTab" class="player-only" style="display:flex;flex-direction:column;gap:16px">
 
         <!-- 2. Period navigation and quick presets -->
         <div class="sc-subbar">
             <div class="sc-date-nav">
-                <button type="button" class="sc-nav-btn" id="periodPrevBtn" onclick="shiftPeriod(-1)" data-i18n-title="previousPeriod">
+                <button type="button" class="sc-nav-btn table-off" id="periodPrevBtn" onclick="shiftPeriod(-1)" data-i18n-title="previousPeriod">
                     <svg viewBox="0 0 16 16" class="ico-14"><path d="M10 3.5L5.5 8 10 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
                 <strong class="sc-period-label" id="periodLabel"></strong>
-                <button type="button" class="sc-nav-btn" onclick="shiftPeriod(1)" data-i18n-title="nextPeriod">
+                <button type="button" class="sc-nav-btn table-off" onclick="shiftPeriod(1)" data-i18n-title="nextPeriod">
                     <svg viewBox="0 0 16 16" class="ico-14"><path d="M6 3.5L10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
                 </button>
             </div>
@@ -663,13 +692,14 @@
 
         <!-- 5. Footer actions -->
         <footer class="sc-footer">
-            <span class="sc-summary-txt" id="summaryText"></span>
+            <span><span class="sc-summary-txt" id="summaryText"></span> <span class="tb-save table-only" id="tableSave" role="status" data-test="table-save"></span></span>
             <div class="sc-footer-btns">
                 <button type="button" class="btn-clear" id="resetBtn" onclick="resetCalendar()">
                     <svg viewBox="0 0 16 16" class="ico-14"><path d="M3 4.5h10M6 4.5V3h4v1.5M4.5 4.5l.6 8.5h5.8l.6-8.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
                     <span data-i18n="resetCalendar">Svuota calendario</span>
                 </button>
-                <button type="button" class="btn-submit" id="exportBtn" onclick="tryExportCode()">
+                <button type="button" class="btn-ghost table-only" id="neverBtn" onclick="answerNever()" data-i18n="tableNever" data-test="table-never">Non posso mai</button>
+                <button type="button" class="btn-submit table-off" id="exportBtn" onclick="tryExportCode()">
                     <svg viewBox="0 0 16 16" class="ico-14"><path d="M2 8l12-5.5L9.5 14 7.5 9.5 2 8z" fill="currentColor"/></svg>
                     <span data-i18n="sendAvailability">Invia disponibilità</span>
                 </button>
@@ -685,6 +715,7 @@
                     <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
                 </button>
             </div>
+            <a class="btn-ghost as-link" id="whatsappShare" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 16 16" class="ico-14"><path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232" fill="currentColor"/></svg><span data-i18n="shareWhatsApp">Condividi su WhatsApp</span></a>
             <details class="classic-code">
                 <summary data-i18n="classicCode">Oppure usa il codice testuale</summary>
                 <div class="copy-field">
@@ -702,23 +733,23 @@
 
         <!-- Player codes -->
         <section class="sc-card">
-            <div class="sc-card-head">
+            <div class="sc-card-head table-off">
                 <div class="mch-left">
                     <span class="kicker-orange" data-i18n="masterCodesTitle">Codici disponibilità giocatori</span>
                     <span class="ms-count-pill" id="parsedCount"></span>
                 </div>
                 <span class="ms-hint" data-i18n="masterCodesHint">Incolla uno o più codici (uno per riga) e premi Incrocia orari</span>
             </div>
-            <textarea id="dmInput" class="dm-textarea" rows="4" data-i18n-placeholder="dmPlaceholder" oninput="onMasterInput()"></textarea>
+            <textarea id="dmInput" class="dm-textarea table-off" rows="4" data-i18n-placeholder="dmPlaceholder" oninput="onMasterInput()"></textarea>
             <div class="ms-input-footer">
-                <div class="ms-player-chips" id="playerChips"></div>
+                <div class="ms-player-chips table-off" id="playerChips"></div>
                 <div class="ms-input-actions">
                     <label class="rf-check-chip sm presence-chip">
                         <input type="checkbox" class="rf-checkbox presence" id="presenceOnly" onchange="if (hasResults()) calculateDates()">
                         <svg viewBox="0 0 16 16" class="ico-12 ico-inline"><path d="M2.5 7.5L8 3l5.5 4.5M4 6.5V13h3V9.5h2V13h3V6.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-i18n="presenceOnly">Solo in presenza</span>
                     </label>
-                    <button type="button" class="btn-ghost" onclick="clearDMCodes()" data-i18n="clear">Svuota</button>
-                    <button type="button" class="btn-submit" onclick="calculateDates()">
+                    <button type="button" class="btn-ghost table-off" onclick="clearDMCodes()" data-i18n="clear">Svuota</button>
+                    <button type="button" class="btn-submit table-off" onclick="calculateDates()">
                         <svg viewBox="0 0 16 16" class="ico-14"><path d="M2.5 4.5h11M2.5 8h7.5M2.5 11.5h5M11.5 9.5l2 2-2 2M13.5 11.5h-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
                         <span data-i18n="matchSchedules">Incrocia orari</span>
                     </button>
@@ -762,7 +793,7 @@
         </section>
 
         <!-- Week code converter (accordion) -->
-        <section class="ms-accordion" id="converterAccordion">
+        <section class="ms-accordion table-off" id="converterAccordion">
             <button type="button" class="ms-acc-head" onclick="toggleConverter()">
                 <span class="mah-left">
                     <svg viewBox="0 0 16 16" class="ico-14 ico-orange"><path d="M12.5 5.5A4.5 4.5 0 0 0 4.2 4M3.5 10.5A4.5 4.5 0 0 0 11.8 12M12.5 2.5v3h-3M3.5 13.5v-3h3" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -877,7 +908,7 @@
         <div class="scm-body"><p id="emptyDaysMessage"></p></div>
         <footer class="scm-foot">
             <button type="button" class="btn-ghost" onclick="closeConfirmModal()" data-i18n="cancel">Annulla</button>
-            <button type="button" class="btn-submit" onclick="proceedExport()" data-i18n="proceed">Procedi</button>
+            <button type="button" class="btn-submit" onclick="table ? confirmNever() : proceedExport()" data-i18n="proceed">Procedi</button>
         </footer>
     </div>
 </div>
@@ -948,6 +979,7 @@
  * 9. Master: availability computation and results
  * 10. Master: image export
  * 11. Week code converter
+ * 12. RealmForge: the search for a date of a campaign (?table=...), saved by the API
  */
 
 /* ---------- 1. Constants, state, localization and helpers ---------- */
@@ -959,6 +991,8 @@ const ICON_PATHS = {
     check: '<path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     x: '<path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     alert: '<path d="M8 2.5l6 11H2l6-11zM8 6.8v3M8 11.6v.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+    whatsapp: '<path d="M13.601 2.326A7.85 7.85 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.9 7.9 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.9 7.9 0 0 0 13.6 2.326zM7.994 14.521a6.6 6.6 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592m3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.691.677-.691 1.654s.71 1.916.81 2.049c.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.129 1.246.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232" fill="currentColor"/>',
+    clock: '<path d="M8 4.5V8l2.5 1.5M8 14A6 6 0 1 0 8 2a6 6 0 0 0 0 12z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
     filter: '<path d="M2.5 3.5h11L9.5 8.5v4l-3 1.5v-5.5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 /**
@@ -992,6 +1026,7 @@ let modalTarget = null;  // { dayIndex } in week mode or { dateKey } in month mo
 let modalSlots = [];
 let modalInputsDirty = false;
 let drag = null;         // { value, last } while painting the grid
+let table = null;        // the search for a date of a campaign (section 12), null for the free tool
 let secretTapCount = 0;
 let secretTapTimer;
 
@@ -1126,7 +1161,35 @@ const TRANSLATIONS = {
         pasteCodeToConvert: 'Incolla un codice da convertire.',
         selectDateForWeek: 'Seleziona una data per impostare la nuova settimana.',
         convertOnlyWeekly: 'Il convertitore funziona solo con i codici settimanali.',
-        decodeError: 'Errore durante decodifica. Verifica che il codice sia integro.'
+        decodeError: 'Errore durante decodifica. Verifica che il codice sia integro.',
+        shareWhatsApp: 'Condividi su WhatsApp',
+        whatsAppCode: 'Le disponibilità di {name}: {url}',
+        tableNever: 'Non posso mai',
+        tableNeverConfirm: 'Stai dicendo che <b>non puoi mai</b> nel periodo richiesto. Confermi?',
+        tableBy: 'Rispondi entro {when}: ogni modifica si salva da sola.',
+        tableNoDue: 'Segna quando puoi: ogni modifica si salva da sola.',
+        tableOver: 'Tempo scaduto: le risposte sono chiuse.',
+        tableChosen: 'La data è scelta: si gioca {when}.',
+        tableCount: '{count} su {total} hanno risposto',
+        tableAnswered: 'ha risposto',
+        tableMissing: 'non ha ancora risposto',
+        tableCompare: 'Confronta le risposte',
+        tableMine: 'Le mie disponibilità',
+        tableMessage: '*{campaign}*: quando giochiamo?\nSegna le tue disponibilità per {period}{by}:\n{url}',
+        tableMessageBy: ' entro {when}',
+        tableSignIn: 'Hai un account? Accedi',
+        tableCampaign: 'Vai alla campagna',
+        tableWaiting: 'Non hanno ancora risposto: {names}. Il gruppo completo conta solo chi ha risposto.',
+        tableNobody: 'Nessuno ha ancora risposto: i risultati compaiono qui appena arriva la prima risposta.',
+        tableCreate: 'Crea la sessione · {time}',
+        saveName: 'Scrivi il tuo nome in alto per salvare',
+        saveBusy: 'Salvataggio…',
+        saveDone: 'Salvato alle {time}',
+        saveFailed: 'Non salvato: riprovo tra poco',
+        saveNameTaken: 'Qualcuno ha già risposto con questo nome: usane un altro, o accedi con il tuo account',
+        tablePeriodChanged: 'Il master ha cambiato periodo: segna le disponibilità per quello nuovo.',
+        tableGone: 'Questo link non è più valido: chiedi al master quello nuovo.',
+        tableOffline: 'RealmForge non risponde: riprova tra poco.'
     },
     en: {
         playerNamePlaceholder: 'Your name or character...',
@@ -1242,7 +1305,35 @@ const TRANSLATIONS = {
         pasteCodeToConvert: 'Paste a code to convert.',
         selectDateForWeek: 'Select a date to set the new week.',
         convertOnlyWeekly: 'The converter only works with weekly codes.',
-        decodeError: 'Error while decoding. Check that the code is intact.'
+        decodeError: 'Error while decoding. Check that the code is intact.',
+        shareWhatsApp: 'Share on WhatsApp',
+        whatsAppCode: 'When {name} is free: {url}',
+        tableNever: 'I can never make it',
+        tableNeverConfirm: 'You are saying that you can <b>never</b> play in this period. Confirm?',
+        tableBy: 'Answer by {when}: every change is saved by itself.',
+        tableNoDue: 'Mark when you are free: every change is saved by itself.',
+        tableOver: 'Time is up: the answers are closed.',
+        tableChosen: 'The date is chosen: you play {when}.',
+        tableCount: '{count} of {total} answered',
+        tableAnswered: 'has answered',
+        tableMissing: 'has not answered yet',
+        tableCompare: 'Compare the answers',
+        tableMine: 'My availability',
+        tableMessage: '*{campaign}*: when do we play?\nMark when you are free for {period}{by}:\n{url}',
+        tableMessageBy: ' by {when}',
+        tableSignIn: 'Have an account? Sign in',
+        tableCampaign: 'Go to the campaign',
+        tableWaiting: 'Not answered yet: {names}. The full group counts only who answered.',
+        tableNobody: 'Nobody has answered yet: the results show up here with the first answer.',
+        tableCreate: 'Create the session · {time}',
+        saveName: 'Write your name at the top to save',
+        saveBusy: 'Saving…',
+        saveDone: 'Saved at {time}',
+        saveFailed: 'Not saved: trying again shortly',
+        saveNameTaken: 'Someone already answered with this name: use another one, or sign in with your account',
+        tablePeriodChanged: 'The master changed the period: mark when you are free in the new one.',
+        tableGone: 'This link no longer works: ask the master for the new one.',
+        tableOffline: 'RealmForge does not answer: try again shortly.'
     }
 };
 
@@ -1299,6 +1390,7 @@ function setLanguage(newLang) {
     updateSelectedWeekDisplay();
     renderPlayerChips();
     if (hasResults()) calculateDates();
+    renderTable();
 }
 
 /** @returns {Array[]} Seven empty arrays, one per weekday. */
@@ -1498,7 +1590,10 @@ window.onload = () => {
     $('dmInput').value = localStorage.getItem(STORAGE_KEYS.masterCodes) || '';
     renderPlayerChips();
 
-    const sharedCode = new URLSearchParams(window.location.search).get('data');
+    const query = new URLSearchParams(window.location.search);
+    if (query.get('table')) return openTable(query.get('table'), query.get('view') === 'answers');
+
+    const sharedCode = query.get('data');
     if (!sharedCode) return;
 
     const input = $('dmInput');
@@ -1527,6 +1622,7 @@ function showMasterView(showMaster) {
 
 /** Switches between player and Master view. */
 function toggleMasterView() {
+    if (table) return table.data && table.data.runs ? showTableAnswers(!document.body.classList.contains('is-master')) : undefined;
     showMasterView(!document.body.classList.contains('is-master'));
 }
 
@@ -1564,6 +1660,7 @@ function loadState() {
 
 /** Saves name, weeks (dropping past ones and empty ones) and months. */
 function saveState() {
+    if (table) return queueTableSave();
     const name = $('playerName').value;
     weekStore[weekDates[0]] = weeklyEvents;
     const thisMonday = getMondayOf(new Date());
@@ -1612,7 +1709,7 @@ function resetCalendar() {
  */
 function setMode(newMode) {
     mode = newMode;
-    localStorage.setItem(STORAGE_KEYS.mode, mode);
+    if (!table) localStorage.setItem(STORAGE_KEYS.mode, mode);
     $('modeWeekBtn').classList.toggle('active', mode === 'week');
     $('modeMonthBtn').classList.toggle('active', mode === 'month');
     $('weekView').classList.toggle('hidden', mode !== 'week');
@@ -2100,6 +2197,7 @@ function proceedExport() {
     const code = encodeShareCode(buildShareData());
     $('codeOutput').innerText = code;
     $('urlOutput').value = `${window.location.origin}${window.location.pathname}?data=${code}`;
+    $('whatsappShare').href = whatsAppLink(t('whatsAppCode', { name: $('playerName').value.trim(), url: $('urlOutput').value }));
     $('exportResult').classList.remove('hidden');
     closeConfirmModal();
     $('exportResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -2355,6 +2453,8 @@ function calculateDates() {
             players = [...weeklyPlayers, ...converted];
         }
     }
+    const waiting = table && table.data ? table.data.people.filter(person => !person.answered).map(person => person.name) : [];
+    if (waiting.length) notes.unshift({ text: t('tableWaiting', { names: waiting.map(escapeHtml).join(', ') }) });
     if (isPresenceOnly()) notes.unshift({ text: t('presenceOnlyActive'), presence: true });
 
     const masterTzOffset = new Date().getTimezoneOffset();
@@ -2482,6 +2582,8 @@ function renderDayDetail(slot) {
         }
     }
 
+    html += createSessionButtons(slot);
+
     html += `<div class="dd-players-section"><span class="micro-lbl">${t('playerDetail')}</span><div class="dd-players-list">`;
     players.forEach(player => {
         const ranges = player.e[slot.key] || [];
@@ -2573,6 +2675,320 @@ function convertCodeWeek() {
     }
 }
 
+/* ---------- 12. RealmForge: the search for a date of a campaign ---------- */
+
+/*
+ * Opened by scheduler/index.html?table=<token>, the link the masters share. The period is the one they ask about and
+ * every change is saved by the API: a member signed in on this browser answers with their account, anybody else with a
+ * name and a random key kept here. The masters see the results of everyone (&view=answers opens them first).
+ */
+const TABLE_KEYS = 'dndTableKeys';   // localStorage: { token: key } of the answers given without an account
+const TABLE_SAVE_DELAY_MS = 1200;
+
+const whatsAppLink = text => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+/** The key that shows an answer without an account is of this browser; made at the first visit. */
+function tableKey(token) {
+    let keys = {};
+    try { keys = JSON.parse(localStorage.getItem(TABLE_KEYS) || '{}') || {}; } catch (error) { }
+    if (!keys[token]) {
+        keys[token] = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+        try { localStorage.setItem(TABLE_KEYS, JSON.stringify(keys)); } catch (error) { }
+    }
+    return keys[token];
+}
+
+/** Whether the session of the app in this browser has to be renewed. */
+function sessionExpired() {
+    try { return !(new Date(JSON.parse(localStorage.getItem('realmforge.auth')).ExpiresAt) - Date.now() > 30000); } catch (error) { return true; }
+}
+
+/** A call to the API: with the account when it is a member of the campaign, otherwise with the key of this browser. */
+async function tableCall(method, body) {
+    const cloud = await import('../lorebinder/js/cloud/api.js');   // address of the API and session of the app
+    const path = `api/availability/${encodeURIComponent(table.token)}`;
+    if (table.member !== false && cloud.signedIn()) {
+        // The link answers without a session too, so a token that ran out would never be noticed: renewed here first
+        if (sessionExpired()) await cloud.api('GET', 'api/auth/manage/info');
+        const response = await cloud.api(method, path, body);
+        if (method !== 'GET' || !response.ok) return response;
+        const data = await response.clone().json();
+        table.member = data.me.member;
+        if (table.member) return response;
+    }
+    table.member = false;
+    return fetch(`${await cloud.apiBase()}${path}`, {
+        method,
+        headers: { 'X-Answer-Key': table.key, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+        body: body !== undefined ? JSON.stringify(body) : undefined
+    });
+}
+
+/** Opens the search: the calendar goes on its period, with the times already given. */
+async function openTable(token, answers) {
+    table = { token, key: tableKey(token), member: undefined, data: null, dirty: false, saving: false, timer: 0, status: null };
+    document.body.classList.add('is-table');
+    document.addEventListener('visibilitychange', () => document.hidden ? flushTable() : refreshTable());
+    window.addEventListener('pagehide', flushTable);
+    if (await loadTable()) showTableAnswers(answers && table.data.runs);
+}
+
+/** Reads the search from the API and puts it on the page; false when it cannot be read. */
+async function loadTable() {
+    let response = null;
+    try { response = await tableCall('GET'); } catch (error) { }
+    if (!response || !response.ok) {
+        table.error = t(response && response.status === 404 ? 'tableGone' : 'tableOffline');
+        $('playerTab').classList.add('hidden');
+        renderTable();
+        return false;
+    }
+    table.error = null;
+    table.data = await response.json();
+    fillTable();
+    return true;
+}
+
+/** The first day of the period, at midnight here. */
+function tableStart() {
+    const [year, month, day] = table.data.startsOn.split('-').map(Number);
+    return new Date(year, month - 1, day);
+}
+
+/** Puts the times given on the calendar, on the period asked about. */
+function fillTable() {
+    const { me, monthly } = table.data;
+    const start = tableStart();
+    const ranges = key => ((me.answered && me.days[key]) || []).map(slot => slot.inPerson ? { start: slot.start, end: slot.end, p: 1 } : { start: slot.start, end: slot.end });
+    if (me.name) $('playerName').value = me.name;
+    $('playerName').readOnly = me.member;
+    if (monthly) {
+        monthRef = { y: start.getFullYear(), m: start.getMonth() };
+        monthlyEvents = {};
+        Object.keys(me.days).forEach(key => { if (ranges(key).length) monthlyEvents[key] = ranges(key); });
+    } else {
+        weekOffset = Math.round((start - getMondayOf(new Date())) / 604800000);
+        weekStore = {};
+        setWeek(weekOffset);
+        weeklyEvents = weekDays.map(date => ranges(toDateKey(date)));
+    }
+    setMode(monthly ? 'month' : 'week');
+    renderTable();
+}
+
+/** When something happens, in the time of this browser: "sabato 9 gennaio, 20:00". */
+const tableWhen = iso => new Date(iso).toLocaleString(lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+
+/** The period asked about: "4 – 10 gennaio 2027" or "gennaio 2027". */
+function tablePeriod() {
+    const start = tableStart();
+    const month = date => getMonthNames()[date.getMonth()][lang === 'it' ? 'toLowerCase' : 'toString']();
+    if (table.data.monthly) return `${month(start)} ${start.getFullYear()}`;
+    const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+    return `${start.getDate()}${start.getMonth() === end.getMonth() ? '' : ' ' + month(start)} – ${end.getDate()} ${month(end)} ${end.getFullYear()}`;
+}
+
+/** The link shared with the group. */
+const tableLink = () => `${window.location.origin}/scheduler/index.html?table=${table.token}`;
+
+/** Draws the card on top: who asks, until when, who answered and what can be done. */
+function renderTable() {
+    if (!table) return;
+    const card = $('tableCard');
+    if (table.error) {
+        card.innerHTML = `<p class="tb-line warn">${escapeHtml(table.error)}</p>`;
+        return;
+    }
+    if (!table.data) return;
+    const { data } = table;
+    const master = document.body.classList.contains('is-master');
+    document.body.classList.toggle('is-closed', data.closed);
+    const state = data.chosenAt ? t('tableChosen', { when: tableWhen(data.chosenAt) })
+        : data.closed ? t('tableOver')
+        : data.dueAt ? t('tableBy', { when: tableWhen(data.dueAt) }) : t('tableNoDue');
+    const by = data.dueAt ? t('tableMessageBy', { when: tableWhen(data.dueAt) }) : '';
+    const actions = [];
+    if (data.runs) actions.push(`<button type="button" class="btn-submit" onclick="toggleMasterView()" data-test="table-view">${t(master ? 'tableMine' : 'tableCompare')}</button>`);
+    if (!data.closed) actions.push(`<a class="btn-ghost" target="_blank" rel="noopener noreferrer" href="${escapeHtml(whatsAppLink(t('tableMessage', { campaign: data.campaignName, period: tablePeriod(), by, url: tableLink() })))}" data-test="table-whatsapp">${icon('whatsapp', 14)}${t('shareWhatsApp')}</a>`);
+    if (data.campaignId) actions.push(`<a class="btn-ghost" href="/campaigns/${data.campaignId}?tab=sessions">${t('tableCampaign')}</a>`);
+    else actions.push(`<a class="btn-ghost" href="/account?return=${encodeURIComponent(`scheduler/index.html?table=${table.token}`)}" data-test="table-signin">${t('tableSignIn')}</a>`);
+    card.innerHTML = `
+        <div class="tb-head"><h1>${escapeHtml(data.campaignName)}</h1><span data-test="table-period">${tablePeriod()}</span></div>
+        <p class="tb-line${data.closed && !data.chosenAt ? ' warn' : ''}" data-test="table-state">${escapeHtml(state)}</p>
+        ${table.notice ? `<p class="tb-line warn">${escapeHtml(table.notice)}</p>` : ''}
+        <p class="tb-line">${t('tableCount', { count: data.people.filter(person => person.answered).length, total: data.people.length })}</p>
+        <div class="tb-people">${data.people.map(person => `<span class="tb-person${person.answered ? ' on' : ''}" title="${escapeHtml(`${person.name}: ${t(person.answered ? 'tableAnswered' : 'tableMissing')}`)}" data-test="table-person">${icon(person.answered ? 'check' : 'clock')} ${escapeHtml(person.name)}</span>`).join('')}</div>
+        ${master && !data.people.some(person => person.answered) ? `<p class="tb-line">${t('tableNobody')}</p>` : ''}
+        <div class="tb-actions">${actions.join('')}</div>`;
+    $('neverBtn').classList.toggle('hidden', data.closed || Object.keys(tableDays()).length > 0);
+    $('resetBtn').classList.toggle('hidden', data.closed);
+    renderTableStatus();
+}
+
+/** The line that says whether the times are saved. */
+function renderTableStatus() {
+    const { status, data } = table;
+    const element = $('tableSave');
+    element.className = `tb-save table-only${status ? status.ok ? ' ok' : status.warn ? ' warn' : '' : ''}`;
+    element.textContent = data.closed ? '' : status ? t(status.key, status.params) : '';
+}
+
+function setTableStatus(key, kind, params) {
+    table.status = { key, params, ok: kind === 'ok', warn: kind === 'warn' };
+    renderTableStatus();
+}
+
+/** The times on the calendar, by day, as the API keeps them. */
+function tableDays() {
+    const days = {};
+    const add = (key, ranges) => { if (ranges.length) days[key] = ranges.map(range => ({ start: range.start, end: range.end, inPerson: !!range.p })); };
+    if (table.data.monthly) Object.entries(getMonthEventsForExport()).forEach(([key, ranges]) => add(key, ranges));
+    else weekDays.forEach((date, index) => add(toDateKey(date), weeklyEvents[index]));
+    return days;
+}
+
+/** After a change: saved in a moment, unless something else changes meanwhile. */
+function queueTableSave() {
+    if (!table.data || table.data.closed) return;
+    // A calendar never touched is not an answer: "never" is said with its button
+    if (!table.data.me.answered && !Object.keys(tableDays()).length) { table.dirty = false; return; }
+    table.dirty = true;
+    $('neverBtn').classList.toggle('hidden', Object.keys(tableDays()).length > 0);
+    if (!table.member && !$('playerName').value.trim()) {
+        $('playerInputWrap').classList.add('is-error');
+        return setTableStatus('saveName', 'warn');
+    }
+    clearTimeout(table.timer);
+    table.timer = setTimeout(saveTable, TABLE_SAVE_DELAY_MS);
+}
+
+/** The page is being left: what is waiting goes now. */
+function flushTable() {
+    if (!table.dirty || table.saving) return;
+    clearTimeout(table.timer);
+    saveTable();
+}
+
+/** Sends the times; one call at a time, and again if something changed meanwhile. */
+async function saveTable() {
+    if (table.saving || !table.data || (!table.member && !$('playerName').value.trim())) return;
+    table.saving = true;
+    table.dirty = false;
+    setTableStatus('saveBusy');
+    let response = null;
+    try {
+        response = await tableCall('PUT', {
+            name: $('playerName').value.trim(),
+            monthly: table.data.monthly,
+            startsOn: table.data.startsOn,
+            offset: tableStart().getTimezoneOffset(),
+            days: tableDays()
+        });
+    } catch (error) { }
+    table.saving = false;
+    if (response && response.ok) {
+        table.data = await response.json();
+        table.notice = null;
+        const now = new Date();
+        setTableStatus('saveDone', 'ok', { time: `${pad2(now.getHours())}:${pad2(now.getMinutes())}` });
+        renderTable();
+        if (table.dirty) queueTableSave();
+        return;
+    }
+    const problem = response && response.status === 409 ? (await response.json().catch(() => ({}))).title : null;
+    if (problem === 'name') {
+        $('playerInputWrap').classList.add('is-error');
+        return setTableStatus('saveNameTaken', 'warn');
+    }
+    if (problem || (response && response.status === 404)) {
+        // Closed, deleted or on another period: the page starts again from what is asked now
+        table.status = null;
+        table.notice = problem === 'period' ? t('tablePeriodChanged') : null;
+        return loadTable();
+    }
+    table.dirty = true;
+    setTableStatus('saveFailed', 'warn');
+    clearTimeout(table.timer);
+    table.timer = setTimeout(saveTable, 8000);
+}
+
+/** "I can never make it": an answer too, asked twice. */
+const answerNever = () => {
+    if (!table.member && !$('playerName').value.trim()) {
+        $('playerInputWrap').classList.add('is-error');
+        $('playerName').focus();
+        return setTableStatus('saveName', 'warn');
+    }
+    openConfirmModal(t('tableNeverConfirm'));
+};
+
+function confirmNever() {
+    closeConfirmModal();
+    clearTimeout(table.timer);
+    saveTable();
+}
+
+/** Back on the page: who answered meanwhile (never over times not saved yet). */
+async function refreshTable() {
+    if (!table.data || table.dirty || table.saving) return;
+    try {
+        const response = await tableCall('GET');
+        if (!response.ok || table.dirty || table.saving) return;
+        const before = table.data;
+        table.data = await response.json();
+        if (before.startsOn !== table.data.startsOn || before.monthly !== table.data.monthly) fillTable();
+        else renderTable();
+        if (document.body.classList.contains('is-master')) fillTableAnswers();
+    } catch (error) { }
+}
+
+/** The masters: the answers of everyone, or their own calendar. */
+async function showTableAnswers(answers) {
+    showMasterView(!!answers);
+    renderTable();
+    if (!answers) return;
+    fillTableAnswers();
+    await refreshTable();
+}
+
+/** The answers become the codes the results are computed from. */
+function fillTableAnswers() {
+    const { answers, monthly, startsOn } = table.data;
+    const start = tableStart();
+    const days = Array.from({ length: 7 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
+    // The results shift by the difference between the offsets of now: this gives the one of the period
+    const shift = new Date().getTimezoneOffset() - start.getTimezoneOffset();
+    const ranges = slots => (slots || []).map(slot => slot.inPerson ? { start: slot.start, end: slot.end, p: 1 } : { start: slot.start, end: slot.end });
+    $('dmInput').value = (answers || []).map(answer => {
+        const tz = answer.offset + shift;
+        const code = monthly
+            ? { n: answer.name, m: startsOn.slice(0, 7), e: Object.fromEntries(Object.entries(answer.days).map(([key, slots]) => [key, ranges(slots)])), tz }
+            : { n: answer.name, d: days.map(date => date.toLocaleDateString('it-IT')), e: days.map(date => ranges(answer.days[toDateKey(date)])), tz };
+        return encodeShareCode(code);
+    }).join('\n');
+    if ((answers || []).length) calculateDates();
+    else { $('dmResultsWrapper').classList.add('hidden'); masterResult = null; }
+}
+
+/** For the masters of the campaign: the session created on this day, at the start of the times that suit most people. */
+function createSessionButtons(slot) {
+    if (!table || !table.data.runs || table.data.chosenAt || slot.date < getToday()) return '';
+    const { full, partial } = slot.availability;
+    let blocks = getContinuousBlocks(full);
+    if (!blocks.length) {
+        const found = getPartialBlocks(partial);
+        const most = Math.max(0, ...found.map(block => block.people.length));
+        blocks = found.filter(block => block.people.length === most).map(block => block.time);
+    }
+    const starts = blocks.map(block => {
+        const [from, to] = block.split(' - ').map(time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3)));
+        // Free all day: the evening is when tables play
+        return minutesToTime(from < 14 * 60 && to > 20 * 60 ? 20 * 60 : from);
+    });
+    if (!starts.length) return '';
+    return `<div class="dd-create-list">${[...new Set(starts)].slice(0, 3).map(time =>
+        `<a class="btn-submit dd-create" href="/campaigns/${table.data.campaignId}?tab=sessions&when=${encodeURIComponent(`${toDateKey(slot.date)}T${time}`)}" data-test="table-create">${t('tableCreate', { time })}</a>`).join('')}</div>`;
+}
 </script>
 </body>
 </html>

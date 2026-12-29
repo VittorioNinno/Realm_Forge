@@ -232,6 +232,9 @@ public sealed class CharacterSheetState
 	//	Temporary hit points, spent before the others
 	public int TemporaryHitPoints { get; set; }
 
+	//	The beast a druid has turned into; null in its own shape
+	public WildShapeForm? WildShape { get; set; }
+
 	//	Bonus or malus to the maximum hit points set by hand
 	public int MaxHitPointsAdjustment { get; set; }
 

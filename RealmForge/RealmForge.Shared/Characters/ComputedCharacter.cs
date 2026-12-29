@@ -237,6 +237,9 @@ public sealed class ComputedCharacter
 	//	The attacks of the weapons carried
 	public List<AttackInfo> Attacks { get; } = new();
 
+	//	The beast the druid is now, when its numbers are the ones above; its attacks take the place of the weapons
+	public WildShapeForm? Form { get; set; }
+
 	///	<summary>The bonus to a saving throw: modifier, proficiency and every bonus that applies.</summary>
 	public int SaveBonus(AbilityScore ability) =>
 		Modifier(ability) + (SaveProficiencies.Contains(ability) ? ProficiencyBonus : 0) + SaveBonusAll + SaveBonusOne[(int)ability - 1];

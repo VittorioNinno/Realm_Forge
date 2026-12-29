@@ -386,6 +386,18 @@ namespace RealmForge.Api.Controllers
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not that many in the chest.");
 			}
 			var sheet = CharactersController.ReadSheet(character.Sheet);
+			//	A magic item somebody put here comes back as it was
+			if (Carried(item, dto.Quantity) is { } same)
+			{
+				if (sheet.Inventory.Count >= InventoryStow.MaxInventory)
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {InventoryStow.MaxInventory} entries in the inventory.");
+				}
+				sheet.Inventory.Add(same);
+				Stored(character, sheet);
+				await TakenAsync(item, dto.Quantity);
+				return NoContent();
+			}
 			//	Not identified yet: a free entry with what it looks like; what it really is stays on the server
 			var facts = Facts(item, await NamesAsync(new[] { item }, lang));
 			var stowed = await InventoryStow.StowAsync(_context, sheet, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null,
@@ -442,7 +454,7 @@ namespace RealmForge.Api.Controllers
 			var scratch = new CharacterSheetState();
 			await InventoryStow.StowAsync(_context, scratch, item.Identified ? item.EquipmentId : null, item.Identified ? item.MagicItemId : null, shown, dto.Quantity, look,
 				Remember(item), Told(item));
-			var entry = scratch.Inventory[0];
+			var entry = Carried(item, dto.Quantity) ?? scratch.Inventory[0];
 			gear.Items.Add(new TokenItem
 			{
 				Name = shown,
@@ -462,7 +474,182 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		//	GET: api/campaigns/{campaignId}/treasure/bag/{characterId}?lang=2 — what a character can put in the chest
+		[HttpGet("bag/{characterId:guid}")]
+		public async Task<ActionResult<TreasureBagDto>> Bag(Guid campaignId, Guid characterId, [FromQuery] LanguageCode lang = LanguageCode.It)
+		{
+			if (await GiverAsync(campaignId, characterId) is not { } character)
+			{
+				return NotFound();
+			}
+			var sheet = CharactersController.ReadSheet(character.Sheet);
+			var names = await EntryNamesAsync(sheet.Inventory, lang);
+			return Ok(new TreasureBagDto(sheet.Inventory.Where(i => i.Quantity > 0)
+				.Select(i => new TreasureBagItemDto(i.Id, names[i.Id], i.Quantity, i.Equipped)).OrderBy(i => i.Name, StringComparer.CurrentCultureIgnoreCase).ToList(), sheet.Coins));
+		}
+
+		//	POST: api/campaigns/{campaignId}/treasure/deposit?lang=2 — a character (a player: one of their own) puts an item or
+		//	coins in the chest
+		[HttpPost("deposit")]
+		public async Task<IActionResult> Deposit(Guid campaignId, [FromBody] DepositTreasureDto dto, [FromQuery] LanguageCode lang = LanguageCode.It)
+		{
+			if (await GiverAsync(campaignId, dto.CharacterId) is not { } character)
+			{
+				return NotFound();
+			}
+			var sheet = CharactersController.ReadSheet(character.Sheet);
+			if (dto.ItemId is null && dto.Coins is null)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Nothing to put in the chest.");
+			}
+			if (dto.Coins is { } coins)
+			{
+				var campaign = await _context.Campaigns.FirstAsync(c => c.Id == campaignId);
+				var pool = ReadCoins(campaign.TreasureCoins);
+				if (!TreasureRules.Take(sheet.Coins, coins))
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not that many coins in the purse.");
+				}
+				TreasureRules.Add(pool, coins);
+				if (new[] { pool.Cp, pool.Sp, pool.Ep, pool.Gp, pool.Pp }.Any(v => v > MaxCoins))
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The chest is full of coins.");
+				}
+				campaign.TreasureCoins = JsonSerializer.Serialize(pool, Json);
+			}
+			if (dto.ItemId is { } itemId)
+			{
+				var entry = sheet.Inventory.FirstOrDefault(i => i.Id == itemId);
+				if (entry is null || !LootCards.CanTake(dto.Quantity, entry.Quantity))
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not that many in the inventory.");
+				}
+				if (await _context.CampaignLoot.CountAsync(l => l.CampaignId == campaignId) >= MaxItems)
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {MaxItems} items in the chest.");
+				}
+				var item = await LootOfAsync(campaignId, entry, dto.Quantity, lang);
+				if (item is null)
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "An item of another campaign, not identified yet.");
+				}
+				//	The same ordinary item already in the chest: one card
+				var twin = item.Entry is null && item.Identified && item.Description.Length == 0
+					? (await _context.CampaignLoot.Where(l => l.CampaignId == campaignId && l.Identified && l.Entry == null && l.EquipmentId == item.EquipmentId && l.MagicItemId == null
+						&& l.Name == item.Name && l.Appearance == "" && l.Description == "").ToListAsync()).FirstOrDefault(l => l.Quantity + dto.Quantity <= 9999)
+					: null;
+				if (twin is not null)
+				{
+					twin.Quantity += dto.Quantity;
+				}
+				else
+				{
+					_context.CampaignLoot.Add(item);
+				}
+				entry.Quantity -= dto.Quantity;
+				if (entry.Quantity == 0)
+				{
+					sheet.Inventory.Remove(entry);
+				}
+			}
+			Stored(character, sheet);
+			await _context.SaveChangesAsync();
+			await ChangedAsync(campaignId);
+			return NoContent();
+		}
+
 		// ----- Helpers -----
+
+		//	The character at this table the reader can give and take for
+		private async Task<Character?> GiverAsync(Guid campaignId, Guid characterId)
+		{
+			if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } role)
+			{
+				return null;
+			}
+			var character = await _context.Characters.FirstOrDefaultAsync(c => c.Id == characterId
+				&& _context.CampaignCharacters.Any(cc => cc.CampaignId == campaignId && cc.CharacterId == c.Id));
+			return character is not null && LootCards.CanReceive(CampaignRules.RunsTheTable(role), character.OwnerId == UserId) ? character : null;
+		}
+
+		//	The names of inventory entries in the language asked: a compendium item its own, unless the player gave it another
+		private async Task<Dictionary<Guid, string>> EntryNamesAsync(IEnumerable<InventoryItem> entries, LanguageCode lang)
+		{
+			var list = entries.ToList();
+			var ids = list.Where(i => i.EquipmentId is not null).Select(i => i.EquipmentId!.Value).Distinct().ToList();
+			var names = ids.Count == 0 ? new() : await _context.Equipment.AsNoTracking().Include(e => e.Translations)
+				.Where(e => ids.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => Pick(e.Translations, lang)?.Name);
+			return list.DistinctBy(i => i.Id).ToDictionary(i => i.Id, i => !string.IsNullOrWhiteSpace(i.Name) ? i.Name!
+				: i.EquipmentId is { } e && names.GetValueOrDefault(e) is { Length: > 0 } name ? name : Unknown(lang));
+		}
+
+		//	An inventory entry as an item of the chest; null for one another campaign has still to identify
+		private async Task<CampaignLoot?> LootOfAsync(Guid campaignId, InventoryItem entry, int quantity, LanguageCode lang)
+		{
+			if (entry.UnidentifiedId is { } key)
+			{
+				var kept = await _context.CampaignUnidentifiedItems.AsNoTracking().FirstOrDefaultAsync(u => u.Id == key && u.CampaignId == campaignId);
+				return kept is null ? null : new CampaignLoot
+				{
+					CampaignId = campaignId, EquipmentId = kept.EquipmentId, MagicItemId = kept.MagicItemId, Name = kept.Name, Description = kept.Secret,
+					Appearance = entry.Notes is { Length: > 0 } look ? Cut(look, 1000) : Cut(entry.Name ?? string.Empty, 1000), Identified = false, Quantity = quantity
+				};
+			}
+			var name = Cut((await EntryNamesAsync([entry], lang))[entry.Id], 120);
+			if (entry.Magic is null)
+			{
+				return new CampaignLoot
+				{
+					CampaignId = campaignId, EquipmentId = entry.EquipmentId, Name = entry.EquipmentId is null || !string.IsNullOrWhiteSpace(entry.Name) ? name : string.Empty,
+					Description = Cut(entry.Lore ?? string.Empty, LootCards.MaxDescription), Quantity = quantity
+				};
+			}
+			//	Magic: a card of its own, with the weight of what it is made of
+			var weight = entry.EquipmentId is { } made ? await _context.Equipment.AsNoTracking().Where(e => e.Id == made).Select(e => e.WeightInPounds).FirstOrDefaultAsync() : null;
+			var copy = JsonSerializer.Deserialize<InventoryItem>(JsonSerializer.Serialize(entry, CharactersController.Json), CharactersController.Json)!;
+			(copy.Quantity, copy.Equipped, copy.Attuned) = (1, false, false);
+			return new CampaignLoot
+			{
+				CampaignId = campaignId, Name = name, WeightInPounds = weight, Quantity = quantity, Entry = JsonSerializer.Serialize(copy, CharactersController.Json),
+				Description = Cut(entry.Lore ?? entry.Notes ?? string.Empty, LootCards.MaxDescription)
+			};
+		}
+
+		private static string Cut(string text, int max) => text.Length > max ? text[..max] : text;
+
+		//	The inventory entry of a magic item somebody put in the chest, new to whoever takes it; null for the others, and
+		//	when the masters made a mystery of it since
+		private static InventoryItem? Carried(CampaignLoot item, int quantity)
+		{
+			if (item.Entry is null || !item.Identified)
+			{
+				return null;
+			}
+			try
+			{
+				if (JsonSerializer.Deserialize<InventoryItem>(item.Entry, CharactersController.Json) is not { } entry)
+				{
+					return null;
+				}
+				(entry.Id, entry.Quantity, entry.Equipped, entry.Attuned) = (Guid.NewGuid(), quantity, false, false);
+				return entry;
+			}
+			catch (JsonException)
+			{
+				return null;
+			}
+		}
+
+		private async Task TakenAsync(CampaignLoot item, int quantity)
+		{
+			item.Quantity -= quantity;
+			if (item.Quantity == 0)
+			{
+				_context.CampaignLoot.Remove(item);
+			}
+			await _context.SaveChangesAsync();
+			await ChangedAsync(item.CampaignId);
+		}
 
 		//	The chest changed: the revision moves on and whoever waits for it looks again
 		private async Task ChangedAsync(Guid campaignId)

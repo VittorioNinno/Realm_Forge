@@ -1,0 +1,180 @@
+﻿@page "/showcase"
+@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject TransferDataService Transfer
+@inject LanguageStateService LanguageState
+
+@* The catalogue of the public Homebrew: trending, most voted, most used or by name, with a search, the kind and the
+   edition; every entry opens its own page and takes a vote. *@
+
+<PageTitle>RealmForge - @UiText.NavShowcase(Lang)</PageTitle>
+
+<div class="rf-hb rf-showcase container-fluid px-0 py-4" data-test="showcase-page">
+    <header class="rf-hb-top">
+        <div>
+            <h1 class="h3 fw-bold mb-2 rf-page-title">@UiText.NavShowcase(Lang)</h1>
+            <p class="mb-0 small" style="color: var(--rf-text-muted); letter-spacing: 1px; text-transform: uppercase;">@UiText.ShowcaseSubtitle(Lang)</p>
+        </div>
+    </header>
+
+    <div class="rf-showcase-sorts" role="tablist">
+        @foreach (var s in Enum.GetValues<ShowcaseSort>())
+        {
+            var value = s;
+            <button type="button" role="tab" class="rf-ses-filter @(sort == value ? "on" : null)" aria-selected="@(sort == value ? "true" : "false")" title="@UiText.ShowcaseSortHint(value, Lang)"
+                    @onclick="() => SortAsync(value)" data-test="showcase-sort" data-sort="@value.ToString().ToLowerInvariant()">@UiText.ShowcaseSortName(value, Lang)</button>
+        }
+    </div>
+    <div class="rf-showcase-filters">
+        <input type="search" class="rf-form-control" placeholder="@UiText.ShowcaseSearch(Lang)" aria-label="@UiText.ShowcaseSearch(Lang)" value="@text" @oninput="SearchAsync" data-test="showcase-search" />
+        <RfSelect TValue="string" Value="kind" ValueChanged="KindAsync" Options="KindOptions" />
+        <RfSelect TValue="int" Value="edition" ValueChanged="EditionAsync" Options="EditionOptions" />
+    </div>
+
+    @if (failed)
+    {
+        <div class="rf-ses-empty" role="alert">@UiText.ShowcaseFailed(Lang)</div>
+    }
+    else if (found is null)
+    {
+        <div class="rf-ses-empty">…</div>
+    }
+    else if (found.Items.Count == 0)
+    {
+        <div class="rf-ses-empty" data-test="showcase-empty">
+            <Icon Name="award" />
+            <strong>@UiText.ShowcaseEmpty(text.Length > 0 || kind.Length > 0 || edition != 0, Lang)</strong>
+        </div>
+    }
+    else
+    {
+        <p class="small mb-2" style="color: var(--rf-text-muted);">@UiText.ShowcaseCount(found.Total, Lang) · @UiText.ShowcaseSortHint(sort, Lang)</p>
+        <ol class="rf-showcase-grid" start="@(page * ShowcaseRules.PageSize + 1)">
+            @for (var i = 0; i < found.Items.Count; i++)
+            {
+                var entry = found.Items[i];
+                var place = page * ShowcaseRules.PageSize + i + 1;
+                <li class="rf-showcase-card" @key="entry.Id" data-test="showcase-entry">
+                    @if (Ranked && place <= 3 && (sort == ShowcaseSort.Uses ? entry.Uses : entry.Votes) > 0)
+                    {
+                        <span class="rf-showcase-place p@(place)" aria-hidden="true">@place</span>
+                    }
+                    <a class="rf-showcase-main" href="@entry.Link" data-test="showcase-link">
+                        <span class="rf-showcase-kind">@UiText.TrashKind(entry.Kind, Lang) · @UiText.FormatRuleset(entry.Ruleset, Lang)</span>
+                        <strong>@entry.Name</strong>
+                        <span class="rf-showcase-by">@UiText.ShowcaseBy(entry.Author, Lang)</span>
+                    </a>
+                    <div class="rf-showcase-foot">
+                        <span title="@UiText.ShowcaseSortHint(ShowcaseSort.Uses, Lang)" data-test="showcase-uses"><Icon Name="campaigns" /> @UiText.ShowcaseUses(entry.Uses, Lang)</span>
+                        <VoteButton EntityId="entry.Id" Votes="entry.Votes" Voted="entry.Voted" IsMine="entry.IsMine" SignedIn="signedIn" />
+                    </div>
+                </li>
+            }
+        </ol>
+        @if (Pages > 1)
+        {
+            <nav class="rf-showcase-pages" data-test="showcase-pages">
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(page == 0)" @onclick="() => PageAsync(page - 1)" data-test="showcase-previous">@UiText.ShowcasePrevious(Lang)</button>
+                <span class="small">@UiText.ShowcasePage(page + 1, Pages, Lang)</span>
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@(page + 1 >= Pages)" @onclick="() => PageAsync(page + 1)" data-test="showcase-next">@UiText.ShowcaseNext(Lang)</button>
+            </nav>
+        }
+    }
+</div>
+
+@code {
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private ShowcasePageDto? found;
+    private bool failed;
+    private bool signedIn;
+    private ShowcaseSort sort = ShowcaseSort.Trending;
+    private string text = string.Empty;
+    private string kind = string.Empty;
+    private int edition;
+    private int page;
+
+    //	Only the answer to the last question is shown
+    private int asked;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private bool Ranked => sort != ShowcaseSort.Name;
+    private int Pages => found is null ? 0 : (found.Total + ShowcaseRules.PageSize - 1) / ShowcaseRules.PageSize;
+
+    //	The kinds there are, with how many; the one chosen stays in the list even when nothing matches
+    private List<RfSelect<string>.OptionItem> KindOptions =>
+        new List<RfSelect<string>.OptionItem> { new(string.Empty, UiText.ShowcaseAllKinds(Lang)) }
+            .Concat((found?.Kinds ?? new()).Select(k => (k.Key, k.Value)).Concat(kind.Length > 0 && found?.Kinds.ContainsKey(kind) != true ? [(kind, 0)] : Array.Empty<(string, int)>())
+                .Select(k => new RfSelect<string>.OptionItem(k.Item1, $"{UiText.TrashKind(k.Item1, Lang)} ({k.Item2})")).OrderBy(o => o.Label))
+            .ToList();
+
+    private List<RfSelect<int>.OptionItem> EditionOptions =>
+        new List<RfSelect<int>.OptionItem> { new(0, UiText.ShowcaseAllEditions(Lang)) }
+            .Concat(Enum.GetValues<RulesetVersion>().Select(r => new RfSelect<int>.OptionItem((int)r, UiText.FormatRuleset(r, Lang)))).ToList();
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += Reload;
+        signedIn = AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated == true;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var mine = ++asked;
+        var answer = await Transfer.ShowcaseAsync(sort, kind, edition == 0 ? null : (RulesetVersion)edition, text, page, Lang);
+        if (mine != asked)
+        {
+            return;
+        }
+        failed = answer.Value is null;
+        found = answer.Value;
+    }
+
+    private void Reload() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private Task SortAsync(ShowcaseSort value)
+    {
+        (sort, page) = (value, 0);
+        return LoadAsync();
+    }
+
+    //	A moment after the last letter
+    private async Task SearchAsync(ChangeEventArgs e)
+    {
+        (text, page) = (e.Value?.ToString() ?? string.Empty, 0);
+        var mine = ++asked;
+        await Task.Delay(300);
+        if (mine == asked)
+        {
+            await LoadAsync();
+        }
+    }
+
+    private Task KindAsync(string value)
+    {
+        (kind, page) = (value, 0);
+        return LoadAsync();
+    }
+
+    private Task EditionAsync(int value)
+    {
+        (edition, page) = (value, 0);
+        return LoadAsync();
+    }
+
+    private Task PageAsync(int value)
+    {
+        page = value;
+        return LoadAsync();
+    }
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= Reload;
+}

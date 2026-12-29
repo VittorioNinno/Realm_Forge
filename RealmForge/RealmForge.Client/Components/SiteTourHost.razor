@@ -31,7 +31,7 @@
     //	The page as the steps name it: its address without the site base, query or closing slash
     private string CurrentPage => Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].Trim('/');
 
-    private string FinalLabel => signedIn ? UiText.SiteTourStartCampaignTutorial(Lang) : UiText.SiteTourSignIn(Lang);
+    private string FinalLabel => signedIn ? UiText.SiteTourStartCampaignTutorial(Lang) : UiText.GuestStart(Lang);
 
     private List<GuidedTour.Step> TourSteps => (steps ?? new()).Select(s =>
     {
@@ -96,12 +96,12 @@
     private Task LeaveAsync() => ActAsync("menu-close");
 
     //	The last button: a signed-in user gets the tutorial campaign made (or given back) and its guide opened; a visitor
-    //	goes to the account page to sign in
+    //	goes to the page that makes one without an account
     private async Task FinalAsync()
     {
         if (!signedIn)
         {
-            Navigation.NavigateTo("account");
+            Navigation.NavigateTo("try");
             return;
         }
         if (await Tutorial.StartAsync(Lang) is { } campaignId)

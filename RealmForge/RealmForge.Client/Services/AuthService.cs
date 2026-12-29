@@ -1,6 +1,7 @@
 ﻿using System.Net.Http.Json;
 using System.Text.Json;
 using RealmForge.Shared.DTOs;
+using RealmForge.Shared.Enums;
 
 namespace RealmForge.Client.Services
 {
@@ -85,6 +86,76 @@ namespace RealmForge.Client.Services
 			{
 				return AuthResult.Fail("Unreachable");
 			}
+		}
+
+		///	<summary>
+		///	Starts a trial without an account (POST api/guest) and keeps its tokens. The errors are for UiText.GuestStartError.
+		///	</summary>
+		public async Task<AuthResult> StartGuestAsync(LanguageCode language)
+		{
+			try
+			{
+				var response = await _http.PostAsync($"api/guest?lang={(int)language}", null);
+				if (!response.IsSuccessStatusCode)
+				{
+					return AuthResult.Fail(response.StatusCode switch
+					{
+						System.Net.HttpStatusCode.TooManyRequests => "TooManyRequests",
+						System.Net.HttpStatusCode.ServiceUnavailable => "Full",
+						_ => "Unknown"
+					});
+				}
+				if (await response.Content.ReadFromJsonAsync<AccessTokenResponse>() is not { } body)
+				{
+					return AuthResult.Fail("Unknown");
+				}
+				await _tokens.SetAsync(body.ToTokens());
+				return AuthResult.Ok();
+			}
+			catch (HttpRequestException)
+			{
+				return AuthResult.Fail("Unreachable");
+			}
+		}
+
+		///	<summary>
+		///	Turns the trial into an account (POST api/guest/account), signs in to it and asks for the confirmation e-mail.
+		///	</summary>
+		public async Task<AuthResult> KeepGuestAsync(string email, string password)
+		{
+			try
+			{
+				var response = await _http.PostAsJsonAsync("api/guest/account", new GuestAccountDto { Email = email, Password = password });
+				if (!response.IsSuccessStatusCode)
+				{
+					return AuthResult.Fail(await ReadIdentityErrorsAsync(response));
+				}
+				var signedIn = await LoginAsync(email, password);
+				await ResendConfirmationAsync(email);
+				return signedIn;
+			}
+			catch (HttpRequestException)
+			{
+				return AuthResult.Fail("Unreachable");
+			}
+		}
+
+		///	<summary>Ends the trial: what was made is deleted (DELETE api/guest), then signs out.</summary>
+		public async Task<bool> LeaveGuestAsync()
+		{
+			try
+			{
+				if (!(await _http.DeleteAsync("api/guest")).IsSuccessStatusCode)
+				{
+					return false;
+				}
+			}
+			catch (HttpRequestException)
+			{
+				return false;
+			}
+			await LogoutAsync();
+			return true;
 		}
 
 		///	<summary>Signs out: forgets the tokens and the account kept for offline use.</summary>

@@ -194,6 +194,7 @@ namespace RealmForge.Client.Pages
 		private void Changed()
 		{
 			CharacterVitals.Normalize(Sheet, MaxHp);
+			EndSpentForm();
 			Recompute();
 
 			//	A sheet shared with the account: it can be tried out, nothing is saved

@@ -84,6 +84,9 @@ namespace RealmForge.Infrastructure.Persistence
 		//	Sharing: Homebrew entries and characters shared with chosen accounts
 		public DbSet<ContentShare> ContentShares => Set<ContentShare>();
 
+		//	The votes for the public Homebrew
+		public DbSet<ContentVote> ContentVotes => Set<ContentVote>();
+
 		//	The character shares table
 		public DbSet<CharacterShare> CharacterShares => Set<CharacterShare>();
 
@@ -186,6 +189,12 @@ namespace RealmForge.Infrastructure.Persistence
 		//	The campaign sessions table
 		public DbSet<CampaignSession> CampaignSessions => Set<CampaignSession>();
 
+		//	The search for the date of the next session, and the answers
+		public DbSet<CampaignAvailability> CampaignAvailabilities => Set<CampaignAvailability>();
+
+		//	The answers to the search for a date
+		public DbSet<CampaignAvailabilityAnswer> CampaignAvailabilityAnswers => Set<CampaignAvailabilityAnswer>();
+
 		//	The campaign session snapshots table
 		public DbSet<CampaignSessionSnapshot> CampaignSessionSnapshots => Set<CampaignSessionSnapshot>();
 
@@ -266,6 +275,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(u => u.Nickname).HasMaxLength(32);
 				entity.Property(u => u.NormalizedNickname).HasMaxLength(32);
 				entity.HasIndex(u => u.NormalizedNickname).IsUnique();
+				entity.HasIndex(u => u.GuestUntil);
 			});
 
 			//	Species configuration
@@ -700,6 +710,13 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.HasIndex(s => s.UserId);
 			});
 
+			modelBuilder.Entity<ContentVote>(entity =>
+			{
+				entity.HasKey(v => new { v.EntityId, v.UserId });
+				entity.Property(v => v.UserId).IsRequired().HasMaxLength(450);
+				entity.HasIndex(v => v.UserId);
+			});
+
 			modelBuilder.Entity<CharacterShare>(entity =>
 			{
 				entity.HasKey(s => s.Id);
@@ -716,6 +733,7 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(c => c.Name).IsRequired().HasMaxLength(100);
 				entity.Property(c => c.Description).IsRequired().HasMaxLength(8000);
 				entity.Property(c => c.InviteCode).HasMaxLength(32);
+				entity.Property(c => c.DiscordWebhook).HasMaxLength(DiscordWebhook.MaxLength);
 				entity.Property(c => c.CreatedById).IsRequired().HasMaxLength(450);
 				entity.Property(c => c.SoundBeforeFight).HasMaxLength(400);
 
@@ -1047,7 +1065,28 @@ namespace RealmForge.Infrastructure.Persistence
 				entity.Property(e => e.MasterNotes).IsRequired().HasMaxLength(8000);
 				entity.Property(e => e.UpdatedById).IsRequired().HasMaxLength(450);
 				entity.HasIndex(e => new { e.CampaignId, e.Number });
+				entity.HasIndex(e => e.ScheduledAt);
 				entity.HasOne(e => e.Campaign).WithMany(c => c.Sessions).HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignAvailability>(entity =>
+			{
+				entity.HasKey(e => e.CampaignId);
+				entity.Property(e => e.Token).IsRequired().HasMaxLength(32);
+				entity.HasIndex(e => e.Token).IsUnique();
+				entity.HasOne(e => e.Campaign).WithOne().HasForeignKey<CampaignAvailability>(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
+			});
+
+			modelBuilder.Entity<CampaignAvailabilityAnswer>(entity =>
+			{
+				entity.HasKey(e => e.Id);
+				entity.Property(e => e.UserId).HasMaxLength(450);
+				entity.Property(e => e.Key).HasMaxLength(64);
+				entity.Property(e => e.Name).IsRequired().HasMaxLength(40);
+				entity.Property(e => e.Days).IsRequired();
+				entity.HasIndex(e => new { e.CampaignId, e.UserId }).IsUnique();
+				entity.HasIndex(e => e.UserId);
+				entity.HasOne<CampaignAvailability>().WithMany(a => a.Answers).HasForeignKey(e => e.CampaignId).OnDelete(DeleteBehavior.Cascade);
 			});
 
 			modelBuilder.Entity<CampaignSessionSnapshot>(entity =>

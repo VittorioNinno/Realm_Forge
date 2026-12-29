@@ -1,4 +1,5 @@
 ﻿using System.Text.RegularExpressions;
+using RealmForge.Shared.Security;
 
 namespace RealmForge.Shared.Text;
 
@@ -43,6 +44,11 @@ public static partial class Nicknames
 			return nickname;
 		}
 		var local = email?.Split('@')[0] ?? string.Empty;
+		//	Someone trying the site without an account: "Guest", in the language they started in
+		if (GuestRules.IsGuest(email))
+		{
+			return char.ToUpperInvariant(local[0]) + local.Split('-')[0][1..];
+		}
 		return local.Length == 0 ? "•••" : local[..Math.Min(2, local.Length)] + "•••";
 	}
 }

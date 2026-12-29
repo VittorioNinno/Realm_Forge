@@ -68,7 +68,7 @@ namespace RealmForge.Api.Controllers
 			row.P256dh = dto.P256dh;
 			row.Auth = dto.Auth;
 			row.Language = dto.Language is 1 or 2 ? dto.Language : 2;
-			row.Events = (int)(dto.Events & (PushEvents.TableOpened | PushEvents.YourTurn));
+			row.Events = (int)(dto.Events & PushEvents.All);
 			await _context.SaveChangesAsync();
 			return NoContent();
 		}
@@ -96,7 +96,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Push notifications are not set up.");
 			}
-			_notifier.Notify(new[] { UserId }, PushEvents.TableOpened | PushEvents.YourTurn, ("RealmForge", "RealmForge"),
+			_notifier.Notify(new[] { UserId }, PushEvents.All, ("RealmForge", "RealmForge"),
 				("Le notifiche funzionano su questo dispositivo.", "Notifications work on this device."), "account", "rf-test");
 			return NoContent();
 		}

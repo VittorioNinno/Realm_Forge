@@ -222,6 +222,46 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> EndSceneAsync(Guid id) =>
 			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/handouts/scene"), "end scene");
 
+		// ----- Scenes ready to start -----
+
+		///	<summary>The scenes of the masters (GET api/campaigns/{id}/scenes).</summary>
+		public Task<List<CampaignSceneDto>?> GetScenesAsync(Guid id) => GetAsync<List<CampaignSceneDto>>($"api/campaigns/{id}/scenes");
+
+		///	<summary>Writes a scene, new or already there (PUT api/campaigns/{id}/scenes/{sceneId}).</summary>
+		public Task<CampaignResult> SaveSceneAsync(Guid id, CampaignSceneDto scene) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/scenes/{scene.Id}", scene), "save scene");
+
+		///	<summary>Moves a scene one place (POST api/campaigns/{id}/scenes/{sceneId}/move).</summary>
+		public Task<CampaignResult> MoveSceneAsync(Guid id, Guid sceneId, bool up) =>
+			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/scenes/{sceneId}/move?up={(up ? "true" : "false")}", null), "move scene");
+
+		///	<summary>Takes a scene away (DELETE api/campaigns/{id}/scenes/{sceneId}).</summary>
+		public Task<CampaignResult> DeleteSceneAsync(Guid id, Guid sceneId) =>
+			SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/scenes/{sceneId}"), "delete scene");
+
+		///	<summary>Starts a scene: everything it sets goes on the table, in order. The steps that did not work (something deleted since).</summary>
+		public async Task<List<SceneStep>> StartSceneAsync(Guid id, CampaignSceneDto scene)
+		{
+			var failed = new List<SceneStep>();
+			foreach (var step in CampaignScenes.Steps(scene))
+			{
+				var result = step switch
+				{
+					SceneStep.ClearHandout => await EndSceneAsync(id),
+					SceneStep.Map => await DisplayMapAsync(id, scene.MapId!.Value),
+					SceneStep.Handout => await RevealHandoutAsync(id, scene.HandoutId!.Value, true),
+					SceneStep.FullHandout => await ShowSceneAsync(id, scene.HandoutId!.Value),
+					SceneStep.Encounter => await StartCombatAsync(id, scene.MapId!.Value, scene.EncounterId!.Value),
+					_ => await PlaySoundSceneAsync(id, scene.SoundSceneId!.Value)
+				};
+				if (!result.Ok && step != SceneStep.ClearHandout)
+				{
+					failed.Add(step);
+				}
+			}
+			return failed;
+		}
+
 		///	<summary>Reads the sounds (GET api/campaigns/{id}/sounds).</summary>
 		public Task<CampaignSoundboardDto?> GetSoundsAsync(Guid id) => GetAsync<CampaignSoundboardDto>($"api/campaigns/{id}/sounds");
 
@@ -232,6 +272,43 @@ namespace RealmForge.Client.Services
 		//	The address a browser plays a sound from: its link, or the API's for an uploaded file
 		public string? SoundUrl(string? url) =>
 			SoundFiles.FileId(url) is { } fileId ? new Uri(_http.BaseAddress!, $"api/sound-files/{fileId}").ToString() : url;
+
+		//	A text read aloud to the whole table: started, its audio piece by piece, stopped for everyone. The error is
+		//	"no-map" when the players are shown no map
+		public Task<(ReadingStartedDto? Value, string? Error)> StartReadingAsync(Guid id, StartReadingDto dto) =>
+			TableAsync<ReadingStartedDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/readings", dto), "start reading");
+
+		///	<summary>Sends a piece of the audio of a reading.</summary>
+		public Task<(ReadingStartedDto? Value, string? Error)> SendReadingAudioAsync(Guid id, Guid reading, int piece, byte[] audio) =>
+			TableAsync<ReadingStartedDto>(() =>
+			{
+				var content = new ByteArrayContent(audio);
+				content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("audio/mpeg");
+				return _http.PutAsync($"api/campaigns/{id}/maps/readings/{reading}/audio/{piece}", content);
+			}, "reading audio");
+
+		///	<summary>Stops a reading for everyone.</summary>
+		public Task<(bool Value, string? Error)> StopReadingAsync(Guid id, Guid reading) =>
+			TableAsync<bool>(() => _http.DeleteAsync($"api/campaigns/{id}/maps/readings/{reading}"), "stop reading");
+
+		///	<summary>The words of a reading, or null when it is over.</summary>
+		public async Task<string?> GetReadingTextAsync(Guid id, Guid reading) =>
+			(await TableAsync<ReadingTextDto>(() => _http.GetAsync($"api/campaigns/{id}/maps/readings/{reading}"), "reading text")).Value?.Text;
+
+		///	<summary>A piece of the audio of a reading: its bytes, or whether to ask again because it is still being made.</summary>
+		public async Task<(byte[]? Audio, bool Wait)> GetReadingAudioAsync(Guid id, Guid reading, int piece, CancellationToken token)
+		{
+			try
+			{
+				using var response = await _http.GetAsync($"api/campaigns/{id}/maps/readings/{reading}/audio/{piece}", token);
+				return response.StatusCode == HttpStatusCode.Accepted ? (null, true)
+					: response.StatusCode == HttpStatusCode.OK ? (await response.Content.ReadAsByteArrayAsync(token), false) : (null, false);
+			}
+			catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+			{
+				return (null, !token.IsCancellationRequested);
+			}
+		}
 
 		//	A sound from an audio file of this device (already checked: type and size)
 		public Task<(CampaignSoundDto? Value, string? Error)> UploadSoundAsync(Guid id, Stream file, string fileName, string contentType, string name, bool effect, int volume) =>
@@ -454,6 +531,14 @@ namespace RealmForge.Client.Services
 		public Task<CampaignResult> IdentifyTreasureItemAsync(Guid id, Guid itemId) =>
 			SendAsync(() => _http.PostAsync($"api/campaigns/{id}/treasure/items/{itemId}/identify", null), "identify treasure item");
 
+		///	<summary>What a character can put in the chest (GET api/campaigns/{id}/treasure/bag/{characterId}).</summary>
+		public Task<TreasureBagDto?> GetTreasureBagAsync(Guid id, Guid characterId, LanguageCode lang) =>
+			GetAsync<TreasureBagDto>($"api/campaigns/{id}/treasure/bag/{characterId}?lang={(int)lang}");
+
+		///	<summary>Puts an item or coins of a character in the chest (POST api/campaigns/{id}/treasure/deposit).</summary>
+		public Task<CampaignResult> DepositTreasureAsync(Guid id, DepositTreasureDto dto, LanguageCode lang) =>
+			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/deposit?lang={(int)lang}", dto), "deposit treasure");
+
 		///	<summary>Gives the treasure item (POST api/campaigns/{id}/treasure/items/{itemId}/give).</summary>
 		public Task<CampaignResult> GiveTreasureItemAsync(Guid id, Guid itemId, GiveTreasureDto dto, LanguageCode lang) =>
 			SendAsync(() => _http.PostAsJsonAsync($"api/campaigns/{id}/treasure/items/{itemId}/give?lang={(int)lang}", dto), "give treasure item");
@@ -557,6 +642,39 @@ namespace RealmForge.Client.Services
 			SendAsync(() => sessionId is { } existing
 				? _http.PutAsJsonAsync($"api/campaigns/{id}/sessions/{existing}", session)
 				: _http.PostAsJsonAsync($"api/campaigns/{id}/sessions", session), "save session");
+
+		///	<summary>The search for the date of the next session; null when nothing is asked (GET api/campaigns/{id}/availability).</summary>
+		public async Task<CampaignAvailabilityDto?> GetAvailabilityAsync(Guid id) =>
+			(await TableAsync<CampaignAvailabilityDto>(() => _http.GetAsync($"api/campaigns/{id}/availability"), "availability")).Value;
+
+		///	<summary>Asks about a period, or changes its deadline (PUT api/campaigns/{id}/availability).</summary>
+		public Task<(CampaignAvailabilityDto? Value, string? Error)> StartAvailabilityAsync(Guid id, StartAvailabilityDto dto) =>
+			TableAsync<CampaignAvailabilityDto>(() => _http.PutAsJsonAsync($"api/campaigns/{id}/availability", dto), "ask availability");
+
+		///	<summary>Reminds whoever has not answered (POST api/campaigns/{id}/availability/remind).</summary>
+		public Task<(CampaignAvailabilityDto? Value, string? Error)> RemindAvailabilityAsync(Guid id) =>
+			TableAsync<CampaignAvailabilityDto>(() => _http.PostAsync($"api/campaigns/{id}/availability/remind", null), "remind availability");
+
+		///	<summary>The date is chosen: the search is over (PUT api/campaigns/{id}/availability/session/{sessionId}).</summary>
+		public Task<(CampaignAvailabilityDto? Value, string? Error)> ChooseAvailabilityAsync(Guid id, Guid sessionId) =>
+			TableAsync<CampaignAvailabilityDto>(() => _http.PutAsync($"api/campaigns/{id}/availability/session/{sessionId}", null), "choose date");
+
+		///	<summary>Takes away a guest who answered (DELETE api/campaigns/{id}/availability/people/{guest}).</summary>
+		public Task<(CampaignAvailabilityDto? Value, string? Error)> RemoveGuestAsync(Guid id, Guid guest) =>
+			TableAsync<CampaignAvailabilityDto>(() => _http.DeleteAsync($"api/campaigns/{id}/availability/people/{guest}"), "remove guest");
+
+		///	<summary>Deletes the search and its link (DELETE api/campaigns/{id}/availability).</summary>
+		public Task<CampaignResult> DeleteAvailabilityAsync(Guid id) => SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/availability"), "delete availability");
+
+		///	<summary>Whether a Discord channel is told about the sessions (GET api/campaigns/{id}/sessions/discord).</summary>
+		public Task<DiscordChannelDto?> GetDiscordAsync(Guid id) => GetAsync<DiscordChannelDto>($"api/campaigns/{id}/sessions/discord");
+
+		///	<summary>Connects a Discord channel, or changes the language of its messages (PUT api/campaigns/{id}/sessions/discord).</summary>
+		public Task<CampaignResult> SaveDiscordAsync(Guid id, SaveDiscordChannelDto channel) =>
+			SendAsync(() => _http.PutAsJsonAsync($"api/campaigns/{id}/sessions/discord", channel), "connect discord");
+
+		///	<summary>Disconnects the Discord channel (DELETE api/campaigns/{id}/sessions/discord).</summary>
+		public Task<CampaignResult> RemoveDiscordAsync(Guid id) => SendAsync(() => _http.DeleteAsync($"api/campaigns/{id}/sessions/discord"), "disconnect discord");
 
 		//	The draft recap from the table, in a span of time (the session's date when not given) and the browser's time zone
 		public Task<SessionSummaryDto?> GetSessionSummaryAsync(Guid id, Guid sessionId, LanguageCode lang, DateTimeOffset? from = null, DateTimeOffset? to = null) =>

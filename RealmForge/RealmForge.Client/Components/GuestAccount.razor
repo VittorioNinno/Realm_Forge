@@ -1,0 +1,120 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject AuthService Auth
+@inject LanguageStateService LanguageState
+@inject NavigationManager Navigation
+
+@* The account page of whoever is trying the site without an account: creating one keeps the trial campaign and the
+   characters; signing in to one they already have, or ending the trial, leaves them behind. *@
+
+<div class="container-fluid px-0 py-4" style="max-width: 480px;" data-test="guest-account">
+    <div class="rf-account-card">
+        <h1 class="h3 fw-bold mb-3 pb-3 rf-page-title" style="border-bottom: 2px solid var(--rf-orange-primary);">@(login ? UiText.AccountLoginTitle(Lang) : UiText.GuestAccountTitle(Lang))</h1>
+        <p class="small mb-3" style="color: var(--rf-text-secondary);">@(login ? UiText.GuestLoginText(Lang) : UiText.GuestAccountText(Lang))</p>
+
+        @if (errors.Count > 0)
+        {
+            <div class="alert alert-warning bg-dark border-warning text-warning p-2 small mb-3" role="alert" data-test="guest-account-error">
+                @foreach (var error in errors.Select(e => UiText.AuthError(e, Lang)).Distinct())
+                {
+                    <div>@error</div>
+                }
+            </div>
+        }
+
+        <div class="mb-3">
+            <label class="rf-form-label" for="guest-email">Email</label>
+            <input id="guest-email" type="email" class="rf-form-control" autocomplete="username" @bind="email" @bind:event="oninput" data-test="guest-email" />
+        </div>
+        <div class="mb-4">
+            <label class="rf-form-label">@UiText.LabelPassword(Lang)</label>
+            <PasswordInput @bind-Value="password" Autocomplete="@(login ? "current-password" : "new-password")" DataTest="guest-password" OnEnter="SubmitAsync" />
+            @if (!login)
+            {
+                <div class="small mt-2" style="color: var(--rf-text-muted);">@UiText.PasswordHint(Lang)</div>
+            }
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <button type="button" class="btn btn-link p-0 small" @onclick="Toggle" data-test="guest-switch">@(login ? UiText.AccountSwitchToRegister(Lang) : UiText.AccountSwitchToLogin(Lang))</button>
+            <button type="button" class="btn btn-rf-orange" disabled="@busy" @onclick="SubmitAsync" data-test="guest-submit">@(busy ? "..." : login ? UiText.BtnLogin(Lang) : UiText.BtnRegister(Lang))</button>
+        </div>
+    </div>
+
+    <div class="text-center mt-3">
+        <button type="button" class="btn btn-link btn-sm" style="color: var(--rf-text-muted);" @onclick="() => leaving = true" data-test="guest-leave">@UiText.GuestLeave(Lang)</button>
+    </div>
+</div>
+
+@if (leaving)
+{
+    <div class="rf-modal-backdrop" @onclick="() => leaving = false">
+        <div class="rf-modal-dialog" style="max-width: 440px;" @onclick:stopPropagation="true" data-test="guest-leave-confirm">
+            <p class="mb-3">@UiText.GuestLeaveConfirm(Lang)</p>
+            <div class="d-flex flex-wrap justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => leaving = false">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm rf-btn-danger-solid" disabled="@busy" @onclick="LeaveAsync" data-test="guest-leave-yes">@UiText.GuestLeave(Lang)</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    //	The page to go back to afterwards (an invite link)
+    [Parameter] public string? ReturnTo { get; set; }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private string email = "";
+    private string password = "";
+    private bool login;
+    private bool busy;
+    private bool leaving;
+    private List<string> errors = new();
+
+    protected override void OnInitialized() => LanguageState.OnLanguageChanged += StateHasChanged;
+
+    private void Toggle()
+    {
+        login = !login;
+        errors.Clear();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (busy) return;
+        errors.Clear();
+        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            errors.Add("MissingFields");
+            return;
+        }
+        busy = true;
+        var result = login ? await Auth.LoginAsync(email.Trim(), password) : await Auth.KeepGuestAsync(email.Trim(), password);
+        busy = false;
+        if (!result.Success)
+        {
+            errors = result.Errors.ToList();
+            return;
+        }
+        var back = SignInReturn.Safe(ReturnTo);
+        Navigation.NavigateTo(back ?? "campaigns", SignInReturn.IsOutsideApp(back));
+    }
+
+    private async Task LeaveAsync()
+    {
+        busy = true;
+        var left = await Auth.LeaveGuestAsync();
+        busy = false;
+        leaving = false;
+        if (left)
+        {
+            Navigation.NavigateTo("");
+            return;
+        }
+        errors = new List<string> { "Unreachable" };
+    }
+
+    public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
+}

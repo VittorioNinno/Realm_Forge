@@ -22,6 +22,12 @@ namespace RealmForge.Api
 		//	Rate limit of the account endpoints (sign-in, registration, passwords, e-mail, account deletion)
 		public const string AuthRateLimit = "auth";
 
+		//	The answers to a search for a date, open to whoever has the link
+		public const string AnswerRateLimit = "answers";
+
+		//	The guests made from one address
+		public const string GuestRateLimit = "guests";
+
 		///	<summary>Builds and runs the API: services, database, authentication, middleware and endpoints.</summary>
 		public static async Task Main(string[] args)
 		{
@@ -67,7 +73,8 @@ namespace RealmForge.Api
 					//	Version 3 of the Identity tables adds the passkeys (AspNetUserPasskeys)
 					options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
 				})
-				.AddEntityFrameworkStores<RealmForgeDbContext>();
+				.AddEntityFrameworkStores<RealmForgeDbContext>()
+				.AddClaimsPrincipalFactory<GuestClaimsFactory>();
 
 			//	Passkeys are created and used on the client's page, so the relying party is the client's domain (not the API's):
 			//	Passkeys:ServerDomain, or the host of the first allowed origin; the browser's origin must be an allowed one
@@ -107,6 +114,22 @@ namespace RealmForge.Api
 						QueueLimit = 0
 					});
 				});
+				//	A whole class or table may try the site from the same address, a script may not
+				options.AddPolicy(GuestRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+					$"guests|{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+					{
+						PermitLimit = Math.Max(1, builder.Configuration.GetValue("RateLimit:GuestsPerHour", 15)),
+						Window = TimeSpan.FromHours(1),
+						QueueLimit = 0
+					}));
+				//	A page saves by itself while the times are marked; a whole table may be behind the same address
+				options.AddPolicy(AnswerRateLimit, context => RateLimitPartition.GetFixedWindowLimiter(
+					$"answers|{context.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions
+					{
+						PermitLimit = 120,
+						Window = TimeSpan.FromMinutes(1),
+						QueueLimit = 0
+					}));
 			});
 
 			//	Liveness probe for the hosting platform (/health)
@@ -122,6 +145,8 @@ namespace RealmForge.Api
 			builder.Services.AddScoped<RealmForge.Infrastructure.Persistence.Trash.TrashBin>();
 			builder.Services.AddScoped<RealmForge.Infrastructure.Persistence.Content.ContentCopier>();
 			builder.Services.AddScoped<AccountDeletion>();
+			builder.Services.AddScoped<GuestAccounts>();
+			builder.Services.AddHostedService<GuestPurgeService>();
 			builder.Services.AddScoped<RealmForge.Api.Achievements.AchievementService>();
 			builder.Services.AddScoped<RealmForge.Api.Achievements.CampaignTrophyService>();
 			builder.Services.AddScoped<RealmForge.Api.Achievements.TokenFrameService>();
@@ -131,6 +156,14 @@ namespace RealmForge.Api
 			builder.Services.Configure<RealmForge.Api.Push.PushOptions>(builder.Configuration.GetSection("Push"));
 			builder.Services.AddHttpClient<RealmForge.Api.Push.WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
 			builder.Services.AddSingleton<RealmForge.Api.Push.PushNotifier>();
+			//	The catalogue of the public Homebrew is kept for a minute
+			builder.Services.AddMemoryCache();
+			//	The sessions told about: on the devices and on Discord (no redirects: only its own address is called)
+			builder.Services.AddHttpClient<RealmForge.Api.Campaigns.DiscordNotifier>(client => client.Timeout = TimeSpan.FromSeconds(8))
+				.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
+			builder.Services.AddScoped<RealmForge.Api.Campaigns.SessionAnnouncer>();
+			builder.Services.AddScoped<RealmForge.Api.Campaigns.AvailabilityDesk>();
+			builder.Services.AddHostedService<RealmForge.Api.Campaigns.SessionReminderService>();
 
 			//	E-mails for account confirmation and password reset (SMTP settings in the "Email" section / user-secrets)
 			builder.Services.Configure<EmailOptions>(builder.Configuration.GetSection("Email"));
@@ -223,6 +256,7 @@ namespace RealmForge.Api
 			app.UseCors(CorsPolicyName);
 
 			app.UseAuthentication();
+			app.Use(GuestAccounts.Middleware);
 			app.Use(RealmForge.Api.Campaigns.TableScreen.Middleware);
 			app.UseAuthorization();
 			app.UseRateLimiter();

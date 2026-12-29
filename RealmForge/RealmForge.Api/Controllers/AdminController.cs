@@ -52,13 +52,14 @@ namespace RealmForge.Api.Controllers
 			var now = DateTimeOffset.UtcNow;
 			var homebrew = (await _homebrew.AllAsync(LanguageCode.En)).ToList();
 			return Ok(new AdminStatsDto(
-				await _context.Users.CountAsync(),
+				await _context.Users.CountAsync(u => u.GuestUntil == null),
 				await _context.Users.CountAsync(u => u.EmailConfirmed),
 				await _context.Users.CountAsync(u => u.LockoutEnd != null && u.LockoutEnd > now),
 				await _context.Characters.CountAsync(),
 				await _context.Campaigns.CountAsync(),
 				homebrew.Count,
-				homebrew.Count(h => h.Visibility == ContentVisibility.Public)));
+				homebrew.Count(h => h.Visibility == ContentVisibility.Public),
+				await _context.Users.CountAsync(u => u.GuestUntil != null)));
 		}
 
 		//	GET: api/admin/users?q=… — newest first, filtered by e-mail or nickname
@@ -69,7 +70,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return Forbid();
 			}
-			var query = _context.Users.AsNoTracking();
+			var query = _context.Users.AsNoTracking().Where(u => u.GuestUntil == null);
 			if (q?.Trim() is { Length: > 0 } text)
 			{
 				var pattern = "%" + text.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";

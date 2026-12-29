@@ -41,6 +41,10 @@
         {
             <TreasureGenerator CampaignId="CampaignId" />
         }
+        @if (data.Characters.Where(c => c.CanTake).ToList() is { Count: > 0 } givers)
+        {
+            <TreasureDeposit CampaignId="CampaignId" Givers="givers" Revision="data.Revision" OnDeposited="LoadAsync" />
+        }
         <article class="rf-tr-card" data-test="treasure-coins">
             <header class="rf-tr-card-head">
                 <span class="rf-tr-icon"><Icon Name="safe2" /></span>

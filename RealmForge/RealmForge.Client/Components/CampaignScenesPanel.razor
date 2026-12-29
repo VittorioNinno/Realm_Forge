@@ -1,0 +1,240 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject CampaignDataService Campaigns
+@inject EncounterDataService Encounters
+@inject LanguageStateService LanguageState
+
+@* The scenes of the masters: a map, a handout, an encounter and the sounds that go on the table together. In the campaign
+   they are written and started; at the table (AtTable) only started. *@
+<section class="rf-scenes" data-test="campaign-scenes">
+    <div class="rf-cf-head">
+        <span class="rf-cf-kicker">@UiText.CampaignTabScenes(Lang)</span>
+        @if (scenes is not null)
+        {
+            <span class="rf-cf-count">@scenes.Count</span>
+        }
+        @if (draft is null)
+        {
+            <button type="button" class="rf-cf-btn primary ms-auto" disabled="@(scenes is null || scenes.Count >= CampaignScenes.MaxScenes)" @onclick="New" data-test="scene-new"><Icon Name="plus" /> @UiText.SceneNew(Lang)</button>
+        }
+    </div>
+    @if (!AtTable)
+    {
+        <p class="rf-cf-hint my-3">@UiText.ScenesHint(Lang)</p>
+    }
+    else
+    {
+        <div class="mb-3"></div>
+    }
+    @if (note is not null)
+    {
+        <div class="small mb-3 @(warned ? "text-warning" : null)" role="status" data-test="scene-note">@note</div>
+    }
+
+    @if (draft is { } d)
+    {
+        <div class="rf-scene-form" data-test="scene-form">
+            <label class="rf-ses-field">
+                <span class="rf-ses-label">@UiText.SceneName(Lang)</span>
+                <input class="rf-form-control" maxlength="@CampaignScenes.MaxName" placeholder="@UiText.SceneNamePlaceholder(Lang)" value="@d.Name" @oninput="e => draft = d with { Name = e.Value?.ToString() ?? string.Empty }" data-test="scene-name" />
+            </label>
+            <div class="rf-scene-parts">
+                <div class="rf-ses-field" data-test="scene-map">
+                    <span class="rf-ses-label">@UiText.ScenePart(SceneStep.Map, Lang)</span>
+                    <RfSelect TValue="Guid" Value="d.MapId ?? Guid.Empty" ValueChanged="v => draft = d with { MapId = Or(v), EncounterId = Or(v) is null ? null : d.EncounterId }" Options="Choices(maps)" />
+                </div>
+                <div class="rf-ses-field" data-test="scene-encounter">
+                    <span class="rf-ses-label">@UiText.ScenePart(SceneStep.Encounter, Lang)</span>
+                    @if (d.MapId is null)
+                    {
+                        <span class="rf-ses-hint">@UiText.SceneEncounterNeedsMap(Lang)</span>
+                    }
+                    else
+                    {
+                        <RfSelect TValue="Guid" Value="d.EncounterId ?? Guid.Empty" ValueChanged="v => draft = d with { EncounterId = Or(v) }" Options="Choices(encounters)" />
+                    }
+                </div>
+                <div class="rf-ses-field" data-test="scene-handout">
+                    <span class="rf-ses-label">@UiText.ScenePart(SceneStep.Handout, Lang)</span>
+                    <RfSelect TValue="Guid" Value="d.HandoutId ?? Guid.Empty" ValueChanged="v => draft = d with { HandoutId = Or(v) }" Options="Choices(handouts)" />
+                    @if (d.HandoutId is not null)
+                    {
+                        <label class="rf-scene-check"><input type="checkbox" checked="@d.HandoutFull" @onchange="e => draft = d with { HandoutFull = e.Value is true }" data-test="scene-handout-full" /> <span>@UiText.SceneHandoutFull(Lang)</span></label>
+                    }
+                </div>
+                <div class="rf-ses-field" data-test="scene-sounds">
+                    <span class="rf-ses-label">@UiText.ScenePart(SceneStep.Sounds, Lang)</span>
+                    <RfSelect TValue="Guid" Value="d.SoundSceneId ?? Guid.Empty" ValueChanged="v => draft = d with { SoundSceneId = Or(v) }" Options="Choices(sounds)" />
+                </div>
+            </div>
+            <label class="rf-ses-field">
+                <span class="rf-ses-label">@UiText.SceneNote(Lang)</span>
+                <textarea class="rf-form-control" rows="3" maxlength="@CampaignScenes.MaxNote" value="@d.Note" @oninput="e => draft = d with { Note = e.Value?.ToString() ?? string.Empty }" data-test="scene-notes"></textarea>
+            </label>
+            <div class="d-flex justify-content-end gap-2">
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => draft = null">@UiText.BtnCancel(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="SaveAsync" data-test="scene-save">@UiText.BtnConfirm(Lang)</button>
+            </div>
+        </div>
+    }
+
+    @if (scenes is null)
+    {
+        <div class="small" style="color: var(--rf-text-muted);">…</div>
+    }
+    else if (scenes.Count == 0 && draft is null)
+    {
+        <div class="rf-cf-empty" data-test="scenes-empty"><Icon Name="film" /><span>@UiText.ScenesEmpty(Lang)</span></div>
+    }
+    else
+    {
+        <ol class="rf-scene-list">
+            @for (var i = 0; i < scenes.Count; i++)
+            {
+                var s = scenes[i];
+                var (first, last) = (i == 0, i == scenes.Count - 1);
+                <li class="rf-scene" @key="s.Id" data-test="scene">
+                    <div class="rf-scene-text">
+                        <strong>@s.Name</strong>
+                        <span class="rf-scene-chips">
+                            @Chip("map", s.MapId, maps)
+                            @Chip("hammer", s.EncounterId, encounters)
+                            @Chip("file-text", s.HandoutId, handouts)
+                            @Chip("music-note-beamed", s.SoundSceneId, sounds)
+                        </span>
+                        @if (s.Note.Length > 0)
+                        {
+                            <span class="rf-scene-note">@s.Note</span>
+                        }
+                        @if (removing == s.Id)
+                        {
+                            <span class="rf-scene-confirm" role="alert">
+                                @UiText.SceneDeleteConfirm(s.Name, Lang)
+                                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => removing = null">@UiText.BtnCancel(Lang)</button>
+                                <button type="button" class="btn btn-sm btn-rf-outline rf-btn-danger" disabled="@busy" @onclick="() => DeleteAsync(s)" data-test="scene-delete-yes">@UiText.Delete(Lang)</button>
+                            </span>
+                        }
+                    </div>
+                    <div class="rf-scene-actions">
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="() => StartAsync(s)" data-test="scene-start"><Icon Name="play" /> @UiText.SceneStart(Lang)</button>
+                        <button type="button" class="rf-ses-icon" disabled="@(busy || first)" title="@UiText.SceneMove(true, Lang)" aria-label="@UiText.SceneMove(true, Lang)" @onclick="() => MoveAsync(s, true)" data-test="scene-up"><Icon Name="up" /></button>
+                        <button type="button" class="rf-ses-icon" disabled="@(busy || last)" title="@UiText.SceneMove(false, Lang)" aria-label="@UiText.SceneMove(false, Lang)" @onclick="() => MoveAsync(s, false)" data-test="scene-down"><Icon Name="down" /></button>
+                        <button type="button" class="rf-ses-icon" title="@UiText.Edit(Lang)" aria-label="@UiText.Edit(Lang)" @onclick="() => Edit(s)" data-test="scene-edit"><Icon Name="pencil" /></button>
+                        <button type="button" class="rf-ses-icon danger" title="@UiText.Delete(Lang)" aria-label="@UiText.Delete(Lang)" @onclick="() => removing = s.Id" data-test="scene-delete"><Icon Name="trash" /></button>
+                    </div>
+                </li>
+            }
+        </ol>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public Guid CampaignId { get; set; }
+
+    //	Inside the virtual tabletop: no introduction
+    [Parameter] public bool AtTable { get; set; }
+
+    //	A scene started: the table shows it
+    [Parameter] public EventCallback<CampaignSceneDto> OnStarted { get; set; }
+
+    private List<CampaignSceneDto>? scenes;
+    private List<(Guid Id, string Name)> maps = new();
+    private List<(Guid Id, string Name)> encounters = new();
+    private List<(Guid Id, string Name)> handouts = new();
+    private List<(Guid Id, string Name)> sounds = new();
+    private CampaignSceneDto? draft;
+    private Guid? removing;
+    private bool busy;
+    private bool warned;
+    private string? note;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var mapList = Campaigns.GetMapsAsync(CampaignId);
+        var fights = Encounters.GetEncountersAsync(CampaignId);
+        var papers = Campaigns.GetHandoutsAsync(CampaignId, Lang);
+        var board = Campaigns.GetSoundsAsync(CampaignId);
+        maps = (await mapList ?? new()).Select(m => (m.Id, m.Name)).ToList();
+        encounters = (await fights ?? new()).Select(e => (e.Id, e.Name)).ToList();
+        handouts = (await papers ?? new()).Select(h => (h.Id, h.Title)).ToList();
+        sounds = ((await board)?.Scenes ?? new()).Select(s => (s.Id, s.Name)).ToList();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync() => scenes = await Campaigns.GetScenesAsync(CampaignId) ?? new();
+
+    private static Guid? Or(Guid id) => id == Guid.Empty ? null : id;
+
+    private List<RfSelect<Guid>.OptionItem> Choices(List<(Guid Id, string Name)> list) =>
+        new List<RfSelect<Guid>.OptionItem> { new(Guid.Empty, UiText.SceneNone(Lang)) }.Concat(list.Select(x => new RfSelect<Guid>.OptionItem(x.Id, x.Name))).ToList();
+
+    //	A part of the scene by its name; one deleted since says so
+    private RenderFragment Chip(string icon, Guid? id, List<(Guid Id, string Name)> list) => __builder =>
+    {
+        if (id is { } part)
+        {
+            var name = list.Where(x => x.Id == part).Select(x => x.Name).FirstOrDefault();
+            <span class="rf-scene-chip @(name is null ? "gone" : null)"><Icon Name="@icon" /> @(name ?? UiText.SceneGone(Lang))</span>
+        }
+    };
+
+    private void New() => (draft, note) = (new CampaignSceneDto(Guid.NewGuid(), string.Empty, string.Empty, null, null, false, null, null), null);
+
+    //	What was deleted since is not offered again
+    private void Edit(CampaignSceneDto s)
+    {
+        Guid? Still(Guid? id, List<(Guid Id, string Name)> list) => id is { } x && list.Any(l => l.Id == x) ? x : null;
+        draft = s with { MapId = Still(s.MapId, maps), EncounterId = Still(s.EncounterId, encounters), HandoutId = Still(s.HandoutId, handouts), SoundSceneId = Still(s.SoundSceneId, sounds) };
+        note = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (draft is null || CampaignScenes.Clean(draft) is not { } scene)
+        {
+            (note, warned) = (UiText.SceneInvalid(Lang), true);
+            return;
+        }
+        busy = true;
+        var result = await Campaigns.SaveSceneAsync(CampaignId, scene);
+        busy = false;
+        if (!result.Ok)
+        {
+            (note, warned) = (UiText.CampaignActionFailed(result.Status, Lang), true);
+            return;
+        }
+        (draft, note) = (null, null);
+        await LoadAsync();
+    }
+
+    private async Task StartAsync(CampaignSceneDto scene)
+    {
+        busy = true;
+        var failed = await Campaigns.StartSceneAsync(CampaignId, scene);
+        busy = false;
+        (note, warned) = (UiText.SceneStarted(scene.Name, failed, Lang), failed.Count > 0);
+        await OnStarted.InvokeAsync(scene);
+    }
+
+    private async Task MoveAsync(CampaignSceneDto scene, bool up)
+    {
+        busy = true;
+        await Campaigns.MoveSceneAsync(CampaignId, scene.Id, up);
+        await LoadAsync();
+        busy = false;
+    }
+
+    private async Task DeleteAsync(CampaignSceneDto scene)
+    {
+        busy = true;
+        await Campaigns.DeleteSceneAsync(CampaignId, scene.Id);
+        removing = null;
+        await LoadAsync();
+        busy = false;
+    }
+}

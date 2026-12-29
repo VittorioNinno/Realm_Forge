@@ -27,13 +27,18 @@
 else if (campaign is null)
 {
     <div class="rf-account-card text-center my-4" data-test="campaign-missing">
-        <p class="mb-3" style="color: var(--rf-text-secondary);">@(Key is { Length: > 0 } ? UiText.TableScreenLinkGone(Lang) : UiText.CampaignNotFound(Lang))</p>
+        <p class="mb-3" style="color: var(--rf-text-secondary);">@(Key is { Length: > 0 } ? UiText.TableScreenLinkGone(Lang) : signedOut ? UiText.CampaignsSignIn(Lang) : UiText.CampaignNotFound(Lang))</p>
+        @if (signedOut)
+        {
+            @* A player's phone from the QR code, not signed in yet: back here afterwards *@
+            <a href="@($"account?return={Uri.EscapeDataString($"campaigns/{Id}/vtt{(TableController.Asked(Mode) ? "?mode=controller" : null)}")}")" class="btn btn-rf-orange" data-test="vtt-signin">@UiText.NavAccount(Lang)</a>
+        }
         <a href="campaigns" class="btn btn-rf-outline">@UiText.CampaignsTitle(Lang)</a>
     </div>
 }
 else
 {
-    <CampaignMap @ref="table" CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" ControllerAsked="@TableController.Asked(Mode)" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)">
+    <CampaignMap @ref="table" CampaignId="campaign.Id" Role="@(IsScreen ? CampaignRole.Player : campaign.MyRole)" Characters="@(IsScreen ? PartyCharacters : campaign.Characters)" Members="campaign.Members" LiveTable="campaign.Table" Table="true" Screen="IsScreen" ControllerAsked="@TableController.Asked(Mode)" MyColor="@(campaign.Members.FirstOrDefault(m => m.IsMe)?.Color ?? PlayerColors.Master)" BackHref="@($"campaigns/{campaign.Id}")" StartEncounter="@(IsScreen ? null : Encounter)" PhonePath="@PhonePath" PhoneInvites="@(campaign.InviteCode is { Length: > 0 })">
         <Overlay>
             @if (Touring)
             {
@@ -180,6 +185,14 @@ else
     }
     private bool loading = true;
 
+    [CascadingParameter] private Task<AuthenticationState>? AuthState { get; set; }
+
+    private bool signedOut;
+
+    //	What the QR code of the table opens on a phone: the invite link when it is on (whoever has none yet joins with it),
+    //	else the board of who is already in the campaign
+    private string PhonePath => campaign?.InviteCode is { Length: > 0 } code ? $"campaigns/join/{code}?table=1" : $"campaigns/{Id}/vtt?mode=controller";
+
     protected override async Task OnInitializedAsync()
     {
         //	Before the first call: the API answers the table screen as it answers the players
@@ -198,6 +211,7 @@ else
         TableScreen.CampaignId = IsScreen ? Id : null;
         TableScreen.ActAs = null;
         campaign = await Campaigns.GetCampaignAsync(Id, Lang);
+        signedOut = campaign is null && !IsScreen && AuthState is not null && (await AuthState).User.Identity?.IsAuthenticated != true;
         loading = false;
         touring = TourQuery == "1" && Touring;
     }

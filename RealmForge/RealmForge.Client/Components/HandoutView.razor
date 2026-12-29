@@ -5,6 +5,7 @@
 @inject ImageDataService Images
 @inject CampaignDataService Campaigns
 @inject LanguageStateService LanguageState
+@inject TableReadingService TableReading
 
 @* A handout read by a player (or looked at by a master): its picture over the width, its title and its text, like a
    parchment handed over the table *@
@@ -18,7 +19,17 @@
         <h2 class="rf-handout-title" data-test="handout-title">@Handout.Title</h2>
         @if (!string.IsNullOrWhiteSpace(Handout.Body))
         {
-            <div class="rf-handout-narrate"><NarrateButton Text="@($"{Handout.Title}.\n\n{Handout.Body}")" /></div>
+            <div class="rf-handout-narrate">
+                <NarrateButton Text="@Spoken" />
+                @if (ToTable && CampaignId is not null)
+                {
+                    <button type="button" class="btn btn-sm btn-rf-outline rf-narrate" title="@UiText.ReadingStartHint(Lang)" disabled="@startingReading" @onclick="ReadToTableAsync" data-test="narrate-table"><Icon Name="broadcast" /> @UiText.ReadingStart(startingReading, Lang)</button>
+                }
+                @if (readingNote is not null)
+                {
+                    <span class="small text-warning" role="status" data-test="narrate-table-note">@readingNote</span>
+                }
+            </div>
             <div class="rf-markdown-container rf-handout-body" data-test="handout-body">@((MarkupString)MentionText.ToHtml(Handout.Body))</div>
         }
         @if (Handout.Puzzle && CampaignId is { } campaignForPuzzle)
@@ -56,6 +67,26 @@
     [Parameter] public Guid? CampaignId { get; set; }
     [Parameter] public EventCallback OnSolved { get; set; }
 
+    //	Whether it can be read aloud to the whole table (a master, at the table)
+    [Parameter] public bool ToTable { get; set; }
+
+    private bool startingReading;
+    private string? readingNote;
+
+    private string Spoken => $"{Handout.Title}.\n\n{Handout.Body}";
+
+    private async Task ReadToTableAsync()
+    {
+        startingReading = true;
+        readingNote = null;
+        readingNote = await TableReading.StartAsync(CampaignId!.Value, Handout.Title, Spoken, Lang);
+        startingReading = false;
+        if (readingNote is null)
+        {
+            await Close();
+        }
+    }
+
     private string answer = string.Empty;
     private bool trying;
     private bool wrong;
@@ -73,6 +104,7 @@
             solvedBy = Handout.SolvedBy;
             answer = string.Empty;
             wrong = doorOpened = false;
+            readingNote = null;
         }
     }
 

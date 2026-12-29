@@ -3,6 +3,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using RealmForge.Api.Campaigns;
 using RealmForge.Api.Security;
 using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Persistence;
@@ -23,10 +24,12 @@ namespace RealmForge.Api.Controllers
 	public class SessionsController : ControllerBase
 	{
 		private readonly RealmForgeDbContext _context;
+		private readonly SessionAnnouncer _announcer;
 
-		public SessionsController(RealmForgeDbContext context)
+		public SessionsController(RealmForgeDbContext context, SessionAnnouncer announcer)
 		{
 			_context = context;
+			_announcer = announcer;
 		}
 
 		private string UserId => ContentAccess.GetUserId(User) ?? string.Empty;
@@ -72,8 +75,9 @@ namespace RealmForge.Api.Controllers
 			var session = new CampaignSession { CampaignId = campaignId, Number = number };
 			Apply(session, dto);
 			_context.CampaignSessions.Add(session);
-			await TouchAsync(campaignId);
+			var campaign = await TouchAsync(campaignId);
 			await _context.SaveChangesAsync();
+			await TellAsync(campaign, session, null, CampaignSessionStatus.Planned);
 			var names = await PublicNames.LoadAsync(_context, new[] { UserId });
 			return Ok(ToDto(session, role, names));
 		}
@@ -99,9 +103,11 @@ namespace RealmForge.Api.Controllers
 			{
 				return error;
 			}
+			var (oldAt, oldStatus) = (session.ScheduledAt, session.Status);
 			Apply(session, dto);
-			await TouchAsync(campaignId);
+			var campaign = await TouchAsync(campaignId);
 			await _context.SaveChangesAsync();
+			await TellAsync(campaign, session, oldAt, oldStatus);
 			var names = await PublicNames.LoadAsync(_context, new[] { UserId });
 			return Ok(ToDto(session, role, names));
 		}
@@ -192,6 +198,11 @@ namespace RealmForge.Api.Controllers
 		private void Apply(CampaignSession session, SaveCampaignSessionDto dto)
 		{
 			session.Title = dto.Title.Trim();
+			if (session.ScheduledAt != dto.ScheduledAt?.ToUniversalTime() || session.Status != dto.Status)
+			{
+				//	A new date is told at once: the reminders whose moment has already come are not needed
+				session.Reminded = SessionNotices.Covered(dto.ScheduledAt, DateTimeOffset.UtcNow);
+			}
 			session.ScheduledAt = dto.ScheduledAt?.ToUniversalTime();
 			session.Status = dto.Status;
 			session.Plan = dto.Plan.Trim();
@@ -227,14 +238,74 @@ namespace RealmForge.Api.Controllers
 			return null;
 		}
 
-		private async Task TouchAsync(Guid campaignId)
+		private async Task<Campaign?> TouchAsync(Guid campaignId)
 		{
 			var campaign = await _context.Campaigns.FirstOrDefaultAsync(c => c.Id == campaignId);
 			if (campaign is not null)
 			{
 				campaign.UpdatedAt = DateTimeOffset.UtcNow;
 			}
+			return campaign;
 		}
+
+		//	The members told about a date set, moved or called off
+		private async Task TellAsync(Campaign? campaign, CampaignSession session, DateTimeOffset? oldAt, CampaignSessionStatus oldStatus)
+		{
+			var news = SessionNotices.News(oldAt, oldStatus, session.ScheduledAt, session.Status, DateTimeOffset.UtcNow);
+			if (campaign is not null && news != SessionNews.None && (news == SessionNews.Cancelled ? oldAt : session.ScheduledAt) is { } at)
+			{
+				await _announcer.NewsAsync(campaign, session, at, news, UserId);
+			}
+		}
+
+		//	GET: api/campaigns/{campaignId}/sessions/discord — whether a Discord channel is told about the sessions (masters)
+		[HttpGet("discord")]
+		public async Task<ActionResult<DiscordChannelDto>> GetDiscord(Guid campaignId) =>
+			await ManagedAsync(campaignId) is { } campaign ? Ok(new DiscordChannelDto(campaign.DiscordWebhook is not null, campaign.DiscordLanguage)) : NotFound();
+
+		//	PUT: api/campaigns/{campaignId}/sessions/discord — the channel, kept only when a first message gets there
+		[HttpPut("discord")]
+		public async Task<ActionResult<DiscordChannelDto>> SaveDiscord(Guid campaignId, [FromBody] SaveDiscordChannelDto dto)
+		{
+			if (await ManagedAsync(campaignId) is not { } campaign)
+			{
+				return NotFound();
+			}
+			if (!Enum.IsDefined(dto.Language) || (dto.Url is null && campaign.DiscordWebhook is null) || (dto.Url is not null && !DiscordWebhook.IsValid(dto.Url.Trim())))
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Not the webhook of a Discord channel.");
+			}
+			if (dto.Url?.Trim() is { } url)
+			{
+				if (!await _announcer.TestAsync(campaign, url, dto.Language))
+				{
+					return Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: "Discord did not accept the message.");
+				}
+				campaign.DiscordWebhook = url;
+			}
+			campaign.DiscordLanguage = dto.Language;
+			await _context.SaveChangesAsync();
+			return Ok(new DiscordChannelDto(true, campaign.DiscordLanguage));
+		}
+
+		//	DELETE: api/campaigns/{campaignId}/sessions/discord — the channel is not told any more
+		[HttpDelete("discord")]
+		public async Task<IActionResult> RemoveDiscord(Guid campaignId)
+		{
+			if (await ManagedAsync(campaignId) is not { } campaign)
+			{
+				return NotFound();
+			}
+			campaign.DiscordWebhook = null;
+			await _context.SaveChangesAsync();
+			return NoContent();
+		}
+
+		//	The campaign, when the account runs it
+		private async Task<Campaign?> ManagedAsync(Guid campaignId) =>
+			await CampaignAccess.RoleAsync(_context, campaignId, UserId) is { } role && SessionRules.CanManageSessions(role)
+				? await _context.Campaigns.FirstOrDefaultAsync(c => c.Id == campaignId)
+				: null;
 	}
 
 	///	<summary>

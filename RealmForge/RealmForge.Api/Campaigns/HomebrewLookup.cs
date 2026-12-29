@@ -63,6 +63,39 @@ namespace RealmForge.Api.Campaigns
 			return list;
 		}
 
+		///	<summary>Every public Homebrew entry of the site (the catalogue).</summary>
+		public async Task<List<HomebrewEntry>> PublicAsync(LanguageCode lang)
+		{
+			var list = new List<HomebrewEntry>();
+			await foreach (var entry in QueryAsync(lang, e => !e.IsOfficialSRD && e.AuthorId != null && e.Visibility == ContentVisibility.Public))
+			{
+				list.Add(entry);
+			}
+			return list;
+		}
+
+		///	<summary>The copies made of Homebrew and Base entries, of any kind: the entry copied and who made the copy.</summary>
+		public async Task<List<(Guid From, string? By)>> CopiesAsync()
+		{
+			var copies = new List<(Guid, string?)>();
+			async Task Add<T>(IQueryable<T> set) where T : GameEntity =>
+				copies.AddRange((await set.AsNoTracking().Where(e => e.ForkedFromId != null).Select(e => new { From = e.ForkedFromId!.Value, e.AuthorId }).ToListAsync())
+					.Select(e => (e.From, e.AuthorId)));
+			await Add(_context.Species);
+			await Add(_context.Subspecies);
+			await Add(_context.Classes);
+			await Add(_context.Subclasses);
+			await Add(_context.Backgrounds);
+			await Add(_context.Feats);
+			await Add(_context.Spells);
+			await Add(_context.Equipment);
+			await Add(_context.Monsters);
+			await Add(_context.MagicItems);
+			await Add(_context.RuleModules);
+			await Add(_context.RandomTables);
+			return copies;
+		}
+
 		///	<summary>
 		///	The tracked Homebrew entity with this id, of any kind (null for base content or an unknown id).
 		///	</summary>

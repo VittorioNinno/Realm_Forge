@@ -1,0 +1,49 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@inject TransferDataService Transfer
+@inject LanguageStateService LanguageState
+
+@* The vote for a public Homebrew entry, with how many it has: on and off with a tap, off for its author and for who is
+   not signed in *@
+<button type="button" class="rf-vote @(voted ? "on" : null)" aria-pressed="@(voted ? "true" : "false")" disabled="@(busy || !SignedIn || IsMine)" title="@Hint" aria-label="@($"{Hint}: {votes}")"
+        @onclick="ToggleAsync" data-test="vote">
+    <Icon Name="@(voted ? "hand-thumbs-up-fill" : "hand-thumbs-up")" /> <span data-test="vote-count">@votes</span>
+</button>
+
+@code {
+    [Parameter, EditorRequired] public Guid EntityId { get; set; }
+    [Parameter] public int Votes { get; set; }
+    [Parameter] public bool Voted { get; set; }
+    [Parameter] public bool IsMine { get; set; }
+    [Parameter] public bool SignedIn { get; set; }
+
+    private int votes;
+    private bool voted;
+    private bool busy;
+    private (Guid, int, bool) shown;
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private string Hint => IsMine || !SignedIn ? UiText.ShowcaseCannotVote(IsMine, Lang) : UiText.ShowcaseVote(voted, Lang);
+
+    //	What the page says, until the reader votes here
+    protected override void OnParametersSet()
+    {
+        if (shown != (EntityId, Votes, Voted))
+        {
+            shown = (EntityId, Votes, Voted);
+            (votes, voted) = (Votes, Voted);
+        }
+    }
+
+    private async Task ToggleAsync()
+    {
+        busy = true;
+        if ((await Transfer.VoteAsync(EntityId, !voted)).Value is { } now)
+        {
+            (votes, voted) = (now.Votes, now.Voted);
+        }
+        busy = false;
+    }
+}

@@ -104,6 +104,28 @@ namespace RealmForge.Shared.DTOs
 		public int Quantity { get; set; } = 1;
 	}
 
+	///	<summary>What a character carries and can put in the chest: its items and its coins.</summary>
+	public record TreasureBagDto(List<TreasureBagItemDto> Items, CoinPurse Coins);
+
+	///	<summary>An item a character carries: the inventory entry, its name, how many, and whether it is worn or held.</summary>
+	public record TreasureBagItemDto(Guid Id, string Name, int Quantity, bool Equipped);
+
+	///	<summary>What a character puts in the chest: an item of its inventory, coins of its purse, or both.</summary>
+	public class DepositTreasureDto
+	{
+		//	The character
+		public Guid CharacterId { get; set; }
+
+		//	The entry of its inventory
+		public Guid? ItemId { get; set; }
+
+		//	How many of it
+		public int Quantity { get; set; } = 1;
+
+		//	The coins
+		public CoinPurse? Coins { get; set; }
+	}
+
 	///	<summary>
 	///	An item of the chest put on a token of a map (a chest, a creature that carries it)
 	///	</summary>

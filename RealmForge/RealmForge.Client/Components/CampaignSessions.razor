@@ -6,6 +6,7 @@
 @inject CampaignDataService Campaigns
 @inject LanguageStateService LanguageState
 @inject IJSRuntime JS
+@inject NavigationManager Navigation
 
 @* Sessions of a campaign: the next one on top with its date and plan, then the played ones with their recap; masters
    and co-masters write them and keep their notes behind the screen *@
@@ -32,6 +33,10 @@
                 <span class="rf-ov-kicker">@(editing == Guid.Empty ? UiText.BtnNewSession(Lang) : UiText.SessionNumber(editingNumber, Lang))</span>
                 <button type="button" class="rf-ses-close" title="@UiText.BtnCancel(Lang)" aria-label="@UiText.BtnCancel(Lang)" @onclick="() => editing = null"><Icon Name="close" /></button>
             </div>
+            @if (fromAnswers)
+            {
+                <p class="rf-ses-hint px-4 pt-3 mb-0" data-test="session-from-answers"><Icon Name="calendar-event" /> @UiText.AvailFromAnswers(Lang)</p>
+            }
             <div class="rf-ses-meta">
                 <label class="rf-ses-field">
                     <span class="rf-ses-label">@UiText.SessionTitle(Lang)</span>
@@ -110,6 +115,16 @@
         </div>
     }
 
+    @if (editing is null)
+    {
+        <SessionAvailability @ref="availability" CampaignId="CampaignId" CampaignName="@CampaignName" Manage="Manage" />
+    }
+
+    @if (Manage && editing is null)
+    {
+        <SessionDiscord CampaignId="CampaignId" />
+    }
+
     <div class="rf-ses-list-head">
         <span class="rf-ov-kicker">@UiText.SessionsHistory(sessions?.Count ?? 0, Lang)</span>
         <div class="rf-ses-filters" role="tablist">
@@ -164,6 +179,13 @@
                             }
                         </span>
                     </div>
+                    @if (s.ScheduledAt is { } start && s.Status == CampaignSessionStatus.Planned && start > DateTimeOffset.Now)
+                    {
+                        <div class="rf-ses-calendar" data-test="session-calendar-add">
+                            <button type="button" class="btn btn-sm btn-rf-outline" title="@UiText.SessionToCalendarHint(Lang)" @onclick="() => SaveEventAsync(s, start)" data-test="session-ics"><Icon Name="calendar-plus" /> @UiText.SessionToCalendar(Lang)</button>
+                            <a class="btn btn-sm btn-rf-outline" href="@SessionCalendar.GoogleLink(EventTitle(s), EventText, start)" target="_blank" rel="noopener noreferrer" data-test="session-google">Google Calendar</a>
+                        </div>
+                    }
                     @if (!string.IsNullOrWhiteSpace(s.Plan) && s.Status != CampaignSessionStatus.Played)
                     {
                         <div class="rf-ses-block">
@@ -374,6 +396,22 @@
         exporting = null;
     }
 
+    // ===== The session in a calendar =====
+
+    private string EventTitle(CampaignSessionDto s) => $"{CampaignName} · {(string.IsNullOrWhiteSpace(s.Title) ? UiText.SessionNumber(s.Number, Lang) : s.Title)}";
+
+    private string PageLink => Navigation.ToAbsoluteUri($"campaigns/{CampaignId}?tab=sessions").ToString();
+
+    private string EventText => UiText.SessionEventText(CampaignName, PageLink, Lang);
+
+    //	Without the mark at the start of the other files: some calendars refuse it
+    private async Task SaveEventAsync(CampaignSessionDto s, DateTimeOffset start)
+    {
+        var ics = SessionCalendar.Ics(s.Id, EventTitle(s), EventText, PageLink, start, s.UpdatedAt);
+        await JS.InvokeVoidAsync("rfDownloadFile", SessionLogExport.FileName(CampaignName, UiText.SessionNumber(s.Number, Lang), "ics"), "text/calendar;charset=utf-8",
+            Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(ics)));
+    }
+
     //	A text file saved by the browser
     private async Task SaveFileAsync(string name, string mime, string text)
     {
@@ -455,7 +493,24 @@
         _ => "planned"
     };
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    //	A date chosen from the answers on the scheduler ("2027-01-09T20:00"): a new session opens on it, to confirm
+    [Parameter] public string? NewAt { get; set; }
+
+    private SessionAvailability? availability;
+    private bool fromAnswers;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        if (Manage && NewAt is { Length: > 0 })
+        {
+            var chosen = NewAt;
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameter("when", (string?)null), replace: true);
+            NewSession();
+            WhenText = chosen;
+            fromAnswers = when is not null;
+        }
+    }
 
     private async Task LoadAsync()
     {
@@ -468,6 +523,7 @@
     {
         draft = new SaveCampaignSessionDto();
         recapTab = false;
+        fromAnswers = false;
         //	A week after the last dated session, at the same time: the usual rhythm of a table
         var last = sessions?.Where(s => s.ScheduledAt is not null).MaxBy(s => s.ScheduledAt);
         when = last?.ScheduledAt is { } previous ? previous.ToLocalTime().AddDays(7).DateTime : null;
@@ -488,6 +544,7 @@
             MasterNotes = session.MasterNotes ?? string.Empty
         };
         when = session.ScheduledAt?.ToLocalTime().DateTime;
+        fromAnswers = false;
         error = null;
         editing = session.Id;
         editingNumber = session.Number;
@@ -507,8 +564,19 @@
             error = UiText.CampaignActionFailed(result.Status, Lang);
             return;
         }
+        var chosen = fromAnswers && editing == Guid.Empty;
         editing = null;
+        fromAnswers = false;
         await LoadAsync();
+        //	The search for a date is over: whoever opens its link finds the date
+        if (chosen && sessions?.MaxBy(s => s.Number) is { } created)
+        {
+            await Campaigns.ChooseAvailabilityAsync(CampaignId, created.Id);
+            if (availability is not null)
+            {
+                await availability.ReloadAsync();
+            }
+        }
     }
 
     private async Task DeleteAsync()

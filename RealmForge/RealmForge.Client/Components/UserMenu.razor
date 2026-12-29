@@ -8,6 +8,15 @@
 <div class="rf-account" data-test="account-area" @onclick:stopPropagation="true">
     <AuthorizeView>
         <Authorized>
+            @if (context.User.IsGuest())
+            {
+                @* No way out from here: leaving a trial deletes it, and the account page says so first *@
+                <a href="account" class="rf-account-user" title="@UiText.GuestCreateAccount(LanguageState.CurrentLanguage)" data-test="guest-menu">
+                    <span class="rf-account-avatar">@Initial(UiText.GuestName(LanguageState.CurrentLanguage))</span>
+                    <span class="rf-account-name">@UiText.GuestName(LanguageState.CurrentLanguage) · @UiText.GuestCreateAccount(LanguageState.CurrentLanguage)</span>
+                </a>
+                return;
+            }
             <a href="account" class="rf-account-user" title="@UiText.NavAccount(LanguageState.CurrentLanguage)">
                 <span class="rf-account-avatar">@Initial(context.User.Identity?.Name)</span>
                 <span class="rf-account-name">@context.User.Identity?.Name</span>

@@ -56,6 +56,12 @@ namespace RealmForge.Client.Pages
 			vitals.ApplyTo(Sheet);
 			deathNote = null;
 			vitalsNote = UiText.SheetVitalsFromEncounter(vitals.UpdatedBy, Lang);
+			//	The form ended by the damage of an encounter is saved as the end of it
+			if (EndSpentForm())
+			{
+				Changed();
+				return;
+			}
 			Recompute();
 		}
 

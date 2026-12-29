@@ -378,6 +378,7 @@ public static class CharacterCalculator
 		{
 			CheckEquipment(build, result, context, background, classes.Count > 0 ? classes[0].Class : null);
 		}
+		WildShapeRules.Apply(result, input.Sheet);
 
 		return result;
 	}

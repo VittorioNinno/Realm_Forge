@@ -25,6 +25,9 @@ namespace RealmForge.Client.Localization
 		///	<summary>The text "When it is my character's turn", in the reader's language.</summary>
 		public static string PushYourTurn(LanguageCode lang) => T(lang, "Quando tocca al mio personaggio", "When it is my character's turn");
 
+		///	<summary>The text "When a session is set or moved, and before it starts", in the reader's language.</summary>
+		public static string PushSessions(LanguageCode lang) => T(lang, "Quando una sessione è fissata o spostata, prima che inizi, e quando servono le tue disponibilità", "When a session is set or moved, before it starts, and when your availability is needed");
+
 		///	<summary>The text "Turn on", in the reader's language.</summary>
 		public static string PushEnable(LanguageCode lang) => T(lang, "Attiva su questo dispositivo", "Turn on for this device");
 

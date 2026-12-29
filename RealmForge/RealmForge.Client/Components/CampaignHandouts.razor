@@ -142,7 +142,7 @@
 
 @if (reading is not null)
 {
-    <HandoutView Handout="reading" CampaignId="CampaignId" OnClose="() => reading = null" OnSolved="LoadAsync" />
+    <HandoutView Handout="reading" CampaignId="CampaignId" ToTable="Compact && Runs" OnClose="() => reading = null" OnSolved="LoadAsync" />
 }
 
 @code {

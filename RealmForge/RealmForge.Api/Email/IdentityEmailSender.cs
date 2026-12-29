@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Options;
 using RealmForge.Infrastructure.Identity;
+using RealmForge.Shared.Security;
 
 namespace RealmForge.Api.Email
 {
@@ -112,6 +113,11 @@ namespace RealmForge.Api.Email
 
 		private async Task SendAsync(string to, string subject, string logValue, string html, string text)
 		{
+			//	The address of a guest does not exist
+			if (GuestRules.IsGuest(to))
+			{
+				return;
+			}
 			if (!_options.IsConfigured)
 			{
 				//	Development / CI: no SMTP server, the link is written to the log so the flow can still be completed

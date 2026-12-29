@@ -1624,7 +1624,7 @@ a.rf-term {
         margin-bottom: 16px;
     }
 
-        .rf-home-intro p:first-child {
+        .rf-home-intro:not(.rest) p:first-child {
             font-size: 1.08rem;
             color: var(--rf-text-primary);
         }
@@ -26890,7 +26890,10 @@ html.rf-fx-off .rf-progress-wedge.on { animation: none; }
 
 .rf-handout-narrate {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     justify-content: center;
+    gap: 8px;
     margin-bottom: 16px;
 }
 
@@ -29122,6 +29125,616 @@ html.rf-fx-off .rf-bg-msg { animation: none; }
     display: flex;
     flex-direction: column;
     gap: 24px;
+}
+
+.rf-screen-qr.rf-phone-qr-code {
+    width: min(100%, 320px);
+    height: auto;
+    margin: 0 auto;
+}
+
+    .rf-phone-qr-code svg {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+
+/* The catalogue of the public Homebrew */
+.rf-showcase-sorts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+}
+
+.rf-showcase-filters {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.rf-showcase-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rf-showcase-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+    .rf-showcase-card:hover,
+    .rf-showcase-card:focus-within {
+        border-color: var(--rf-orange-primary);
+    }
+
+.rf-showcase-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 48px 16px 16px;
+    color: var(--rf-text-primary);
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+    .rf-showcase-main:hover {
+        color: var(--rf-text-primary);
+    }
+
+    .rf-showcase-main strong {
+        font-size: 17px;
+    }
+
+.rf-showcase-kind {
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--rf-orange-primary);
+}
+
+.rf-showcase-by {
+    font-size: 13px;
+    color: var(--rf-text-muted);
+}
+
+.rf-showcase-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 16px;
+    border-top: 1px solid var(--rf-border-light);
+    font-size: 13px;
+    color: var(--rf-text-secondary);
+}
+
+.rf-showcase-place {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    display: grid;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    border-radius: 50%;
+    background: #a9713f;
+    font-size: 13px;
+    font-weight: 700;
+    color: #111111;
+}
+
+    .rf-showcase-place.p1 {
+        background: #f2c14e;
+    }
+
+    .rf-showcase-place.p2 {
+        background: #c4cad0;
+    }
+
+.rf-showcase-pages {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 24px;
+}
+
+.rf-vote {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--rf-text-secondary);
+}
+
+    .rf-vote:hover:not(:disabled),
+    .rf-vote.on {
+        border-color: var(--rf-orange-primary);
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-vote:disabled {
+        cursor: default;
+        opacity: 0.7;
+    }
+
+@media (max-width: 575.98px) {
+    .rf-showcase-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+        .rf-showcase-filters input {
+            grid-column: 1 / -1;
+        }
+
+    .rf-vote {
+        min-height: 40px;
+    }
+}
+
+/* The Wild Shape of a druid */
+.rf-shape-on {
+    border-color: var(--rf-orange-primary);
+}
+
+.rf-shape-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+    margin-bottom: 8px;
+}
+
+    .rf-shape-head strong {
+        font-size: 18px;
+        color: var(--rf-orange-primary);
+    }
+
+    .rf-shape-head span {
+        font-size: 13px;
+        color: var(--rf-text-secondary);
+    }
+
+.rf-shape-pick {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.rf-shape-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 360px;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+}
+
+.rf-shape-beast {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 8px 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+    text-align: left;
+    color: var(--rf-text-primary);
+}
+
+    .rf-shape-beast:hover,
+    .rf-shape-beast.on {
+        border-color: var(--rf-orange-primary);
+    }
+
+    .rf-shape-beast small {
+        color: var(--rf-text-muted);
+    }
+
+.rf-shape-detail {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 8px 16px;
+}
+
+/* What a character puts in the party's chest */
+.rf-tr-deposit {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 16px;
+}
+
+.rf-tr-deposit-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+    .rf-tr-deposit-row select {
+        flex: 1 1 200px;
+        min-width: 0;
+    }
+
+    .rf-tr-deposit-row .rf-tr-deposit-count {
+        flex: 0 0 80px;
+    }
+
+/* A text read aloud to the whole table: a card in a corner of every screen */
+.rf-reading {
+    position: fixed;
+    left: 72px;
+    bottom: 80px;
+    z-index: 1060;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    max-width: min(560px, calc(100vw - 88px));
+    padding: 8px 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 12px;
+    background: var(--rf-bg-surface);
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+}
+
+.rf-reading-icon {
+    display: inline-flex;
+    color: var(--rf-orange-primary);
+    font-size: 20px;
+}
+
+.rf-reading-text {
+    display: flex;
+    flex: 1 1 160px;
+    flex-direction: column;
+    min-width: 0;
+    margin-right: 8px;
+    font-size: 12px;
+    color: var(--rf-text-muted);
+}
+
+    .rf-reading-text strong {
+        overflow: hidden;
+        font-size: 14px;
+        color: var(--rf-text-primary);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+@media (max-width: 767.98px) {
+    .rf-reading {
+        right: 8px;
+        bottom: 112px;
+        left: 8px;
+        max-width: none;
+        padding: 8px;
+    }
+}
+
+/* The top bar of the table: a button with an icon alone is as tall as the others */
+.rf-vtt-clock {
+    flex: none;
+    justify-content: center;
+    min-width: 32px;
+    min-height: 32px;
+}
+
+/* A laptop: the secondary labels give way to their icons, so the bar stays on one line */
+@media (min-width: 1024px) and (max-width: 1599.98px) {
+    .rf-vtt-top .rf-vtt-select {
+        flex: 0 1 240px;
+        min-width: 0;
+    }
+
+    .rf-vtt-top-label,
+    .rf-vtt-link-live .rf-vtt-link-text {
+        display: none;
+    }
+
+    .rf-vtt-top-actions .btn {
+        white-space: nowrap;
+    }
+}
+
+/* The scenes of the masters */
+.rf-scene-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-scene-parts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 16px;
+}
+
+.rf-scene-check {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--rf-text-secondary);
+}
+
+    .rf-scene-check input {
+        flex: none;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        accent-color: var(--rf-orange-primary);
+    }
+
+.rf-scene-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.rf-scene {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+.rf-scene-text {
+    display: flex;
+    flex: 1 1 280px;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.rf-scene-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-scene-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 8px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 999px;
+    font-size: 12px;
+    line-height: 22px;
+    color: var(--rf-text-secondary);
+}
+
+    .rf-scene-chip.gone {
+        border-style: dashed;
+        color: var(--rf-text-muted);
+        text-decoration: line-through;
+    }
+
+.rf-scene-note {
+    font-size: 13px;
+    white-space: pre-line;
+    color: var(--rf-text-muted);
+}
+
+.rf-scene-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+}
+
+.rf-scene-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-ses-calendar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 8px 0;
+}
+
+.rf-avail {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--rf-border-light);
+    border-left: 3px solid var(--rf-orange-primary);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+    .rf-avail p {
+        margin: 0;
+    }
+
+.rf-avail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.rf-avail-period {
+    color: var(--rf-orange-primary);
+    font-weight: 600;
+}
+
+.rf-avail-edit {
+    margin-left: auto;
+}
+
+.rf-avail-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    font-size: 14px;
+    color: var(--rf-text-secondary);
+}
+
+    .rf-avail-line .over {
+        color: var(--bs-warning, #ffc107);
+    }
+
+.rf-avail-people {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+    .rf-avail-people li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        max-width: 100%;
+        padding: 0 12px;
+        border: 1px dashed var(--rf-border-light);
+        border-radius: 16px;
+        font-size: 13px;
+        color: var(--rf-text-muted);
+    }
+
+        .rf-avail-people li.on {
+            border-style: solid;
+            border-color: #5fcf8f;
+            color: var(--rf-text-primary);
+        }
+
+            .rf-avail-people li.on > svg {
+                color: #5fcf8f;
+            }
+
+        .rf-avail-people li span {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+    .rf-avail-people button {
+        display: inline-flex;
+        padding: 8px 0;
+        border: 0;
+        background: none;
+        color: inherit;
+    }
+
+.rf-avail-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.rf-avail-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+@media (max-width: 767.98px) {
+    .rf-avail-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rf-avail-actions > .btn {
+        flex: 1 1 100%;
+    }
+
+    .rf-avail-edit {
+        margin-left: 0;
+    }
+}
+
+.rf-discord {
+    padding: 8px 16px;
+    border: 1px solid var(--rf-border-light);
+    border-radius: 8px;
+    background: var(--rf-bg-surface);
+}
+
+    .rf-discord summary {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 32px;
+        cursor: pointer;
+        font-weight: 600;
+    }
+
+    .rf-discord[open] summary {
+        margin-bottom: 8px;
+    }
+
+.rf-discord-state {
+    margin-left: auto;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--rf-text-muted);
+}
+
+    .rf-discord-state.on {
+        color: #5fcf8f;
+    }
+
+.rf-discord[open] {
+    padding-bottom: 16px;
+}
+
+.rf-discord-form {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    gap: 16px;
+    margin: 16px 0;
+}
+
+@media (max-width: 575.98px) {
+    .rf-discord-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 .rf-ses-top {
@@ -31992,7 +32605,7 @@ html.rf-hidden *::after {
     }
 
         .rf-campaign-actions > .btn {
-            flex: 1 1 0;
+            flex: 1 1 auto;
             min-width: 0;
         }
 }

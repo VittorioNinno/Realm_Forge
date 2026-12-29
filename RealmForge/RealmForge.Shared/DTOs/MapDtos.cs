@@ -675,7 +675,10 @@ namespace RealmForge.Shared.DTOs
 		DateTimeOffset? XCard = null,
 
 		//	The weather of the day, drawn over the table on the screens that keep it on
-		WeatherKind? Weather = null);
+		WeatherKind? Weather = null,
+
+		//	The text read aloud to the whole table now
+		MapReadingDto? Reading = null);
 
 	//	An emote over a token: an alarm, a doubt, sleep or a few words (Text), sent at At
 	///	<summary>
@@ -919,6 +922,28 @@ namespace RealmForge.Shared.DTOs
 
 		//	The atmospheric line of the curtain (null: kept as it is; empty: none)
 		public string? Subtitle { get; set; }
+
+		//	The walls, doors and lights of a map file, when the map is created from one
+		public ImportedMapDto? Import { get; set; }
+	}
+
+	///	<summary>What a new map made from a Universal VTT file starts with, besides its picture.</summary>
+	public class ImportedMapDto
+	{
+		//	The terrain cells (MapTerrain)
+		public List<int> Terrain { get; set; } = new();
+
+		//	The doors
+		public List<ImportedDoor> Doors { get; set; } = new();
+
+		//	The name of a door, in the language of the master
+		public string DoorName { get; set; } = "Door";
+
+		//	The lights, each on a marker only the masters see; with any, the map is dark and each player sees what their creatures see
+		public List<ImportedLight> Lights { get; set; } = new();
+
+		//	The name of a light
+		public string LightName { get; set; } = "Light";
 	}
 
 	///	<summary>

@@ -6,7 +6,9 @@
 	{
 		None = 0,
 		TableOpened = 1,
-		YourTurn = 2
+		YourTurn = 2,
+		Sessions = 4,
+		All = TableOpened | YourTurn | Sessions
 	}
 
 	///	<summary>The push key of the site; null when the push notifications are not set up on the server.</summary>
@@ -28,7 +30,7 @@
 		public int Language { get; set; } = 2;
 
 		//	The events it asks for
-		public PushEvents Events { get; set; } = PushEvents.TableOpened | PushEvents.YourTurn;
+		public PushEvents Events { get; set; } = PushEvents.All;
 	}
 
 	///	<summary>A device of the account and the events it receives (null: it is not subscribed).</summary>

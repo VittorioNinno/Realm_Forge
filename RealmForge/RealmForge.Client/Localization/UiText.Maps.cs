@@ -89,6 +89,40 @@ namespace RealmForge.Client.Localization
 			"Trascina il segnalino del tuo personaggio per muoverlo: gli altri lo vedono spostarsi in un paio di secondi.",
 			"Drag your character's token to move it: the others see it move within a couple of seconds.");
 
+		///	<summary>The text "Import a map file", in the reader's language.</summary>
+		public static string MapImport(LanguageCode lang) => T(lang, "Importa file con muri", "Import file with walls");
+
+		///	<summary>The text while a map file is read, in the reader's language.</summary>
+		public static string MapImporting(LanguageCode lang) => T(lang, "Lettura…", "Reading…");
+
+		///	<summary>What files can be imported, in the reader's language.</summary>
+		public static string MapImportHint(LanguageCode lang) => T(lang,
+			"File Universal VTT (.dd2vtt, .uvtt, .df2vtt) di Dungeondraft, DungeonFog e altri: immagine, griglia, muri, porte e luci",
+			"Universal VTT files (.dd2vtt, .uvtt, .df2vtt) of Dungeondraft, DungeonFog and others: picture, grid, walls, doors and lights");
+
+		///	<summary>What a map file holds, in the reader's language.</summary>
+		public static string MapImportFound(int walls, int doors, int lights, LanguageCode lang) => T(lang,
+			$"Dal file: {walls} caselle di muri, {doors} {(doors == 1 ? "porta" : "porte")}, {lights} {(lights == 1 ? "luce" : "luci")}. Potrai ritoccarle con gli strumenti del terreno.",
+			$"From the file: {walls} wall cells, {doors} {(doors == 1 ? "door" : "doors")}, {lights} {(lights == 1 ? "light" : "lights")}. You can touch them up with the terrain tools.");
+
+		///	<summary>The lights of the file on a dark map, in the reader's language.</summary>
+		public static string MapImportLights(LanguageCode lang) => T(lang,
+			"Mappa buia con le luci del file: ogni giocatore vede ciò che vede il suo personaggio", "Dark map with the lights of the file: each player sees what their character sees");
+
+		///	<summary>The name of an imported door, in the reader's language.</summary>
+		public static string MapImportDoor(LanguageCode lang) => T(lang, "Porta", "Door");
+
+		///	<summary>The name of an imported light, in the reader's language.</summary>
+		public static string MapImportLight(LanguageCode lang) => T(lang, "Luce", "Light");
+
+		///	<summary>Why a map file could not be read, in the reader's language.</summary>
+		public static string MapImportFailed(string? reason, LanguageCode lang) => reason switch
+		{
+			"size" => T(lang, "La mappa è troppo grande.", "The map is too large."),
+			"picture" => T(lang, "Il browser non riesce ad aprire l'immagine dentro il file.", "The browser cannot open the picture inside the file."),
+			_ => T(lang, "Non è un file Universal VTT leggibile.", "Not a readable Universal VTT file.")
+		};
+
 		///	<summary>The text "Choose the picture", in the reader's language.</summary>
 		public static string MapPickImage(LanguageCode lang) => T(lang, "Scegli l'immagine", "Choose the picture");
 

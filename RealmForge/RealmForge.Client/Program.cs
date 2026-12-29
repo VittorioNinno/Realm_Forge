@@ -69,6 +69,7 @@ namespace RealmForge.Client
 			builder.Services.AddScoped<RandomTableDataService>();
 			builder.Services.AddScoped<EncounterDataService>();
 			builder.Services.AddScoped<CampaignDataService>();
+			builder.Services.AddScoped<TableReadingService>();
 			builder.Services.AddScoped<TransferDataService>();
 			builder.Services.AddScoped<LiveTableService>();
 			builder.Services.AddScoped<TrashDataService>();

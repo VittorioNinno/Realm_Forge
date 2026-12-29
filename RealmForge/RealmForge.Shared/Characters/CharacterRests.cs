@@ -47,6 +47,8 @@ public static class CharacterRests
 	public static void LongRest(CharacterSheetState sheet, ComputedCharacter? computed, RulesetVersion ruleset)
 	{
 		sheet.CurrentHitPoints = null;
+		//	A form does not last a night
+		sheet.WildShape = null;
 		sheet.TemporaryHitPoints = 0;
 		sheet.DeathSaveSuccesses = 0;
 		sheet.DeathSaveFailures = 0;

@@ -1,4 +1,5 @@
 ﻿using System.Net;
+using RealmForge.Shared.Security;
 
 namespace RealmForge.Client.Services
 {
@@ -24,7 +25,7 @@ namespace RealmForge.Client.Services
 			//	The account page reports its own errors (sign-in, registration, passkeys, nickname, account deletion)
 			var path = request.RequestUri?.AbsolutePath ?? string.Empty;
 			//	The check for open tables runs in the background every half minute: it never shows an error
-			if (path.Contains("/api/auth/") || path.Contains("/api/passkeys") || path.EndsWith("/api/account") || path.Contains("/api/account/nickname")
+			if (path.Contains("/api/auth/") || path.Contains("/api/passkeys") || path.Contains("/api/guest") || path.EndsWith("/api/account") || path.Contains("/api/account/nickname")
 				|| path.EndsWith("/api/campaigns/live") || path.EndsWith("/api/account/achievements/news") || path.EndsWith("/api/account/timezone")
 				//	The special dice of the account: nothing to say for a visitor rolling the free dice
 				|| path.EndsWith("/api/account/dice"))
@@ -51,8 +52,14 @@ namespace RealmForge.Client.Services
 					break;
 				case HttpStatusCode.Forbidden:
 					//	The API marks the "e-mail not confirmed" case with a header, to tell it apart from ownership errors
-					var emailNotConfirmed = response.Headers.TryGetValues("X-RealmForge-Error", out var codes) && codes.Contains("EmailNotConfirmed");
-					_state.Report(emailNotConfirmed ? ApiErrorKind.EmailNotConfirmed : ApiErrorKind.Forbidden);
+					//	and the calls that need an account from someone trying the site without one
+					var code = response.Headers.TryGetValues("X-RealmForge-Error", out var codes) ? codes.FirstOrDefault() : null;
+					_state.Report(code switch
+					{
+						"EmailNotConfirmed" => ApiErrorKind.EmailNotConfirmed,
+						GuestRules.ErrorCode => ApiErrorKind.AccountNeeded,
+						_ => ApiErrorKind.Forbidden
+					});
 					break;
 				//	An encounter saved meanwhile by another master is reloaded by its page, not an error
 				case HttpStatusCode.Conflict when request.RequestUri?.AbsolutePath.Contains("/encounters") == true:

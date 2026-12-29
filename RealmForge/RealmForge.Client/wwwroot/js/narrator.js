@@ -8,6 +8,8 @@ window.rfNarrator = (() => {
     const api = 'https://api.elevenlabs.io/v1';
     let audio = null;
     let token = 0;
+    let failure = '';
+    const listenKey = 'rf-narrator-table';
 
     function load() {
         try { return Object.assign({ engine: 'browser', voice: '', rate: 1, elVoice: '', elModel: 'eleven_multilingual_v2' }, JSON.parse(localStorage.getItem(settingsKey) || '{}')); }
@@ -100,34 +102,45 @@ window.rfNarrator = (() => {
         speechSynthesis.cancel();
         for (const piece of pieces(text, 220)) {
             if (mine !== token) return;
-            await new Promise(resolve => {
+            await new Promise((resolve, reject) => {
                 const u = new SpeechSynthesisUtterance(piece);
                 if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = lang === 'it' ? 'it-IT' : 'en-GB'; }
                 u.rate = Math.min(2, Math.max(0.5, Number(s.rate) || 1));
-                u.onend = u.onerror = resolve;
+                u.onend = resolve;
+                // A page nobody touched yet may not speak
+                u.onerror = e => e.error === 'not-allowed' ? reject({ narrator: 'blocked' }) : resolve();
                 speechSynthesis.speak(u);
             });
         }
     }
 
-    async function speakEleven(text, mine) {
+    // The longest text ElevenLabs is asked to read at a time
+    const elevenPiece = 2400;
+
+    // The audio of a piece of text, made by ElevenLabs with the key and the voice of this browser
+    async function makeEleven(piece, format) {
         const s = load();
         const k = key();
         if (!k || !s.elVoice) throw new Error('not set');
-        for (const piece of pieces(text, 2400)) {
+        const response = await fetch(`${api}/text-to-speech/${encodeURIComponent(s.elVoice)}${format ? `?output_format=${format}` : ''}`, {
+            method: 'POST',
+            headers: { 'xi-api-key': k, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
+            body: JSON.stringify({ text: piece, model_id: s.elModel || 'eleven_multilingual_v2' })
+        });
+        if (!response.ok) {
+            const code = await reason(response);
+            if (code === 'paid') lock(s.elVoice, true);
+            throw { narrator: code };
+        }
+        lock(s.elVoice, false);
+        return response.blob();
+    }
+
+    async function speakEleven(text, mine) {
+        const s = load();
+        for (const piece of pieces(text, elevenPiece)) {
             if (mine !== token) return;
-            const response = await fetch(`${api}/text-to-speech/${encodeURIComponent(s.elVoice)}`, {
-                method: 'POST',
-                headers: { 'xi-api-key': k, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
-                body: JSON.stringify({ text: piece, model_id: s.elModel || 'eleven_multilingual_v2' })
-            });
-            if (!response.ok) {
-                const code = await reason(response);
-                if (code === 'paid') lock(s.elVoice, true);
-                throw { narrator: code };
-            }
-            lock(s.elVoice, false);
-            const url = URL.createObjectURL(await response.blob());
+            const url = URL.createObjectURL(await makeEleven(piece));
             if (mine !== token) { URL.revokeObjectURL(url); return; }
             await new Promise(resolve => {
                 audio = new Audio(url);
@@ -238,6 +251,67 @@ window.rfNarrator = (() => {
             } catch (e) {
                 return e && e.narrator ? e.narrator : 'failed';
             }
+        },
+
+        // A reading for the whole table: how many pieces of audio this browser makes for it with ElevenLabs (0: the
+        // voices of the browsers read it, each screen by itself), and the speed chosen here
+        tablePlan(text) {
+            const s = load();
+            const eleven = s.engine === 'eleven' && key() && s.elVoice;
+            return { pieces: eleven ? pieces(text, elevenPiece).length : 0, rate: Number(s.rate) || 1 };
+        },
+
+        // The audio of one piece of it, or null (tableFailure says why)
+        async tableMake(text, index) {
+            failure = '';
+            try {
+                const blob = await makeEleven(pieces(text, elevenPiece)[index], 'mp3_44100_64');
+                return new Uint8Array(await blob.arrayBuffer());
+            } catch (e) {
+                failure = e && e.narrator ? e.narrator : 'failed';
+                return null;
+            }
+        },
+
+        tableFailure() { return failure; },
+
+        // A reading of the table on this screen, in the voice of the browser: "ok", "stopped", "blocked" (nobody touched
+        // the page yet, the browser keeps it silent) or "failed"
+        async tableSpeak(text, lang) {
+            stop();
+            const mine = token;
+            try {
+                await speakBrowser(text, lang, mine);
+                return mine === token ? 'ok' : 'stopped';
+            } catch (e) {
+                return e && e.narrator ? e.narrator : 'failed';
+            }
+        },
+
+        // One piece of its audio
+        async tablePlay(bytes, rate) {
+            stop();
+            const mine = token;
+            const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+            const playing = audio = new Audio(url);
+            playing.playbackRate = Math.min(2, Math.max(0.5, Number(rate) || 1));
+            const result = await new Promise(resolve => {
+                playing.onended = () => resolve('ok');
+                playing.onpause = () => { if (mine !== token) resolve('stopped'); };
+                playing.onerror = () => resolve('failed');
+                playing.play().catch(e => resolve(mine !== token ? 'stopped' : e && e.name === 'NotAllowedError' ? 'blocked' : 'failed'));
+            });
+            URL.revokeObjectURL(url);
+            return mine === token ? result : 'stopped';
+        },
+
+        // Whether this screen plays the readings of the table: true, false, or null when nobody chose
+        tableListens() {
+            try { const v = localStorage.getItem(listenKey); return v === null ? null : v === '1'; } catch { return null; }
+        },
+
+        setTableListens(on) {
+            try { localStorage.setItem(listenKey, on ? '1' : '0'); } catch { }
         },
 
         // Plays the free sample of an ElevenLabs voice (no credits); resolves when it ends or is stopped

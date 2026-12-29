@@ -104,6 +104,15 @@ namespace RealmForge.Domain.Entities
 		//	The hall of the fallen heroes (JSON, see FallenHeroes)
 		public string? FallenHeroes { get; set; }
 
+		//	The webhook of the Discord channel told about the sessions (only the masters set it, nobody reads it back)
+		public string? DiscordWebhook { get; set; }
+
+		//	The scenes the masters prepared (JSON, see CampaignScenes)
+		public string? Scenes { get; set; }
+
+		//	The language of the messages on Discord
+		public LanguageCode DiscordLanguage { get; set; } = LanguageCode.It;
+
 		//	Its members (navigation)
 		public ICollection<CampaignMember> Members { get; set; } = new List<CampaignMember>();
 
@@ -659,6 +668,10 @@ namespace RealmForge.Domain.Entities
 		//	The masters' secret, told to the players once identified
 		public string Description { get; set; } = string.Empty;
 
+		//	A magic item a character put here, as its inventory had it (JSON of an InventoryItem): whoever takes it gets it
+		//	back with its properties and the charges left
+		public string? Entry { get; set; }
+
 		//	When it was created
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
 	}
@@ -1058,6 +1071,9 @@ namespace RealmForge.Domain.Entities
 
 		//	The account that last changed it
 		public string UpdatedById { get; set; } = string.Empty;
+
+		//	The reminders already sent for its date (SessionReminders)
+		public SessionReminders Reminded { get; set; }
 
 		//	When it was created
 		public DateTimeOffset CreatedAt { get; set; } = DateTimeOffset.UtcNow;
