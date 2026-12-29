@@ -599,7 +599,7 @@ try {
     return { label: el.textContent.trim(), inset: Math.round(icon.left - el.getBoundingClientRect().left), left: Math.round(icon.left) };
   }));
   results.push(`INFO menu icons: ${iconGaps.map((g) => `${g.label}@${g.left}(+${g.inset})`).join(', ')}`);
-  if (iconGaps.length !== 19 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
+  if (iconGaps.length !== 20 || iconGaps.some((g) => g.inset < 8) || new Set(iconGaps.map((g) => g.left)).size !== 1) throw new Error('menu icons are not padded or not aligned');
   await page.locator('[data-test=nav-compendium] button').click();
   // The "Strumenti" group: closed outside its pages, the dice tray, the session scheduler (new tab) and Lorebinder inside
   const toolsClosed = await page.locator('[data-test=nav-tools] a').count();
@@ -3367,12 +3367,13 @@ try {
       visitorSteps = walk.total;
       if (name === 'desktop') {
         await visitorPage.locator('[data-test=tour-final]').click();
-        await visitorPage.waitForURL('**/account', { timeout: 15000 });
+        await visitorPage.waitForURL('**/try', { timeout: 15000 });
+        await visitorPage.locator('[data-test=guest-start]').waitFor({ timeout: 15000 });
         if (await visitorPage.locator('[data-test=tour-card]').count()) throw new Error('site tour (visitor): the guide stayed open after the last button');
       }
       await visitor.close();
     }
-    ok(`site tour (visitor): ${visitorSteps} public steps with sign-in notes in place of the account pages, on desktop and on a 390x844 and 844x390 phone, the last button leads to the sign-in`);
+    ok(`site tour (visitor): ${visitorSteps} public steps with sign-in notes in place of the account pages, on desktop and on a 390x844 and 844x390 phone, the last button leads to the trial without an account`);
   }
   await phone.close();
   const wide = [...characterAudits, ...audits].filter(Boolean);
