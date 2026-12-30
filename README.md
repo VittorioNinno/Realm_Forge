@@ -100,6 +100,8 @@ The table of a campaign, on its own page: the master prepares the maps away from
   *La stessa moneta mostra le probabilità scritte negli incantesimi (Presagio, Comunione e Divinazione ripetuti prima di un riposo lungo, Inviare su un altro piano, lo sforzo di Desiderio, Scrigno segreto dopo 60 giorni, lanciare da rallentati, che nel 2014 fa slittare l'incantesimo al turno dopo), nei bastoni che si possono spezzare e nei drow che evocano demoni. Nel 2014 il responso ripetuto è tirato in segreto per il master.*
 - With the roll log closed, attacks, damage and rolls of the others still show as notices on the screen, on the map and on the character sheet.
   *Con il log dei tiri chiuso, attacchi, danni e tiri degli altri compaiono comunque come avvisi a schermo, sulla mappa e sulla scheda.*
+- Trophies for the risks taken and the creatures summoned; the administrators give and take back the token frames too, with or without their trophy.
+  *Trofei per i rischi corsi e per le creature evocate; gli amministratori assegnano e revocano anche le cornici dei token, con o senza il loro trofeo.*
 
 **Combat · *Combattimento***
 - Initiative (vertical or horizontal bar, group initiative), turn-bound movement with difficult terrain and diagonals, actions, bonus actions and reactions per turn, Disengage and opportunity attacks, Ready with a trigger, weapon swap.

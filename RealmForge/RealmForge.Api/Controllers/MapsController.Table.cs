@@ -556,8 +556,16 @@ namespace RealmForge.Api.Controllers
 				token.ControlledBy = controllers.Distinct().ToList();
 				token.Color = owner.Color;
 				WriteGear(token, new TokenGear { SummonedBy = owner.Id, SummonedWith = string.IsNullOrWhiteSpace(dto.With) ? null : Cut(dto.With.Trim(), 100) });
+				token.IsTutorialDemo = owner.IsTutorialDemo;
 				_context.CampaignTokens.Add(token);
 				summoned.Add(token);
+			}
+			//	The creatures a character calls count for the trophies of whoever plays it (never in the tutorial)
+			if (!thing && owner.CharacterId is not null && !await _context.Campaigns.AsNoTracking().Where(c => c.Id == campaignId).Select(c => c.IsTutorial).FirstOrDefaultAsync())
+			{
+				var stats = await RealmForge.Api.Achievements.DiceStatsRules.OfAsync(_context, UserId);
+				stats.Summons += summoned.Count;
+				stats.UpdatedAt = DateTimeOffset.UtcNow;
 			}
 
 			//	In a fight: right after the one that called them, or their own initiative (one roll for all)

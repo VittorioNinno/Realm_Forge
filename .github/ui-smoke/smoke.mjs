@@ -1012,9 +1012,15 @@ try {
   await shot(admin, 'admin-achievements', '[data-test=admin-achievements]');
   await frost.locator('[data-test=admin-achievement-revoke]').click();
   await admin.locator('[data-test=admin-achievement][data-key=frost][data-earned=false]').waitFor({ timeout: 15000 });
+  // The frames for the tokens, given on their own and taken back
+  const flame = admin.locator('[data-test=admin-frame][data-frame=arcane-flame]');
+  await flame.locator('[data-test=admin-frame-grant]').click();
+  await admin.locator('[data-test=admin-frame][data-frame=arcane-flame][data-unlocked=true]').waitFor({ timeout: 15000 });
+  await flame.locator('[data-test=admin-frame-revoke]').click();
+  await admin.locator('[data-test=admin-frame][data-frame=arcane-flame][data-unlocked=false]').waitFor({ timeout: 15000 });
   await admin.locator('[data-test=admin-achievements-close]').click();
-  if (achievementRows !== 30) throw new Error(`unexpected achievements in the administration: ${achievementRows}`);
-  ok('administration: the 30 achievements of an account, a secret one given and revoked');
+  if (achievementRows !== 34) throw new Error(`unexpected achievements in the administration: ${achievementRows}`);
+  ok('administration: the 34 achievements of an account, a secret one given and revoked, a token frame given without its trophy and taken back');
   await victimRow.locator('[data-test=admin-user-suspend]').click();
   await admin.locator('[data-test=admin-suspend-7]').click();
   await admin.locator('[data-test=admin-suspend-yes]').click();
@@ -2892,9 +2898,9 @@ try {
   await shot(page, 'achievements', '[data-test=account-achievements]');
   results.push(`INFO achievements: ${JSON.stringify(achievementsUi)}`);
   if (!['ember', 'stardust', 'dawn'].every((k) => achievementsUi.keys.includes(k)) || achievementsUi.sealed + achievementsUi.secretEarned !== 12
-    || !/\/ 30/.test(achievementsUi.count ?? '') || achievementsUi.dieBadges !== achievementsUi.withDie || achievementsUi.withDie < 3
-    || achievementsUi.shelf !== 15 || achievementsUi.shelfBadges !== 0) throw new Error(`unexpected achievements: ${JSON.stringify(achievementsUi)}`);
-  ok('achievements: the profile shows the missions of the special dice with their progress and a die on the corner, the 15 trophies of the shelf without, the secret ones still to find as sealed cards');
+    || !/\/ 34/.test(achievementsUi.count ?? '') || achievementsUi.dieBadges !== achievementsUi.withDie || achievementsUi.withDie < 3
+    || achievementsUi.shelf !== 19 || achievementsUi.shelfBadges !== 0) throw new Error(`unexpected achievements: ${JSON.stringify(achievementsUi)}`);
+  ok('achievements: the profile shows the missions of the special dice with their progress and a die on the corner, the 19 trophies of the shelf without, the secret ones still to find as sealed cards');
   // Visual effects: switched off they stop the flashes on the whole page; full again, a preview bursts on the canvas
   await page.locator('[data-test=account-tab-device]').click();
   await page.locator('[data-test=account-fx]').waitFor({ timeout: 15000 });
@@ -3143,7 +3149,7 @@ try {
   const newSteps = new Set(['scene sonore automatiche', 'carte del bottino', 'lavagna delle indagini', 'il sipario sul nuovo luogo',
     'il telefono come controller', 'ping tipizzati', 'musica da combattimento', 'pulsante istantanea', 'istantanea della mappa',
     'emote: il pulsante', 'emote sul gettone', 'ispirazione: la moneta', 'ispirazione: regalarla', 'trappole: il pulsante', 'trappole: cosa fanno',
-    'cornici: il pulsante', 'cornici dei trofei', 'anteprima di tiro', 'effetti a round: il pulsante', 'effetti a round', 'colpo di grazia e premi']);
+    'cornici: il pulsante', 'cornici dei trofei', 'anteprima di tiro', 'effetti a round: il pulsante', 'effetti a round', 'colpo di grazia e premi', 'evocazioni', 'la moneta dei rischi', 'avvisi a schermo']);
   const newSeen = new Map();
   // Every step lights its element (only the welcome at the table shows its card in the middle, with nothing to light),
   // and its card, however long the text, stays inside the window (the card scrolls)

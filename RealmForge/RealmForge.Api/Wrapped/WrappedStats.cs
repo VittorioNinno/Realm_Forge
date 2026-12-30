@@ -21,6 +21,11 @@ namespace RealmForge.Api.Wrapped
 		///	<summary>Counts a roll in the year statistics of its roller.</summary>
 		public static void ApplyRoll(UserYearStats stats, CampaignRoll roll, TimeZoneInfo zone)
 		{
+			//	The coin of a risk is no roll of the dice
+			if (roll.Coin is not null)
+			{
+				return;
+			}
 			var dice = DiceStatsRules.Dice(roll.Dice);
 			stats.Rolls++;
 			foreach (var value in AchievementRules.NaturalD20s(dice.Select(d => (d.Sides, d.Value, d.Dropped))))

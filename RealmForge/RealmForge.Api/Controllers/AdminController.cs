@@ -197,6 +197,39 @@ namespace RealmForge.Api.Controllers
 			return NoContent();
 		}
 
+		//	GET: api/admin/users/{id}/frames — the frames for the tokens of the person, the locked ones too
+		[HttpGet("users/{id}/frames")]
+		public async Task<ActionResult<List<AdminFrameDto>>> GetFrames(string id, [FromServices] TokenFrameService frames)
+		{
+			if (!_access.IsAdmin(User))
+			{
+				return Forbid();
+			}
+			return await _users.FindByIdAsync(id) is null ? NotFound() : Ok(await frames.ListForAdminAsync(id));
+		}
+
+		//	PUT: api/admin/users/{id}/frames/{frame} — gives the frame, with or without its trophy
+		[HttpPut("users/{id}/frames/{frame}")]
+		public Task<IActionResult> GrantFrame(string id, string frame, [FromServices] TokenFrameService frames) => ChangeFrameAsync(id, frame, grant: true, frames);
+
+		//	DELETE: api/admin/users/{id}/frames/{frame} — takes the frame back (its trophy stays)
+		[HttpDelete("users/{id}/frames/{frame}")]
+		public Task<IActionResult> RevokeFrame(string id, string frame, [FromServices] TokenFrameService frames) => ChangeFrameAsync(id, frame, grant: false, frames);
+
+		private async Task<IActionResult> ChangeFrameAsync(string id, string frame, bool grant, TokenFrameService frames)
+		{
+			if (!_access.IsAdmin(User))
+			{
+				return Forbid();
+			}
+			if (!global::RealmForge.Shared.Campaigns.TokenFrames.IsKnown(frame) || await _users.FindByIdAsync(id) is null)
+			{
+				return NotFound();
+			}
+			await frames.DecideAsync(id, frame, grant, UserId);
+			return NoContent();
+		}
+
 		//	DELETE: api/admin/users/{id} — the account and its data, as when the person deletes it
 		[HttpDelete("users/{id}")]
 		public async Task<ActionResult<AccountDeletedDto>> DeleteUser(string id, [FromServices] AccountDeletion deletion, [FromServices] AccountNotices notices)

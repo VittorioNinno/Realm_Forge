@@ -4397,7 +4397,7 @@ else
 
     private RenderFragment CombatBar => __builder =>
     {
-        <div class="rf-vtt-options rf-vtt-combatbar" data-targeting="@(aim is not null || placing is not null || summoning is not null ? "1" : null)" data-test="vtt-combat-bar">
+        <div class="rf-vtt-options rf-vtt-combatbar" data-targeting="@(aim is not null || placing is not null || summoning is not null ? "1" : null)" data-placing="@(summoning?.Chosen is not null ? "1" : null)" data-test="vtt-combat-bar">
             @if (aim is { } current)
             {
                 var reach = current.Attack.Reach ?? AttackReach.Melee;

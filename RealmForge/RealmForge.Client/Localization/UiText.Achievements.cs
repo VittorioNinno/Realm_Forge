@@ -134,6 +134,10 @@ namespace RealmForge.Client.Localization
 			"midas" => T(lang, "Il tocco di Mida", "The Midas touch"),
 			"seasons" => T(lang, "Un anno di avventure", "A year of adventures"),
 			"chosen" => T(lang, "Il prescelto degli dei", "Chosen by the gods"),
+			"cracked-coin" => T(lang, "La moneta incrinata", "The cracked coin"),
+			"steady-hand" => T(lang, "Nervi saldi", "Steady nerves"),
+			"summoner" => T(lang, "Il richiamo", "The calling"),
+			"horde" => T(lang, "Signore dell'orda", "Lord of the horde"),
 			_ => key
 		};
 
@@ -170,6 +174,10 @@ namespace RealmForge.Client.Localization
 			"midas" => T(lang, "Un tuo personaggio possiede 10.000 monete d'oro.", "One of your characters owns 10,000 gold pieces."),
 			"seasons" => T(lang, "Gioca sessioni in 12 mesi diversi.", "Play sessions in 12 different months."),
 			"chosen" => T(lang, "Ottieni 100 venti naturali al tavolo.", "Roll 100 natural 20s at the table."),
+			"cracked-coin" => T(lang, "Corri un rischio in campagna e fai uscire la faccia incrinata della moneta.", "Take a risk in a campaign and get the cracked face of the coin."),
+			"steady-hand" => T(lang, "Supera 10 rischi in campagna con la faccia calma della moneta.", "Come through 10 risks in a campaign with the calm face of the coin."),
+			"summoner" => T(lang, "Evoca 10 creature sulla mappa con i tuoi personaggi.", "Summon 10 creatures to the map with your characters."),
+			"horde" => T(lang, "Evoca 100 creature sulla mappa con i tuoi personaggi.", "Summon 100 creatures to the map with your characters."),
 			_ => string.Empty
 		};
 
@@ -186,6 +194,20 @@ namespace RealmForge.Client.Localization
 		public static string AdminAchievementsHint(LanguageCode lang) => T(lang,
 			"Assegna o revoca un trofeo: se ha un dado, si sblocca (o si toglie) insieme al trofeo. Un trofeo revocato non si ottiene più da solo finché non lo riassegni.",
 			"Give or revoke an achievement: if it has a die, the die is unlocked (or taken away) with it. A revoked achievement is not earned again on its own until you give it back.");
+
+		///	<summary>The title of the frames of an account, in the reader's language.</summary>
+		public static string AdminFramesTitle(LanguageCode lang) => T(lang, "Cornici dei token", "Token frames");
+
+		///	<summary>What giving or taking back a frame does, in the reader's language.</summary>
+		public static string AdminFramesHint(LanguageCode lang) => T(lang,
+			"Assegna una cornice anche senza il suo trofeo, o revocala lasciando il trofeo. Una cornice revocata resta bloccata finché non la riassegni.",
+			"Give a frame even without its achievement, or revoke it and leave the achievement. A revoked frame stays locked until you give it back.");
+
+		///	<summary>The badge of a frame given by hand, in the reader's language.</summary>
+		public static string AdminFrameGiven(LanguageCode lang) => T(lang, "Assegnata", "Given");
+
+		///	<summary>The badge of a frame taken back by hand, in the reader's language.</summary>
+		public static string AdminFrameRevoked(LanguageCode lang) => T(lang, "Revocata", "Revoked");
 
 		///	<summary>The label of the button "Give", in the reader's language.</summary>
 		public static string BtnGrant(LanguageCode lang) => T(lang, "Assegna", "Give");

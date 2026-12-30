@@ -21,8 +21,8 @@ public class AchievementsTests
 	[Fact]
 	public void EveryDieHasOneAchievement()
 	{
-		//	Thirty achievements: fifteen unlock a die each, fifteen are trophies of the shelf only (all of them visible)
-		Assert.Equal(30, AchievementRules.All.Count);
+		//	Thirty-four achievements: fifteen unlock a die each, nineteen are trophies of the shelf only (all of them visible)
+		Assert.Equal(34, AchievementRules.All.Count);
 		Assert.Equal(AchievementRules.All.Count, AchievementRules.All.Select(a => a.Key).Distinct().Count());
 		var dice = AchievementRules.All.Where(a => a.UnlocksDie).ToList();
 		Assert.Equal(DiceSkins.Unlockable.OrderBy(s => s), dice.Select(a => a.Skin!).OrderBy(s => s));
@@ -33,6 +33,19 @@ public class AchievementsTests
 		Assert.All(AchievementRules.All, a => Assert.True(a.Target > 0));
 		Assert.Equal(DiceSkins.Sands, AchievementRules.Find("sands")?.Skin);
 		Assert.Null(AchievementRules.Find("gold"));
+	}
+
+	///	<summary>Checks that the coin of a risk counts as a risk, and never as a roll of the dice.</summary>
+	[Fact]
+	public void TheCoinCountsAsARiskOnly()
+	{
+		var stats = new UserDiceStats();
+		DiceStatsRules.ApplyCoin(stats, (int)RealmForge.Shared.Characters.CoinFace.Chaos, hidden: false);
+		DiceStatsRules.ApplyCoin(stats, (int)RealmForge.Shared.Characters.CoinFace.Calm, hidden: false);
+		DiceStatsRules.ApplyCoin(stats, (int)RealmForge.Shared.Characters.CoinFace.Boon, hidden: false);
+		//	A secret of the master says nothing
+		DiceStatsRules.ApplyCoin(stats, (int)RealmForge.Shared.Characters.CoinFace.Chaos, hidden: true);
+		Assert.Equal((1, 2, 0, 0), (stats.RisksBroken, stats.RisksWithstood, stats.Rolls, stats.NaturalTwenties));
 	}
 
 	///	<summary>Checks that the kept d20s count.</summary>

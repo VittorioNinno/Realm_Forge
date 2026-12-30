@@ -50,6 +50,12 @@ namespace RealmForge.Client.Components
 		{
 			beforeTour ??= new TourState(tool, panel, openTools.ToList(), openSheets.ToList(), sheetTokenId, drawerFolded,
 				diceOpen, diceMin, logOpen, logMin, initCollapsed, lightBar, infoToken, toolTab, moreDock, new Dictionary<Guid, string>(qsTabs));
+			//	A creature called in the step before and not placed yet: let go
+			if (summoning is not null)
+			{
+				summoning.Placed.Clear();
+				await StopSummonAsync();
+			}
 			//	Several at once: "fight+sheet:hero:actions"
 			foreach (var one in action.Split('+', StringSplitOptions.RemoveEmptyEntries))
 			{

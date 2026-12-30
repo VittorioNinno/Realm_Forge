@@ -21,12 +21,12 @@
             <div class="rf-live-notice rf-ach-notice" data-test="achievement-notice" data-key="@notice.Key">
                 <span class="rf-ach-medal" style="--ach-c1: @swatch.Item1; --ach-c2: @swatch.Item2; --ach-dot: @swatch.Item3;"><Icon Name="trophy-fill" /></span>
                 <div class="rf-live-notice-text">
-                    <div class="rf-live-notice-title">@UiText.AchievementNoticeTitle(UiText.AchievementName(notice.Key, Lang), Lang)</div>
+                    <div class="rf-live-notice-title">@(GivenFrame(notice) is { } given ? UiText.FrameNoticeUnlocked(given, Lang) : UiText.AchievementNoticeTitle(UiText.AchievementName(notice.Key, Lang), Lang))</div>
                     @if (notice.Skin is { } skin)
                     {
                         <div class="rf-live-notice-by"><Icon Name="dice-5" /> @UiText.AchievementNoticeDie(UiText.Dice3dSkinName(skin, Lang), Lang)</div>
                     }
-                    @if (notice.Frame is { } frame)
+                    @if (notice.Frame is { } frame && GivenFrame(notice) is null)
                     {
                         <div class="rf-live-notice-by" data-test="achievement-notice-frame"><Icon Name="shield" /> @UiText.FrameNoticeUnlocked(frame, Lang)</div>
                     }
@@ -59,6 +59,9 @@
 }
 
 @code {
+    //	A frame given on its own by an administrator: the notice is the frame itself
+    private static string? GivenFrame(AchievementDto notice) => RealmForge.Shared.Campaigns.TokenFrames.OfGrantKey(notice.Key);
+
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan Shown = TimeSpan.FromSeconds(10);
 

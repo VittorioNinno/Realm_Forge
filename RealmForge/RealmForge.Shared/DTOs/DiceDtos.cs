@@ -29,6 +29,12 @@
 	///	<summary>A frame for the tokens and whether the person has unlocked it; Account/CampaignKey: the trophy that unlocks it.</summary>
 	public record TokenFrameOptionDto(string Frame, bool Unlocked, string? AccountKey, string? CampaignKey);
 
+	///	<summary>
+	///	A frame of an account as an administrator sees it: unlocked, given by hand, taken back by hand, and the trophy that
+	///	unlocks it
+	///	</summary>
+	public record AdminFrameDto(string Frame, bool Unlocked, bool Given, bool Revoked, string? AccountKey, string? CampaignKey);
+
 	///	<summary>The frames, which ones are unlocked and the one picked (none: null).</summary>
 	public record TokenFramesDto(string? Selected, List<TokenFrameOptionDto> Options);
 

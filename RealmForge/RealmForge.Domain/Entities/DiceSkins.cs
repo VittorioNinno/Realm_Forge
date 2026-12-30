@@ -79,6 +79,15 @@
 		//	Whether a natural 20 came after midnight
 		public bool TwentyAfterMidnight { get; set; }
 
+		//	Risks taken whose coin came up calm
+		public int RisksWithstood { get; set; }
+
+		//	Risks taken whose coin came up cracked
+		public int RisksBroken { get; set; }
+
+		//	Creatures called to the map by its characters
+		public int Summons { get; set; }
+
 		//	The IANA time zone of the person, for "after midnight"
 		public string? TimeZone { get; set; }
 

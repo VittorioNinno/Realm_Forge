@@ -4086,7 +4086,16 @@ namespace RealmForge.Infrastructure.Migrations
                     b.Property<bool>("OneThenTwenty")
                         .HasColumnType("boolean");
 
+                    b.Property<int>("RisksBroken")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RisksWithstood")
+                        .HasColumnType("integer");
+
                     b.Property<int>("Rolls")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Summons")
                         .HasColumnType("integer");
 
                     b.Property<string>("TimeZone")

@@ -59,6 +59,16 @@ public static class TokenFrames
 			.Select(s => s.Frame).ToHashSet();
 	}
 
+	//	A frame given or taken back by an administrator is kept among the achievements of the account, under this key
+	private const string GrantPrefix = "frame:";
+
+	///	<summary>The key under which an administrator's decision on a frame is kept.</summary>
+	public static string GrantKey(string frame) => GrantPrefix + frame;
+
+	///	<summary>The frame of such a key; null for the key of an achievement.</summary>
+	public static string? OfGrantKey(string? key) =>
+		key?.StartsWith(GrantPrefix, StringComparison.Ordinal) == true && IsKnown(key[GrantPrefix.Length..]) ? key[GrantPrefix.Length..] : null;
+
 	///	<summary>What a person may pick: no frame (null or empty) always, else a known frame they have unlocked.</summary>
 	public static bool CanUse(string? frame, IReadOnlySet<string> unlocked) =>
 		string.IsNullOrEmpty(frame) || (IsKnown(frame) && unlocked.Contains(frame));

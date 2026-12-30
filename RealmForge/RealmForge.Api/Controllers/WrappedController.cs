@@ -67,7 +67,7 @@ namespace RealmForge.Api.Controllers
 				: null;
 			var from = new DateTimeOffset(asked, 1, 1, 0, 0, 0, TimeSpan.Zero);
 			var to = from.AddYears(1);
-			var achievements = await _context.UserAchievements.CountAsync(a => a.UserId == UserId && a.RevokedAt == null && a.EarnedAt >= from && a.EarnedAt < to);
+			var achievements = await _context.UserAchievements.CountAsync(a => a.UserId == UserId && a.RevokedAt == null && !a.Key.StartsWith("frame:") && a.EarnedAt >= from && a.EarnedAt < to);
 			var years = await _context.UserYearStats.AsNoTracking().Where(s => s.UserId == UserId).Select(s => s.Year).ToListAsync();
 			years = years.Append(now).Distinct().OrderByDescending(y => y).ToList();
 

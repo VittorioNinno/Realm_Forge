@@ -31,7 +31,13 @@ public enum AchievementMeasure
 	//	Campaigns the person runs as the master (not the tutorial)
 	CampaignsRun = 15,
 	//	Campaigns the person is in, in any role (not the tutorial)
-	CampaignsJoined = 16
+	CampaignsJoined = 16,
+	//	Risks taken at a table whose coin came up calm
+	RisksWithstood = 17,
+	//	Risks taken at a table whose coin came up cracked
+	RisksBroken = 18,
+	//	Creatures called to the map by one's characters
+	Summons = 19
 }
 
 ///	<summary>
@@ -46,7 +52,8 @@ public sealed record Achievement(string Key, string? Skin, AchievementMeasure Me
 
 ///	<summary>
 ///	The achievements of RealmForge. Fifteen unlock a die of their own: the three special dice have visible missions, the
-///	secret dice hidden ones, shown only once completed. The others are trophies of the shelf only, all visible. An
+///	secret dice hidden ones, shown only once completed. The others are trophies of the shelf only, all visible. Whenever a
+///	new feature of the table is added, think of a trophy for it here. An
 ///	administrator can grant or revoke any of them.
 ///	</summary>
 public static class Achievements
@@ -91,7 +98,13 @@ public static class Achievements
 		new("atlas", null, AchievementMeasure.Maps, 10, false),
 		new("midas", null, AchievementMeasure.CharacterGold, 10000, false),
 		new("seasons", null, AchievementMeasure.PlayedMonths, 12, false),
-		new("chosen", null, AchievementMeasure.NaturalTwenties, 100, false)
+		new("chosen", null, AchievementMeasure.NaturalTwenties, 100, false),
+
+		//	The coin of the risks and the creatures called to the table
+		new("cracked-coin", null, AchievementMeasure.RisksBroken, 1, false),
+		new("steady-hand", null, AchievementMeasure.RisksWithstood, 10, false),
+		new("summoner", null, AchievementMeasure.Summons, 10, false),
+		new("horde", null, AchievementMeasure.Summons, 100, false)
 	];
 
 	///	<summary>An achievement by its key; null for an unknown one.</summary>

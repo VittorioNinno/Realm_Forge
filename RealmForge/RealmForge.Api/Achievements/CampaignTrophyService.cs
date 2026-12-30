@@ -79,7 +79,7 @@ namespace RealmForge.Api.Achievements
 				return;
 			}
 			var rolls = context.ChangeTracker.Entries<CampaignRoll>()
-				.Where(e => e.State == EntityState.Added && !string.IsNullOrEmpty(e.Entity.UserId)).Select(e => e.Entity).ToList();
+				.Where(e => e.State == EntityState.Added && !string.IsNullOrEmpty(e.Entity.UserId) && e.Entity.Coin is null).Select(e => e.Entity).ToList();
 			var ended = context.ChangeTracker.Entries<CampaignEncounter>()
 				.Where(e => e.State == EntityState.Modified && e.Entity.Status == EncounterStatus.Finished && e.Property(x => x.Status).OriginalValue != EncounterStatus.Finished)
 				.Select(e => e.Entity).ToList();
@@ -282,9 +282,76 @@ namespace RealmForge.Api.Achievements
 		///	<summary>The token frames an account has unlocked with its trophies.</summary>
 		public async Task<HashSet<string>> UnlockedAsync(string userId)
 		{
-			var account = (await _achievements.EvaluateAsync(userId)).Where(a => a.RevokedAt is null).Select(a => a.Key);
+			var rows = await _achievements.EvaluateAsync(userId);
 			var campaign = (await _campaign.EvaluateAsync(userId)).Select(t => t.Key);
-			return TokenFrames.Unlocked(account, campaign);
+			var unlocked = TokenFrames.Unlocked(rows.Where(a => a.RevokedAt is null).Select(a => a.Key), campaign);
+			//	What an administrator decided comes first: a frame given without its trophy, or taken back in spite of it
+			foreach (var row in rows)
+			{
+				if (TokenFrames.OfGrantKey(row.Key) is not { } frame)
+				{
+					continue;
+				}
+				if (row.RevokedAt is null)
+				{
+					unlocked.Add(frame);
+				}
+				else
+				{
+					unlocked.Remove(frame);
+				}
+			}
+			return unlocked;
+		}
+
+		///	<summary>The frames of an account as an administrator sees them: unlocked, given or taken back by hand, and their trophy.</summary>
+		public async Task<List<AdminFrameDto>> ListForAdminAsync(string userId)
+		{
+			var unlocked = await UnlockedAsync(userId);
+			var decided = await _context.UserAchievements.AsNoTracking().Where(a => a.UserId == userId).ToListAsync();
+			return TokenFrames.All.Select(s =>
+			{
+				var row = decided.FirstOrDefault(a => a.Key == TokenFrames.GrantKey(s.Frame));
+				return new AdminFrameDto(s.Frame, unlocked.Contains(s.Frame), row is { RevokedAt: null }, row?.RevokedAt is not null, s.AccountKey, s.CampaignKey);
+			}).ToList();
+		}
+
+		///	<summary>
+		///	An administrator gives a frame, with or without its trophy, or takes it back: then its trophy does not unlock it
+		///	again until it is given back, and it leaves the tokens that wear it.
+		///	</summary>
+		public async Task DecideAsync(string userId, string frame, bool grant, string byId)
+		{
+			var now = DateTimeOffset.UtcNow;
+			var key = TokenFrames.GrantKey(frame);
+			var row = await _context.UserAchievements.FirstOrDefaultAsync(a => a.UserId == userId && a.Key == key);
+			if (row is null)
+			{
+				row = new UserAchievement { UserId = userId, Key = key };
+				_context.UserAchievements.Add(row);
+			}
+			row.EarnedAt = now;
+			row.GrantedById = byId;
+			row.RevokedAt = grant ? null : now;
+			row.RevokedById = grant ? null : byId;
+			row.Seen = !grant;
+			if (!grant && await _context.UserTokenFrames.FirstOrDefaultAsync(f => f.UserId == userId && f.Frame == frame) is { } worn)
+			{
+				_context.UserTokenFrames.Remove(worn);
+				await TouchTablesAsync(userId);
+			}
+			await _context.SaveChangesAsync();
+		}
+
+		//	The tables the person's characters are at see the frames change at once (their maps count as changed)
+		private async Task TouchTablesAsync(string userId)
+		{
+			var mine = await _context.Characters.AsNoTracking().Where(c => c.OwnerId == userId).Select(c => c.Id).ToListAsync();
+			var now = DateTimeOffset.UtcNow;
+			foreach (var token in await _context.CampaignTokens.Include(t => t.Map).Where(t => t.CharacterId != null && mine.Contains(t.CharacterId.Value)).ToListAsync())
+			{
+				token.UpdatedAt = token.Map.UpdatedAt = now;
+			}
 		}
 
 		///	<summary>The token frames of an account: every frame, whether it is unlocked, and the one chosen.</summary>
@@ -322,13 +389,7 @@ namespace RealmForge.Api.Achievements
 				row.Frame = frame;
 				row.UpdatedAt = DateTimeOffset.UtcNow;
 			}
-			//	The tables the person's characters are at see the new frame at once (their maps count as changed)
-			var mine = await _context.Characters.AsNoTracking().Where(c => c.OwnerId == userId).Select(c => c.Id).ToListAsync();
-			var now = DateTimeOffset.UtcNow;
-			foreach (var token in await _context.CampaignTokens.Include(t => t.Map).Where(t => t.CharacterId != null && mine.Contains(t.CharacterId.Value)).ToListAsync())
-			{
-				token.UpdatedAt = token.Map.UpdatedAt = now;
-			}
+			await TouchTablesAsync(userId);
 			await _context.SaveChangesAsync();
 			return true;
 		}

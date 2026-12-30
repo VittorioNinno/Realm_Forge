@@ -234,6 +234,27 @@ public class CampaignTrophiesTests
 
 	// ===== Picking a frame (the server decides) =====
 
+	///	<summary>Checks that an administrator gives a frame without its trophy, and takes back one in spite of it.</summary>
+	[Fact]
+	public async Task AnAdministratorGivesAndTakesBackAFrame()
+	{
+		using var world = await World.CreateAsync();
+		await world.DecideFrameAsync(Friend, TokenFrames.DragonScale, grant: true);
+		Assert.True(await world.PickAsync(Friend, TokenFrames.DragonScale));
+		var given = (await world.AdminFramesAsync(Friend)).Single(f => f.Frame == TokenFrames.DragonScale);
+		Assert.Equal((true, true, false), (given.Unlocked, given.Given, given.Revoked));
+
+		//	The bronze one comes with the first character: taken back, the trophy does not bring it again
+		Assert.True(await world.PickAsync(Player, TokenFrames.RunicBronze));
+		await world.DecideFrameAsync(Player, TokenFrames.RunicBronze, grant: false);
+		Assert.Null((await world.GetFramesAsync(Player)).Selected);
+		Assert.False(await world.PickAsync(Player, TokenFrames.RunicBronze));
+		await world.DecideFrameAsync(Player, TokenFrames.RunicBronze, grant: true);
+		Assert.True(await world.PickAsync(Player, TokenFrames.RunicBronze));
+		Assert.Null(TokenFrames.OfGrantKey("hero"));
+		Assert.All(TokenFrames.All, f => Assert.True(TokenFrames.GrantKey(f.Frame).Length <= 30));
+	}
+
 	///	<summary>Checks that a locked frame cannot be picked but an unlocked one can.</summary>
 	[Fact]
 	public async Task ALockedFrameCannotBePickedButAnUnlockedOneCan()
@@ -433,6 +454,20 @@ public class CampaignTrophiesTests
 		{
 			using var context = Context();
 			return await Frames(context).PickAsync(user, frame);
+		}
+
+		///	<summary>Gives a frame to an account, or takes it back, as an administrator.</summary>
+		public async Task DecideFrameAsync(string user, string frame, bool grant)
+		{
+			using var context = Context();
+			await Frames(context).DecideAsync(user, frame, grant, "admin");
+		}
+
+		///	<summary>The frames of an account as an administrator sees them.</summary>
+		public async Task<List<AdminFrameDto>> AdminFramesAsync(string user)
+		{
+			using var context = Context();
+			return await Frames(context).ListForAdminAsync(user);
 		}
 
 		///	<summary>Closes the database.</summary>

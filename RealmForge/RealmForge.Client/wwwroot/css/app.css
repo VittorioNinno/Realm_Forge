@@ -31744,6 +31744,10 @@ input[type="number"]:not(.rf-stepper-input):not(.rf-coin-input):not(.rf-hp-amoun
     .rf-ach-admin-row {
         flex-wrap: wrap;
     }
+
+        .rf-ach-admin-row .rf-frame-preview + .rf-ach-text {
+            flex: 1 1 calc(100% - 80px);
+        }
 }
 
 /* ----- The table screen: the master's table in a second window, for the players round it ----- */
@@ -36869,3 +36873,16 @@ html:not(.rf-fx-off):not(.rf-fx-reduced) [data-frame="arcane-flame"]::before {
         stroke: #ff8c00;
         stroke-width: 2;
     }
+
+/* On a phone the guide steps aside while a cell is chosen for what was called: its card would cover them */
+@media (max-width: 760px) {
+    body:has([data-placing="1"]) .rf-tour {
+        visibility: hidden;
+        pointer-events: none;
+    }
+
+        body:has([data-placing="1"]) .rf-tour * {
+            visibility: hidden;
+            pointer-events: none;
+        }
+}

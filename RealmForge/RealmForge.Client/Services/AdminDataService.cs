@@ -81,6 +81,16 @@ namespace RealmForge.Client.Services
 				? _http.PutAsync($"api/admin/users/{Uri.EscapeDataString(userId)}/achievements/{Uri.EscapeDataString(key)}", null)
 				: _http.DeleteAsync($"api/admin/users/{Uri.EscapeDataString(userId)}/achievements/{Uri.EscapeDataString(key)}"), "achievement");
 
+		///	<summary>Reads the frames for the tokens (GET api/admin/users/{userId}/frames).</summary>
+		public Task<(List<AdminFrameDto>? Value, HttpStatusCode? Status)> GetFramesAsync(string userId) =>
+			GetAsync<List<AdminFrameDto>>($"api/admin/users/{Uri.EscapeDataString(userId)}/frames");
+
+		///	<summary>Gives a frame or takes it back (PUT or DELETE api/admin/users/{userId}/frames/{frame}).</summary>
+		public Task<HttpStatusCode?> SetFrameAsync(string userId, string frame, bool grant) =>
+			SendAsync(() => grant
+				? _http.PutAsync($"api/admin/users/{Uri.EscapeDataString(userId)}/frames/{Uri.EscapeDataString(frame)}", null)
+				: _http.DeleteAsync($"api/admin/users/{Uri.EscapeDataString(userId)}/frames/{Uri.EscapeDataString(frame)}"), "frame");
+
 		private static string KindsQuery(IReadOnlyCollection<string>? kinds) =>
 			kinds is { Count: > 0 } ? $"&kinds={Uri.EscapeDataString(string.Join(',', kinds))}" : string.Empty;
 

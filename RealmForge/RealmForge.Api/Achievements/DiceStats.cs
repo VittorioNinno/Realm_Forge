@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Persistence;
+using RealmForge.Shared.Characters;
 using RealmForge.Shared.DTOs;
 using AchievementRules = RealmForge.Shared.Dice.Achievements;
 
@@ -82,6 +83,26 @@ namespace RealmForge.Api.Achievements
 		}
 
 		///	<summary>
+		///	Counts the coin of a risk: what came up, never as a roll of the dice (its d20 is no natural 20). A hidden one is
+		///	the master's secret: it says nothing.
+		///	</summary>
+		public static void ApplyCoin(UserDiceStats stats, int coin, bool hidden)
+		{
+			if (hidden)
+			{
+				return;
+			}
+			if (coin == (int)CoinFace.Chaos)
+			{
+				stats.RisksBroken++;
+			}
+			else
+			{
+				stats.RisksWithstood++;
+			}
+		}
+
+		///	<summary>
 		///	The counts of a person who has none yet, from the rolls the dice logs still keep (each campaign keeps only its
 		///	latest rolls, so this is a start, not the whole story).
 		///	</summary>
@@ -89,9 +110,14 @@ namespace RealmForge.Api.Achievements
 		{
 			var stats = new UserDiceStats { UserId = userId };
 			var rolls = await context.CampaignRolls.AsNoTracking().Where(r => r.UserId == userId && !r.Campaign.IsTutorial)
-				.Select(r => new { r.CampaignId, r.CreatedAt, r.Dice }).ToListAsync(cancel);
+				.Select(r => new { r.CampaignId, r.CreatedAt, r.Dice, r.Coin, r.Hidden }).ToListAsync(cancel);
 			foreach (var roll in rolls.OrderBy(r => r.CreatedAt))
 			{
+				if (roll.Coin is { } coin)
+				{
+					ApplyCoin(stats, coin, roll.Hidden);
+					continue;
+				}
 				Apply(stats, roll.CampaignId, roll.CreatedAt, Dice(roll.Dice), moments: false);
 			}
 			return stats;
@@ -147,6 +173,11 @@ namespace RealmForge.Api.Achievements
 				var stats = await DiceStatsRules.OfAsync(context, mine.Key, cancel);
 				foreach (var roll in mine.OrderBy(r => r.CreatedAt))
 				{
+					if (roll.Coin is { } coin)
+					{
+						DiceStatsRules.ApplyCoin(stats, coin, roll.Hidden);
+						continue;
+					}
 					DiceStatsRules.Apply(stats, roll.CampaignId, roll.CreatedAt, DiceStatsRules.Dice(roll.Dice));
 				}
 				stats.UpdatedAt = DateTimeOffset.UtcNow;

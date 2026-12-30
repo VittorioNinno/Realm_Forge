@@ -64,6 +64,17 @@ namespace RealmForge.Api.Campaigns
 
 			var (inventory, coins) = StartingEquipment.Build(build, rules, background.Id);
 			StartingEquipment.Equip(inventory, rules.Items.ToDictionary(i => i.Id), null);
+			//	A figurine that calls a steed to the map and can go wrong: the guide shows summons and the coin of the risks with it
+			const string steed = "figurine-of-wondrous-power-obsidian-steed";
+			inventory.Add(new InventoryItem
+			{
+				Name = lang == LanguageCode.It ? "Destriero d'ossidiana" : "Obsidian steed", Quantity = 1,
+				Magic = new MagicItemProperties
+				{
+					Rarity = ItemRarity.VeryRare, Template = DeterministicGuid.ForSrd(RulesetVersion.Dnd5e_2014, "magic-item", steed).ToString(),
+					Risks = MagicItemSeeder.ItemRisks.TryGetValue(steed, out var risk) ? new List<ItemRisk> { risk } : null
+				}
+			});
 			//	Holding Inspiration, so the guide can show the token on the hero and how it is spent or given
 			var sheet = new CharacterSheetState { Inventory = inventory, Coins = coins, Inspiration = true };
 			var name = lang == LanguageCode.It ? "Brunilde (eroina demo)" : "Brunhild (demo hero)";

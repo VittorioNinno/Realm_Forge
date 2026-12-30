@@ -26,7 +26,8 @@ namespace RealmForge.Api.Achievements
 		private static readonly HashSet<AchievementMeasure> FromDice =
 		[
 			AchievementMeasure.Rolls, AchievementMeasure.NaturalTwenties, AchievementMeasure.NaturalOnes,
-			AchievementMeasure.OneThenTwenty, AchievementMeasure.TwoTwentiesInASitting, AchievementMeasure.TwentyAfterMidnight
+			AchievementMeasure.OneThenTwenty, AchievementMeasure.TwoTwentiesInASitting, AchievementMeasure.TwentyAfterMidnight,
+			AchievementMeasure.RisksWithstood, AchievementMeasure.RisksBroken, AchievementMeasure.Summons
 		];
 
 		private readonly RealmForgeDbContext _context;
@@ -59,6 +60,9 @@ namespace RealmForge.Api.Achievements
 				values[AchievementMeasure.OneThenTwenty] = stats.OneThenTwenty ? 1 : 0;
 				values[AchievementMeasure.TwoTwentiesInASitting] = stats.TwoTwentiesInASitting ? 1 : 0;
 				values[AchievementMeasure.TwentyAfterMidnight] = stats.TwentyAfterMidnight ? 1 : 0;
+				values[AchievementMeasure.RisksWithstood] = stats.RisksWithstood;
+				values[AchievementMeasure.RisksBroken] = stats.RisksBroken;
+				values[AchievementMeasure.Summons] = stats.Summons;
 			}
 			if (wanted.Any(m => m is AchievementMeasure.SessionsPlayed or AchievementMeasure.SessionsMastered or AchievementMeasure.PlayedMonths))
 			{
@@ -191,9 +195,12 @@ namespace RealmForge.Api.Achievements
 		public async Task<List<AchievementDto>> NewsAsync(string userId)
 		{
 			var rows = await EvaluateAsync(userId, full: false);
-			return rows.Where(r => r.RevokedAt is null && !r.Seen)
-				.Select(r => AchievementRules.Find(r.Key)).OfType<Achievement>()
+			var told = rows.Where(r => r.RevokedAt is null && !r.Seen).ToList();
+			return told.Select(r => AchievementRules.Find(r.Key)).OfType<Achievement>()
 				.Select(a => new AchievementDto(a.Key, a.Skin, a.Hidden, true, rows.First(r => r.Key == a.Key).EarnedAt, false, false, a.Target, a.Target, TokenFrames.OfAccountTrophy(a.Key)))
+				//	The frames an administrator gave on their own
+				.Concat(told.Where(r => TokenFrames.OfGrantKey(r.Key) is not null)
+					.Select(r => new AchievementDto(r.Key, null, false, true, r.EarnedAt, true, false, 1, 1, TokenFrames.OfGrantKey(r.Key))))
 				.ToList();
 		}
 
@@ -251,7 +258,8 @@ namespace RealmForge.Api.Achievements
 				_context.UserDiceSkins.RemoveRange(await _context.UserDiceSkins.Where(s => s.UserId == userId && s.Skin == skin).ToListAsync());
 			}
 			//	The frame this achievement unlocked is no longer the one picked
-			if (TokenFrames.OfAccountTrophy(achievement.Key) is { } frame)
+			if (TokenFrames.OfAccountTrophy(achievement.Key) is { } frame
+				&& !await _context.UserAchievements.AnyAsync(a => a.UserId == userId && a.Key == TokenFrames.GrantKey(frame) && a.RevokedAt == null))
 			{
 				_context.UserTokenFrames.RemoveRange(await _context.UserTokenFrames.Where(f => f.UserId == userId && f.Frame == frame).ToListAsync());
 			}
