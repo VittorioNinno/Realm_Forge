@@ -8,6 +8,7 @@ using RealmForge.Api.Security;
 using RealmForge.Domain.Entities;
 using RealmForge.Infrastructure.Persistence;
 using RealmForge.Shared.Campaigns;
+using RealmForge.Shared.Characters;
 using RealmForge.Shared.DTOs;
 using RealmForge.Shared.Enums;
 using RealmForge.Shared.Rules;
@@ -451,7 +452,9 @@ namespace RealmForge.Api.Controllers
 			{
 				//	Rolled on a sheet: the dice as they landed
 				if (dice.Count > DiceNotation.MaxDice || dice.Any(d => d.Sides < 2 || d.Sides > DiceNotation.MaxSides || d.Value < 1 || d.Value > d.Sides)
-					|| dto.Modifier is < -1000 or > 1000 || dto.CharacterId is null)
+					|| dto.Modifier is < -1000 or > 1000
+					//	The coin of a creature has no character: a master's
+					|| (dto.CharacterId is null && !(dto.Coin is not null && CampaignRules.RunsTheTable(role))))
 				{
 					return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid dice.");
 				}
@@ -460,6 +463,8 @@ namespace RealmForge.Api.Controllers
 				roll.Modifier = dto.Modifier;
 				roll.Total = dto.Total is { } total && total >= -2000 && total <= 2000 ? total : kept;
 				roll.Expression = Describe(dice, dto.Modifier);
+				//	A coin tells one die
+				roll.Coin = dto.Coin is { } coin && Enum.IsDefined(coin) && dice.Count == 1 ? (int)coin : null;
 			}
 			else
 			{
@@ -499,6 +504,49 @@ namespace RealmForge.Api.Controllers
 			}
 
 			return Ok(ToDto(roll, CampaignRules.RunsTheTable(role)));
+		}
+
+		//	POST: api/campaigns/{campaignId}/rolls/secret — a risk the rules let the master roll in secret (a second Augury in a
+		//	day): rolled here and kept with the master's hidden rolls; whoever cast the spell is told nothing
+		[HttpPost("secret")]
+		public async Task<IActionResult> AddSecretRisk(Guid campaignId, [FromBody] NewSecretRiskDto dto)
+		{
+			if (await CampaignAccess.RoleAsync(_context, campaignId, UserId) is not { } role)
+			{
+				return NotFound();
+			}
+			static string? Short(string? text, int most) => string.IsNullOrWhiteSpace(text) ? null : text.Trim() is { } t && t.Length > most ? t[..most] : text.Trim();
+			var character = await _context.Characters.AsNoTracking()
+				.Where(c => c.Id == dto.CharacterId && _context.CampaignCharacters.Any(cc => cc.CampaignId == campaignId && cc.CharacterId == c.Id))
+				.Select(c => new { c.Name, c.OwnerId })
+				.FirstOrDefaultAsync();
+			if (character is null || dto.Chance is < 1 or > 100 || Short(dto.Label, 120) is not { } label)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "Invalid risk.");
+			}
+			if (!CampaignRules.CanEditCharacter(role, character.OwnerId == UserId)
+				&& !await _context.CampaignTokens.AnyAsync(t => t.CharacterId == dto.CharacterId && t.Map.CampaignId == campaignId && t.ControlledBy.Contains(UserId)))
+			{
+				return Forbid();
+			}
+			var master = await _context.CampaignMembers.AsNoTracking().Where(m => m.CampaignId == campaignId && m.Role == CampaignRole.Master).Select(m => m.UserId).FirstOrDefaultAsync();
+			if (master is null)
+			{
+				return NotFound();
+			}
+			var value = RealmForge.Shared.Rules.DiceRandom.Roll(100);
+			var broken = value <= dto.Chance;
+			var name = character.Name.Length > 100 ? character.Name[..100] : character.Name;
+			_context.CampaignRolls.Add(new CampaignRoll
+			{
+				CampaignId = campaignId, UserId = master, Label = label, Hidden = true, Color = PlayerColors.Master,
+				CharacterId = dto.CharacterId, CharacterName = name, Roller = name,
+				Dice = JsonSerializer.Serialize(new List<RollDieDto> { new(100, value) }, Json), Expression = "1d100", Total = value,
+				Coin = (int)(broken ? CoinFace.Chaos : CoinFace.Calm),
+				Note = Short(broken ? dto.Broken : dto.Calm, 200)
+			});
+			await _context.SaveChangesAsync();
+			return NoContent();
 		}
 
 		//	The character's Inspiration token, if lit up and the expression a d20 test: spent on its sheet (saved with the roll),
@@ -573,7 +621,7 @@ namespace RealmForge.Api.Controllers
 
 		private CampaignRollDto ToDto(CampaignRoll r, bool byMaster) =>
 			new(r.Id, r.Roller, r.Color, r.CharacterId is not null, r.Label, r.Expression, Read(r.Dice), r.Modifier, r.Total,
-				r.Note, r.Hidden, r.UserId == UserId, r.CreatedAt, string.IsNullOrEmpty(r.UserId), byMaster, r.RandomTableId, r.Inspired, r.Damage, r.FinishingBlow);
+				r.Note, r.Hidden, r.UserId == UserId, r.CreatedAt, string.IsNullOrEmpty(r.UserId), byMaster, r.RandomTableId, r.Inspired, r.Damage, r.FinishingBlow, (CoinFace?)r.Coin);
 
 		private static List<RollDieDto> Read(string json)
 		{

@@ -144,13 +144,17 @@ namespace RealmForge.Client.Components
 				castNote = UiText.VttSummonUnknown(name, Lang);
 				return;
 			}
-			busy = true;
-			localEdits++;
-			var (summoned, error) = await Campaigns.SummonAsync(CampaignId, map.Id, t.Id, new SummonDto { MonsterId = monster.Id, ShareTurn = summonShare });
-			busy = false;
-			castNote = summoned is null ? (string.IsNullOrEmpty(error) ? UiText.MapSaveFailed(Lang) : error) : UiText.VttSummoned(monster.Name, t.Label, Lang);
+			//	Called by hand: within 60 feet, placed as what a spell calls
 			summonName = string.Empty;
-			await RefreshAsync();
+			castNote = null;
+			CloseToolbar();
+			UncoverMap();
+			summoning = new Summoning
+			{
+				CallerId = t.Id, With = monster.Name, Cells = TableCombat.FeetToCells(60), SharesTurn = summonShare,
+				Choices = new() { new SummonChoice(monster.Name, string.Empty, monster.Id, Math.Clamp((int)monster.Size - 2, 1, MapRules.MaxTokenSize), "1", null, null, false) }
+			};
+			await ChooseSummonAsync(summoning.Choices[0]);
 		}
 
 		private async Task DismissAsync(MapTokenDto t)

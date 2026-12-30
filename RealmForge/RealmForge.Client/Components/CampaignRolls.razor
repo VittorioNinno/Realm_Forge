@@ -1,6 +1,7 @@
 ﻿@using RealmForge.Client.Localization
 @using RealmForge.Client.Services
 @using RealmForge.Shared.Campaigns
+@using RealmForge.Shared.Characters
 @using RealmForge.Shared.DTOs
 @using RealmForge.Shared.Enums
 @using RealmForge.Shared.Rules
@@ -322,9 +323,13 @@
                                     }
                                 </div>
                                 <div class="rf-dice-card-dice">
+                                    @if (r.Coin is { } coin)
+                                    {
+                                        <RiskCoin Face="coin" />
+                                    }
                                     @foreach (var d in r.Dice)
                                     {
-                                        <span class="rf-dice-chip @(d.Dropped ? "dropped" : null) @(d.Sides == 20 && !d.Dropped && d.Value == 20 ? "crit" : null) @(d.Sides == 20 && !d.Dropped && d.Value == 1 ? "fumble" : null)" title="d@(d.Sides)">@d.Value</span>
+                                        <span class="rf-dice-chip @(d.Dropped ? "dropped" : null) @(r.Coin is null && d.Sides == 20 && !d.Dropped && d.Value == 20 ? "crit" : null) @(r.Coin is null && d.Sides == 20 && !d.Dropped && d.Value == 1 ? "fumble" : null)" title="d@(d.Sides)">@d.Value</span>
                                     }
                                     @if (r.Modifier != 0)
                                     {
@@ -343,7 +348,7 @@
                                     {
                                         <button type="button" class="reveal" @onclick="() => RevealAsync(r)" data-test="roll-reveal">@UiText.DiceReveal(Lang)</button>
                                     }
-                                    @if (r.IsMine && DiceNotation.TryParse(r.Expression, out _))
+                                    @if (r.IsMine && r.Coin is null && DiceNotation.TryParse(r.Expression, out _))
                                     {
                                         <button type="button" class="@(Docked ? "icon" : null)" disabled="@rolling" title="@UiText.DiceReroll(Lang)" aria-label="@UiText.DiceReroll(Lang)" @onclick="() => RerollAsync(r)" data-test="roll-again">@if (Docked)
                                         {
@@ -564,6 +569,10 @@
     [Parameter] public EventCallback<CampaignRollDto> OnRolled { get; set; }
     [Parameter] public EventCallback<int> OnNews { get; set; }
 
+    //	The rolls the log just received, mine made elsewhere included (an attack the table resolved, the sheet): for the
+    //	notices over the map
+    [Parameter] public EventCallback<List<CampaignRollDto>> OnArrived { get; set; }
+
     //	A roll made elsewhere on the page (the console, a token's sheet): on top of the log at once
     public void Add(CampaignRollDto roll)
     {
@@ -665,6 +674,10 @@
 
     private static string? Outcome(CampaignRollDto r)
     {
+        if (r.Coin is not null)
+        {
+            return null;
+        }
         var kept = r.Dice.Where(d => !d.Dropped && d.Sides == 20).ToList();
         return kept.Count == 1 && kept[0].Value == 20 ? "crit" : kept.Count == 1 && kept[0].Value == 1 ? "fumble" : null;
     }
@@ -808,10 +821,17 @@
                     foreach (var other in news.Where(n => !n.IsMine && !n.Removed && n.Dice.Count > 0 && DateTimeOffset.UtcNow - n.CreatedAt < TimeSpan.FromSeconds(20)
                         && rolls?.All(r => r.Id != n.Id) != false).OrderBy(n => n.CreatedAt).Take(3))
                     {
-                        _ = Dice3d.RollAsync(other.Dice.Select(d => new DieFace(d.Sides, d.Value, d.Dropped)), remote: true, color: other.Color);
+                        _ = other.Coin is { } coin
+                            ? Dice3d.CoinAsync(coin, remote: true)
+                            : Dice3d.RollAsync(other.Dice.Select(d => new DieFace(d.Sides, d.Value, d.Dropped)), remote: true, color: other.Color);
                     }
+                    var arrived = news.Where(n => !n.Removed && rolls?.All(r => r.Id != n.Id) != false).OrderBy(n => n.CreatedAt).ToList();
                     Merge(news);
                     await InvokeAsync(StateHasChanged);
+                    if (arrived.Count > 0)
+                    {
+                        await InvokeAsync(() => OnArrived.InvokeAsync(arrived));
+                    }
                     if (unseen > 0)
                     {
                         await InvokeAsync(() => OnNews.InvokeAsync(unseen));

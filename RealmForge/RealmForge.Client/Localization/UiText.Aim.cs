@@ -50,8 +50,8 @@ namespace RealmForge.Client.Localization
 		///	and previous, in the reader's language.
 		///	</summary>
 		public static string VttConcentrationAsk(string caster, string? previous, LanguageCode lang) => previous is { Length: > 0 }
-			? T(lang, $"{caster} mantiene già «{previous}»: lanciando questo incantesimo la concentrazione su quello termina (e con essa la sua aura).",
-				$"{caster} already holds “{previous}”: casting this spell ends the concentration on it (and its aura).")
+			? T(lang, $"{caster} mantiene già «{previous}»: lanciando questo incantesimo la concentrazione su quello termina (e con essa la sua aura e ciò che ha evocato).",
+				$"{caster} already holds “{previous}”: casting this spell ends the concentration on it (and with it its aura and what it summoned).")
 			: T(lang, $"{caster} sta già mantenendo la concentrazione su un incantesimo: lanciando questo, il precedente termina.",
 				$"{caster} is already concentrating on a spell: casting this one ends the previous one.");
 

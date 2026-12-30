@@ -325,7 +325,7 @@
 
     private List<MagicItemResponseDto> VariantsOf(Guid id) => variantsByParent[id].ToList();
 
-    private static bool HasMechanics(MagicItemResponseDto item) => item.Mechanics is { } m && (m.Effects.Count > 0 || m.Charges > 0 || m.HealDice is not null);
+    private static bool HasMechanics(MagicItemResponseDto item) => item.Mechanics is { } m && (m.Effects.Count > 0 || m.Charges > 0 || m.HealDice is not null || m.Risks is { Count: > 0 });
 
     //	The item (or variant) named like the search first
     private int Rank(MagicItemResponseDto i) => SearchRank.Of(SearchTerm, i.Name, VariantsOf(i.Id).Select(v => v.Name).Append(i.Alias));
@@ -383,6 +383,7 @@
         {
             parts.Add(UiText.MagicHeals(heal, Lang));
         }
+        parts.AddRange((magic.Risks ?? new()).Select(r => UiText.RiskLine(r, r.Chance, Lang)));
         return string.Join(" · ", parts);
     }
 

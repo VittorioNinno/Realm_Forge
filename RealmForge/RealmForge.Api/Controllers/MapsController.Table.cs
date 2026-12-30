@@ -452,11 +452,11 @@ namespace RealmForge.Api.Controllers
 
 		// ===== Summons, familiars, mounts =====
 
-		//	POST: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/summon — a creature called by a token (a familiar,
-		//	a summon, a companion): whoever controls that token (a master any). It stands next to it, controlled by the same
-		//	players; in a fight it acts right after it, or rolls its own initiative
+		//	POST: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/summon — what a token calls (a familiar, a pack of
+		//	wolves, a floating weapon): whoever controls that token (a master any). In the cells chosen, or next to it,
+		//	controlled by the same players; in a fight the creatures act right after it, or roll their own initiative
 		[HttpPost("{mapId:guid}/tokens/{tokenId:guid}/summon")]
-		public async Task<ActionResult<MapTokenDto>> Summon(Guid campaignId, Guid mapId, Guid tokenId, [FromBody] SummonDto dto)
+		public async Task<ActionResult<List<MapTokenDto>>> Summon(Guid campaignId, Guid mapId, Guid tokenId, [FromBody] SummonDto dto)
 		{
 			var (map, role) = await LoadAsync(campaignId, mapId, withTokens: true);
 			var owner = map?.Tokens.FirstOrDefault(t => t.Id == tokenId);
@@ -469,37 +469,61 @@ namespace RealmForge.Api.Controllers
 			{
 				return Forbid();
 			}
-			if (map.Tokens.Count >= MapRules.MaxTokens)
+			var many = Math.Max(1, dto.Places?.Count ?? 0);
+			if (many > SummonRules.Most || map.Tokens.Count + many > MapRules.MaxTokens)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {MapRules.MaxTokens} tokens per map.");
 			}
-			var monster = await _context.Monsters.AsNoTracking().Where(m => m.Id == dto.MonsterId)
-				.Select(m => new { m.Id, m.Size, Name = m.Translations.OrderBy(t => t.Language == LanguageCode.It ? 0 : 1).Select(t => t.Name).FirstOrDefault() })
-				.FirstOrDefaultAsync();
-			if (monster is null)
+			string? name = null;
+			var size = Math.Clamp(dto.Size, 1, MapRules.MaxTokenSize);
+			if (dto.MonsterId is { } monsterId)
 			{
-				return NotFound();
+				var monster = await _context.Monsters.AsNoTracking().Where(m => m.Id == monsterId)
+					.Select(m => new { m.Size, Name = m.Translations.OrderBy(t => t.Language == LanguageCode.It ? 0 : 1).Select(t => t.Name).FirstOrDefault() })
+					.FirstOrDefaultAsync();
+				if (monster is null)
+				{
+					return NotFound();
+				}
+				name = monster.Name;
+				size = Math.Clamp((int)monster.Size - 2, 1, MapRules.MaxTokenSize);
 			}
-			//	The first free cell next to it
-			var size = map.GridType == GridType.Square ? Math.Max(1, (int)monster.Size - 2) : 1;
-			var free = MapTerrain.Neighbours(map.GridType, (owner.X, owner.Y))
-				.Concat(MapTerrain.Neighbours(map.GridType, (owner.X + owner.Size - 1, owner.Y + owner.Size - 1)))
-				.Where(c => OnMap(map, c.Col, c.Row, size) && !map.Tokens.Any(t => t.Kind != TokenKind.Prop && t.X == c.Col && t.Y == c.Row))
-				.ToList();
-			if (free.Count == 0)
+			if (map.GridType != GridType.Square)
 			{
-				return Problem(statusCode: StatusCodes.Status409Conflict, title: "No room next to it.");
+				size = 1;
 			}
-			var place = free[0];
-			var label = (dto.Label ?? monster.Name ?? string.Empty).Trim();
-			label = label.Length == 0 ? "?" : Cut(label, 60);
-			var tokenDto = new SaveTokenDto { Label = label, Kind = TokenKind.Monster, MonsterId = monster.Id, X = place.Col, Y = place.Row, Size = Math.Min(size, MapRules.MaxTokenSize) };
-			if (await ValidateTokenAsync(campaignId, map, tokenDto) is { } error)
+
+			//	Each stands on its own free cells: the ones chosen, or the first next to the caller
+			var walls = MapTerrain.Read(map.Terrain).Where(c => c.Value is TerrainKind.Wall or TerrainKind.ThreeQuarterCover).Select(c => c.Key).ToHashSet();
+			//	What a player cannot see does not say it is there
+			var taken = map.Tokens.Where(t => t.Kind != TokenKind.Prop && (runs || !t.Hidden)).SelectMany(t => MapTerrain.Footprint(map.GridType, t.X, t.Y, t.Size)).ToHashSet();
+			bool Free((int Col, int Row) at) => OnMap(map, at.Col, at.Row, size)
+				&& !MapTerrain.Footprint(map.GridType, at.Col, at.Row, size).Any(c => taken.Contains(c) || (!runs && walls.Contains(c)));
+			var places = new List<(int Col, int Row)>();
+			if (dto.Places is { Count: > 0 } chosen)
 			{
-				return Problem(statusCode: StatusCodes.Status400BadRequest, title: error);
+				foreach (var cell in chosen)
+				{
+					if (!Free((cell.X, cell.Y)))
+					{
+						return Problem(statusCode: StatusCodes.Status409Conflict, title: "The cell is not free.");
+					}
+					places.Add((cell.X, cell.Y));
+					taken.UnionWith(MapTerrain.Footprint(map.GridType, cell.X, cell.Y, size));
+				}
 			}
-			var token = new CampaignToken { MapId = map.Id };
-			await ApplyAsync(campaignId, token, tokenDto);
+			else
+			{
+				var near = MapTerrain.Neighbours(map.GridType, (owner.X, owner.Y))
+					.Concat(MapTerrain.Neighbours(map.GridType, (owner.X + owner.Size - 1, owner.Y + owner.Size - 1)))
+					.Where(Free).ToList();
+				if (near.Count == 0)
+				{
+					return Problem(statusCode: StatusCodes.Status409Conflict, title: "No room next to it.");
+				}
+				places.Add(near[0]);
+			}
+
 			//	The same players control it: the owner of the character that called it, those it was given to
 			var controllers = owner.ControlledBy.ToList();
 			if (owner.CharacterId is { } characterId
@@ -511,27 +535,60 @@ namespace RealmForge.Api.Controllers
 			{
 				controllers.Add(UserId);
 			}
-			token.ControlledBy = controllers.Distinct().ToList();
-			token.Color = owner.Color;
-			WriteGear(token, new TokenGear { SummonedBy = owner.Id });
-			_context.CampaignTokens.Add(token);
+			var thing = dto.MonsterId is null && dto.Thing;
+			var label = (dto.Label ?? name ?? string.Empty).Trim();
+			label = label.Length == 0 ? "?" : Cut(label, 60);
+			var summoned = new List<CampaignToken>();
+			foreach (var place in places)
+			{
+				var tokenDto = new SaveTokenDto
+				{
+					Label = places.Count == 1 ? label : $"{label} {summoned.Count + 1}", Kind = thing ? TokenKind.Marker : TokenKind.Monster, MonsterId = dto.MonsterId,
+					X = place.Col, Y = place.Row, Size = size, MaxHp = dto.MonsterId is null && dto.HitPoints is { } hp ? Math.Clamp(hp, 1, 1000) : null, Hidden = owner.Hidden
+				};
+				if (await ValidateTokenAsync(campaignId, map, tokenDto) is { } error)
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: error);
+				}
+				var token = new CampaignToken { MapId = map.Id };
+				await ApplyAsync(campaignId, token, tokenDto);
+				token.ArmorClass = dto.MonsterId is null && dto.ArmorClass is { } armor ? Math.Clamp(armor, 1, 30) : null;
+				token.ControlledBy = controllers.Distinct().ToList();
+				token.Color = owner.Color;
+				WriteGear(token, new TokenGear { SummonedBy = owner.Id, SummonedWith = string.IsNullOrWhiteSpace(dto.With) ? null : Cut(dto.With.Trim(), 100) });
+				_context.CampaignTokens.Add(token);
+				summoned.Add(token);
+			}
 
-			//	In a fight: right after the one that called it, or its own initiative
-			if (owner.CombatantId is { } ownerCombatant && await FightAsync(map, track: true) is { } fight
+			//	In a fight: right after the one that called them, or their own initiative (one roll for all)
+			if (!thing && owner.CombatantId is { } ownerCombatant && await FightAsync(map, track: true) is { } fight
 				&& fight.Combatants.FirstOrDefault(c => c.Id == ownerCombatant) is { } caller)
 			{
-				var combatant = await CombatantOfAsync(token, roll: !dto.ShareTurn);
-				if (dto.ShareTurn)
+				EncounterCombatant? first = null;
+				foreach (var token in summoned)
 				{
-					combatant.Initiative = caller.Initiative;
-					combatant.InitiativeBonus = caller.InitiativeBonus - 1;
+					var combatant = await CombatantOfAsync(token, roll: !dto.ShareTurn && first is null);
+					if (combatant.ArmorClass == 0 && token.ArmorClass is { } armor)
+					{
+						combatant.ArmorClass = armor;
+					}
+					if (dto.ShareTurn)
+					{
+						combatant.Initiative = caller.Initiative;
+						combatant.InitiativeBonus = caller.InitiativeBonus - 1;
+					}
+					else if (first is not null)
+					{
+						combatant.Initiative = first.Initiative;
+					}
+					first ??= combatant;
+					fight.Combatants.Add(combatant);
 				}
-				fight.Combatants.Add(combatant);
 				Save(fight, fight.Combatants);
 			}
 			map.UpdatedAt = DateTimeOffset.UtcNow;
 			await _context.SaveChangesAsync();
-			return Ok(ToDto(token, true));
+			return Ok(summoned.Select(t => ToDto(t, true)).ToList());
 		}
 
 		//	DELETE: api/campaigns/{campaignId}/maps/{mapId}/tokens/{tokenId}/summon — a called creature dismissed: whoever
@@ -1180,6 +1237,7 @@ namespace RealmForge.Api.Controllers
 				CasterTokenId = caster.Id,
 				Caster = Cut(caster.Label, 60),
 				Spell = Cut(spell, 60),
+				SpellId = dto.SpellId,
 				Ability = dto.Ability,
 				Dc = dto.Dc,
 				Damage = damage,
@@ -1327,12 +1385,25 @@ namespace RealmForge.Api.Controllers
 			{
 				SetCondition(token, combatant, characters, conditioned, true);
 			}
+			//	Slowed in a fight: the effect stays on the target as long as the spell, and tells its own castings what they risk
+			var slowed = !saved && call.SpellId is { } slow && (slow == SpellRiskRules.SlowId(RulesetVersion.Dnd5e_2014) || slow == SpellRiskRules.SlowId(RulesetVersion.Dnd5e_2024));
+			if (slowed && fight is not null && combatant is not null)
+			{
+				var source = map.Tokens.FirstOrDefault(t => t.Id == call.CasterTokenId)?.CombatantId;
+				var anchor = fight.Combatants.FirstOrDefault(c => c.Id == source);
+				var running = anchor is null ? null : RoundTimers.Live(anchor).FirstOrDefault(t => t.SpellId == call.SpellId);
+				var timer = RoundTimers.Start(fight.Combatants, fight.Encounter.Round, fight.Encounter.CurrentId, combatant.Id, anchor?.Id ?? combatant.Id,
+					call.Spell, running?.Rounds ?? RoundTimers.RoundsPerMinute, RoundTick.TurnStart, spellId: call.SpellId, casterId: anchor?.Id);
+				//	It ends with the concentration of the caster; the other targets of the same spell keep theirs
+				timer.Concentration = anchor is not null;
+			}
 			var outcome = (saved ? T(italian, "superato", "made") : T(italian, "fallito", "failed"))
 				+ (target.Careful ? T(italian, " (protetto)", " (protected)") : string.Empty)
 				+ (defense is null ? string.Empty : $" · {defense}")
 				+ (target.Dealt is { } hurt ? T(italian, $" · {hurt} danni{(call.DamageType is { } dt ? " " + dt : string.Empty)}", $" · {hurt}{(call.DamageType is { } dt2 ? " " + dt2 : string.Empty)} damage") : string.Empty)
 				+ (down ? T(italian, " · a terra", " · down") : string.Empty)
 				+ (conditioned is not null ? $" · {conditioned}" : string.Empty)
+				+ (slowed ? T(italian, " · rallentato", " · slowed") : string.Empty)
 				+ (concentration is { } cdc ? T(italian, $" · TS Costituzione CD {cdc} per la concentrazione", $" · Constitution save DC {cdc} to keep concentration") : string.Empty);
 
 			var colors = await CampaignAccess.EnsureColorsAsync(_context, campaignId);

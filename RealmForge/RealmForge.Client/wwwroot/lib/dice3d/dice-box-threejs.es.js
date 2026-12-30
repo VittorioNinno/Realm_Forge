@@ -17244,5 +17244,20 @@ class Cp {
   }
 }
 export {
-  Cp as default
+  Cp as default,
+  // RealmForge: the parts of three.js bundled here that js/coin3d.js draws with
+  Nu as Scene,
+  Nt as Mesh,
+  Bi as Group,
+  Ut as BufferGeometry,
+  Ot as BufferAttribute,
+  _t as Texture,
+  Uu as MeshStandardMaterial,
+  ao as MeshBasicMaterial,
+  gt as PerspectiveCamera,
+  xo as WebGLRenderer,
+  Ou as ShadowMaterial,
+  Hu as SpotLight,
+  ji as PlaneGeometry,
+  Ae as Color
 };

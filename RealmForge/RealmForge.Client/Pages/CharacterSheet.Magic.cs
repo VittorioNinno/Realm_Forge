@@ -64,6 +64,8 @@ namespace RealmForge.Client.Pages
 			lastCast = $"{entry.Name} · {ItemName(entry.Item)}";
 			CloseSpell();
 			Changed();
+			_ = TakeRisksAsync(entry.Item, entry.Spell.Charges > 0);
+			_ = TakeSpellRiskAsync(entry.Context?.Key ?? entry.Spell.SpellKey, entry.Name);
 		}
 
 		private void OpenMagic(InventoryItem item)
@@ -129,11 +131,12 @@ namespace RealmForge.Client.Pages
 			{
 				magic.ChargesUsed++;
 				Changed();
+				_ = TakeRisksAsync(item, true);
 			}
 		}
 
 		//	Charges back with a rest: the dice of the item ("1d6+1" each dawn) or all of them
-		private void RechargeItems(bool longRest) => CharacterRests.RechargeItems(Sheet, longRest, (item, dice) =>
+		private List<InventoryItem> RechargeItems(bool longRest) => CharacterRests.RechargeItems(Sheet, longRest, (item, dice) =>
 		{
 			if (RollFormula(dice) is not { } roll)
 			{

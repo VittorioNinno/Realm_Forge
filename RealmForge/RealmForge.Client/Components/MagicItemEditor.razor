@@ -237,6 +237,7 @@
             error = UiText.MagicNameMissing(Lang);
             return Task.CompletedTask;
         }
+        draft.Risks ??= new();
         return OnSave.InvokeAsync((IsNew ? name.Trim() : null, draft));
     }
 

@@ -147,6 +147,8 @@ namespace RealmForge.Client.Pages
 			ruleEntries = entries.Where(e => e.Ruleset == character.Ruleset).ToList();
 			Recompute();
 			_ = LoadCastingTimesAsync(lang);
+			_ = LearnRisksAsync(lang);
+			_ = WatchChestAsync();
 
 			classDetails.Clear();
 			var loads = character.Build.Classes.Select(c => c.ClassId).Distinct().Select(async id =>
@@ -384,19 +386,22 @@ namespace RealmForge.Client.Pages
 
 		private void FinishShortRest()
 		{
-			RechargeItems(longRest: false);
+			var recharged = RechargeItems(longRest: false);
 			CharacterRests.FinishShortRest(Sheet, ClassResources);
 			shortRestOpen = false;
 			Changed();
+			_ = TakeRisksAsync(ItemRiskRules.AfterRest(Sheet, recharged, longRest: false));
 		}
 
 		//	Long rest: all hit points and slots; hit dice: half the total (2014) or all (2024); exhaustion -1
 		private void LongRest()
 		{
-			RechargeItems(longRest: true);
+			var recharged = RechargeItems(longRest: true);
 			CharacterRests.LongRest(Sheet, computed, Ruleset);
 			longRestOpen = false;
 			Changed();
+			_ = TakeRisksAsync(ItemRiskRules.AfterRest(Sheet, recharged, longRest: true));
+			_ = WatchChestAsync();
 		}
 
 		// ===== Dice =====

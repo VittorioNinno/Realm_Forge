@@ -1,6 +1,7 @@
 ﻿using System.Net.Http.Json;
 using Microsoft.JSInterop;
 using RealmForge.Client.Components;
+using RealmForge.Shared.Characters;
 using RealmForge.Shared.Dice;
 using RealmForge.Shared.DTOs;
 
@@ -152,6 +153,23 @@ namespace RealmForge.Client.Services
 				}
 				var list = dice.Select(d => new { sides = d.Sides, value = d.Value, dropped = d.Dropped }).ToList();
 				return list.Count > 0 && await _js.InvokeAsync<bool>("rfDice3d.roll", cancel, list, new { remote, color });
+			}
+			catch (Exception)
+			{
+				return false;
+			}
+		}
+
+		///	<summary>
+		///	Tosses the coin of a risk on the side already decided (wwwroot/js/coin3d.js) and waits until it rests; false when
+		///	it is not shown, as for the dice.
+		///	</summary>
+		public async Task<bool> CoinAsync(CoinFace face, bool remote = false, CancellationToken cancel = default)
+		{
+			using var rolling = DiceActivity.Hold();
+			try
+			{
+				return await _js.InvokeAsync<bool>("rfCoin.toss", cancel, face.ToString().ToLowerInvariant(), new { remote });
 			}
 			catch (Exception)
 			{

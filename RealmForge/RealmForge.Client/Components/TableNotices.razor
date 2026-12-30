@@ -1,0 +1,195 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@using RealmForge.Shared.DTOs
+@using RealmForge.Shared.Enums
+@implements IDisposable
+@inject LanguageStateService LanguageState
+@inject CampaignDataService Campaigns
+@inject LiveTableService Live
+
+@* What just happened at the table, for whoever keeps the log closed: rolls, attacks with their damage, saving throws,
+   traps, the coin of the risks. Each stays a few seconds, after its dice have come to rest. Over the map the log hands
+   them over (Show); on a character sheet they are read from here while a table of its campaigns is open (Watch) *@
+<div class="rf-table-notices @(Watch is null ? null : "floating")" role="log" aria-live="polite" aria-label="@UiText.TableNotices(Lang)" data-test="table-notices">
+    @foreach (var n in shown)
+    {
+        var r = n.Roll;
+        <div class="rf-table-notice @Kind(r) @(n.Leaving ? "leaving" : null)" style="--rf-roller: @r.Color;" @key="r.Id" data-test="table-notice">
+            <button type="button" class="rf-table-notice-body" @onclick="() => OpenAsync(n)" title="@(OnOpen.HasDelegate ? UiText.DiceLogTitle(Lang) : null)">
+                @if (r.Coin is { } coin)
+                {
+                    <RiskCoin Face="coin" />
+                }
+                else if (r.Dice.Count > 0 || r.Total != 0)
+                {
+                    <strong class="rf-table-notice-total" data-test="table-notice-total">@r.Total</strong>
+                }
+                <span class="rf-table-notice-text">
+                    <span class="rf-table-notice-who">@r.Roller@(r.Hidden ? $" · {UiText.DiceHiddenShort(Lang)}" : null)</span>
+                    <span class="rf-table-notice-what">@r.Label</span>
+                    @if (!string.IsNullOrEmpty(r.Note))
+                    {
+                        <span class="rf-table-notice-note">@r.Note</span>
+                    }
+                </span>
+                @if (r.Damage is > 0)
+                {
+                    <strong class="rf-table-notice-damage" data-test="table-notice-damage"><Icon Name="@(r.FinishingBlow ? "bullseye" : "lightning")" /> @UiText.NoticeDamage(r.Damage.Value, Lang)</strong>
+                }
+            </button>
+            <button type="button" class="rf-table-notice-close" aria-label="@UiText.BtnClose(Lang)" @onclick="() => shown.Remove(n)"><Icon Name="close" /></button>
+        </div>
+    }
+</div>
+
+@code {
+    //	Opens the log (over the map)
+    [Parameter] public EventCallback OnOpen { get; set; }
+
+    //	The campaigns to read by itself (a character sheet); null when the log of the page hands the rolls over
+    [Parameter] public IReadOnlyCollection<Guid>? Watch { get; set; }
+
+    private const int Most = 4;
+    private static readonly TimeSpan Stay = TimeSpan.FromSeconds(7);
+    private static readonly TimeSpan StayHit = TimeSpan.FromSeconds(9);
+
+    private sealed class Notice
+    {
+        public required CampaignRollDto Roll { get; init; }
+        public bool Leaving { get; set; }
+    }
+
+    private LanguageCode Lang => LanguageState.CurrentLanguage;
+    private readonly List<Notice> shown = new();
+    private readonly Dictionary<Guid, CancellationTokenSource> watching = new();
+    private readonly CancellationTokenSource stop = new();
+
+    protected override void OnInitialized()
+    {
+        LanguageState.OnLanguageChanged += Refresh;
+        Live.Changed += Refresh;
+    }
+
+    protected override void OnParametersSet() => FollowTables();
+
+    private void Refresh() => _ = InvokeAsync(() =>
+    {
+        FollowTables();
+        StateHasChanged();
+    });
+
+    //	A hit in red, a natural 20 in gold, a broken coin as a hit
+    private static string? Kind(CampaignRollDto r)
+    {
+        if (r.Coin is { } coin)
+        {
+            return coin switch { CoinFace.Chaos => "hit", CoinFace.Boon => "crit", _ => null };
+        }
+        if (r.Damage is > 0)
+        {
+            return "hit";
+        }
+        var d20 = r.Dice.Where(d => !d.Dropped && d.Sides == 20).ToList();
+        return d20.Count == 1 && d20[0].Value == 20 ? "crit" : null;
+    }
+
+    ///	<summary>Shows some rolls once the dice of the page are at rest, so they never tell the result first.</summary>
+    public async Task ShowAsync(IReadOnlyCollection<CampaignRollDto> rolls)
+    {
+        var recent = rolls.Where(r => DateTimeOffset.UtcNow - r.CreatedAt < TimeSpan.FromSeconds(30)).ToList();
+        if (recent.Count == 0)
+        {
+            return;
+        }
+        await DiceActivity.WhenIdleAsync(TimeSpan.FromMilliseconds(350), TimeSpan.FromSeconds(8));
+        if (stop.IsCancellationRequested)
+        {
+            return;
+        }
+        foreach (var roll in recent.Where(r => shown.All(n => n.Roll.Id != r.Id)))
+        {
+            var notice = new Notice { Roll = roll };
+            shown.Add(notice);
+            _ = LeaveAsync(notice);
+        }
+        while (shown.Count > Most)
+        {
+            shown.RemoveAt(0);
+        }
+        StateHasChanged();
+    }
+
+    private async Task LeaveAsync(Notice notice)
+    {
+        try
+        {
+            await Task.Delay(Kind(notice.Roll) is null ? Stay : StayHit, stop.Token);
+            notice.Leaving = true;
+            StateHasChanged();
+            await Task.Delay(300, stop.Token);
+            shown.Remove(notice);
+            StateHasChanged();
+        }
+        catch (OperationCanceledException)
+        {
+            //	Left the page
+        }
+    }
+
+    private async Task OpenAsync(Notice notice)
+    {
+        shown.Remove(notice);
+        await OnOpen.InvokeAsync();
+    }
+
+    //	Reads the rolls of the campaigns whose table is open, and only of those
+    private void FollowTables()
+    {
+        var open = Watch?.Where(id => Live.Of(id) is not null).ToHashSet() ?? new();
+        foreach (var id in watching.Keys.Where(id => !open.Contains(id)).ToList())
+        {
+            watching[id].Cancel();
+            watching.Remove(id);
+        }
+        foreach (var id in open.Where(id => !watching.ContainsKey(id)))
+        {
+            watching[id] = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+            _ = FollowAsync(id, watching[id].Token);
+        }
+    }
+
+    private async Task FollowAsync(Guid campaignId, CancellationToken token)
+    {
+        var since = DateTimeOffset.UtcNow;
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                var news = await Campaigns.GetRollsAsync(campaignId, since, wait: true);
+                if (news is null)
+                {
+                    await Task.Delay(5000, token);
+                    continue;
+                }
+                if (news.Count > 0 && !token.IsCancellationRequested)
+                {
+                    since = news.Max(n => n.CreatedAt);
+                    //	Mine are in the tray of the sheet already
+                    await InvokeAsync(() => ShowAsync(news.Where(n => !n.IsMine && !n.Removed).ToList()));
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            //	The table closed, or the page was left
+        }
+    }
+
+    public void Dispose()
+    {
+        stop.Cancel();
+        LanguageState.OnLanguageChanged -= Refresh;
+        Live.Changed -= Refresh;
+    }
+}

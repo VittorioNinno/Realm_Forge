@@ -295,6 +295,12 @@ public sealed class CharacterSheetState
 	//	The items carried
 	public List<InventoryItem> Inventory { get; set; } = new();
 
+	//	How many times the items whose risk grows were used (ItemRiskRules)
+	public Dictionary<string, int> RiskUses { get; set; } = new();
+
+	//	The chest hidden with Secret Chest, whose spell can end by itself after 60 days
+	public HiddenChest? Chest { get; set; }
+
 	//	The coins carried
 	public CoinPurse Coins { get; set; } = new();
 
@@ -528,6 +534,10 @@ public sealed class MagicItemProperties
 
 	//	Spells cast from the item (Wand of Fireballs, Staff of Healing…), listed on the sheet while it works
 	public List<MagicItemSpell> Spells { get; set; } = new();
+
+	//	What can go wrong when it is used or recharged; null on an item taken before the risks were known (the sheet reads
+	//	them from the compendium)
+	public List<ItemRisk>? Risks { get; set; }
 }
 
 ///	<summary>

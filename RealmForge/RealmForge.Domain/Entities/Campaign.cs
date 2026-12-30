@@ -1192,6 +1192,9 @@ namespace RealmForge.Domain.Entities
 		//	Whether that hit took the target to 0 hit points
 		public bool FinishingBlow { get; set; }
 
+		//	The coin that shows this roll instead of its die (a CoinFace): the risk of a magic item; null for any other roll
+		public int? Coin { get; set; }
+
 		//	A roll on a random table: the result is the note (no reference: the table may go, the roll stays)
 		public Guid? RandomTableId { get; set; }
 

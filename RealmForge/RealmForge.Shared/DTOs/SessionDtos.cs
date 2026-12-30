@@ -1,4 +1,5 @@
-﻿using RealmForge.Shared.Enums;
+﻿using RealmForge.Shared.Characters;
+using RealmForge.Shared.Enums;
 using RealmForge.Shared.Campaigns;
 
 namespace RealmForge.Shared.DTOs
@@ -99,7 +100,25 @@ namespace RealmForge.Shared.DTOs
 
 		//	The damage the hit dealt (attacks and spells the table resolved), and whether it was the finishing blow: the hit that took the target to 0 hit points
 		int? Damage = null,
-		bool FinishingBlow = false);
+		bool FinishingBlow = false,
+
+		//	The coin tossed for the risk of a magic item: everyone sees it in place of the die
+		CoinFace? Coin = null);
+
+	///	<summary>A risk the master rolls in secret for a character: the server rolls it, only the masters read it.</summary>
+	public class NewSecretRiskDto
+	{
+		//	What the risk is of ("Augury · Risk")
+		public string? Label { get; set; }
+
+		//	The character that takes it
+		public Guid CharacterId { get; set; }
+
+		//	The chance out of 100, and what the master reads when it comes true and when it does not
+		public int Chance { get; set; }
+		public string? Broken { get; set; }
+		public string? Calm { get; set; }
+	}
 
 	///	<summary>
 	///	A new roll. With Expression and no Dice the server rolls it (the shared roller of the campaign page); a roll made on
@@ -118,6 +137,9 @@ namespace RealmForge.Shared.DTOs
 
 		//	The dice already rolled, when the sheet rolled them
 		public List<RollDieDto>? Dice { get; set; }
+
+		//	The coin that shows the roll, for the risk of a magic item
+		public CoinFace? Coin { get; set; }
 
 		//	The modifier added to the dice
 		public int Modifier { get; set; }

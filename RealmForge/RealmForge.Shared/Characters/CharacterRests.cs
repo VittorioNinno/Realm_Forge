@@ -47,6 +47,11 @@ public static class CharacterRests
 	public static void LongRest(CharacterSheetState sheet, ComputedCharacter? computed, RulesetVersion ruleset)
 	{
 		sheet.CurrentHitPoints = null;
+		ItemRiskRules.NewDay(sheet);
+		if (sheet.Chest is { CampaignId: null } chest)
+		{
+			chest.Nights++;
+		}
 		//	A form does not last a night
 		sheet.WildShape = null;
 		sheet.TemporaryHitPoints = 0;
@@ -99,9 +104,11 @@ public static class CharacterRests
 		}
 	}
 
-	//	Charges back with a rest: the dice of the item ("1d6+1" each dawn, rolled by the caller) or all of them
-	public static void RechargeItems(CharacterSheetState sheet, bool longRest, Func<InventoryItem, string, int?> roll)
+	//	Charges back with a rest: the dice of the item ("1d6+1" each dawn, rolled by the caller) or all of them; the items
+	//	that got some back
+	public static List<InventoryItem> RechargeItems(CharacterSheetState sheet, bool longRest, Func<InventoryItem, string, int?> roll)
 	{
+		var recharged = new List<InventoryItem>();
 		foreach (var item in sheet.Inventory.Where(i => i.Magic is { Charges: > 0, ChargesUsed: > 0 }))
 		{
 			var magic = item.Magic!;
@@ -112,6 +119,8 @@ public static class CharacterRests
 			magic.ChargesUsed = magic.RechargeDice is { } dice && roll(item, dice) is { } total
 				? Math.Max(0, magic.ChargesUsed - total)
 				: 0;
+			recharged.Add(item);
 		}
+		return recharged;
 	}
 }

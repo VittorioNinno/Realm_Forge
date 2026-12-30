@@ -299,7 +299,7 @@
                 {
                     @ConfirmBar
                 }
-                else if (map is not null && (aim is not null || placing is not null || concentrationAsk is not null || componentStop is not null || castNote is not null || (gearNote is not null && !PanelShown("sheet"))))
+                else if (map is not null && (aim is not null || placing is not null || summoning is not null || riskAsk is not null || concentrationAsk is not null || componentStop is not null || castNote is not null || (gearNote is not null && !PanelShown("sheet"))))
                 {
                     @CombatBar
                 }
@@ -307,6 +307,10 @@
                 @if (map is not null && Opportunities.Count > 0)
                 {
                     @OpportunityBar
+                }
+                else if (map is not null && DelayedAlerts.Count > 0)
+                {
+                    @DelayedBar
                 }
                 else if (map is not null && ReadyAlerts.Count > 0)
                 {
@@ -476,7 +480,7 @@
                                            GivenCharacters="GivenCharacters" OnRolled="r => rollLog?.Add(r)" />
                             break;
                         case "log" when logDocked:
-                            <CampaignRolls @ref="rollLog" CampaignId="CampaignId" Role="Role" Characters="Characters" MyColor="@MyColor" Compact="true" Part="log" Pinned="true" OnPin="UnpinLog" OnNews="OnRollNews" />
+                            <CampaignRolls @ref="rollLog" CampaignId="CampaignId" Role="Role" Characters="Characters" MyColor="@MyColor" Compact="true" Part="log" Pinned="true" OnPin="UnpinLog" OnNews="OnRollNews" OnArrived="OnRollsArrived" />
                             break;
                     }
                     }
@@ -928,7 +932,7 @@ else
     private sealed record TokenStats(int? SpeedFeet, List<TokenRoll> Rolls, QuickSheet? Sheet = null, TokenSlots? Slots = null, int? ActionAttacks = null,
         List<RealmForge.Shared.Characters.FeatureUse>? Uses = null, List<RealmForge.Shared.Characters.ClassResource>? Resources = null, Dictionary<string, int>? Spent = null,
         int[]? SaveBonuses = null, RealmForge.Shared.Characters.CastingOptions? Casting = null, TokenBody? Body = null,
-        Dictionary<TokenMovement, int>? Speeds = null);
+        Dictionary<TokenMovement, int>? Speeds = null, List<RealmForge.Shared.Characters.InventoryItem>? Callers = null);
 
     //	What a grapple or a shove reads of a creature: Strength and Dexterity, proficiency, Athletics and Acrobatics, its rules
     private sealed record TokenBody(int Str, int Dex, int Prof, int Athletics, int Acrobatics, bool Edition2024);
@@ -1482,6 +1486,21 @@ else
                             {
                                 <line class="rf-vtt-fire-line @line.Css" x1="@N(line.X1)" y1="@N(line.Y1)" x2="@N(line.X2)" y2="@N(line.Y2)" data-test="map-fire-line" data-css="@line.Css" />
                                 <circle class="rf-vtt-fire-end @line.Css" cx="@N(line.X2)" cy="@N(line.Y2)" r="@N(grid / 8.0)" />
+                            }
+                        </svg>
+                    }
+                    @if (summoning is { Chosen: { } arriving } placingNow)
+                    {
+                        @* The cells it can stand on, and where the ones already placed will appear *@
+                        var side = gridType == GridType.Square ? arriving.Size : 1;
+                        <svg class="rf-vtt-summon" width="@map.Width" height="@map.Height" viewBox="0 0 @map.Width @map.Height" aria-hidden="true" data-test="map-summon">
+                            @foreach (var (col, row) in placingNow.Free.SelectMany(c => MapTerrain.Footprint(gridType, c.Col, c.Row, side)).Distinct())
+                            {
+                                <polygon class="free" points="@string.Join(" ", MapAreas.Corners(gridType, grid, offsetX, offsetY, col, row).Select(p => $"{N(p.X)},{N(p.Y)}"))" />
+                            }
+                            @foreach (var (col, row) in placingNow.Placed.SelectMany(c => MapTerrain.Footprint(gridType, c.Col, c.Row, side)))
+                            {
+                                <polygon class="placed" points="@string.Join(" ", MapAreas.Corners(gridType, grid, offsetX, offsetY, col, row).Select(p => $"{N(p.X)},{N(p.Y)}"))" />
                             }
                         </svg>
                     }
@@ -2721,12 +2740,14 @@ else
         busy = true;
         (CharacterDto Character, RealmForge.Shared.Characters.ComputedCharacter Computed)? loaded = null;
         CharacterSavedDto? saved = null;
+        Guid? held = null;
         try
         {
             //	Never left busy: a failure leaves the buttons usable and says so
             loaded = await ComputeCharacterAsync(id);
             if (loaded is { } ready)
             {
+                held = ready.Character.Sheet.Concentration;
                 change(ready.Character.Sheet, ready.Computed);
                 RealmForge.Shared.Characters.CharacterVitals.Normalize(ready.Character.Sheet, Math.Max(1, ready.Computed.MaxHitPoints));
                 saved = await CharacterService.SaveSheetAsync(id, ready.Character.Sheet);
@@ -2759,6 +2780,11 @@ else
         charVitals[id] = SheetVitalsDto.From(character.Sheet, max, saved.UpdatedAt);
         InvalidateStats($"c:{id}");
         _ = LoadStatsAsync(t);
+        //	The spell it was holding ended: what it had called leaves
+        if (held is { } ended && character.Sheet.Concentration != ended)
+        {
+            await DismissCalledAsync(t, contexts.GetValueOrDefault(id)?.Spells.FirstOrDefault(s => s.Id == ended)?.Name);
+        }
         StateHasChanged();
     }
 
@@ -3651,6 +3677,20 @@ else
                     }
                 </div>
             }
+            @if (turn.Delayed is { } slipped)
+            {
+                @* A spell held back by Slow: the action of the next turn completes it *@
+                <div class="rf-turn-ready @(slipped.Due && mine ? "fired" : null)" data-test="vtt-turn-delayed">
+                    <span><Icon Name="hourglass-split" /> @UiText.SlowBadge(slipped.What, slipped.Due && mine, Lang)</span>
+                    @if (CanRoll(t))
+                    {
+                        <span class="rf-turn-ready-actions">
+                            <button type="button" class="rf-turn-btn" disabled="@(busy || !mine || !slipped.Due || t.ActionSpent is not null)" @onclick="() => CompleteDelayedAsync(t)" data-test="vtt-turn-delayed-complete">@UiText.SlowComplete(Lang)</button>
+                            <button type="button" class="rf-turn-btn" disabled="@busy" @onclick="@(() => TurnActionAsync(t, "waste", null))">@UiText.SlowGiveUp(Lang)</button>
+                        </span>
+                    }
+                </div>
+            }
             @if (turn.Ready is { } readied)
             {
                 @* The action readied: the trigger told by the master (or the player), let go with the reaction *@
@@ -3857,6 +3897,22 @@ else
                     <button type="button" class="rf-turn-btn" disabled="@busy" @onclick="() => DismissAsync(summon)" data-test="vtt-summon-dismiss">@UiText.VttDismiss(Lang)</button>
                 </div>
             }
+            @foreach (var c in CallsOf(t))
+            {
+                var demon = c;
+                <div class="rf-turn-ready" data-test="vtt-demon">
+                    <span><Icon Name="stars" /> @demon.Name@(demon.Chance < 100 ? $" · {demon.Chance}%" : null)</span>
+                    <button type="button" class="rf-turn-btn" disabled="@(busy || summoning is not null)" @onclick="() => CallDemonAsync(t, demon.Creature, demon.Chance, SummonRules.OfMonster(t.MonsterId)?.Backlash)" data-test="vtt-demon-go">@UiText.VttSummon(Lang)</button>
+                </div>
+            }
+            @foreach (var i in StatsOf(t)?.Callers ?? new())
+            {
+                var item = i;
+                <div class="rf-turn-ready" data-test="vtt-summon-item">
+                    <span><Icon Name="magic-items" /> @item.Name</span>
+                    <button type="button" class="rf-turn-btn" disabled="@(busy || summoning is not null)" @onclick="() => SummonWithItemAsync(t, item)" data-test="vtt-summon-item-go">@UiText.VttSummon(Lang)</button>
+                </div>
+            }
             @if (t.SummonedBy is null)
             {
                 <div class="rf-qs-aura-form">
@@ -3891,6 +3947,20 @@ else
                 }
             }
         </section>
+    };
+
+    //	A spell held back by Slow, on the turn that can complete it
+    private RenderFragment DelayedBar => __builder =>
+    {
+        <div class="rf-vtt-options rf-vtt-combatbar rf-opportunity floating" role="alert" data-test="vtt-delayed-alert">
+            @foreach (var d in DelayedAlerts)
+            {
+                var who = d;
+                <span class="rf-opportunity-text"><Icon Name="hourglass-split" /> @UiText.SlowBadge(who.Turn!.Delayed!.What, true, Lang)</span>
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="() => CompleteDelayedAsync(who)" data-test="vtt-delayed-complete">@UiText.SlowComplete(Lang)</button>
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="@(() => TurnActionAsync(who, "waste", null))" data-test="vtt-delayed-waste">@UiText.SlowGiveUp(Lang)</button>
+            }
+        </div>
     };
 
     //	A readied action whose trigger came: let it go (the reaction) or let it be
@@ -4327,7 +4397,7 @@ else
 
     private RenderFragment CombatBar => __builder =>
     {
-        <div class="rf-vtt-options rf-vtt-combatbar" data-targeting="@(aim is not null || placing is not null ? "1" : null)" data-test="vtt-combat-bar">
+        <div class="rf-vtt-options rf-vtt-combatbar" data-targeting="@(aim is not null || placing is not null || summoning is not null ? "1" : null)" data-test="vtt-combat-bar">
             @if (aim is { } current)
             {
                 var reach = current.Attack.Reach ?? AttackReach.Melee;
@@ -4406,6 +4476,37 @@ else
                 <span class="rf-vtt-options-hint text-warning" data-test="vtt-concentration-ask">@UiText.VttConcentrationAsk(ask.Token.Label, ask.Previous, Lang)</span>
                 <button type="button" class="btn btn-sm btn-rf-orange" @onclick="ConfirmConcentrationAsync" data-test="vtt-concentration-yes">@UiText.VttConcentrationYes(Lang)</button>
                 <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => concentrationAsk = null" data-test="vtt-concentration-no">@UiText.BtnCancel(Lang)</button>
+            }
+            else if (riskAsk is { } risky)
+            {
+                <span class="rf-vtt-combatbar-what"><Icon Name="coin" /> <strong>@risky.Name</strong></span>
+                <span class="rf-vtt-options-hint @(risky.Lose ? "text-warning" : null)" data-test="vtt-spell-risk">@(risky.Lose ? UiText.WishLost(Lang) : UiText.SpellRiskQuestion(risky.Risk.Kind, Lang))</span>
+                <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="() => AnswerRiskAsync(true)" data-test="vtt-spell-risk-yes">@(risky.Lose ? UiText.WishLose(Lang) : UiText.SpellRiskYes(risky.Risk.Chance, Lang))</button>
+                <button type="button" class="btn btn-sm btn-rf-outline" @onclick="() => AnswerRiskAsync(false)" data-test="vtt-spell-risk-no">@(risky.Lose ? UiText.WishKeep(Lang) : UiText.SpellRiskNo(Lang))</button>
+            }
+            else if (summoning is { } call)
+            {
+                <span class="rf-vtt-combatbar-what"><Icon Name="stars" /> <strong>@call.With</strong></span>
+                @if (call.Chosen is not { } coming)
+                {
+                    <select class="rf-form-control rf-vtt-combatbar-select" aria-label="@UiText.VttSummonWhat(Lang)" @bind="summonPick" data-test="vtt-summon-pick">
+                        @for (var i = 0; i < call.Choices.Count; i++)
+                        {
+                            var choice = call.Choices[i];
+                            <option value="@i">@choice.Name@(choice.Detail.Length > 0 ? $" · {choice.Detail}" : null)@(choice.Count == "1" ? null : $" · ×{choice.Count}")</option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="() => ChooseSummonAsync(call.Choices[Math.Clamp(summonPick, 0, call.Choices.Count - 1)])" data-test="vtt-summon-choose">@UiText.VttSummon(Lang)</button>
+                }
+                else
+                {
+                    <span class="rf-vtt-options-hint" data-test="vtt-summon-place">@UiText.VttSummonPlace(coming.Name, call.Placed.Count + 1, call.Count, Lang)</span>
+                    @if (call.Count - call.Placed.Count > 1)
+                    {
+                        <button type="button" class="btn btn-sm btn-rf-orange" disabled="@busy" @onclick="PlaceOthersAsync" data-test="vtt-summon-others">@UiText.VttSummonOthers(Lang)</button>
+                    }
+                }
+                <button type="button" class="btn btn-sm btn-rf-outline" disabled="@busy" @onclick="StopSummonAsync" data-test="vtt-summon-stop">@(call.Placed.Count > 0 ? UiText.VttSummonEnough(Lang) : UiText.BtnCancel(Lang))</button>
             }
             else if (placing is { } cast)
             {
@@ -4493,7 +4594,7 @@ else
             return;
         }
         var sheet = rest.Character.Sheet;
-        RealmForge.Shared.Characters.CharacterRests.RechargeItems(sheet, rest.Long, (_, dice) => RollTotal(dice));
+        var recharged = RealmForge.Shared.Characters.CharacterRests.RechargeItems(sheet, rest.Long, (_, dice) => RollTotal(dice));
         if (rest.Long)
         {
             RealmForge.Shared.Characters.CharacterRests.LongRest(sheet, rest.Computed, rest.Character.Ruleset);
@@ -4502,7 +4603,23 @@ else
         {
             RealmForge.Shared.Characters.CharacterRests.FinishShortRest(sheet, RealmForge.Shared.Characters.CharacterResources.For(rest.Computed, Lang));
         }
+        var (character, risks) = (rest.Character.Id, RealmForge.Shared.Characters.ItemRiskRules.AfterRest(sheet, recharged, rest.Long));
         await SaveRestAsync(close: true);
+
+        //	What the rest can do to the magic items, rolled in the open; a change to the item is made on the sheet
+        foreach (var (item, risk) in risks)
+        {
+            var rolled = RiskRolls.Roll(sheet, item, risk, item.Name ?? UiText.RiskWord(Lang), Lang);
+            if (rolled.Result is not { } result)
+            {
+                continue;
+            }
+            if (rolled.Face == RealmForge.Shared.Characters.CoinFace.Chaos && risk.Effect != RealmForge.Shared.Characters.ItemRiskEffect.None)
+            {
+                result = result with { Note = $"{result.Note} · {UiText.RiskOnSheet(Lang)}" };
+            }
+            await ShowRiskAsync(result, character);
+        }
     }
 
     private async Task SaveRestAsync(bool close)
@@ -5472,6 +5589,11 @@ else
         {
             CancelAim();
             CancelCast();
+            if (summoning is not null)
+            {
+                summoning.Placed.Clear();
+                await StopSummonAsync();
+            }
             CloseToolbar();
             StateHasChanged();
             return;
@@ -6387,6 +6509,22 @@ else
         }
     }
 
+    //	The log is on the screen: floating and open, or in the side panel
+    private bool LogShown => logDocked ? panel == "log" && !drawerFolded : logOpen && !logMin;
+
+    //	With the log closed, what happens at the table shows over the map for a few seconds
+    private TableNotices? notices;
+
+    private void OnRollsArrived(List<CampaignRollDto> rolls) => _ = LogShown ? Task.CompletedTask : notices?.ShowAsync(rolls);
+
+    private void OpenLogFromNotice()
+    {
+        if (!LogShown)
+        {
+            ToggleLog();
+        }
+    }
+
     //	The controls of the table: the sound, the clock, the link, opening the table and showing the map. In the top bar on a
     //	computer; on a phone in a panel of their own
     private RenderFragment TopActions => __builder =>
@@ -6509,6 +6647,10 @@ else
     private RenderFragment DiceCluster => __builder =>
     {
         <div class="rf-vtt-cluster" data-test="vtt-cluster">
+            @if (!LogShown)
+            {
+                <TableNotices @ref="notices" OnOpen="OpenLogFromNotice" />
+            }
             @* Both cards open side by side: the same height, their bottoms on the same line *@
             <div class="rf-vtt-cards @(!diceDocked && !logDocked && diceOpen && logOpen && !diceMin && !logMin ? "pair" : null)">
                 @if (!diceDocked)
@@ -6523,7 +6665,7 @@ else
                 {
                 <div class="rf-vtt-float @(logOpen ? null : "d-none")" data-test="vtt-log-card">
                     <CampaignRolls @ref="rollLog" CampaignId="CampaignId" Role="Role" Characters="Characters" MyColor="@MyColor" Compact="true" Part="log" Floating="true"
-                                   Minimized="logMin" OnMinimize="ToggleLogMin" OnClose="() => logOpen = false" OnNews="OnRollNews" OnPin="PinLog" />
+                                   Minimized="logMin" OnMinimize="ToggleLogMin" OnClose="() => logOpen = false" OnNews="OnRollNews" OnArrived="OnRollsArrived" OnPin="PinLog" />
                 </div>
                 }
             </div>
@@ -6983,7 +7125,8 @@ else
             {
                 [TokenMovement.Walk] = computed.Speed, [TokenMovement.Fly] = computed.FlySpeed,
                 [TokenMovement.Climb] = computed.ClimbSpeed, [TokenMovement.Swim] = computed.SwimSpeed
-            });
+            },
+            character.Sheet.Inventory.Where(i => i.Quantity > 0 && i.UnidentifiedId is null && SummonRules.OfItem(i.Magic?.Template) is not null).ToList());
     }
 
     //	Everything the character can do in a turn, as the full sheet lists it: by action (its features and the standard

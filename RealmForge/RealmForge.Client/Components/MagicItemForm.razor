@@ -159,7 +159,7 @@
             error = UiText.MonsterNameMissing(Lang);
             return;
         }
-        var empty = mechanics.Effects.Count == 0 && mechanics.Charges <= 0 && string.IsNullOrWhiteSpace(mechanics.HealDice);
+        var empty = mechanics.Effects.Count == 0 && mechanics.Charges <= 0 && string.IsNullOrWhiteSpace(mechanics.HealDice) && mechanics.Risks is not { Count: > 0 };
         var dto = new SaveMagicItemDto
         {
             Ruleset = Model.Ruleset,

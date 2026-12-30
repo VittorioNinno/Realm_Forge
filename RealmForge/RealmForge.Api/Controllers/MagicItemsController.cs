@@ -343,7 +343,7 @@ namespace RealmForge.Api.Controllers
 
 			//	The rules keep only what the sheet applies; rarity and attunement are the ones of the item
 			var mechanics = dto.Mechanics;
-			if (mechanics is null || (mechanics.Effects.Count == 0 && mechanics.Charges <= 0 && string.IsNullOrWhiteSpace(mechanics.HealDice)))
+			if (mechanics is null || (mechanics.Effects.Count == 0 && mechanics.Charges <= 0 && string.IsNullOrWhiteSpace(mechanics.HealDice) && mechanics.Risks is not { Count: > 0 }))
 			{
 				item.Mechanics = null;
 				return;
@@ -351,6 +351,7 @@ namespace RealmForge.Api.Controllers
 			mechanics.Rarity = dto.Rarity ?? ItemRarity.Uncommon;
 			mechanics.RequiresAttunement = dto.RequiresAttunement;
 			mechanics.ChargesUsed = 0;
+			mechanics.Risks = ItemRiskRules.Clean(mechanics.Risks) ?? new();
 			mechanics.Template = null;
 			if (mechanics.Charges <= 0)
 			{

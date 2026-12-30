@@ -1512,8 +1512,31 @@ namespace RealmForge.Client.Localization
 		///	<summary>The text "Summon", in the reader's language.</summary>
 		public static string VttSummon(LanguageCode lang) => T(lang, "Evoca", "Summon");
 
-		///	<summary>The text "{what} appears next to {who}.", with what and who, in the reader's language.</summary>
-		public static string VttSummoned(string what, string who, LanguageCode lang) => T(lang, $"{what} compare accanto a {who}.", $"{what} appears next to {who}.");
+		///	<summary>What came ("Wolf ×8 on the map"), in the reader's language.</summary>
+		public static string VttSummonDone(string what, int came, int called, LanguageCode lang) =>
+			(came == 1 ? T(lang, $"{what} è sulla mappa.", $"{what} is on the map.") : T(lang, $"{what} ×{came} sulla mappa.", $"{what} ×{came} on the map."))
+			+ (came < called ? T(lang, $" Per gli altri {called - came} non c'è spazio.", $" There is no room for the other {called - came}.") : string.Empty);
+
+		///	<summary>No free cell for what a spell calls, in the reader's language.</summary>
+		public static string VttSummonNoRoom(string with, LanguageCode lang) => T(lang, $"{with}: nessuna casella libera in vista entro la gittata.", $"{with}: no free cell in sight within range.");
+
+		///	<summary>The label of the choice of the creature, in the reader's language.</summary>
+		public static string VttSummonWhat(LanguageCode lang) => T(lang, "Cosa evocare", "What to summon");
+
+		///	<summary>The challenge rating of a creature to summon ("CR 1/4"), in the reader's language.</summary>
+		public static string VttSummonRating(decimal rating, LanguageCode lang) =>
+			$"{T(lang, "GS", "CR")} {(rating == 0.125m ? "1/8" : rating == 0.25m ? "1/4" : rating == 0.5m ? "1/2" : rating.ToString("0", System.Globalization.CultureInfo.InvariantCulture))}";
+
+		///	<summary>What to do to place the next one, in the reader's language.</summary>
+		public static string VttSummonPlace(string what, int number, int count, LanguageCode lang) => count == 1
+			? T(lang, $"Scegli una casella evidenziata per {what}", $"Choose a highlighted cell for {what}")
+			: T(lang, $"{what} {number} di {count}: scegli una casella evidenziata", $"{what} {number} of {count}: choose a highlighted cell");
+
+		///	<summary>The label of the button that places the others by itself, in the reader's language.</summary>
+		public static string VttSummonOthers(LanguageCode lang) => T(lang, "Posiziona tu gli altri", "Place the others for me");
+
+		///	<summary>The label of the button that stops calling, in the reader's language.</summary>
+		public static string VttSummonEnough(LanguageCode lang) => T(lang, "Bastano questi", "These are enough");
 
 		///	<summary>
 		///	The text "No creature of the compendium is called “{name}”.", with name, in the reader's language.

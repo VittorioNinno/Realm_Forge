@@ -108,6 +108,71 @@
             <input id="magic-heal" class="rf-wizard-input" maxlength="10" placeholder="2d4+2" value="@Draft.HealDice" @onchange="e => Draft.HealDice = Dice(e.Value?.ToString())" data-test="magic-heal" />
         </div>
 
+        @* What can go wrong when it is used, spent or recharged: the sheet rolls it and shows it with a coin *@
+        <div class="rf-mini-title">@UiText.RiskTitle(Lang)</div>
+        <p class="small mb-2" style="color: var(--rf-text-muted);">@UiText.RiskHint(Lang)</p>
+        @foreach (var risk in (Draft.Risks ?? new()).ToList())
+        {
+            var r = risk;
+            <div class="rf-magic-risk" data-test="magic-risk">
+                <label class="rf-magic-field">
+                    <span class="rf-mini-label">@UiText.RiskWhen(Lang)</span>
+                    <select class="rf-wizard-input" value="@((int)r.When)" @onchange="e => r.When = (ItemRiskMoment)ToInt(e, 1)" data-test="magic-risk-when">
+                        @foreach (var moment in Enum.GetValues<ItemRiskMoment>())
+                        {
+                            <option value="@((int)moment)">@UiText.RiskMoment(moment, Lang)</option>
+                        }
+                    </select>
+                </label>
+                <label class="rf-magic-field">
+                    <span class="rf-mini-label">@UiText.RiskDie(Lang)</span>
+                    <select class="rf-wizard-input" value="@r.Die" @onchange="e => ChangeDie(r, ToInt(e, 100))" data-test="magic-risk-die">
+                        <option value="100">@UiText.RiskDieName(100, Lang)</option>
+                        <option value="20">@UiText.RiskDieName(20, Lang)</option>
+                    </select>
+                </label>
+                <div class="rf-magic-field">
+                    <span class="rf-mini-label">@UiText.RiskChance(r.Die, Lang)</span>
+                    <NumberStepper Value="r.Chance" ValueChanged="v => r.Chance = v" Min="0" Max="r.Die" AriaLabel="@UiText.RiskChance(r.Die, Lang)" InputTest="magic-risk-chance" />
+                </div>
+                <div class="rf-magic-field">
+                    <span class="rf-mini-label">@UiText.RiskStep(Lang)</span>
+                    <NumberStepper Value="r.Step" ValueChanged="v => r.Step = v" Min="0" Max="r.Die" AriaLabel="@UiText.RiskStep(Lang)" />
+                </div>
+                <label class="rf-magic-field">
+                    <span class="rf-mini-label">@UiText.RiskEffect(Lang)</span>
+                    <select class="rf-wizard-input" value="@((int)r.Effect)" @onchange="e => r.Effect = (ItemRiskEffect)ToInt(e, 0)" data-test="magic-risk-effect">
+                        @foreach (var effect in Enum.GetValues<ItemRiskEffect>())
+                        {
+                            <option value="@((int)effect)">@UiText.RiskEffectName(effect, Lang)</option>
+                        }
+                    </select>
+                </label>
+                <label class="rf-magic-field">
+                    <span class="rf-mini-label">@UiText.RiskBoon(Lang)</span>
+                    <input class="rf-wizard-input" maxlength="10" placeholder="1d8+2" value="@r.BoonDice" @onchange="e => r.BoonDice = Dice(e.Value?.ToString())" />
+                </label>
+                <label class="rf-magic-field wide">
+                    <span class="rf-mini-label">@UiText.RiskText(Lang)</span>
+                    <input class="rf-wizard-input" maxlength="@ItemRiskRules.MaxText" placeholder="@UiText.RiskTextHint(Lang)" value="@r.Text(Lang)" @onchange="e => SetText(r, e.Value?.ToString())" data-test="magic-risk-text" />
+                </label>
+                <div class="rf-magic-risk-foot">
+                    @if (r.Step > 0)
+                    {
+                        <button type="button" class="rf-toggle @(r.Lasting ? "on" : null)" aria-pressed="@(r.Lasting ? "true" : "false")" @onclick="() => r.Lasting = !r.Lasting">
+                            <span class="rf-toggle-track"><span class="rf-toggle-thumb"></span></span>
+                            <span>@UiText.RiskLasting(Lang)</span>
+                        </button>
+                    }
+                    <button type="button" class="rf-mini-btn ms-auto" @onclick="() => Draft.Risks!.Remove(r)" aria-label="@UiText.BtnRemove(Lang)" title="@UiText.BtnRemove(Lang)"><Icon Name="close" /></button>
+                </div>
+            </div>
+        }
+        @if ((Draft.Risks?.Count ?? 0) < ItemRiskRules.MaxRisks)
+        {
+            <button type="button" class="rf-tool-btn mb-2" @onclick="AddRisk" data-test="magic-add-risk">+ @UiText.RiskAdd(Lang)</button>
+        }
+
 @code {
     [Parameter, EditorRequired] public MagicItemProperties Draft { get; set; } = new();
 
@@ -154,6 +219,29 @@
     }
 
     private void AddEffect() => Draft.Effects.Add(new MagicEffect { Kind = Kind == MagicTemplateKind.Weapon ? MagicEffectKind.AttackAndDamage : MagicEffectKind.ArmorClass, Value = 1 });
+
+    //	With charges, the usual risk is the one of the last: a 1 on a d20
+    private void AddRisk() => (Draft.Risks ??= new()).Add(Draft.Charges > 0
+        ? new ItemRisk { When = ItemRiskMoment.LastCharge, Die = 20, Chance = 1, Effect = ItemRiskEffect.Destroyed }
+        : new ItemRisk { When = ItemRiskMoment.Use, Die = 100, Chance = 20, Effect = ItemRiskEffect.Destroyed });
+
+    private static void ChangeDie(ItemRisk risk, int die)
+    {
+        risk.Die = die == 20 ? 20 : 100;
+        risk.Chance = Math.Min(risk.Chance, risk.Die);
+    }
+
+    private void SetText(ItemRisk risk, string? text)
+    {
+        if (Lang == LanguageCode.It)
+        {
+            risk.TextIt = text;
+        }
+        else
+        {
+            risk.TextEn = text;
+        }
+    }
 
     private static string? Dice(string? value)
     {

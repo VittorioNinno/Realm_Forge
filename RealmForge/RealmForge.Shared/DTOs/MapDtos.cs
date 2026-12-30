@@ -70,6 +70,9 @@ namespace RealmForge.Shared.DTOs
 		Guid? SummonedBy = null,
 		Guid? MountedOn = null,
 
+		//	The spell or the item it was called with
+		string? SummonedWith = null,
+
 		//	The light it carries; its darkvision in feet (set by hand, else from its sheet or statblock; to the masters and
 		//	whoever controls it)
 		TokenLightDto? Light = null,
@@ -105,7 +108,7 @@ namespace RealmForge.Shared.DTOs
 	///	Condition), the rounds left of the rounds it started with, the token whose turn moves it and when.
 	///	</summary>
 	public record TokenTimerDto(Guid Id, string Name, string? Condition, int Rounds, int Total, Guid? AnchorTokenId, string AnchorName,
-		RealmForge.Shared.Campaigns.RoundTick Tick, bool Concentration);
+		RealmForge.Shared.Campaigns.RoundTick Tick, bool Concentration, Guid? SpellId = null);
 
 	///	<summary>
 	///	A short effect that ended at the last step of the initiative, for the notice on every table: on which token, and
@@ -216,14 +219,36 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public record MapVisionDto(List<int> Bright, List<int> Dim, List<int>? Blocking = null);
 
+	///	<summary>A cell of the map chosen for something.</summary>
+	public class CellDto
+	{
+		//	Column and row
+		public int X { get; set; }
+		public int Y { get; set; }
+	}
+
 	///	<summary>
-	///	A creature called by a token: a monster of the compendium next to it, controlled by the same players; in a fight it
-	///	acts right after the one that called it (or rolls its own initiative)
+	///	What a token calls: a monster of the compendium, or a creature or a thing of a spell with a name and numbers of its
+	///	own; one for each cell chosen (without cells, one next to it), controlled by the same players. In a fight the
+	///	creatures act right after the one that called them, or roll their own initiative, together
 	///	</summary>
 	public class SummonDto
 	{
-		//	The monster of the compendium that is called
-		public Guid MonsterId { get; set; }
+		//	The monster of the compendium that is called; null for something only the spell describes
+		public Guid? MonsterId { get; set; }
+
+		//	Where they appear, the corner cell of each; empty for one in the first free cell next to the caller
+		public List<CellDto> Places { get; set; } = new();
+
+		//	Without a monster: how many cells wide it is, its armor class and hit points, whether it is a thing (it takes no
+		//	turn and cannot be hurt)
+		public int Size { get; set; } = 1;
+		public int? ArmorClass { get; set; }
+		public int? HitPoints { get; set; }
+		public bool Thing { get; set; }
+
+		//	The spell or the item that called it: letting go of the spell sends it away
+		public string? With { get; set; }
 
 		//	The name shown on its token; null for the monster's own
 		public string? Label { get; set; }
@@ -386,7 +411,8 @@ namespace RealmForge.Shared.DTOs
 	///	</summary>
 	public class TurnActionDto
 	{
-		//	What was done: dash, disengage, dodge, help, hide, ready, search, other, bonus, wield, pass or cast
+		//	What was done: dash, disengage, dodge, help, hide, ready, search, other, bonus, wield, pass, cast, or delay and
+		//	complete (a spell held back by Slow)
 		public string Kind { get; set; } = string.Empty;
 
 		//	The weapon in hand ("melee", "ranged"); for a spell cast, the part of the turn it takes ("action", "bonus", "reaction")
@@ -395,7 +421,7 @@ namespace RealmForge.Shared.DTOs
 		//	A spell cast: its level (0 a cantrip)
 		public int? Level { get; set; }
 
-		//	A readied action: its trigger, what it is, the spell readied
+		//	A readied action: its trigger, what it is, the spell readied (a delayed spell: its Metamagic, its name, the spell)
 		public string? Trigger { get; set; }
 
 		//	What the readied action is
@@ -407,7 +433,7 @@ namespace RealmForge.Shared.DTOs
 
 	///	<summary>The turn of a token in a fight, as the table shows it.</summary>
 	public record TokenTurnDto(bool BonusUsed, int AttacksMade, bool Dashed, bool Disengaged, bool Dodging, bool Interacted, string? Wield, Guid? OpportunityOn, int Moved = 0,
-		TokenReadyDto? Ready = null, Guid? GrappledBy = null);
+		TokenReadyDto? Ready = null, Guid? GrappledBy = null, TokenDelayedDto? Delayed = null);
 
 	///	<summary>
 	///	A grapple, a shove (pushed away or knocked prone), an escape from a grapple, a grapple let go: the bonuses come from
@@ -439,6 +465,12 @@ namespace RealmForge.Shared.DTOs
 	///	A readied action, as the table shows it: its trigger, what it is, the spell readied, whether the trigger came
 	///	</summary>
 	public record TokenReadyDto(string Trigger, string What, Guid? SpellId, int Level, bool Fired);
+
+	///	<summary>
+	///	A spell delayed by Slow (2014): what it is, its slot level, the Metamagic used, whether this is the turn that can
+	///	complete it
+	///	</summary>
+	public record TokenDelayedDto(string What, Guid? SpellId, int Level, string? Meta, bool Due);
 
 	///	<summary>
 	///	How an attack went: the d20 (and the one left out), the total, hit or miss, critical, the damage dealt and what
@@ -742,6 +774,9 @@ namespace RealmForge.Shared.DTOs
 
 		//	The name of the spell
 		public string Spell { get; set; } = string.Empty;
+
+		//	The spell of the compendium, when it is one
+		public Guid? SpellId { get; set; }
 
 		//	The ability of the save (0 to 5, Strength to Charisma)
 		public int Ability { get; set; }

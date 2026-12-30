@@ -213,7 +213,7 @@ namespace RealmForge.Api.Controllers
 		{
 			var anchorToken = map.Tokens.FirstOrDefault(k => k.CombatantId == t.AnchorId);
 			var anchorName = anchorToken?.Label ?? fight.Combatants.FirstOrDefault(c => c.Id == t.AnchorId)?.Name ?? string.Empty;
-			return new TokenTimerDto(t.Id, t.Name, t.Condition, t.Rounds, t.Total, anchorToken?.Id, anchorName, t.Tick, t.Concentration);
+			return new TokenTimerDto(t.Id, t.Name, t.Condition, t.Rounds, t.Total, anchorToken?.Id, anchorName, t.Tick, t.Concentration, t.SpellId);
 		}
 
 		//	The effects ended at the last step of the initiative, for the notice of every table (the hidden ones to the masters)

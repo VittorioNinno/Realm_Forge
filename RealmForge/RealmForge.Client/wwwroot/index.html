@@ -884,6 +884,13 @@
                         e.preventDefault();
                         return;
                     }
+                    // Something a spell calls: the cell it appears on
+                    if (st.tool === 'summon') {
+                        const p = toMap(e);
+                        e.preventDefault();
+                        dotnet.invokeMethodAsync('SummonAt', p[0], p[1]);
+                        return;
+                    }
                     if (st.tool === 'cast') {
                         const plan = castPlan(toMap(e));
                         e.preventDefault();
@@ -1550,6 +1557,7 @@
         })();
     </script>
     <script src="js/dice3d.js"></script>
+    <script src="js/coin3d.js"></script>
     <script src="js/fx.js"></script>
     <script src="js/weather.js"></script>
     <script src="js/push.js"></script>

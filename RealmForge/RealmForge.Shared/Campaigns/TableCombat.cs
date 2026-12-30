@@ -445,6 +445,9 @@ public sealed class TokenGear
 	//	A creature called by another token (a familiar, a summon, a companion): whoever controls that one controls it
 	public Guid? SummonedBy { get; set; }
 
+	//	The spell or the item it was called with
+	public string? SummonedWith { get; set; }
+
 	//	The token it rides: it moves with its mount
 	public Guid? MountedOn { get; set; }
 

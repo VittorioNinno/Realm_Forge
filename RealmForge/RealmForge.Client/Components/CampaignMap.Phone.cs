@@ -16,6 +16,16 @@ namespace RealmForge.Client.Components
 
 		private bool PhoneSheet => phone && Table;
 
+		//	Something to choose on the map: on a phone the panel and the card that cover it close
+		private void UncoverMap()
+		{
+			if (phone && !ControllerShown)
+			{
+				CloseToolbar();
+				ClosePanel();
+			}
+		}
+
 		//	The dice and the log as they were docked before the phone docked them, to put them back on a wide screen
 		private (bool Dice, bool Log)? dockedBeforePhone;
 

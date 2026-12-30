@@ -36567,3 +36567,305 @@ html:not(.rf-fx-off):not(.rf-fx-reduced) [data-frame="arcane-flame"]::before {
         gap: 8px;
     }
 }
+
+/* The coin of the risks (wwwroot/js/coin3d.js): in the middle of the screen, over the dice */
+.rf-coin3d {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    z-index: 3002;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s ease, visibility 0s linear .35s;
+    -webkit-mask-image: radial-gradient(closest-side, #000 90%, transparent);
+    mask-image: radial-gradient(closest-side, #000 90%, transparent);
+}
+
+    .rf-coin3d.shown {
+        opacity: 1;
+        visibility: visible;
+        transition: opacity .15s ease;
+    }
+
+    .rf-coin3d.fading {
+        opacity: 0;
+    }
+
+    .rf-coin3d canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+    }
+
+/* The same coin, flat: in the tray, in the log, in the notices */
+.rf-risk-coin {
+    display: inline-flex;
+    flex: none;
+    width: 32px;
+    height: 32px;
+}
+
+    .rf-risk-coin svg {
+        width: 100%;
+        height: 100%;
+    }
+
+.rf-risk-coin-rim {
+    fill: #c8961e;
+}
+
+.rf-risk-coin-field {
+    fill: #a8781a;
+}
+
+.rf-risk-coin-mark {
+    fill: none;
+    stroke: #f0cd72;
+    stroke-width: 2;
+    stroke-linecap: round;
+}
+
+.rf-risk-coin-crack {
+    fill: none;
+    stroke: #2a0f0a;
+    stroke-width: 1.6;
+    stroke-linejoin: round;
+}
+
+.rf-risk-coin.chaos .rf-risk-coin-field {
+    fill: #c4511b;
+}
+
+.rf-risk-coin.boon .rf-risk-coin-field {
+    fill: #e3b23c;
+}
+
+.rf-risk-coin.boon .rf-risk-coin-mark {
+    stroke: #fff6d8;
+}
+
+.rf-risk-coin.spinning svg {
+    animation: rf-risk-coin-spin .5s linear infinite;
+}
+
+@keyframes rf-risk-coin-spin {
+    50% {
+        transform: scaleY(.08);
+    }
+}
+
+.rf-dice-tray .rf-risk-coin {
+    width: 56px;
+    height: 56px;
+}
+
+.rf-item-risk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+    color: var(--rf-text-secondary);
+    font-size: .8rem;
+}
+
+    .rf-item-risk svg {
+        flex: none;
+        color: #d9a63c;
+    }
+
+.rf-risk-dialog {
+    max-width: 440px;
+    text-align: center;
+}
+
+    .rf-risk-dialog .rf-risk-coin {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 16px;
+    }
+
+.rf-risk-title {
+    color: var(--rf-orange-primary);
+    font-family: var(--rf-font-display);
+}
+
+.rf-magic-risk {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(168px, 1fr));
+    gap: 8px 16px;
+    margin-bottom: 8px;
+    padding: 16px;
+    border: 1px solid var(--rf-border-subtle);
+    border-radius: 8px;
+}
+
+    .rf-magic-risk .rf-magic-field {
+        margin: 0;
+    }
+
+    .rf-magic-risk .wide,
+    .rf-magic-risk-foot {
+        grid-column: 1 / -1;
+    }
+
+.rf-magic-risk-foot {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+
+/* What just happened at the table, for whoever keeps the log closed: over the dock of the map, or in the corner of a sheet */
+.rf-table-notices {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    width: min(376px, 100%);
+}
+
+    .rf-table-notices:empty {
+        display: none;
+    }
+
+    .rf-table-notices.floating {
+        position: fixed;
+        top: 72px;
+        right: 16px;
+        z-index: 1040;
+        width: min(376px, calc(100vw - 32px));
+    }
+
+.rf-table-notice {
+    display: flex;
+    align-items: stretch;
+    width: 100%;
+    border: 1px solid #2e2e2e;
+    border-left: 4px solid var(--rf-roller, var(--rf-orange-primary));
+    border-radius: 8px;
+    background-color: rgba(18, 18, 18, .95);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .55);
+    animation: rf-table-notice-in .25s ease-out;
+    transition: opacity .3s ease;
+}
+
+    .rf-table-notice.leaving {
+        opacity: 0;
+    }
+
+    .rf-table-notice.hit {
+        border-color: #b3392f;
+        border-left-color: var(--rf-roller, #b3392f);
+    }
+
+    .rf-table-notice.crit {
+        border-color: #c8961e;
+        border-left-color: var(--rf-roller, #c8961e);
+    }
+
+@keyframes rf-table-notice-in {
+    from {
+        opacity: 0;
+        transform: translateX(16px);
+    }
+}
+
+.rf-table-notice-body {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+    padding: 8px 0 8px 16px;
+    border: 0;
+    background: none;
+    color: var(--rf-text-primary);
+    text-align: left;
+}
+
+.rf-table-notice-total {
+    flex: none;
+    min-width: 32px;
+    font-family: var(--rf-font-display);
+    font-size: 1.5rem;
+    line-height: 1;
+    text-align: center;
+}
+
+.rf-table-notice-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.35;
+}
+
+.rf-table-notice-who {
+    color: var(--rf-text-muted);
+    font-size: .75rem;
+}
+
+.rf-table-notice-what {
+    overflow-wrap: anywhere;
+    font-size: .875rem;
+    font-weight: 600;
+}
+
+.rf-table-notice-note {
+    overflow-wrap: anywhere;
+    color: var(--rf-text-secondary);
+    font-size: .8rem;
+}
+
+.rf-table-notice-damage {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+    color: #ff9a8f;
+    font-size: .875rem;
+    white-space: nowrap;
+}
+
+.rf-table-notice-close {
+    flex: none;
+    width: 32px;
+    border: 0;
+    background: none;
+    color: var(--rf-text-muted);
+}
+
+    .rf-table-notice-close:hover {
+        color: var(--rf-text-primary);
+    }
+
+@media (prefers-reduced-motion: reduce) {
+    .rf-table-notice,
+    .rf-risk-coin.spinning svg {
+        animation: none;
+    }
+}
+
+/* Where something a spell or an item calls can appear on the map */
+.rf-vtt-summon {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 29;
+    max-width: none;
+    pointer-events: none;
+}
+
+    .rf-vtt-summon .free {
+        fill: rgba(79, 191, 134, .28);
+        stroke: #4fbf86;
+        stroke-width: 1.5;
+    }
+
+    .rf-vtt-summon .placed {
+        fill: rgba(255, 140, 0, .5);
+        stroke: #ff8c00;
+        stroke-width: 2;
+    }

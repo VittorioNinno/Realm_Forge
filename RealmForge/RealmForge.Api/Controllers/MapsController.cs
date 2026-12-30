@@ -617,6 +617,42 @@ namespace RealmForge.Api.Controllers
 				}
 				EncounterRules.ClearReady(who);
 			}
+			else if (kind == "delay")
+			{
+				//	A spell just cast that Slow (2014) holds back until the next turn of its caster
+				var delayed = (dto.What ?? string.Empty).Trim();
+				if (delayed.Length is 0 or > 60 || dto.SpellId is null || dto.Trigger is { Length: > 120 })
+				{
+					return Problem(statusCode: StatusCodes.Status400BadRequest, title: T(italian, "Incantesimo non valido.", "Invalid spell."));
+				}
+				who.DelayedWhat = delayed;
+				who.DelayedSpellId = dto.SpellId;
+				who.DelayedLevel = Math.Clamp(dto.Level ?? 0, 0, 9);
+				who.DelayedMeta = string.IsNullOrWhiteSpace(dto.Trigger) ? null : dto.Trigger.Trim();
+				who.DelayedRound = fight.Encounter.Round;
+			}
+			else if (kind == "complete")
+			{
+				//	The delayed spell takes the action of the turn after
+				if (who.DelayedWhat is null)
+				{
+					return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "Nessun incantesimo da completare.", "No spell to complete."));
+				}
+				if (!runs && (fight.Encounter.CurrentId != who.Id || !EncounterRules.DelayedDue(who, fight.Encounter.Round)))
+				{
+					return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "L'incantesimo si completa nel tuo prossimo turno.", "The spell is completed on your next turn."));
+				}
+				if (!runs && who.ActionSpent is not null)
+				{
+					return Problem(statusCode: StatusCodes.Status409Conflict, title: T(italian, "L'azione di questo turno è già stata usata.", "The action of this turn was already used."));
+				}
+				who.ActionSpent = TableCombat.SpentOther;
+				EncounterRules.ClearDelayed(who);
+			}
+			else if (kind == "waste")
+			{
+				EncounterRules.ClearDelayed(who);
+			}
 			else if (kind == "unready")
 			{
 				EncounterRules.ClearReady(who);
@@ -1449,6 +1485,11 @@ namespace RealmForge.Api.Controllers
 			fight.Encounter.Round = Math.Max(1, fight.Encounter.Round);
 			var (fromRound, fromId) = (fight.Encounter.Round, fight.Encounter.CurrentId);
 			var index = order.FindIndex(c => c.Id == fight.Encounter.CurrentId);
+			//	A spell held back by Slow and not completed in the turn that ends is wasted
+			if (index >= 0)
+			{
+				EncounterRules.EndTurn(order[index], fromRound);
+			}
 			var next = index + 1;
 			if (next >= order.Count)
 			{
@@ -1827,7 +1868,7 @@ namespace RealmForge.Api.Controllers
 					{
 						dto = dto with { Aura = new TokenAuraDto(aura.Name, aura.Radius, aura.Color, aura.Enemies, aura.Ability, aura.Dc, aura.Damage, aura.DamageType, aura.Half) };
 					}
-					dto = dto with { SummonedBy = carried.SummonedBy, MountedOn = carried.MountedOn };
+					dto = dto with { SummonedBy = carried.SummonedBy, SummonedWith = carried.SummonedWith, MountedOn = carried.MountedOn };
 					if (runs && t.PropType == PropType.Trap)
 					{
 						dto = dto with { Trap = carried.Trap ?? new TrapSetup() };
@@ -1853,7 +1894,8 @@ namespace RealmForge.Api.Controllers
 							Turn = new TokenTurnDto(combatant.BonusUsed, combatant.AttacksMade, combatant.Dashed, combatant.Disengaged, combatant.Dodging,
 								combatant.Interacted, combatant.Wield, combatant.OpportunityOn, combatant.Moved,
 								combatant.ReadyWhat is { } readied ? new TokenReadyDto(combatant.ReadyTrigger ?? string.Empty, readied, combatant.ReadySpellId, combatant.ReadyLevel, combatant.ReadyFired) : null,
-								combatant.GrappledBy is { } holder ? map.Tokens.FirstOrDefault(k => k.CombatantId == holder)?.Id : null)
+								combatant.GrappledBy is { } holder ? map.Tokens.FirstOrDefault(k => k.CombatantId == holder)?.Id : null,
+								combatant.DelayedWhat is { } held ? new TokenDelayedDto(held, combatant.DelayedSpellId, combatant.DelayedLevel, combatant.DelayedMeta, EncounterRules.DelayedDue(combatant, fight!.Encounter.Round)) : null)
 						};
 					}
 					return dto;

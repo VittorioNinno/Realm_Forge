@@ -56,6 +56,11 @@ public static class MagicItemSeeder
 			mechanics ??= new MagicItemProperties();
 			mechanics.Spells = spells.Select(s => new MagicItemSpell { SpellKey = s.Spell, Charges = s.Charges, Level = s.Level, SaveDc = s.Dc }).ToList();
 		}
+		if (ItemRisks.TryGetValue(key, out var risk))
+		{
+			mechanics ??= new MagicItemProperties();
+			mechanics.Risks = new List<ItemRisk> { risk };
+		}
 		return new MagicItem
 		{
 			Id = id,
@@ -116,6 +121,57 @@ public static class MagicItemSeeder
 			["medallion-of-thoughts"] = new[] { ("detect-thoughts", 1, (int?)2, (int?)13) },
 			["cape-of-the-mountebank"] = new[] { ("dimension-door", 0, (int?)4, (int?)null) },
 			["boots-of-levitation"] = new[] { ("levitate", 0, (int?)2, (int?)null) },
+		};
+
+	//	The risk rolled when the last charge goes, on a d20 (20: always)
+	private static ItemRisk LastCharge(int chance, ItemRiskEffect effect, string? it, string? en, string? boon = null) =>
+		new() { When = ItemRiskMoment.LastCharge, Die = 20, Chance = chance, Effect = effect, TextIt = it, TextEn = en, BoonDice = boon };
+
+	///	<summary>
+	///	What can go wrong with the items when they are used, spent or at dawn: the sheet rolls it and shows it with a coin.
+	///	</summary>
+	public static readonly IReadOnlyDictionary<string, ItemRisk> ItemRisks =
+		new Dictionary<string, ItemRisk>
+		{
+			["wand-of-binding"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-enemy-detection"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-fear"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-fireballs"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-lightning-bolts"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-magic-missiles"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-paralysis"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-polymorph"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-web"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si riduce in cenere.", "The wand burns away to ashes."),
+			["wand-of-wonder"] = LastCharge(1, ItemRiskEffect.Destroyed, "La bacchetta si sbriciola tra le dita.", "The wand falls to dust in your hand."),
+			["staff-of-charming"] = LastCharge(1, ItemRiskEffect.Mundane, "La magia abbandona il bastone: resta un comune bastone ferrato.", "The magic leaves the staff: an ordinary quarterstaff remains."),
+			["staff-of-striking"] = LastCharge(1, ItemRiskEffect.Mundane, "La magia abbandona il bastone: resta un comune bastone ferrato.", "The magic leaves the staff: an ordinary quarterstaff remains."),
+			["staff-of-the-woodlands"] = LastCharge(1, ItemRiskEffect.Mundane, "La magia abbandona il bastone: resta un comune bastone ferrato.", "The magic leaves the staff: an ordinary quarterstaff remains."),
+			["staff-of-fire"] = LastCharge(1, ItemRiskEffect.Destroyed, "Il bastone annerisce e si consuma in cenere.", "The staff blackens and burns down to cinders."),
+			["staff-of-frost"] = LastCharge(1, ItemRiskEffect.Destroyed, "Il bastone si scioglie in acqua.", "The staff melts away into water."),
+			["staff-of-healing"] = LastCharge(1, ItemRiskEffect.Destroyed, "Il bastone sparisce in un lampo di luce, per sempre.", "The staff is gone in a flash of light, for good."),
+			["staff-of-swarming-insects"] = LastCharge(1, ItemRiskEffect.Destroyed, "Uno sciame di insetti divora il bastone e si disperde.", "A swarm of insects devours the staff and scatters."),
+			["staff-of-power"] = LastCharge(1, ItemRiskEffect.Weakened, "Il bastone conserva solo il bonus ai tiri per colpire e ai danni.", "The staff keeps only its bonus to attack and damage rolls.", "1d8+2"),
+			["staff-of-the-magi"] = LastCharge(0, ItemRiskEffect.None, null, null, "1d12+1"),
+			["ring-of-three-wishes"] = LastCharge(20, ItemRiskEffect.Mundane, "L'anello ha dato l'ultimo desiderio: non è più magico.", "The ring has granted its last wish: it is no longer magical."),
+			["scarab-of-protection"] = LastCharge(20, ItemRiskEffect.Destroyed, "Lo scarabeo si sbriciola in polvere.", "The scarab crumbles to powder."),
+			["talisman-of-pure-good"] = LastCharge(20, ItemRiskEffect.Destroyed, "Il talismano si dissolve in scintille dorate.", "The talisman fades into golden sparks."),
+			["talisman-of-ultimate-evil"] = LastCharge(20, ItemRiskEffect.Destroyed, "Il talismano si scioglie in una melma nauseabonda.", "The talisman melts into foul slime."),
+			["horn-of-blasting"] = new() { When = ItemRiskMoment.Use, Chance = 20, Effect = ItemRiskEffect.Destroyed,
+				TextIt = "Il corno esplode: chi lo suona subisce 10d6 danni da fuoco.", TextEn = "The horn explodes: whoever blew it takes 10d6 fire damage." },
+			["efreeti-bottle"] = new() { When = ItemRiskMoment.Use, Chance = 10, Effect = ItemRiskEffect.Mundane,
+				TextIt = "L'efreeti è ostile: combatte per 5 round, poi svanisce e la bottiglia perde la magia.", TextEn = "The efreeti is hostile: it fights for 5 rounds, then vanishes and the bottle loses its magic." },
+			["wind-fan"] = new() { When = ItemRiskMoment.Use, Chance = 0, Effect = ItemRiskEffect.Destroyed, Step = 20,
+				TextIt = "Il ventaglio non funziona e si riduce in brandelli.", TextEn = "The fan fails and tears to tatters." },
+			["potion-of-longevity"] = new() { When = ItemRiskMoment.Use, Chance = 0, Effect = ItemRiskEffect.None, Step = 10, Lasting = true,
+				TextIt = "Invece di ringiovanire, il personaggio invecchia di 1d6 + 6 anni.", TextEn = "Instead of growing younger, the character ages 1d6 + 6 years." },
+			["eye-of-vecna"] = new() { When = ItemRiskMoment.Use, Chance = 5, Effect = ItemRiskEffect.None,
+				TextIt = "Vecna divora l'anima del personaggio e ne prende il corpo: ora è un PNG del master.", TextEn = "Vecna devours the soul of the character and takes the body: it is now an NPC of the DM." },
+			["bag-of-devouring"] = new() { When = ItemRiskMoment.Use, Chance = 50, Effect = ItemRiskEffect.None,
+				TextIt = "La creatura che ha infilato una parte del corpo nella borsa viene risucchiata dentro.", TextEn = "The creature that reached into the bag is pulled inside." },
+			["belt-of-dwarvenkind"] = new() { When = ItemRiskMoment.Dawn, Chance = 50, Effect = ItemRiskEffect.None,
+				TextIt = "Al risveglio il personaggio ha una folta barba, se il suo corpo può averla.", TextEn = "The character wakes with a full beard, if their body can grow one." },
+			["figurine-of-wondrous-power-obsidian-steed"] = new() { When = ItemRiskMoment.Use, Chance = 10, Effect = ItemRiskEffect.None,
+				TextIt = "Se il personaggio è di allineamento buono, il destriero ignora i suoi ordini.", TextEn = "If the character is of good alignment, the steed ignores their orders." },
 		};
 
 	//	Short builders for the data files

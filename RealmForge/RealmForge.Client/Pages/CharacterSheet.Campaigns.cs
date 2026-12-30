@@ -33,15 +33,7 @@ namespace RealmForge.Client.Pages
 			{
 				return;
 			}
-			var dto = new NewCampaignRollDto
-			{
-				Label = roll.Label.Length > 120 ? roll.Label[..120] : roll.Label,
-				CharacterId = character.Id,
-				Dice = roll.Dice.Select(d => new RollDieDto(d.Sides, d.Value, d.Dropped)).ToList(),
-				Modifier = roll.Modifier,
-				Total = roll.Total,
-				Note = roll.Note is { Length: > 200 } note ? note[..200] : roll.Note
-			};
+			var dto = RiskRolls.ToDto(roll, character.Id);
 			foreach (var campaignId in character.Campaigns!)
 			{
 				await Campaigns.RollAsync(campaignId, dto);

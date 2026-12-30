@@ -1,0 +1,25 @@
+﻿@using RealmForge.Client.Localization
+@using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
+@inject LanguageStateService LanguageState
+
+@* The flat drawing of the coin of the risks (the 3D one is wwwroot/js/coin3d.js): in the tray, in the log and in the notices *@
+<span class="rf-risk-coin @(Face?.ToString().ToLowerInvariant()) @(Spinning ? "spinning" : null)" title="@Name" role="img" aria-label="@Name" data-test="risk-coin" data-face="@(Face?.ToString().ToLowerInvariant())">
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+        <circle class="rf-risk-coin-rim" cx="16" cy="16" r="15" />
+        <circle class="rf-risk-coin-field" cx="16" cy="16" r="12.5" />
+        <g class="rf-risk-coin-mark"><circle cx="16" cy="16" r="5.5" /><path d="M16 5.5v2.5M16 24v2.5M5.5 16h2.5M24 16h2.5" /></g>
+        @if (Face == CoinFace.Chaos)
+        {
+            <path class="rf-risk-coin-crack" d="M16 16l1.6-3-1-2.4 2.6-3-.6-2.6 1.6-3M16 16l3.2 1 2.4-1.4 3 2 2.6-.8 2.6 2M16 16l-1 3.4 1.6 2.8-2.6 3 .8 2.4-1.6 3M16 16l-3.4-.4-2-2.4-3 .4-2.2-2.4-3.4.6" />
+        }
+    </svg>
+</span>
+
+@code {
+    //	The side up; null while it spins
+    [Parameter] public CoinFace? Face { get; set; }
+    [Parameter] public bool Spinning { get; set; }
+
+    private string Name => Face is { } face ? UiText.CoinFaceName(face, LanguageState.CurrentLanguage) : UiText.RiskWord(LanguageState.CurrentLanguage);
+}

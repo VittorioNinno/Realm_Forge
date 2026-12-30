@@ -575,6 +575,57 @@
         <p class="small mb-0" style="color: var(--rf-text-muted);">@UiText.EncumbranceHint(Lang)</p>
     </div>
 }
+@if (trouble.Count > 0)
+{
+    var (_, what, itemName) = trouble[0];
+    <div class="rf-modal-backdrop">
+        <div class="rf-modal-dialog rf-risk-dialog" role="alertdialog" aria-labelledby="risk-title" data-test="sheet-risk">
+            <RiskCoin Face="CoinFace.Chaos" />
+            <h2 class="h5 rf-risk-title" id="risk-title">@itemName</h2>
+            <p class="mb-2" data-test="sheet-risk-text">@RiskRolls.What(what, Lang)</p>
+            @if (what.Effect == ItemRiskEffect.None)
+            {
+                <button type="button" class="btn btn-rf-orange mt-2" @onclick="() => EndTrouble(false)" data-test="sheet-risk-close">@UiText.BtnClose(Lang)</button>
+            }
+            else
+            {
+                <p class="small mb-3" style="color: var(--rf-text-muted);">@UiText.RiskIgnoreHint(Lang)</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <button type="button" class="btn btn-rf-outline" @onclick="() => EndTrouble(false)" data-test="sheet-risk-ignore">@UiText.RiskIgnore(Lang)</button>
+                    <button type="button" class="btn rf-btn-danger-solid" @onclick="() => EndTrouble(true)" data-test="sheet-risk-accept">@UiText.RiskAccept(what.Effect, Lang)</button>
+                </div>
+            }
+        </div>
+    </div>
+}
+@if (trouble.Count == 0 && riskPrompt is { } prompt)
+{
+    <div class="rf-modal-backdrop">
+        <div class="rf-modal-dialog rf-risk-dialog" role="alertdialog" aria-labelledby="risk-prompt-title" data-test="sheet-risk-prompt">
+            @if (prompt.Face is { } promptFace)
+            {
+                <RiskCoin Face="promptFace" />
+            }
+            <h2 class="h5 rf-risk-title" id="risk-prompt-title">@prompt.Title</h2>
+            <p class="mb-3" data-test="sheet-risk-prompt-text">@prompt.Text</p>
+            @if (prompt.Hint is not null)
+            {
+                <p class="small mb-3" style="color: var(--rf-text-muted);">@prompt.Hint</p>
+            }
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+                <button type="button" class="btn @(prompt.Yes is null ? "btn-rf-orange" : "btn-rf-outline")" @onclick="() => AnswerRiskAsync(false)" data-test="sheet-risk-no">@prompt.No</button>
+                @if (prompt.Yes is not null)
+                {
+                    <button type="button" class="btn @(prompt.Danger ? "rf-btn-danger-solid" : "btn-rf-orange")" @onclick="() => AnswerRiskAsync(true)" data-test="sheet-risk-yes">@prompt.Yes</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+@if (SharesRolls)
+{
+    <TableNotices Watch="character!.Campaigns" />
+}
 <DiceTray @ref="diceTray" OnRoll="ShareRollAsync" SharedNote="@(SharesRolls ? UiText.SheetRollShared(Lang) : null)" />
 @if (campaignOpen && character is not null)
 {
@@ -1076,7 +1127,7 @@
             </div>
         }
 
-        @if (Sheet.TimedEffects.Count > 0)
+        @if (Sheet.TimedEffects.Count > 0 || Sheet.Chest is not null)
         {
             <div class="rf-supplies mt-3" data-test="sheet-timed-effects">
                 <span class="rf-mini-label">@UiText.SheetEffectsTitle(Lang)</span>
@@ -1085,6 +1136,15 @@
                     <span class="small" style="color: var(--rf-text-muted);">@UiText.SheetEffectsHint(effectsNow, Lang)</span>
                 }
                 <ul class="rf-timed-effects">
+                    @if (Sheet.Chest is not null)
+                    {
+                        <li data-test="sheet-chest">
+                            <Icon Name="hourglass-split" />
+                            <strong>@UiText.ChestName(Lang)</strong>
+                            <span class="small">@UiText.ChestDays(ChestDays, Lang)</span>
+                            <button type="button" class="rf-vtt-row-action ms-auto" title="@UiText.SheetEffectEnd(Lang)" aria-label="@UiText.SheetEffectEnd(Lang)" @onclick="EndChest" data-test="sheet-chest-end"><Icon Name="close" /></button>
+                        </li>
+                    }
                     @foreach (var effectRow in Sheet.TimedEffects.OrderBy(x => x.Until))
                     {
                         var timedEffect = effectRow;
@@ -1231,6 +1291,23 @@
                                         <span class="rf-item-warning">@UiText.NeedsEquip(Lang)</span>
                                     }
                                 </div>
+                                @foreach (var risk in magic.Risks ?? new())
+                                {
+                                    <div class="rf-item-risk" data-test="sheet-item-risk">
+                                        <Icon Name="coin" /> <span>@RiskText(item, risk)</span>
+                                        @if (magic.Charges == 0 && risk == UseRisk(item))
+                                        {
+                                            <button type="button" class="rf-slot-use" @onclick="() => UseRisky(item)" data-test="sheet-item-risk-use">@UiText.BtnUse(Lang)</button>
+                                        }
+                                    </div>
+                                }
+                                @if (SpellRiskRules.Breaks(item) && !ReadOnly)
+                                {
+                                    <div class="rf-item-risk" data-test="sheet-item-break">
+                                        <Icon Name="coin" /> <span>@UiText.StaffStrike(Lang)</span>
+                                        <button type="button" class="rf-slot-use" @onclick="() => AskBreak(item)" data-test="sheet-item-break-go">@UiText.StaffBreak(Lang)</button>
+                                    </div>
+                                }
                                 @if (magic.Charges > 0)
                                 {
                                     var left = magic.Charges - magic.ChargesUsed;
@@ -2141,6 +2218,11 @@
                 @if (CannotAct)
                 {
                     <div class="rf-cast-warning" data-test="spell-cast-blocked">@CastBlockedText</div>
+                }
+                else if (SpellRiskRules.Lost(Sheet, sp.Key))
+                {
+                    <div class="rf-cast-warning" data-test="spell-cast-lost">@UiText.WishLost(Lang)</div>
+                    <button type="button" class="btn btn-sm btn-rf-outline mt-2" @onclick="() => SetWishAsync(false)" data-test="spell-cast-restore">@UiText.WishRestore(Lang)</button>
                 }
                 else
                 {

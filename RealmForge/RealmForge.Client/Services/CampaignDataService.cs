@@ -730,6 +730,20 @@ namespace RealmForge.Client.Services
 				+ (from is { } f ? $"&after={Uri.EscapeDataString(f.ToUniversalTime().ToString("O"))}" : string.Empty)
 				+ (to is { } t ? $"&before={Uri.EscapeDataString(t.ToUniversalTime().ToString("O"))}" : string.Empty));
 
+		///	<summary>A risk the master rolls in secret (POST api/campaigns/{id}/rolls/secret); whether it was sent.</summary>
+		public async Task<bool> SecretRiskAsync(Guid id, NewSecretRiskDto risk)
+		{
+			try
+			{
+				return (await _http.PostAsJsonAsync($"api/campaigns/{id}/rolls/secret", risk)).IsSuccessStatusCode;
+			}
+			catch (Exception ex)
+			{
+				_logger.LogError(ex, "The secret roll in campaign {CampaignId} failed", id);
+				return false;
+			}
+		}
+
 		///	<summary>Rolls in the dice log (POST api/campaigns/{id}/rolls).</summary>
 		public async Task<(CampaignRollDto? Roll, HttpStatusCode? Status)> RollAsync(Guid id, NewCampaignRollDto roll)
 		{
@@ -1013,9 +1027,9 @@ namespace RealmForge.Client.Services
 		public Task<(MapAttackResultDto? Value, string? Error)> AttackAsync(Guid id, Guid mapId, MapAttackDto dto, LanguageCode lang) =>
 			TableAsync<MapAttackResultDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/attack?lang={(int)lang}", dto), "attack");
 
-		///	<summary>Summons a creature next to a token (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon).</summary>
-		public Task<(MapTokenDto? Value, string? Error)> SummonAsync(Guid id, Guid mapId, Guid tokenId, SummonDto dto) =>
-			TableAsync<MapTokenDto>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon", dto), "summon");
+		///	<summary>Puts on the map what a token calls (POST api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon).</summary>
+		public Task<(List<MapTokenDto>? Value, string? Error)> SummonAsync(Guid id, Guid mapId, Guid tokenId, SummonDto dto) =>
+			TableAsync<List<MapTokenDto>>(() => _http.PostAsJsonAsync($"api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon", dto), "summon");
 
 		///	<summary>Dismisses a summoned creature (DELETE api/campaigns/{id}/maps/{mapId}/tokens/{tokenId}/summon).</summary>
 		public Task<CampaignResult> DismissAsync(Guid id, Guid mapId, Guid tokenId) =>

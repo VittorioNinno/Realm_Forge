@@ -131,6 +131,10 @@ namespace RealmForge.Shared.DTOs
 		//	The effects on the clock of the campaigns (ended by a master moving the time)
 		public List<TimedEffect>? Effects { get; init; }
 
+		//	The castings and the uses whose risk grows, and the hidden chest
+		public Dictionary<string, int>? RiskUses { get; init; }
+		public HiddenChest? Chest { get; init; }
+
 		//	The inventory and the purse as the server keeps them (a purchase, the rations of a journey, loot)
 		public int StoreStamp { get; init; }
 
@@ -155,6 +159,8 @@ namespace RealmForge.Shared.DTOs
 				s.DeathSaveSuccesses, s.DeathSaveFailures, maxHitPoints, updatedAt, updatedBy)
 			{
 				Effects = s.TimedEffects.ToList(),
+				RiskUses = new Dictionary<string, int>(s.RiskUses),
+				Chest = s.Chest,
 				StoreStamp = s.StoreStamp,
 				Inventory = s.Inventory.ToList(),
 				Coins = s.Coins,
@@ -197,6 +203,11 @@ namespace RealmForge.Shared.DTOs
 			if (Effects is not null)
 			{
 				s.TimedEffects = Effects.ToList();
+			}
+			if (RiskUses is not null)
+			{
+				s.RiskUses = new Dictionary<string, int>(RiskUses);
+				s.Chest = Chest;
 			}
 		}
 	}

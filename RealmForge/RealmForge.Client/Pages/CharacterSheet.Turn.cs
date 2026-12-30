@@ -296,6 +296,7 @@ namespace RealmForge.Client.Pages
 			lastCast = $"{spell.Name} · {how}";
 			CloseSpell();
 			Changed();
+			_ = TakeSpellRiskAsync(spell.Key, spell.Name);
 		}
 
 		private void CastWithSlot(ContextSpell spell, int level)

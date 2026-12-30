@@ -1,4 +1,5 @@
-﻿using RealmForge.Shared.Rules;
+﻿using RealmForge.Shared.Characters;
+using RealmForge.Shared.Rules;
 
 namespace RealmForge.Client.Components
 {
@@ -13,6 +14,9 @@ namespace RealmForge.Client.Components
 	///	</summary>
 	public sealed record DiceRollResult(string Label, List<DieFace> Dice, int Modifier, int Total, string? Note = null)
 	{
+		//	The coin that shows the roll in place of its die: the risk of a magic item
+		public CoinFace? Coin { get; init; }
+
 		//	The roll in one line: the label, the dice kept, the modifier and the total
 		public string Text => $"{Label}: {string.Join(" + ", Dice.Where(d => !d.Dropped).Select(d => d.Value))}"
 			+ (Modifier == 0 ? string.Empty : $" {CharacterMath.FormatModifier(Modifier)}") + $" = {Total}" + (Note is null ? string.Empty : $" · {Note}");

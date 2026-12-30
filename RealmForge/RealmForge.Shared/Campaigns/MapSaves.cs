@@ -20,6 +20,9 @@ public sealed class MapSaveCall
 	//	The name of the spell or trap
 	public string Spell { get; set; } = string.Empty;
 
+	//	The spell of the compendium, when it is one
+	public Guid? SpellId { get; set; }
+
 	//	The ability of the save (AbilityScore: 1 Strength ... 6 Charisma)
 	public int Ability { get; set; }
 

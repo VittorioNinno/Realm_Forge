@@ -1,5 +1,6 @@
 ﻿@using RealmForge.Client.Localization
 @using RealmForge.Client.Services
+@using RealmForge.Shared.Characters
 @using RealmForge.Shared.Rules
 @* Dice tray: the dice tumble for a moment, then land with the total, the single dice and the modifier; the last rolls
    stay listed underneath *@
@@ -14,11 +15,16 @@
         </div>
         <div class="rf-dice-tray-body">
             <div class="rf-dice-row">
+                @if (current.Coin is { } coin)
+                {
+                    @* The coin of a risk: its side shows only when it lands *@
+                    <RiskCoin Face="@(rolling ? null : coin)" Spinning="rolling" />
+                }
                 @for (var i = 0; i < current.Dice.Count; i++)
                 {
                     var die = current.Dice[i];
                     var face = rolling ? faces[i] : die.Value;
-                    <div class="rf-die3d @(die.Dropped && !rolling ? "dropped" : null) @(!rolling && die.Sides == 20 && die.Value == 20 ? "crit" : null) @(!rolling && die.Sides == 20 && die.Value == 1 ? "fumble" : null)"
+                    <div class="rf-die3d @(die.Dropped && !rolling ? "dropped" : null) @(!rolling && current.Coin is null && die.Sides == 20 && die.Value == 20 ? "crit" : null) @(!rolling && current.Coin is null && die.Sides == 20 && die.Value == 1 ? "fumble" : null)"
                          style="animation-delay: @(i * 60)ms;">
                         <svg viewBox="0 0 60 60" aria-hidden="true">@Shape(die.Sides)</svg>
                         <span class="rf-die3d-value">@face</span>
@@ -82,6 +88,7 @@
     private CancellationTokenSource? animation;
 
     private string? Outcome => rolling || current is null ? null
+        : current.Coin is { } side ? side switch { CoinFace.Chaos => "fumble", CoinFace.Boon => "crit", _ => null }
         : current.Dice.Any(d => d.Sides == 20 && !d.Dropped && d.Value == 20) ? "crit"
         : current.Dice.Any(d => d.Sides == 20 && !d.Dropped && d.Value == 1) ? "fumble" : null;
 
@@ -109,7 +116,7 @@
         try
         {
             //	The 3D dice tumble across the screen meanwhile (when this device shows them): the tray lands with them
-            var thrown = Dice3d.RollAsync(roll.Dice, Remote, DiceColor, cts.Token);
+            var thrown = roll.Coin is { } coin ? Dice3d.CoinAsync(coin, Remote, cts.Token) : Dice3d.RollAsync(roll.Dice, Remote, DiceColor, cts.Token);
             for (var frame = 0; frame < 10 || !thrown.IsCompleted; frame++)
             {
                 await Task.Delay(65, cts.Token);

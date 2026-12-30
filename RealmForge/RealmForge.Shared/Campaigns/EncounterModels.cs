@@ -172,6 +172,22 @@ public class EncounterCombatant
 	//	Whether the trigger came
 	public bool ReadyFired { get; set; }
 
+	//	A spell delayed by Slow (2014), its slot already spent: its name, the spell, the slot level, the Metamagic used and
+	//	the round it was cast in. The action of its next turn completes it, or it is wasted
+	public string? DelayedWhat { get; set; }
+
+	//	The spell delayed
+	public Guid? DelayedSpellId { get; set; }
+
+	//	Its slot level
+	public int DelayedLevel { get; set; }
+
+	//	The Metamagic it was cast with, comma separated
+	public string? DelayedMeta { get; set; }
+
+	//	The round it was cast in
+	public int DelayedRound { get; set; }
+
 	//	The combatant holding it in a grapple: it moves with it, and is let go when that one is incapacitated or apart
 	public Guid? GrappledBy { get; set; }
 
@@ -270,6 +286,30 @@ public static class EncounterRules
 		c.ReadySpellId = null;
 		c.ReadyLevel = 0;
 		c.ReadyFired = false;
+	}
+
+	///	<summary>Clears the delayed spell of a combatant, completed or wasted.</summary>
+	public static void ClearDelayed(EncounterCombatant c)
+	{
+		c.DelayedWhat = null;
+		c.DelayedSpellId = null;
+		c.DelayedLevel = 0;
+		c.DelayedMeta = null;
+		c.DelayedRound = 0;
+	}
+
+	///	<summary>Whether the delayed spell can be completed: on a turn after the round it was cast in.</summary>
+	public static bool DelayedDue(EncounterCombatant c, int round) => c.DelayedWhat is not null && round > c.DelayedRound;
+
+	///	<summary>A turn ends: the delayed spell that had to be completed in it is wasted. Whether one was.</summary>
+	public static bool EndTurn(EncounterCombatant c, int round)
+	{
+		if (!DelayedDue(c, round))
+		{
+			return false;
+		}
+		ClearDelayed(c);
+		return true;
 	}
 
 	///	<summary>

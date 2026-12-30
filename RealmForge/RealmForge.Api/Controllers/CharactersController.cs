@@ -748,6 +748,7 @@ namespace RealmForge.Api.Controllers
 			magic.ChargesUsed = Math.Clamp(magic.ChargesUsed, 0, magic.Charges);
 			magic.RechargeDice = Dice(magic.RechargeDice);
 			magic.HealDice = Dice(magic.HealDice);
+			magic.Risks = ItemRiskRules.Clean(magic.Risks);
 			magic.Template = magic.Template is { Length: <= 60 } template ? template : null;
 			return magic;
 		}
@@ -762,6 +763,13 @@ namespace RealmForge.Api.Controllers
 
 		private static CharacterSheetState Sanitize(CharacterSheetState sheet)
 		{
+			sheet.RiskUses = (sheet.RiskUses ?? new()).Where(u => u.Key.Length <= 200 && u.Value > 0).Take(100).ToDictionary(u => u.Key, u => Math.Min(u.Value, 100));
+			if (sheet.Chest is { } chest)
+			{
+				chest.Since = Math.Clamp(chest.Since, 0, GameClock.MaxMinutes);
+				chest.Nights = Math.Clamp(chest.Nights, 0, 100000);
+				chest.Checked = Math.Clamp(chest.Checked, 0, 100000);
+			}
 			if (!Enum.IsDefined(sheet.Advancement))
 			{
 				sheet.Advancement = AdvancementType.Experience;

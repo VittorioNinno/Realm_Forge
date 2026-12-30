@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using Microsoft.JSInterop;
 using RealmForge.Client.Localization;
+using RealmForge.Client.Services;
 using RealmForge.Shared.Campaigns;
 using RealmForge.Shared.Characters;
 using RealmForge.Shared.DTOs;
@@ -24,7 +25,7 @@ namespace RealmForge.Client.Components
 		///	<summary>
 		///	What a spell is, for what changes it (Potent Cantrip, Empowered Evocation, Agonizing Blast)
 		///	</summary>
-		private sealed record SpellInfo(int Level, bool Evocation, string? Key);
+		private sealed record SpellInfo(int Level, bool Evocation, string? Key, Guid? Id = null);
 
 		///	<summary>
 		///	What an area spell asks of the creatures in it: the save, the damage, half on a success
@@ -350,6 +351,15 @@ namespace RealmForge.Client.Components
 			{
 				castChoice = null;
 				concentrationAsk = new ConcentrationAsk(t, spell, level, pact, previous);
+				UncoverMap();
+				return;
+			}
+
+			//	Wish, after a stress that took it away
+			if (spell.Key == "wish" && t.CharacterId is { } wisher && await ComputeCharacterAsync(wisher) is { } wishing && SpellRiskRules.Lost(wishing.Character.Sheet, spell.Key))
+			{
+				castChoice = null;
+				castNote = UiText.WishLost(Lang);
 				return;
 			}
 
@@ -362,6 +372,7 @@ namespace RealmForge.Client.Components
 				return;
 			}
 			castChoice = null;
+			riskAsk = null;
 			CancelAim();
 			var detail = await SpellService.GetSpellDetailAsync(spell.Id, Lang);
 			var options = OptionsOf(t);
@@ -372,6 +383,7 @@ namespace RealmForge.Client.Components
 			//	What the casting asks: not incapacitated, a hand for the gestures, a focus or the components themselves
 			if (!componentsConfirmed && await ComponentsAsync(t, spell, level, pact, detail, meta, apotheosis))
 			{
+				UncoverMap();
 				StateHasChanged();
 				return;
 			}
@@ -426,6 +438,24 @@ namespace RealmForge.Client.Components
 				}
 			}
 
+			//	Slowed (2024): a spell with gestures can fail, its slot spent all the same
+			var failed = detail is { Somatic: true } && !meta.Contains("subtle") && t.Timers?.Any(x => x.SpellId == SpellRiskRules.SlowId(RulesetVersion.Dnd5e_2024)) == true;
+			if (failed)
+			{
+				var (fails, works) = UiText.SlowTold(Lang);
+				var slow = RiskRolls.Percent($"{t.Label}: {spell.Name}", SpellRiskRules.SlowChance, fails, works, Lang);
+				await ShowRiskAsync(slow.Result!, t.CharacterId);
+				failed = slow.Face == CoinFace.Chaos;
+			}
+			//	Slowed (2014): a spell cast with the action can slip to the next turn, its slot spent now
+			var delayed = false;
+			if (!failed && !ready && part == "action" && TurnOf(t) is not null && t.Timers?.Any(x => x.SpellId == SpellRiskRules.SlowId(RulesetVersion.Dnd5e_2014)) == true)
+			{
+				var slip = RiskRolls.Delay($"{t.Label}: {spell.Name}", Lang);
+				await ShowRiskAsync(slip.Result!, t.CharacterId);
+				delayed = slip.Face == CoinFace.Chaos;
+			}
+
 			if (spell.Level > 0 && level > 0)
 			{
 				var ok = true;
@@ -454,7 +484,7 @@ namespace RealmForge.Client.Components
 						sheet.SpentSlots[level - 1]++;
 					}
 					//	A readied spell is held with concentration until it is let go
-					if (spell.Concentration || ready)
+					if ((spell.Concentration || ready) && !failed && !delayed)
 					{
 						sheet.Concentration = spell.Id;
 					}
@@ -465,7 +495,7 @@ namespace RealmForge.Client.Components
 					return;
 				}
 			}
-			else if ((spell.Concentration || ready) && t.CharacterId is not null)
+			else if ((spell.Concentration || ready) && !failed && !delayed && t.CharacterId is not null)
 			{
 				await ChangeCharacterAsync(t, (sheet, _) => sheet.Concentration = spell.Id);
 			}
@@ -480,6 +510,19 @@ namespace RealmForge.Client.Components
 				+ (meta.Contains("subtle") ? $" · {UiText.VttSubtleDone(Lang)}" : string.Empty);
 			InvalidateStats(StatsKey(t));
 			_ = LoadStatsAsync(t);
+			if (failed)
+			{
+				readyTrigger = string.Empty;
+				castNote = UiText.SlowFailed(spell.Name, Lang);
+				UncoverMap();
+				await RefreshAsync();
+				return;
+			}
+			if (delayed)
+			{
+				await HoldBackAsync(t, spell, level, meta);
+				return;
+			}
 			if (ready)
 			{
 				readyTrigger = string.Empty;
@@ -487,13 +530,14 @@ namespace RealmForge.Client.Components
 				await RefreshAsync();
 				return;
 			}
+			await TakeSpellRiskAsync(t, spell, detail?.Ruleset);
 			//	A spell that lasts some rounds (or a minute or two) counts them on its caster's turn
 			await StartSpellTimerAsync(t, spell, detail?.Duration, meta.Contains("extended"));
 			await CastEffectAsync(t, spell, level, detail, meta, options);
 		}
 
 		//	What a spell does once cast (or let go when readied): its area placed, or its target aimed at
-		private async Task CastEffectAsync(MapTokenDto t, SheetSpell spell, int level, SpellDetailResponseDto? detail, HashSet<string> meta, CastingOptions options)
+		private async Task CastEffectAsync(MapTokenDto t, SheetSpell spell, int level, SpellDetailResponseDto? detail, HashSet<string> meta, CastingOptions options, bool placedSummons = false, (int Col, int Row)? summonedAt = null)
 		{
 			//	Its area, read from the range and the description; without one, the target of a spell attack or a save
 			if (detail is null || !Table || map is null || !tokens.Any(k => k.Id == t.Id))
@@ -501,7 +545,11 @@ namespace RealmForge.Client.Components
 				StateHasChanged();
 				return;
 			}
-			var info = new SpellInfo(spell.Level, spell.School == SpellSchool.Evocation, spell.Key);
+			if (!placedSummons && await SummonWithSpellAsync(t, spell, detail, level, at => CastEffectAsync(t, spell, level, detail, meta, options, placedSummons: true, summonedAt: at)))
+			{
+				return;
+			}
+			var info = new SpellInfo(spell.Level, spell.School == SpellSchool.Evocation, spell.Key, spell.Id);
 			var slotLevel = Math.Max(level, spell.Level);
 			var area = TableCombat.AreaOf(detail.Range, detail.Description);
 			var target = TableCombat.TargetOf(detail.Range, detail.Description, detail.HigherLevels, spell.Level, slotLevel, spell.CasterLevel);
@@ -543,6 +591,14 @@ namespace RealmForge.Client.Components
 					area = area with { Range = area.Range >= TableCombat.Unlimited ? area.Range : area.Range <= 1 ? 6 : area.Range * 2 };
 				}
 				var effect = target is { SaveAbility: { } ability } ? new SpellEffect(MapSaveRules.AbilityOf(ability), spell.SaveDc, target.Damage, target.DamageType, half) : null;
+				//	Around what the spell has just called (a sphere of fire): no need to choose the point again
+				if (summonedAt is { } at && area is { FromCaster: false, Kind: ShapeKind.Sphere })
+				{
+					placing = new Placing(t.Id, spell.Name, area, effect, info);
+					var (x, y) = MapGeometry.Center(gridType, grid, offsetX, offsetY, at.Col, at.Row);
+					await CastPlaced(nameof(ShapeKind.Sphere), x, y, x + grid, y, area.Size);
+					return;
+				}
 				await StartPlacingAsync(t, spell.Name, area, effect, info);
 				return;
 			}
@@ -563,6 +619,7 @@ namespace RealmForge.Client.Components
 		{
 			placing = new Placing(caster.Id, spell, area, effect, info);
 			CloseToolbar();
+			UncoverMap();
 			var (cx, cy) = MapGeometry.Center(gridType, grid, offsetX, offsetY, caster.X, caster.Y, caster.Size);
 			tool = "cast";
 			if (!string.IsNullOrEmpty(stageElement.Id))
@@ -864,6 +921,7 @@ namespace RealmForge.Client.Components
 			{
 				CasterId = caster.Id,
 				Spell = p.Name.Length > 60 ? p.Name[..60] : p.Name,
+				SpellId = p.Info?.Id,
 				Ability = Math.Clamp(p.Ability, 1, 6),
 				Dc = Math.Clamp(p.Dc, 1, 40),
 				Damage = damage,

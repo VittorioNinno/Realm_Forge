@@ -48,7 +48,9 @@ namespace RealmForge.Client.Components
 			return !can ? "aim-out" : far ? "aim-far" : "aim-in";
 		}
 
-		private static bool IsTarget(MapTokenDto t) => t.Kind is TokenKind.Character or TokenKind.Npc or TokenKind.Monster or TokenKind.Marker && !t.Hidden;
+		private static bool IsTarget(MapTokenDto t) => t.Kind is TokenKind.Character or TokenKind.Npc or TokenKind.Monster or TokenKind.Marker && !t.Hidden
+			//	Something a spell called that cannot be hurt (a sphere of fire) is no target
+			&& !(t.Kind == TokenKind.Marker && t.SummonedBy is not null && t.MaxHp is null);
 
 		//	The distance in cells, the height between them included
 		private int GapOf(MapTokenDto a, MapTokenDto b) => MapHeight.Gap(TableCombat.Gap(gridType, a.X, a.Y, a.Size, b.X, b.Y, b.Size), a.Elevation, b.Elevation);
@@ -75,6 +77,7 @@ namespace RealmForge.Client.Components
 			aimCondition = Hurts(t) ? attack.Condition : null;
 			aimNote = null;
 			CloseToolbar();
+			UncoverMap();
 			await SetToolAsync("select");
 		}
 
