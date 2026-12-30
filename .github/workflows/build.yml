@@ -572,7 +572,7 @@ jobs:
           echo "::notice title=database::magic items Homebrew: edit=$mi_edit_view | variant=$mi_hb_view list=$mi_hb_list under ring=$mi_hb_under anonymous=$mi_hb_anon bob=$mi_hb_bob | dice=$mi_hb_dice effect=$mi_hb_effect | PUT=$mi_hb_put after=$mi_hb_after | base PUT=$mi_srd_put bob DELETE=$mi_bob_delete anonymous POST=$mi_anon_post account=$mi_acc | DELETE=$mi_delete bin=$mi_bin"
           mifail=0
           micheck() { if [ "$2" != "$3" ]; then echo "::error title=magic items::$1: got '$2', expected '$3'"; mifail=1; fi; }
-          micheck "2014 counts" "$mi14" '{"total":412,"items":276,"srd":366,"realmforge":46,"rules":150}'
+          micheck "2014 counts" "$mi14" '{"total":412,"items":276,"srd":366,"realmforge":46,"rules":156}'
           micheck "categories" "$mi_types" '{"1":20,"2":25,"3":22,"4":9,"5":2,"6":13,"7":14,"8":38,"9":133}'
           micheck "rings (filter)" "$mi_rings" "36"
           micheck "official names" "$mi_names" '["Anello di protezione","Armatura demoniaca","Guanti del potere orchesco","Lama nera"]'
@@ -1261,7 +1261,7 @@ jobs:
           chcheck "notes of the player" "$cp_notes_alice" "[1,3]"
           chcheck "notes of the master" "$cp_notes_bob" "[2,3]"
           chcheck "dice: the codes are gone (table and endpoint)" "$dc_table|$dc_code" 't|404'
-          chcheck "achievements: the special missions and the 15 trophies of the shelf shown, no hidden one not earned" "$dc_list" '{"special":["dawn","ember","stardust"],"shelf":15,"hiddenOpen":0,"progress":100}'
+          chcheck "achievements: the special missions and the 19 trophies of the shelf shown, no hidden one not earned" "$dc_list" '{"special":["dawn","ember","stardust"],"shelf":19,"hiddenOpen":0,"progress":100}'
           chcheck "achievements: the news and the clock (a real time zone only)" "$dc_news|$dc_zone" 'array|204 400'
           chcheck "dice: nothing unlocked for someone who has earned nothing" "$dc_other" '[]'
           chcheck "mentions: the characters of the campaign, no maps for a player" "$mn_kinds" '["character"]'
@@ -1655,7 +1655,7 @@ jobs:
           au_gone=$(curl -s "$api/api/campaigns/$ss_cp/maps/$mp2/state" -H "Authorization: Bearer $A" | jq -c '[.tokens[] | select(.label == "Bandito") | .aura]')
           # A creature called by the player's token: next to it, controlled by the player; ridden, got off, dismissed
           sm_mon=$(curl -s "$api/api/monsters?ruleset=1&lang=2" -H "Authorization: Bearer $A" | jq -r '.[0].id')
-          sm_token=$(curl -s -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/tokens/$ctl_tree/summon" $json -H "Authorization: Bearer $A" -d "{\"monsterId\":\"$sm_mon\",\"shareTurn\":true}" | jq -r '.id')
+          sm_token=$(curl -s -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/tokens/$ctl_tree/summon" $json -H "Authorization: Bearer $A" -d "{\"monsterId\":\"$sm_mon\",\"shareTurn\":true}" | jq -r '.[0].id')
           sm_seen=$(curl -s "$api/api/campaigns/$ss_cp/maps/$mp2/state" -H "Authorization: Bearer $A" | jq -c --arg s "$sm_token" --arg o "$ctl_tree" '[.tokens[] | select(.id == $s) | [.controlled, (.summonedBy == $o)]]')
           mt_on=$(code -X POST "$api/api/campaigns/$ss_cp/maps/$mp2/tokens/$ctl_tree/mount?lang=2" $json -H "Authorization: Bearer $A" -d "{\"mountId\":\"$sm_token\"}")
           mt_state=$(curl -s "$api/api/campaigns/$ss_cp/maps/$mp2/state" -H "Authorization: Bearer $A" | jq -c --arg s "$sm_token" '[.tokens[] | select(.label == "Albero") | (.mountedOn == $s)]')
@@ -2297,7 +2297,7 @@ jobs:
           adcheck "ready-made heroes: only for admins" "$hero_bob" "403"
           adcheck "ready-made heroes: changed only typing the name" "$hero_wrong|$hero_saved" '400|{"customized":true,"it":"Eroe Prova"}'
           adcheck "ready-made heroes: back to the code's version" "$hero_reset" '{"customized":false,"same":true}'
-          adcheck "achievements of an account" "$ad_ach_all|$ad_ach_bob|$ad_ach_unknown" "30|403|404"
+          adcheck "achievements of an account" "$ad_ach_all|$ad_ach_bob|$ad_ach_unknown" "34|403|404"
           adcheck "achievement given" "$ad_ach_grant|$ad_ach_given" '204|{"earned":true,"given":true}'
           adcheck "achievement revoked" "$ad_ach_revoke|$ad_ach_revoked" '204|{"earned":false,"revoked":true}'
           adcheck "stats" "$ad_stats" '{"users":true,"homebrew":true}'

@@ -147,6 +147,25 @@ const browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader', '-
 // Explicit context: the e-mail confirmation test opens a second tab in the same browser session
 const context = await browser.newContext();
 const page = await context.newPage();
+// The browser can lose the window size it was given and show a page at its own (800 px): the pages would then switch
+// to their narrow layout halfway through a check. After every navigation the size is compared and, if lost, set again
+const keepSize = async () => {
+  const wanted = page.viewportSize();
+  const width = await page.evaluate(() => window.innerWidth).catch(() => wanted?.width);
+  if (!wanted || width === wanted.width) return;
+  results.push(`INFO window size lost at ${new URL(page.url()).pathname}: ${width} px instead of ${wanted.width}, set again`);
+  // The same size twice is skipped by Playwright: one pixel less first
+  await page.setViewportSize({ width: wanted.width - 1, height: wanted.height });
+  await page.setViewportSize(wanted);
+};
+for (const name of ['goto', 'reload']) {
+  const move = page[name].bind(page);
+  page[name] = async (...args) => {
+    const answer = await move(...args);
+    await keepSize();
+    return answer;
+  };
+}
 const consoleErrors = [];
 // A resource that failed is reported by its address (from the responses below), not by the browser's generic line
 page.on('console', (m) => {
@@ -1941,6 +1960,7 @@ try {
   await page.locator('[data-test=roll-expression]').fill('2d6+3');
   await page.locator('[data-test=roll-label]').fill('Danni della spada');
   await page.locator('[data-test=roll-go]').click();
+  await keepSize();
   await page.locator('[data-test=roll]', { hasText: 'Danni della spada' }).waitFor({ timeout: 15000 });
   // The console: a d20 with advantage and a d6 picked one by one, behind the screen; it lands in the dice tray, then the
   // master shows it to the table
