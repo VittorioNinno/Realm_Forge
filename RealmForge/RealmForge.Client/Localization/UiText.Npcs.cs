@@ -18,8 +18,8 @@ namespace RealmForge.Client.Localization
 		///	language.
 		///	</summary>
 		public static string NpcsSubtitle(LanguageCode lang) => T(lang,
-			"I volti delle tue campagne e le creazioni della community, costruiti sugli statblock dei mostri",
-			"The faces of your campaigns and the community's creations, built on the monster statblocks");
+			"Personaggi già pronti, tuoi o della community, con la loro scheda.",
+			"Ready-made characters, yours or the community's, with their sheet.");
 
 		///	<summary>The text "Improvise NPC", in the reader's language.</summary>
 		public static string NpcImprovise(LanguageCode lang) => T(lang, "Improvvisa PNG", "Improvise NPC");

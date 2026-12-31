@@ -284,9 +284,23 @@ try {
     rules: document.querySelectorAll('[data-test=home-rules] dt').length,
   }));
   results.push(`INFO dashboard: ${JSON.stringify(home)}`);
-  if (home.links.join(',') !== 'rules,species,backgrounds,feats,spells,classes,equipment,magic-items,monsters,npcs' || home.figures !== 0 || home.how !== 4 || home.rules !== 6) throw new Error('unexpected dashboard');
+  if (home.links.join(',') !== 'rules,species,backgrounds,feats,spells,classes,equipment,magic-items,monsters,npcs' || home.figures !== 0 || home.how !== 4 || home.rules !== 5) throw new Error('unexpected dashboard');
   if (await page.locator('main a[href=account]', { hasText: 'Accedi per forgiare' }).count() !== 1) throw new Error('dashboard misses the sign-in call to action');
-  ok('dashboard: welcome, links to the 8 sections without figures, how it works (4 points), house rules (6) and the sign-in call to action');
+  ok('dashboard: welcome, links to the 8 sections without figures, how it works (4 points), house rules (5) and the sign-in call to action');
+  // The card of the site guide comes before the sections; hidden, it stays hidden after a reload and a button brings it back
+  const guideFirst = await page.evaluate(() => {
+    const card = document.querySelector('[data-test=home-explore]'), sections = document.querySelector('[data-test=dashboard-modules]');
+    return !!card && !!(card.compareDocumentPosition(sections) & Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+  if (!guideFirst) throw new Error('the site guide does not come before the sections of the home');
+  await page.locator('[data-test=home-guide-hide]').click();
+  await page.locator('[data-test=home-guide-show]').waitFor();
+  await page.reload();
+  await page.locator('[data-test=home-guide-show]').waitFor({ timeout: 30000 });
+  if (await page.locator('[data-test=home-explore]').count() !== 0) throw new Error('the site guide came back after a reload');
+  await page.locator('[data-test=home-guide-show]').click();
+  await page.locator('[data-test=site-tour-start]').waitFor();
+  ok('home: the site guide before the sections, hidden and shown again by choice, kept after a reload');
 
   // Spells: 752 base spells (361 of 2014, 391 of 2024) grouped by level, edition and client-side filters, detail with the stat block
   await page.goto(`${base}/spells`);

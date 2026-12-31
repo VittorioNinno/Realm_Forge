@@ -37,17 +37,17 @@ namespace RealmForge.Client.Localization
 		public static IReadOnlyList<string> HomeIntro(LanguageCode lang) => lang == LanguageCode.It
 			? new[]
 			{
-				"RealmForge è una piattaforma web per chi gioca di ruolo da tavolo: un luogo in cui consultare le regole, preparare le sessioni e dare forma ai propri mondi. Nasce dal desiderio di avere tutto ciò che serve al tavolo, ai giocatori come al Dungeon Master, raccolto in un'unica forgia ordinata e sempre a portata di mano, dal computer come dal telefono.",
-				"Si ispira alle regole moderne di D&D, sia alla quinta edizione del 2014 sia alla sua revisione del 2024. Le due versioni convivono fianco a fianco: ogni voce dichiara a quale appartiene e puoi consultarle insieme o una alla volta. Il bilinguismo è nativo: italiano e inglese ovunque, con i nomi ufficiali dei manuali italiani, e si passa da una lingua all'altra in un istante.",
-				"I contenuti Base provengono dai System Reference Document pubblicati con licenza aperta, verificati sui manuali, e da testi scritti appositamente per RealmForge. Accanto a questi c'è la tua forgia personale: con un account crei i tuoi contenuti Homebrew, li tieni per te o li condividi con il tuo gruppo, e dai vita ai tuoi personaggi.",
-				"RealmForge è un progetto in crescita: compendio, personaggi, campagne e tavolo virtuale ci sono già, e si arricchiscono di continuo."
+				"RealmForge è un luogo in cui preparare e giocare le proprie avventure di ruolo, dal computer o dal telefono. È nato per avere in italiano, e in un unico strumento, quello che di solito si trova sparso tra manuali, siti in inglese e fogli di appunti.",
+				"Alla base ci sono le regole della quinta edizione, sia nella versione del 2014 (5e) sia in quella rinnovata del 2024 (5.5e). Non sono pagine da leggere a parte: sono le stesse regole che ritrovi sulla scheda del tuo personaggio e che il tavolo virtuale applica mentre giocate. Un incantesimo scoperto nel compendio, una volta imparato, è già pronto da lanciare in sessione, senza ricopiarlo e senza andare a ricercare cosa faceva. Così chi gioca può pensare a cosa farà il suo eroe, e chi conduce può tenere gli occhi sulla storia invece che sui conti.",
+				"Lo stesso vale per quello che inventi tu. Ogni tavolo prima o poi esce dai manuali, e ciò che crei nella forgia si usa esattamente come il resto. Puoi tenerlo per te, portarlo al tuo gruppo o lasciarlo a disposizione di tutti.",
+				"RealmForge continua a crescere, una sessione dopo l'altra. Il fuoco è acceso: il prossimo mondo da forgiare è il tuo."
 			}
 			: new[]
 			{
-				"RealmForge is a web platform for tabletop roleplayers: a place to look up the rules, prepare your sessions and shape your own worlds. It comes from the wish to have everything the table needs, for players and Dungeon Masters alike, gathered in one tidy forge that is always at hand, on a computer or on a phone.",
-				"It is inspired by the modern D&D rules, both the fifth edition of 2014 and its 2024 revision. The two versions live side by side: every entry states which one it belongs to, and you can browse them together or one at a time. It is bilingual by design: Italian and English everywhere, with the official names of the Italian books, and switching language takes an instant.",
-				"Base content comes from the System Reference Documents released under an open license, checked against the books, and from texts written for RealmForge. Next to it is your own forge: with an account you create your Homebrew content, keep it to yourself or share it with your group, and bring your characters to life.",
-				"RealmForge keeps growing: the compendium, characters, campaigns and the virtual tabletop are already here, and more is always on the way."
+				"RealmForge is a place to prepare and play your roleplaying adventures, on a computer or on a phone. It was born to bring together in one tool, and in Italian as well as in English, what is usually scattered across rulebooks, websites and sheets of notes.",
+				"At its heart are the rules of the fifth edition, both in the 2014 version (5e) and in the renewed 2024 one (5.5e). They are not pages to read on the side: they are the same rules you find on your character's sheet, and the ones the virtual tabletop applies while you play. A spell you come across in the compendium, once learned, is ready to cast at the session, with nothing to copy out and no need to look up again what it did. Players can think about what their hero will do next, and whoever runs the game can keep their eyes on the story instead of the sums.",
+				"The same goes for what you make up yourself. Sooner or later every table wanders off the books, and what you create in the forge works exactly like everything else. You can keep it to yourself, bring it to your group or leave it for everyone to use.",
+				"RealmForge keeps growing, one session after another. The fire is lit: the next world to forge is yours."
 			};
 
 		///	<summary>
@@ -55,8 +55,8 @@ namespace RealmForge.Client.Localization
 		///	language.
 		///	</summary>
 		public static string HomeRulesModule(LanguageCode lang) => lang == LanguageCode.It
-			? "Condizioni, azioni, aree di effetto e termini di gioco delle due edizioni."
-			: "Conditions, actions, areas of effect and game terms of both editions.";
+			? "Cosa significano condizioni, azioni e termini di gioco."
+			: "What conditions, actions and game terms mean.";
 
 		///	<summary>The title "What you will find", in the reader's language.</summary>
 		public static string HomeWhatTitle(LanguageCode lang) => lang == LanguageCode.It ? "Cosa trovi" : "What you will find";
@@ -72,45 +72,43 @@ namespace RealmForge.Client.Localization
 		///	reader's language.
 		///	</summary>
 		public static string HomeRulesIntro(LanguageCode lang) => lang == LanguageCode.It
-			? "Il compendio è aperto a tutti; per usare la forgia e condividere i propri contenuti valgono poche regole."
-			: "The compendium is open to everyone; a few rules apply to using the forge and sharing your own content.";
+			? "Il compendio è aperto a tutti. A chi crea e condivide chiediamo di seguire poche regole."
+			: "The compendium is open to everyone. Those who create and share are asked to follow a few rules.";
 
 		//	Short explanations of the app: (title, text)
 		public static IReadOnlyList<(string Title, string Text)> HomeHowItWorks(LanguageCode lang) => lang == LanguageCode.It
 			? new[]
 			{
-				("Due edizioni", "Ogni voce è segnata come 5e (2014) o 5.5e (2024): i filtri di ogni pagina mostrano una sola edizione o entrambe."),
-				("Testi collegati", "I termini di regola sottolineati mostrano la loro definizione al passaggio del mouse; i nomi di incantesimi, classi e oggetti aprono la loro scheda."),
-				("Base e Homebrew", "I contenuti Base vengono dagli SRD (CC BY 4.0) o sono testi scritti per RealmForge e non si modificano. Con un account crei i tuoi contenuti Homebrew."),
-				("Due lingue", "Italiano e inglese si scelgono dal selettore in alto; la scelta viene ricordata alla visita successiva.")
+				("Due edizioni", "Ogni voce indica se appartiene alla 5e (2014) o alla 5.5e (2024). Con i filtri scegli se vederne una sola o entrambe."),
+				("Testi collegati", "I termini di regola sottolineati mostrano la loro definizione. I nomi di incantesimi, classi e oggetti portano alla loro scheda."),
+				("Base e Homebrew", "Base è il compendio di partenza, uguale per tutti: testi degli SRD (CC BY 4.0) o scritti per RealmForge. Homebrew è ciò che aggiungono gli utenti, e ognuno modifica il proprio."),
+				("Due lingue", "Tutto il sito è in italiano e in inglese. Cambi lingua dal menu in alto, senza perdere la pagina che stai leggendo.")
 			}
 			: new[]
 			{
-				("Two editions", "Every entry is marked 5e (2014) or 5.5e (2024): the filters of each page show one edition or both."),
-				("Linked texts", "Underlined rules terms show their definition on hover; the names of spells, classes and items open their entry."),
-				("Base and Homebrew", "Base content comes from the SRDs (CC BY 4.0) or is text written for RealmForge and cannot be changed. With an account you create your own Homebrew content."),
-				("Two languages", "Italian and English are chosen from the selector at the top; the choice is remembered on your next visit.")
+				("Two editions", "Every entry says whether it belongs to 5e (2014) or 5.5e (2024). With the filters you choose to see one of them or both."),
+				("Linked texts", "Underlined rules terms show their definition. The names of spells, classes and items lead to their entry."),
+				("Base and Homebrew", "Base is the starting compendium, the same for everyone: texts from the SRDs (CC BY 4.0) or written for RealmForge. Homebrew is what users add, and everyone edits their own."),
+				("Two languages", "The whole site is in Italian and in English. You change language from the menu at the top, without losing the page you are reading.")
 			};
 
 		///	<summary>The house rules of the home page, title and text, in the reader's language.</summary>
 		public static IReadOnlyList<(string Title, string Text)> HomeHouseRules(LanguageCode lang) => lang == LanguageCode.It
 			? new[]
 			{
-				("Rispetto", "Niente contenuti offensivi, discriminatori, sessualmente espliciti o illegali, soprattutto in quelli pubblici."),
-				("Solo testi tuoi", "Non pubblicare testi copiati da manuali o da altre opere protette, anche di D&D se non fanno parte dell'SRD: scrivi con parole tue o crea contenuti originali."),
-				("Visibilità consapevole", "Un contenuto Pubblico lo vedono tutti, uno Con link solo chi riceve il link, uno Privato soltanto tu: scegli prima di condividere."),
-				("Account personale", "Le credenziali sono personali: non condividerle e usa una password robusta."),
-				("Moderazione", "Gli amministratori possono modificare o rimuovere i contenuti che non rispettano queste regole."),
-				("Progetto non ufficiale", "RealmForge è un progetto amatoriale, non affiliato a Wizards of the Coast. Dungeons & Dragons è un marchio di Wizards of the Coast.")
+				("Rispetto", "Al tuo tavolo decidete voi cosa va bene. Se un contenuto è violento, esplicito o potrebbe offendere, tienilo privato o condividilo solo con il tuo gruppo. Ciò che la legge vieta, come il materiale che sessualizza minori o l'istigazione all'odio, non è ammesso nemmeno in privato."),
+				("Testi originali", "Racconta le tue idee con parole tue. I testi dei manuali e di altre opere restano dei loro autori: puoi riprendere solo quelli con licenza aperta, come l'SRD."),
+				("Chi vede cosa", "Un contenuto nasce privato. Puoi condividerlo con un link o renderlo pubblico, e cambiare idea quando vuoi."),
+				("Il tuo account", "È personale: scegli una password che non usi altrove e non prestarlo a nessuno."),
+				("Progetto non ufficiale", "RealmForge è fatto da un appassionato e non è affiliato a Wizards of the Coast, che detiene il marchio Dungeons & Dragons.")
 			}
 			: new[]
 			{
-				("Respect", "No offensive, discriminatory, sexually explicit or illegal content, especially in public content."),
-				("Only your own texts", "Do not publish text copied from rulebooks or other protected works, D&D included when it is not part of the SRD: write in your own words or create original content."),
-				("Mindful sharing", "Public content is visible to everyone, Link content only to whoever has the link, Private content only to you: choose before you share."),
-				("Personal account", "Credentials are personal: do not share them and use a strong password."),
-				("Moderation", "Administrators may edit or remove content that breaks these rules."),
-				("Unofficial project", "RealmForge is a fan project, not affiliated with Wizards of the Coast. Dungeons & Dragons is a trademark of Wizards of the Coast.")
+				("Respect", "At your table, you decide what is fine. If something is violent, explicit or could offend, keep it private or share it only with your group. What the law forbids, such as material that sexualizes minors or incitement to hatred, is not allowed even in private."),
+				("Original texts", "Tell your ideas in your own words. The texts of rulebooks and other works belong to their authors: you can reuse only those under an open license, such as the SRD."),
+				("Who sees what", "Content starts out private. You can share it with a link or make it public, and change your mind whenever you like."),
+				("Your account", "It is personal: choose a password you do not use elsewhere and do not lend it to anyone."),
+				("Unofficial project", "RealmForge is made by a fan and is not affiliated with Wizards of the Coast, which owns the Dungeons & Dragons trademark.")
 			};
 
 		///	<summary>The title "Compendium content", in the reader's language.</summary>
@@ -140,8 +138,8 @@ namespace RealmForge.Client.Localization
 		///	language.
 		///	</summary>
 		public static string DashboardSignedInHint(LanguageCode lang) => lang == LanguageCode.It
-			? "I tuoi contenuti Homebrew, la verifica dell'email e la password sono nella pagina del tuo account."
-			: "Your Homebrew content, e-mail verification and password are on your account page.";
+			? "Profilo, contenuti, trofei e preferenze sono nella pagina del tuo account."
+			: "Profile, content, trophies and preferences are on your account page.";
 		#endregion
 
 		#region Common UI Elements & Actions
@@ -198,8 +196,8 @@ namespace RealmForge.Client.Localization
 		///	The subtitle "Character origins, proficiencies and starting feats", in the reader's language.
 		///	</summary>
 		public static string BackgroundsSubtitle(LanguageCode lang) => lang == LanguageCode.It
-			? "Origini, competenze e talenti di partenza dei personaggi"
-			: "Character origins, proficiencies and starting feats";
+			? "Competenze, privilegi ed equipaggiamento di partenza."
+			: "Proficiencies, features and starting equipment.";
 
 		///	<summary>The loading message "Consulting the archives...", in the reader's language.</summary>
 		public static string LoadingBackgrounds(LanguageCode lang) => lang == LanguageCode.It ? "Consultazione degli archivi..." : "Consulting the archives...";
@@ -967,8 +965,8 @@ namespace RealmForge.Client.Localization
 		///	</summary>
 		public static string FeatsSubtitle(LanguageCode lang) =>
 			lang == LanguageCode.It
-				? "Consulta i talenti di origine, le doti eroiche e le tecniche di combattimento del multiverso."
-				: "Browse origin feats, heroic capabilities, and combat styles across the multiverse.";
+				? "Requisiti ed effetti di ogni talento, divisi per categoria."
+				: "Prerequisites and effects of every feat, sorted by category.";
 
 		///	<summary>The loading message "Loading feats archive...", in the reader's language.</summary>
 		public static string LoadingFeats(LanguageCode lang) =>
@@ -1077,8 +1075,8 @@ namespace RealmForge.Client.Localization
 		///	</summary>
 		public static string SpellsSubtitle(LanguageCode lang) =>
 			lang == LanguageCode.It
-				? "Trucchetti e incantesimi dal 1° al 9° livello, con liste per classe."
-				: "Cantrips and spells of 1st to 9th level, with class spell lists.";
+				? "Effetti, gittata e componenti, dai trucchetti al 9° livello."
+				: "Effects, range and components, from cantrips to 9th level.";
 
 		///	<summary>The loading message "Consulting the spellbooks...", in the reader's language.</summary>
 		public static string LoadingSpells(LanguageCode lang) =>
@@ -1207,8 +1205,8 @@ namespace RealmForge.Client.Localization
 		///	</summary>
 		public static string EquipmentSubtitle(LanguageCode lang) =>
 			lang == LanguageCode.It
-				? "Armi, armature, strumenti, equipaggiamento d'avventura, cavalcature e veicoli."
-				: "Weapons, armor, tools, adventuring gear, mounts and vehicles.";
+				? "Costo, peso e proprietà di armi, armature e attrezzi."
+				: "Cost, weight and properties of weapons, armor and tools.";
 
 		///	<summary>The loading message "Taking stock of the armory...", in the reader's language.</summary>
 		public static string LoadingEquipment(LanguageCode lang) =>
@@ -1439,8 +1437,8 @@ namespace RealmForge.Client.Localization
 		///	</summary>
 		public static string ClassesSubtitle(LanguageCode lang) =>
 			lang == LanguageCode.It
-				? "Le classi con i privilegi livello per livello, la tabella di progressione e le sottoclassi."
-				: "Classes with their level-by-level features, progression table and subclasses.";
+				? "Privilegi livello per livello, tabelle e sottoclassi."
+				: "Features level by level, tables and subclasses.";
 
 		///	<summary>The loading message "Gathering the adventurers...", in the reader's language.</summary>
 		public static string LoadingClasses(LanguageCode lang) =>
@@ -1715,8 +1713,8 @@ namespace RealmForge.Client.Localization
 		///	</summary>
 		public static string SpeciesSubtitle(LanguageCode lang) =>
 			lang == LanguageCode.It
-				? "Archivio delle specie registrate per le tue sessioni"
-				: "Archive of registered species for your tabletop sessions";
+				? "Tratti, velocità e sottospecie di ogni popolo."
+				: "Traits, speed and lineages of every people.";
 
 		///	<summary>The loading message "Consulting the archives...", in the reader's language.</summary>
 		public static string LoadingArchives(LanguageCode lang) =>

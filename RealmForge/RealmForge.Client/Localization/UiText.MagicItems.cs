@@ -15,7 +15,7 @@ namespace RealmForge.Client.Localization
 		///	The subtitle "Weapons, armor, rings, potions and wonders, ready for the sheet", in the reader's language.
 		///	</summary>
 		public static string MagicItemsSubtitle(LanguageCode lang) =>
-			T(lang, "Armi, armature, anelli, pozioni e meraviglie, pronti per la scheda", "Weapons, armor, rings, potions and wonders, ready for the sheet");
+			T(lang, "Rarità, sintonia e poteri di ogni oggetto.", "Rarity, attunement and powers of every item.");
 
 		///	<summary>The loading message "Loading magic items...", in the reader's language.</summary>
 		public static string LoadingMagicItems(LanguageCode lang) => T(lang, "Caricamento oggetti magici...", "Loading magic items...");

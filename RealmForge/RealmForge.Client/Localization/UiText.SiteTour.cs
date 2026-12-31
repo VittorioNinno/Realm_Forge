@@ -8,16 +8,22 @@ namespace RealmForge.Client.Localization
 		///	<summary>The text "New here?", in the reader's language.</summary>
 		public static string SiteTourKicker(LanguageCode lang) => T(lang, "Sei nuovo?", "New here?");
 
-		///	<summary>The title "New here? Explore Realm Forge", in the reader's language.</summary>
-		public static string SiteTourTitle(LanguageCode lang) => T(lang, "Sei nuovo? Esplora Realm Forge", "New here? Explore Realm Forge");
+		///	<summary>The title "Explore RealmForge", in the reader's language.</summary>
+		public static string SiteTourTitle(LanguageCode lang) => T(lang, "Esplora RealmForge", "Explore RealmForge");
 
 		///	<summary>
-		///	The text "RealmForge is a complete compendium of D&amp;D 5e (2014) and 5.5e (2024), a…", in the reader's
+		///	The invitation to the guided tour ("If you do not know where to start…"), in the reader's
 		///	language.
 		///	</summary>
 		public static string SiteTourOfferText(LanguageCode lang) => T(lang,
-			"RealmForge è un compendio completo di D&D 5e (2014) e 5.5e (2024), un creatore di personaggi passo per passo, dadi 3D sempre a portata di mano, contenuti Homebrew tuoi e un tavolo virtuale per le campagne: tutto gratis, in italiano e in inglese. Una guida ti porta a vedere ogni angolo del sito in pochi minuti.",
-			"RealmForge is a complete compendium of D&D 5e (2014) and 5.5e (2024), a step-by-step character creator, 3D dice always at hand, your own Homebrew content and a virtual tabletop for campaigns: all free, in Italian and English. A guide takes you through every corner of the site in a few minutes.");
+			"Se non sai da dove iniziare, fai un giro guidato: in pochi minuti vedi dove si trova tutto e a cosa serve.",
+			"If you do not know where to start, take the guided tour: in a few minutes you see where everything is and what it is for.");
+
+		///	<summary>The text "Hide", on the card of the guide, in the reader's language.</summary>
+		public static string HomeGuideHide(LanguageCode lang) => T(lang, "Nascondi", "Hide");
+
+		///	<summary>The text "Show the site guide", in the reader's language.</summary>
+		public static string HomeGuideShow(LanguageCode lang) => T(lang, "Mostra la guida del sito", "Show the site guide");
 
 		///	<summary>The text "Start the site tour", in the reader's language.</summary>
 		public static string SiteTourStart(LanguageCode lang) => T(lang, "Esplora il sito", "Start the site tour");
@@ -35,8 +41,8 @@ namespace RealmForge.Client.Localization
 		{
 			"welcome" => new(
 				T(lang, "Benvenuto in RealmForge", "Welcome to RealmForge"),
-				T(lang, "Questa è la Home di RealmForge, il compendio completo di D&D 5e (2014) e 5.5e (2024): il punto di partenza dove trovi una panoramica delle funzionalità della piattaforma e delle regole della casa. Questa guida interattiva ti accompagna in ordine attraverso tutte le pagine principali del sito, aprendole automaticamente una dopo l'altra per mostrarti dove si trova ogni strumento. Per imparare a usare il tavolo virtuale e la gestione completa delle campagne esiste una guida dedicata — il Tutorial Campagna — che troverai pronta ad aspettarti al termine di questo giro. Se vuoi fermarti, puoi chiudere in qualsiasi momento con la **X** e riprendere quando preferisci dal pulsante in fondo alla Home.",
-					"This is the Home: an introduction to what you will find and to the house rules. This guide crosses the main pages of the site, in order, opening each one by itself; the virtual tabletop and the campaigns have a guide of their own, in the Campaign Tutorial, waiting at the end. You can close with the **X** and take it up again whenever you like from the button at the bottom of the Home.")),
+				T(lang, "Questa è la Home di RealmForge, il compendio completo di D&D 5e (2014) e 5.5e (2024): il punto di partenza dove trovi una panoramica delle funzionalità della piattaforma e delle regole della casa. Questa guida interattiva ti accompagna in ordine attraverso tutte le pagine principali del sito, aprendole automaticamente una dopo l'altra per mostrarti dove si trova ogni strumento. Per imparare a usare il tavolo virtuale e la gestione completa delle campagne esiste una guida dedicata — il Tutorial Campagna — che troverai pronta ad aspettarti al termine di questo giro. Se vuoi fermarti, puoi chiudere in qualsiasi momento con la **X** e riprendere quando preferisci dalla Home, anche se hai nascosto la guida: basta mostrarla di nuovo.",
+					"This is the Home: an introduction to what you will find and to the house rules. This guide crosses the main pages of the site, in order, opening each one by itself; the virtual tabletop and the campaigns have a guide of their own, in the Campaign Tutorial, waiting at the end. You can close with the **X** and take it up again whenever you like from the Home, even if you have hidden the guide: just show it again.")),
 			"menu" => new(
 				T(lang, "Il menu laterale", "The side menu"),
 				T(lang, "Sul lato sinistro dello schermo (oppure dal pulsante in alto se navighi da telefono) trovi il menu di navigazione con tutte le aree principali: **Dashboard**, **Cerca**, **Personaggi**, **Il mio Homebrew**, **Catalogo Homebrew**, **Strumenti** e **Campagne**. Più in basso sono raccolti il **Glossario** e le sezioni del **Compendio**, sempre a portata di clic durante la lettura o la sessione. Se preferisci avere più spazio orizzontale per la pagina aperta, puoi usare il pulsante in alto per comprimere il menu alle sole icone.",

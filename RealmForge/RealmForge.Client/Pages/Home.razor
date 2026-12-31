@@ -6,9 +6,10 @@
 @implements IDisposable
 @inject LanguageStateService LanguageState
 @inject SiteTourService SiteTour
+@inject IJSRuntime JS
 
-@* The home page: the introduction, the modules of the site, how it works, the rules and the way to explore, the start
-   of the site tour and, in its season, the link to the Wrapped. *@
+@* The home page: the introduction, the modules of the site, how it works and the rules, the start
+   of the site tour (that can be hidden) and, in its season, the link to the Wrapped. *@
 
 <PageTitle>RealmForge - @UiText.NavDashboard(Lang)</PageTitle>
 
@@ -28,6 +29,27 @@
             <p>@paragraph</p>
         }
     </div>
+
+    @* For whoever is new: the guided tour of the whole site, walking through its pages (the table has its own guide).
+       Whoever knows the site already hides it: a line stays, to have it back *@
+    @if (guideHidden == false)
+    {
+        <section class="rf-tutorial-offer mb-4" data-test="home-explore">
+            <div>
+                <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.SiteTourKicker(Lang)</span>
+                <h2>@UiText.SiteTourTitle(Lang)</h2>
+                <p>@UiText.SiteTourOfferText(Lang)</p>
+            </div>
+            <span class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-rf-orange" @onclick="SiteTour.Start" data-test="site-tour-start"><Icon Name="play" /> @UiText.SiteTourStart(Lang)</button>
+                <button type="button" class="btn btn-rf-outline" @onclick="() => HideGuideAsync(true)" data-test="home-guide-hide"><Icon Name="eye-slash" /> @UiText.HomeGuideHide(Lang)</button>
+            </span>
+        </section>
+    }
+    else if (guideHidden == true)
+    {
+        <button type="button" class="btn btn-sm btn-rf-outline mb-4" @onclick="() => HideGuideAsync(false)" data-test="home-guide-show"><Icon Name="eye" /> @UiText.HomeGuideShow(Lang)</button>
+    }
 
     @* What is in the app: one quiet link per section, no figures (the counts are in the account page) *@
     <h2 class="rf-home-section-title">@UiText.HomeWhatTitle(Lang)</h2>
@@ -64,16 +86,6 @@
                 <div><dt>@title</dt><dd>@text</dd></div>
             }
         </dl>
-    </section>
-
-    @* For whoever is new: the guided tour of the whole site, walking through its pages (the table has its own guide) *@
-    <section class="rf-tutorial-offer mb-4" data-test="home-explore">
-        <div>
-            <span class="rf-ov-kicker"><Icon Name="stars" /> @UiText.SiteTourKicker(Lang)</span>
-            <h2>@UiText.SiteTourTitle(Lang)</h2>
-            <p>@UiText.SiteTourOfferText(Lang)</p>
-        </div>
-        <button type="button" class="btn btn-rf-orange" @onclick="SiteTour.Start" data-test="site-tour-start"><Icon Name="play" /> @UiText.SiteTourStart(Lang)</button>
     </section>
 
     @* Next step for the visitor: sign in to forge, or go to the account *@
@@ -120,7 +132,36 @@
         }
     }
 
-    protected override void OnInitialized() => LanguageState.OnLanguageChanged += StateHasChanged;
+    //	Whether this browser keeps the card of the guide hidden; null until it is known, so that it does not show and vanish
+    private const string GuideKey = "rf-home-guide-hidden";
+    private bool? guideHidden;
+
+    protected override async Task OnInitializedAsync()
+    {
+        LanguageState.OnLanguageChanged += StateHasChanged;
+        try
+        {
+            guideHidden = await JS.InvokeAsync<string?>("localStorage.getItem", GuideKey) == "1";
+        }
+        catch (JSException)
+        {
+            //	The browser keeps nothing: the card is shown
+            guideHidden = false;
+        }
+    }
+
+    private async Task HideGuideAsync(bool hide)
+    {
+        guideHidden = hide;
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", GuideKey, hide ? "1" : "0");
+        }
+        catch (JSException)
+        {
+            //	Not kept: it lasts until the page is opened again
+        }
+    }
 
     public void Dispose() => LanguageState.OnLanguageChanged -= StateHasChanged;
 }

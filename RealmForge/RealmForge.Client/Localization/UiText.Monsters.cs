@@ -19,7 +19,7 @@ namespace RealmForge.Client.Localization
 		///	language.
 		///	</summary>
 		public static string MonstersSubtitle(LanguageCode lang) =>
-			T(lang, "Statistiche pronte per gli incontri, varianti e creature Homebrew", "Statblocks ready for encounters, variants and Homebrew creatures");
+			T(lang, "Statistiche, azioni e grado di sfida di ogni creatura.", "Statistics, actions and challenge rating of every creature.");
 
 		///	<summary>The loading message "Loading monsters...", in the reader's language.</summary>
 		public static string LoadingMonsters(LanguageCode lang) => T(lang, "Caricamento mostri...", "Loading monsters...");
