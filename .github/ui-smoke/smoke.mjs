@@ -1022,7 +1022,8 @@ try {
   const adminCredential = ['Rf', crypto.randomUUID(), 'A!'].join('-');
   const victim = `victim${Date.now()}@example.com`;
   for (const who of ['admin-ui@example.com', victim]) {
-    await context.request.post(`${apiBase}/api/auth/register`, { data: { email: who, password: adminCredential } });
+    // The origin of the client: the links of the e-mails lead there
+    await context.request.post(`${apiBase}/api/auth/register`, { headers: { Origin: base }, data: { email: who, password: adminCredential } });
   }
   // An address of Auth:AdminEmails counts only once confirmed: the link is in the log of the API
   let adminLink;
@@ -3121,7 +3122,9 @@ try {
   // The Wrapped: the year of the account, the rolls of this run counted; card by card to the persona
   // Hidden on the site for now (no links): its page opens only as a preview
   if (await page.locator('[data-test=home-wrapped], [data-test=account-wrapped]').count() !== 0) throw new Error('wrapped: a link is shown while it is hidden');
-  await page.goto(`${base}/wrapped?preview=true`);
+  // The year is asked for: in January the page opens on its own the one just ended, where this account has no rolls
+  const wrappedYear = new Date().getFullYear();
+  await page.goto(`${base}/wrapped?preview=true&year=${wrappedYear}`);
   await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
   await page.locator('[data-test=wrapped-next]').click();
   await page.locator('[data-test=wrapped-stage][data-card=dice]').waitFor({ timeout: 15000 });
@@ -3139,7 +3142,6 @@ try {
   const wrappedPng = readFileSync(await wrappedDownload.path());
   const wrappedPngWidth = wrappedPng.length > 24 && wrappedPng.toString('ascii', 1, 4) === 'PNG' ? wrappedPng.readUInt32BE(16) : 0;
   // The archive on the account page (in preview while hidden): this year, opened with a click
-  const wrappedYear = new Date().getFullYear();
   await page.goto(`${base}/account?preview=true`);
   await page.locator(`[data-test=wrapped-archive-item][data-year="${wrappedYear}"]`).click({ timeout: 30000 });
   await page.locator('[data-test=wrapped-stage][data-card=intro]').waitFor({ timeout: 30000 });
