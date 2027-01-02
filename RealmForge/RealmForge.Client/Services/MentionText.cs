@@ -1,6 +1,5 @@
 ﻿using System.Net;
 using System.Text.RegularExpressions;
-using Markdig;
 using RealmForge.Shared.DTOs;
 
 namespace RealmForge.Client.Services
@@ -12,8 +11,6 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static partial class MentionText
 	{
-		private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().DisableHtml().Build();
-
 		[GeneratedRegex(@"@\[(?<name>[^\]\n]{1,120})\]\((?<kind>[a-z]+):(?<id>[0-9a-fA-F-]{36})\)")]
 		private static partial Regex TokenPattern();
 
@@ -34,7 +31,7 @@ namespace RealmForge.Client.Services
 				found.Add(Link(m.Groups["kind"].Value, m.Groups["id"].Value, m.Groups["name"].Value));
 				return $"RFMENTION{found.Count - 1}X";
 			});
-			var html = Markdown.ToHtml(marked, Pipeline);
+			var html = SafeMarkdown.ToHtml(marked);
 			for (var i = found.Count - 1; i >= 0; i--)
 			{
 				html = html.Replace($"RFMENTION{i}X", found[i]);

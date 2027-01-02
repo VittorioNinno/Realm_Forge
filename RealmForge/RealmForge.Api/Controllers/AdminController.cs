@@ -94,7 +94,7 @@ namespace RealmForge.Api.Controllers
 				u.EmailConfirmed,
 				u.RegisteredAt,
 				u.LockoutEnd is { } end && end > now ? end : null,
-				_access.IsAdminEmail(u.Email),
+				_access.IsAdmin(u.Email, u.EmailConfirmed),
 				u.Id == UserId,
 				characters.GetValueOrDefault(u.Id),
 				homebrew.GetValueOrDefault(u.Id),
@@ -114,7 +114,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			if (user.Id == UserId || _access.IsAdminEmail(user.Email))
+			if (user.Id == UserId || _access.IsAdmin(user.Email, user.EmailConfirmed))
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "An administrator cannot be suspended.");
 			}
@@ -243,7 +243,7 @@ namespace RealmForge.Api.Controllers
 			{
 				return NotFound();
 			}
-			if (user.Id == UserId || _access.IsAdminEmail(user.Email))
+			if (user.Id == UserId || _access.IsAdmin(user.Email, user.EmailConfirmed))
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "An administrator cannot be deleted here.");
 			}

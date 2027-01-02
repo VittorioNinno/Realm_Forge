@@ -73,6 +73,7 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/lore — a personal document, or one of a campaign whose table the account runs
 		[HttpPost]
+		[RequireConfirmedEmail]
 		[RequestSizeLimit(MaxRequest)]
 		public async Task<ActionResult<LoreBookDto>> Create([FromBody] CreateLoreBookDto dto)
 		{
@@ -102,6 +103,10 @@ namespace RealmForge.Api.Controllers
 			if (Invalid(content) is { } error)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: error);
+			}
+			if (!await FitsAsync(UserId, content.Length))
+			{
+				return Full();
 			}
 			var book = new LoreBook
 			{
@@ -134,6 +139,10 @@ namespace RealmForge.Api.Controllers
 			if (Invalid(content) is { } error)
 			{
 				return Problem(statusCode: StatusCodes.Status400BadRequest, title: error);
+			}
+			if (content.Length > book.Length && !await FitsAsync(book.OwnerId, content.Length - book.Length))
+			{
+				return Full();
 			}
 			book.Content = content;
 			book.Length = content.Length;
@@ -213,6 +222,13 @@ namespace RealmForge.Api.Controllers
 			}
 			return access.CanEdit ? (book, null) : (null, Forbid());
 		}
+
+		//	Whether the documents made by an account can grow by this many characters
+		private async Task<bool> FitsAsync(string ownerId, int added) =>
+			await _context.LoreBooks.Where(b => b.OwnerId == ownerId).SumAsync(b => (long)b.Length) + added <= LoreBook.MaxTotalLength;
+
+		private ObjectResult Full() =>
+			Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {LoreBook.MaxTotalLength / 1_000_000} MB of documents per account.");
 
 		//	Milliseconds: what a browser keeps exactly
 		private static long VersionOf(DateTimeOffset at) => at.ToUnixTimeMilliseconds();

@@ -1,7 +1,6 @@
 ﻿using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using Markdig;
 
 namespace RealmForge.Client.Services
 {
@@ -13,8 +12,6 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static partial class VaultMarkdown
 	{
-		private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().DisableHtml().Build();
-
 		private static readonly HashSet<string> PictureExtensions = new(StringComparer.OrdinalIgnoreCase) { ".png", ".jpg", ".jpeg", ".gif", ".webp", ".avif", ".bmp" };
 
 		///	<summary>Whether a path is a picture.</summary>
@@ -62,7 +59,7 @@ namespace RealmForge.Client.Services
 			var pictures = new List<string>();
 			var embeds = new List<string>();
 			var prepared = Prepare(body, files, pictures, embeds);
-			var html = Markdown.ToHtml(prepared, Pipeline);
+			var html = SafeMarkdown.ToSizedHtml(prepared, "vaultimg");
 			html = Callouts(html);
 			html = Hrefs(html, files);
 			html = Pictures().Replace(html, m =>

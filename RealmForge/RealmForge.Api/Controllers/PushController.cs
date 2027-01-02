@@ -18,6 +18,9 @@ namespace RealmForge.Api.Controllers
 	[Route("api/push")]
 	public class PushController : ControllerBase
 	{
+		//	The most devices an account subscribes
+		public const int MaxDevices = 20;
+
 		private readonly RealmForgeDbContext _context;
 		private readonly PushOptions _options;
 		private readonly PushNotifier _notifier;
@@ -53,12 +56,16 @@ namespace RealmForge.Api.Controllers
 			{
 				return Problem(statusCode: StatusCodes.Status503ServiceUnavailable, title: "Push notifications are not set up.");
 			}
-			if (!Uri.TryCreate(dto.Endpoint, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps || dto.Endpoint.Length > 1000
+			if (!WebPushSender.IsPushService(dto.Endpoint) || dto.Endpoint.Length > 1000
 				|| string.IsNullOrWhiteSpace(dto.P256dh) || dto.P256dh.Length > 200 || string.IsNullOrWhiteSpace(dto.Auth) || dto.Auth.Length > 100)
 			{
-				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "An https push address and the keys of the device.");
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: "The address of a push service and the keys of the device.");
 			}
 			var row = await _context.PushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == dto.Endpoint);
+			if (row?.UserId != UserId && await _context.PushSubscriptions.CountAsync(s => s.UserId == UserId) >= MaxDevices)
+			{
+				return Problem(statusCode: StatusCodes.Status400BadRequest, title: $"At most {MaxDevices} devices per account.");
+			}
 			if (row is null)
 			{
 				row = new PushSubscription { Endpoint = dto.Endpoint };

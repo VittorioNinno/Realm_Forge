@@ -1024,6 +1024,18 @@ try {
   for (const who of ['admin-ui@example.com', victim]) {
     await context.request.post(`${apiBase}/api/auth/register`, { data: { email: who, password: adminCredential } });
   }
+  // An address of Auth:AdminEmails counts only once confirmed: the link is in the log of the API
+  let adminLink;
+  for (let i = 0; i < 40 && !adminLink; i++) {
+    adminLink = readFileSync('../../api.log', 'utf8').match(/for admin-ui@example\.com: (\S+)/)?.[1];
+    if (!adminLink) await page.waitForTimeout(500);
+  }
+  if (!adminLink) throw new Error('confirmation link of the administrator not found in the API log');
+  const confirmContext = await browser.newContext();
+  const confirmPage = await confirmContext.newPage();
+  await confirmPage.goto(adminLink);
+  await confirmPage.locator('[data-test=confirm-email-ok]').waitFor({ timeout: 30000 });
+  await confirmContext.close();
   const adminLogin = await (await context.request.post(`${apiBase}/api/auth/login`, { data: { email: 'admin-ui@example.com', password: adminCredential } })).json();
   const adminContext = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await adminContext.addInitScript((tokens) => localStorage.setItem('realmforge.auth', tokens), JSON.stringify({

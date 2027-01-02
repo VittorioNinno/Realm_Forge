@@ -152,9 +152,11 @@ namespace RealmForge.Api
 			builder.Services.AddScoped<RealmForge.Api.Achievements.TokenFrameService>();
 			builder.Services.AddHostedService<RealmForge.Api.Trash.TrashPurgeService>();
 
-			//	Push notifications (keys in the "Push" section / user-secrets; off without them)
+			//	Push notifications (keys in the "Push" section / user-secrets; off without them; no redirects: only the push
+			//	services are called)
 			builder.Services.Configure<RealmForge.Api.Push.PushOptions>(builder.Configuration.GetSection("Push"));
-			builder.Services.AddHttpClient<RealmForge.Api.Push.WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15));
+			builder.Services.AddHttpClient<RealmForge.Api.Push.WebPushSender>(client => client.Timeout = TimeSpan.FromSeconds(15))
+				.ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { AllowAutoRedirect = false });
 			builder.Services.AddSingleton<RealmForge.Api.Push.PushNotifier>();
 			//	The catalogue of the public Homebrew is kept for a minute
 			builder.Services.AddMemoryCache();

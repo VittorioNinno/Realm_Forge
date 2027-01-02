@@ -35,6 +35,9 @@ namespace RealmForge.Api.Campaigns
 		[GeneratedRegex(@"^/api/characters/(?<id>[0-9a-fA-F-]{36})(?:/|$)", RegexOptions.IgnoreCase)]
 		private static partial Regex CharacterRoute();
 
+		[GeneratedRegex(@"\Ainventory/[0-9a-fA-F-]{36}/identify\z", RegexOptions.IgnoreCase)]
+		private static partial Regex IdentifyRoute();
+
 		private static readonly AsyncLocal<HashSet<string>?> party = new();
 		private static readonly HashSet<string> Acting = ["maps", "rolls", "encounters", "treasure"];
 
@@ -101,6 +104,18 @@ namespace RealmForge.Api.Campaigns
 		}
 
 		///	<summary>
+		///	What a linked device does with a character of the table: reads its sheet, keeps its play state and identifies an
+		///	item; never the people it is shared with, its build or its deletion.
+		///	</summary>
+		public static bool AllowsCharacter(string method, string path)
+		{
+			var rest = CharacterRoute().Replace(path, string.Empty).TrimEnd('/');
+			return HttpMethods.IsGet(method) ? !rest.StartsWith("shares", StringComparison.OrdinalIgnoreCase)
+				: HttpMethods.IsPut(method) ? rest.Equals("sheet", StringComparison.OrdinalIgnoreCase)
+				: HttpMethods.IsPost(method) && IdentifyRoute().IsMatch(rest);
+		}
+
+		///	<summary>
 		///	A device linked by a master: the request stands for that master, as the table screen, on the table of the link's
 		///	campaign only (the campaign read, its table, the sheets of its characters); anything else is refused.
 		///	</summary>
@@ -122,7 +137,8 @@ namespace RealmForge.Api.Campaigns
 			}
 			else if (CharacterRoute().Match(path) is { Success: true } character && Guid.TryParse(character.Groups["id"].Value, out var characterId))
 			{
-				allowed = await context.CampaignCharacters.AnyAsync(c => c.CampaignId == link.CampaignId && c.CharacterId == characterId, http.RequestAborted);
+				allowed = AllowsCharacter(http.Request.Method, path)
+					&& await context.CampaignCharacters.AnyAsync(c => c.CampaignId == link.CampaignId && c.CharacterId == characterId, http.RequestAborted);
 			}
 			else
 			{

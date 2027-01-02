@@ -29,7 +29,17 @@ for script in dice3d fx backstory wrapped; do
   grep -q "js/$script.js?v=$script_hash" index.html || { echo "::error title=publish-client::js/$script.js was not versioned"; exit 1; }
 done
 # index.html is always asked again, so it points to the files of the release just published
-printf '/index.html\n  Cache-Control: no-cache\n/\n  Cache-Control: no-cache\n' > _headers
+# The site is never shown inside the page of another site, and no plugin or foreign base address is accepted
+cat > _headers <<'HEADERS'
+/*
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  Strict-Transport-Security: max-age=31536000
+/index.html
+  Cache-Control: no-cache
+/
+  Cache-Control: no-cache
+HEADERS
 
 # Every route (/reset-password, /confirm-email, ...) is served by index.html, as in the development server
 echo '/* /index.html 200' > _redirects

@@ -11,6 +11,9 @@ namespace RealmForge.Api.Security
 	///	</summary>
 	public class ContentAccess
 	{
+		//	The claim of the sign-in of an account whose e-mail address is confirmed
+		public const string ConfirmedEmailClaim = "realmforge:email-confirmed";
+
 		private readonly HashSet<string> _adminEmails;
 
 		public ContentAccess(IConfiguration configuration)
@@ -23,11 +26,12 @@ namespace RealmForge.Api.Security
 		public static string? GetUserId(ClaimsPrincipal user) =>
 			user.FindFirstValue(ClaimTypes.NameIdentifier);
 
-		///	<summary>Whether the user is an administrator.</summary>
-		public bool IsAdmin(ClaimsPrincipal user) => IsAdminEmail(user.FindFirstValue(ClaimTypes.Email) ?? user.Identity?.Name);
+		///	<summary>Whether the user is an administrator: an address of the list, confirmed by who signed in with it.</summary>
+		public bool IsAdmin(ClaimsPrincipal user) =>
+			IsAdmin(user.FindFirstValue(ClaimTypes.Email) ?? user.Identity?.Name, user.HasClaim(c => c.Type == ConfirmedEmailClaim));
 
-		///	<summary>Whether an e-mail address is an administrator's.</summary>
-		public bool IsAdminEmail(string? email) => email is not null && _adminEmails.Contains(email);
+		///	<summary>Whether an account with this e-mail address, confirmed or not, is an administrator's.</summary>
+		public bool IsAdmin(string? email, bool confirmed) => confirmed && email is not null && _adminEmails.Contains(email);
 
 		///	<summary>
 		///	Detail pages and share links: base content, public and link entries, plus the user's own (or any, for admins).

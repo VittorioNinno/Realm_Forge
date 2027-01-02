@@ -144,7 +144,10 @@ namespace RealmForge.Api.Security
 		}
 	}
 
-	///	<summary>Marks the sign-in of a guest with a claim, read again each time the tokens are renewed.</summary>
+	///	<summary>
+	///	Marks the sign-in of a guest, and of an account with a confirmed e-mail address, with a claim read again each time
+	///	the tokens are renewed.
+	///	</summary>
 	public class GuestClaimsFactory : UserClaimsPrincipalFactory<ApplicationUser>
 	{
 		///	<summary>The factory of Identity, with the claim of the guests.</summary>
@@ -152,13 +155,17 @@ namespace RealmForge.Api.Security
 		{
 		}
 
-		///	<summary>The claims of an account, and the one of a guest.</summary>
+		///	<summary>The claims of an account, and those of a guest and of a confirmed address.</summary>
 		protected override async Task<ClaimsIdentity> GenerateClaimsAsync(ApplicationUser user)
 		{
 			var identity = await base.GenerateClaimsAsync(user);
 			if (user.GuestUntil is not null)
 			{
 				identity.AddClaim(new Claim(GuestRules.Claim, "true"));
+			}
+			if (user.EmailConfirmed)
+			{
+				identity.AddClaim(new Claim(ContentAccess.ConfirmedEmailClaim, "true"));
 			}
 			return identity;
 		}

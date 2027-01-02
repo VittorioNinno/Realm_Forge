@@ -92,6 +92,7 @@ namespace RealmForge.Api.Controllers
 
 		//	POST: api/campaigns/{id}/vault/files — some files of the vault (a file already there is replaced)
 		[HttpPost("files")]
+		[RequireConfirmedEmail]
 		[RequestSizeLimit(16 * 1024 * 1024)]
 		public async Task<ActionResult<VaultIndexDto>> Upload(Guid id, [FromBody] VaultUploadDto dto)
 		{

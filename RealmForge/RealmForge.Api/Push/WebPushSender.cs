@@ -21,6 +21,9 @@ namespace RealmForge.Api.Push
 			Failed
 		}
 
+		//	The push services of the browsers (Chrome, Edge, Firefox, Safari): nothing else is called
+		private static readonly string[] Services = ["fcm.googleapis.com", "jmt17.google.com", "push.services.mozilla.com", "notify.windows.com", "push.apple.com"];
+
 		private readonly HttpClient _http;
 		private readonly PushOptions _options;
 		private readonly ILogger<WebPushSender> _logger;
@@ -33,10 +36,15 @@ namespace RealmForge.Api.Push
 			_logger = logger;
 		}
 
+		///	<summary>Whether an address is one of a push service of the browsers, on its own port.</summary>
+		public static bool IsPushService(string? endpoint) =>
+			Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) && uri.Scheme == Uri.UriSchemeHttps && uri.IsDefaultPort && uri.UserInfo.Length == 0
+			&& Services.Any(s => uri.IdnHost.Equals(s, StringComparison.OrdinalIgnoreCase) || uri.IdnHost.EndsWith("." + s, StringComparison.OrdinalIgnoreCase));
+
 		///	<summary>Sends a payload (JSON) to a device; the message waits up to a day for a device that is offline.</summary>
 		public async Task<Outcome> SendAsync(string endpoint, string p256dh, string auth, string payload, CancellationToken cancel = default)
 		{
-			if (!_options.Ready || !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps)
+			if (!_options.Ready || !IsPushService(endpoint) || !Uri.TryCreate(endpoint, UriKind.Absolute, out var uri))
 			{
 				return Outcome.Failed;
 			}

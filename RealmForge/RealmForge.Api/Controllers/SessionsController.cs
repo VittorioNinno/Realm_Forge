@@ -461,7 +461,8 @@ namespace RealmForge.Api.Controllers
 				var kept = dice.Where(d => !d.Dropped).Sum(d => d.Value) + dto.Modifier;
 				roll.Dice = JsonSerializer.Serialize(dice.Select(d => new RollDieDto(d.Sides, d.Value, d.Dropped)).ToList(), Json);
 				roll.Modifier = dto.Modifier;
-				roll.Total = dto.Total is { } total && total >= -2000 && total <= 2000 ? total : kept;
+				//	The sheet stops a negative result at 0; any other total is the one of the dice
+				roll.Total = kept < 0 && dto.Total == 0 ? 0 : kept;
 				roll.Expression = Describe(dice, dto.Modifier);
 				//	A coin tells one die
 				roll.Coin = dto.Coin is { } coin && Enum.IsDefined(coin) && dice.Count == 1 ? (int)coin : null;

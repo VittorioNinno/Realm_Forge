@@ -19,6 +19,9 @@ namespace RealmForge.Domain.Entities
 		//	The most documents of a campaign
 		public const int MaxPerCampaign = 50;
 
+		//	The most characters in all the documents an account has made
+		public const long MaxTotalLength = 300_000_000;
+
 		//	The primary key
 		public Guid Id { get; set; } = Guid.NewGuid();
 

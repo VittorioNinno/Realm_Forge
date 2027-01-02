@@ -1,5 +1,4 @@
-﻿using Markdig;
-using RealmForge.Shared.Text;
+﻿using RealmForge.Shared.Text;
 
 namespace RealmForge.Client.Services
 {
@@ -9,11 +8,6 @@ namespace RealmForge.Client.Services
 	///	</summary>
 	public static class MarkdownText
 	{
-		//	Advanced extensions: tables, lists, emphasis and the rest of the GitHub-flavoured syntax
-		private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
-			.UseAdvancedExtensions()
-			.Build();
-
 		///	<summary>
 		///	Markdown as safe HTML, with the rules terms linked to the glossary (except one entry, to keep a page
 		///	from linking itself).
@@ -28,7 +22,7 @@ namespace RealmForge.Client.Services
 			//	Seed texts start lists right after a paragraph ("text\n- item") and some use "•" bullets:
 			//	both are normalized so Markdown parses them as proper lists
 			var normalized = text.Replace("\r", string.Empty).Replace("\n• ", "\n- ").Replace("\n- ", "\n\n- ");
-			var html = Markdown.ToHtml(normalized, Pipeline);
+			var html = SafeMarkdown.ToHtml(normalized);
 
 			return glossary is null ? html : glossary.Link(html, exclude);
 		}
